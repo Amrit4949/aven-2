@@ -1,10 +1,10 @@
 /* Takes pictures of the app on the made-up notes into look/: Home, a note, the list and Settings, in
    White and Dark, wide and narrow. On Windows also the whole screen in all three themes, because the
    three window buttons are not part of the page. Nothing is checked; a person looks at them. */
-import { spawnSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { clean, fill, scratch, startApp } from './app.mjs';
+import { screenTo } from './screen.mjs';
 
 const out = path.resolve('look');
 mkdirSync(out, { recursive: true });
@@ -35,19 +35,8 @@ const shot = async (name) => {
 };
 const screen = (name) => {
   if (process.platform !== 'win32') return;
-  const file = path.join(out, `screen-${name}.png`);
-  const script = `
-    $ErrorActionPreference = 'Stop'
-    Add-Type -AssemblyName System.Windows.Forms, System.Drawing
-    $area = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-    $map = New-Object System.Drawing.Bitmap $area.Width, $area.Height
-    [System.Drawing.Graphics]::FromImage($map).CopyFromScreen($area.Location, [System.Drawing.Point]::Empty, $area.Size)
-    $map.Save($env:AVEN_SHOT)`;
-  const run = spawnSync('powershell', ['-NoProfile', '-Command', script], {
-    encoding: 'utf8',
-    env: { ...process.env, AVEN_SHOT: file },
-  });
-  say(run.status === 0 ? `took the screen: ${name}` : `no picture of the screen (${name}): ${run.stderr}`);
+  const wrong = screenTo(path.join(out, `screen-${name}.png`));
+  say(wrong ? `no picture of the screen (${name}): ${wrong}` : `took the screen: ${name}`);
 };
 const home = () => page.locator('.side-row:has-text("Home")').click();
 const list = () => page.locator('.side-label', { hasText: /^Notes$/ }).click();

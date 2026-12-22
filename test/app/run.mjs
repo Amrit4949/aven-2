@@ -144,6 +144,31 @@ check(
 await row('संघ की कार्यपालिका').click();
 await page.waitForTimeout(200);
 check('in a window of 1093 nothing is cut off', (await inHalf(1093)) && (await page.locator('.note-list').isVisible()));
+
+// Settings fits too: in half a screen, in the smallest window, and there with the largest app size.
+await page.keyboard.press('Control+,');
+for (const [width, scale] of [
+  [683, 1],
+  [480, 1],
+  [480, 1.5],
+]) {
+  await inHalf(width);
+  await app.evaluate(({ BrowserWindow }, s) => BrowserWindow.getAllWindows()[0].webContents.setZoomFactor(s), scale);
+  for (const group of await page.locator('.set-groups .side-row').all()) {
+    await group.click({ force: true });
+    await page.waitForTimeout(150);
+    const out = await page.evaluate(() => {
+      const body = document.querySelector('.set-scroll');
+      const right = body.getBoundingClientRect().left + body.clientWidth;
+      const past = [...body.querySelectorAll('*')].filter((e) => e.getBoundingClientRect().right > right + 0.5);
+      const more = body.scrollWidth > body.clientWidth ? ['a sideways scroll bar'] : [];
+      return [...more, ...past.map((e) => e.className || e.textContent)].join(', ');
+    });
+    check(`Settings, ${await group.textContent()}, at ${width} px and ${scale * 100} %: nothing cut off`, !out, out);
+  }
+}
+await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.setZoomFactor(1));
+await page.keyboard.press('Escape');
 await inHalf(1360);
 
 // Closing right after a key press loses nothing.
