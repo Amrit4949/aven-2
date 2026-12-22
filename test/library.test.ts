@@ -2,6 +2,7 @@ import { spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { Library } from '../src/main/library/library';
 import { tooMany } from '../src/main/library/safety';
@@ -28,7 +29,7 @@ afterEach(() => {
   } catch {
     /* closed already */
   }
-  rmSync(dir, { recursive: true, force: true });
+  rmSync(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 });
 });
 const ids = (query: string) => lib.list({ query }).notes.map((n) => n.title);
 
@@ -236,13 +237,14 @@ describe('when the power goes', () => {
     const script = path.join(dir, 'writer.mts');
     writeFileSync(
       script,
-      `import { Library } from ${JSON.stringify(path.resolve('src/main/library/library.ts'))};
+      `import { Library } from ${JSON.stringify(pathToFileURL(path.resolve('src/main/library/library.ts')).href)};
       const lib = new Library(${JSON.stringify(folder)}); const n = lib.createNote({ id: 'n', title: 'K' }); let rev = n.rev;
       for (let i = 1; ; i += 1) { const r = lib.saveNote('n', { doc: { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'save ' + i + ' ' + 'x'.repeat(20000) }] }] } }, rev); rev = r.rev; process.stdout.write(i + '\\n'); }`,
     );
     for (let round = 0; round < 3; round += 1) {
-      rmSync(folder, { recursive: true, force: true });
-      const child = spawn('npx', ['tsx', script], { stdio: ['ignore', 'pipe', 'pipe'], detached: true });
+      rmSync(folder, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 });
+      // One process, so that killing it stops the writing itself, on Windows too.
+      const child = spawn(process.execPath, ['--import', 'tsx', script], { stdio: ['ignore', 'pipe', 'pipe'] });
       let last = 0;
       let err = '';
       child.stderr.on('data', (d) => {
@@ -253,8 +255,7 @@ describe('when the power goes', () => {
           const lines = String(d).trim().split('\n');
           last = Number(lines[lines.length - 1]) || last;
           if (last > 40 + round * 13) {
-            process.kill(-child.pid!, 'SIGKILL');
-            resolve();
+            child.kill('SIGKILL'); // the exit, below, comes once it has let go of the file
           }
         });
         child.on('exit', () => (last ? resolve() : reject(new Error(err.slice(0, 600)))));

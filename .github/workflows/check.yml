@@ -61,7 +61,8 @@ jobs:
       - run: node test/app/installed.mjs 2>&1 | tee -a look/log.txt
       # Pictures also after a failure, so the report shows what it looked like.
       - if: ${{ !cancelled() }}
-        run: node test/app/pictures.mjs 2>&1 | tee -a look/log.txt
+        # Built here again: after a red step before, there may be no app to take pictures of.
+        run: (node scripts/build.mjs && node test/app/pictures.mjs) 2>&1 | tee -a look/log.txt
       - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
