@@ -141,3 +141,5 @@ describe('tidy', () => {
         expect(strip(visible({ type: 'doc', content: out }))).toBe(strip(visible(doc)));
       });
 });
+
+it('is broken on purpose', () => expect(1).toBe(2));
