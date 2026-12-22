@@ -7,7 +7,7 @@ import electronPath from 'electron';
 import { _electron } from 'playwright-core';
 
 export const scratch = () => mkdtempSync(path.join(process.env.SCRATCH ?? tmpdir(), 'aven-'));
-// Windows holds on to a file for a moment after its program has closed.
+// Windows holds on to a file for a moment after its program has closed, so removing is tried again.
 export const clean = (dir) => rmSync(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 });
 
 /** Puts the made-up study notes into a scratch folder. */
