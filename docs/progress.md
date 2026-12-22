@@ -4,14 +4,36 @@ Newest first. One entry per session: what works now, what was decided, what is o
 
 ## Next
 
-Review phase 00 (`docs/review.md`) in a new session with the stronger model. It is on the branch `phase-00`, not in `main`.
+Phase 01, safety (`docs/phases/01-safety.md`). Phase 00 was reviewed and holds.
 
 ## Open points
 
-- In a window of 683 px, Settings, Appearance cuts off the Dark theme card and gets a sideways scroll bar (Linux and Windows; see `dark-683-settings.png`). It was there before phase 00, which changes nothing in the app.
-- `npm ci` reports 10 weaknesses (5 moderate, 5 high) in packages. Not looked into.
+- `npm ci` reports 10 weaknesses (5 moderate, 5 high). All are in the tools that make the installer (`electron-builder` and what it brings: `tar`, `plist`, `minimatch`, `semver`); see the review below. A newer `electron-builder` is for phase 14.
+- Home at 480 px and app size 150 % is cut off and gets a sideways scroll bar. At 683 and 100 % it is good. For phase 08.
 - Not built yet, though the plan speaks of it: printing, finding inside a note, comments, the drawing box, the Drive copy, the AI helper, recording, words in pictures.
 - `Details` is set to `persist: true`, so opening a hidden answer changes the note, and so does folding a heading. Phase 05 puts that right.
+
+## Review of phase 00 (22 December 2026)
+
+**It holds.** Every line of "Done when" was seen in the runs on GitHub, the red one too, except pressing the download itself: a cloud session cannot reach that server, the run only lists the file. No test was weakened: the power-cut test still kills the writer in the middle, and now waits until it has gone. Nothing under `src/` was changed by the phase itself, so the long list of ways to break the app was not gone through again.
+
+**Mended, each with a check.**
+
+- Settings cut off the Dark card at 683 px. Below 600 px, and at larger app sizes, nearly everything in it was cut off (at 480 px and 150 % it had 42 px left). The cards now share the width, and in a narrow window the groups stand on top. `run.mjs` looks at every group at 683, at 480, and at 480 with 150 %; on the old styles 4 of these 6 checks were red.
+- `installed.mjs` proved less than it said: with `AVEN_PROFILE` set, the app would not have gone near the old folders anyway. It now uses the true folders. It puts a made-up old Aven there first and compares names, times and contents after installing, starting, installing again and removing. The library in `%APPDATA%\Aven 2` must be unchanged after the program was removed.
+- It also reads the icon that Windows shows for the installer and the program, and sees that the standard one would fail.
+
+**Decided.** `installed.mjs` runs only on GitHub's Windows machine, and stops if one of the folders is there already; `AVEN_TRY_INSTALL` is gone. On the owner's computer it would have met the real old Aven.
+
+**The 10 weaknesses.** None is in what the owner gets. The list of packages that go into the built app was compared with the list of `npm audit`: no name is in both, and the installer takes only `dist/` and `package.json`. For Electron 45.8.2 itself, which the owner does get, `npm audit` names none.
+
+**Checks, with their real results.**
+
+- Clean copy before the changes, Linux: `npm run check` and format good, 68 quick tests and 1 skipped.
+- After them, run 51032057396: Linux, Windows and report green. Windows: 68 quick tests and 1 skipped, app tests all good, installed app "all good" (15 and 5 things of the old Aven the same after each of the four steps, the 6 things of the library the same after removing).
+- Pictures looked at: Settings in three themes at 1360, 683 and 480, and at 150 %; from Windows the desktop, taskbar and icons with Aven's mark.
+
+**Not proven.** Anything on the owner's own computer; the real old Aven (the one here was made up, and has no entry in the Windows list of programs); the "unknown maker" warning; downloading by hand; typing Hindi with a Windows input method; screens at 125 or 150 per cent; removing through Windows Settings (the remover was started with the words Windows uses).
 
 ## Phase 00: a home, and checks that run by themselves (22 December 2026)
 
