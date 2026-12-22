@@ -18,15 +18,16 @@ export function fill(profile) {
   if (made.status !== 0) throw new Error(made.stderr);
 }
 
-export async function startApp(profile, { size = [1360, 860], scale = 1, args: more = [] } = {}) {
+/** `program` starts an installed Aven in place of this project's own code. */
+export async function startApp(profile, { size = [1360, 860], scale = 1, args: more = [], program } = {}) {
   const args = [
-    '.',
+    ...(program ? [] : ['.']),
     ...(process.platform === 'linux' ? ['--no-sandbox'] : []),
     `--force-device-scale-factor=${scale}`,
     ...more,
   ];
   const app = await _electron.launch({
-    executablePath: electronPath,
+    executablePath: program ?? electronPath,
     args,
     env: { ...process.env, AVEN_PROFILE: profile, AVEN_SIZE: size.join('x') },
   });
