@@ -1,0 +1,101 @@
+name: check
+
+# Linux checks every push. Windows costs more, so it runs by hand or when the newest commit says [windows].
+on:
+  push:
+    branches-ignore: [windows-results]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: node node_modules/electron/install.js
+      - run: npm run types
+      - run: npm run lint
+      - run: npx prettier --check .
+      - run: npm test
+      - run: scripts/app-test.sh npm run test:app
+
+  windows:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[windows]')
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      # The runner's screen is small; the app tests want room for a window of 1360.
+      - name: A bigger screen
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force look | Out-Null
+          try { Set-DisplayResolution -Width 1920 -Height 1080 -Force } catch { "the screen keeps its size: $_" }
+          Add-Type -AssemblyName System.Windows.Forms
+          "screen: $([System.Windows.Forms.Screen]::PrimaryScreen.Bounds)" | Tee-Object -Append look/log.txt
+      - run: npm ci 2>&1 | tee -a look/log.txt
+      - run: node node_modules/electron/install.js 2>&1 | tee -a look/log.txt
+      - run: npm test 2>&1 | tee -a look/log.txt
+      - run: npm run test:app 2>&1 | tee -a look/log.txt
+      - run: npm run installer 2>&1 | tee -a look/log.txt
+      - run: node test/app/installed.mjs 2>&1 | tee -a look/log.txt
+      # Pictures also after a failure, so the report shows what it looked like.
+      - if: ${{ !cancelled() }}
+        run: node test/app/pictures.mjs 2>&1 | tee -a look/log.txt
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: look
+          path: look/
+          retention-days: 1
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Aven-Setup
+          path: installer/Aven-Setup-*.exe
+          retention-days: 5
+          compression-level: 0
+          if-no-files-found: error
+
+  report:
+    needs: windows
+    if: ${{ !cancelled() && needs.windows.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: look
+          path: look
+      # Always a fresh repository: the branch holds one commit and nothing else is ever pushed by force.
+      - name: Put look/ on the branch windows-results
+        working-directory: look
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git init -q -b windows-results
+          git add -A
+          git -c user.name=check -c user.email=check@users.noreply.github.com commit -q -m "Windows run of $GITHUB_SHA"
+          git push -f "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" windows-results
