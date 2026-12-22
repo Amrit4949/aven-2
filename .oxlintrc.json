@@ -1,0 +1,15 @@
+{
+  "plugins": ["typescript", "react", "import", "unicorn"],
+  "categories": { "correctness": "error" },
+  "rules": {
+    "max-lines": ["error", { "max": 500, "skipBlankLines": true, "skipComments": true }],
+    "react/rules-of-hooks": "error",
+    "react/exhaustive-deps": "error",
+    "react/no-danger": "error",
+    "typescript/no-explicit-any": "error",
+    "typescript/no-non-null-assertion": "off",
+    "no-console": "error",
+    "no-eval": "error"
+  },
+  "ignorePatterns": ["dist", "installer", "node_modules", "tmpdata"]
+}

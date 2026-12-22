@@ -1,0 +1,156 @@
+/* What is on the screen, and how to go from one place to another. No component keeps
+   a copy of a note or a list: the library holds the truth, this holds what is shown. */
+
+import { create } from 'zustand';
+import type { NoteHead } from '../../main/library/library';
+import type { Notebook, Space, Tag, Task } from '../../main/library/places';
+import type { Sort, Where } from '../../main/library/search';
+import { library } from './library';
+import { applyLook, readLook, type Look } from './look';
+import type { SaveState } from './saver';
+
+export type Place = { view: 'home' } | { view: 'tasks' } | { view: 'notes'; name: string; where: Where };
+/** Where one is: a place, and the note open there. `draft` is a new note that is not in the library yet. */
+export interface Spot {
+  place: Place;
+  noteId: string | null;
+  draft?: { notebookId: string };
+}
+export type Dialog = 'search' | 'settings' | null;
+
+export const HOME: Place = { view: 'home' };
+export const ALL: Place = { view: 'notes', name: 'Notes', where: {} };
+export const inNotebook = (b: Notebook): Place => ({ view: 'notes', name: b.name, where: { notebookId: b.id } });
+export const withTag = (tag: string): Place => ({ view: 'notes', name: `#${tag}`, where: { tag } });
+export const samePlace = (a: Place, b: Place) => JSON.stringify(a) === JSON.stringify(b);
+
+interface App {
+  spot: Spot;
+  past: Spot[];
+  next: Spot[];
+  spaces: Space[];
+  notebooks: Notebook[];
+  tags: Tag[];
+  tasks: Task[];
+  pinned: NoteHead[];
+  recent: NoteHead[];
+  settings: Record<string, unknown>;
+  list: { notes: NoteHead[]; total: number };
+  sort: Sort;
+  look: Look;
+  full: boolean;
+  dialog: Dialog;
+  saving: SaveState;
+  toast: string | null;
+
+  start: () => Promise<void>;
+  go: (place: Place, noteId?: string | null) => void;
+  openNote: (id: string) => void;
+  newNote: () => void;
+  back: () => void;
+  forward: () => void;
+  /** Reads the list and the sidebar again, after something in the library changed. */
+  refresh: () => Promise<void>;
+  setSort: (sort: Sort) => void;
+  setLook: (look: Partial<Look>) => void;
+  setSetting: (key: string, value: unknown) => void;
+  set: (part: Partial<Pick<App, 'full' | 'dialog' | 'saving' | 'toast'>>) => void;
+}
+
+/** Saves the open note's words. The note view puts its own function here. */
+export const openNoteSaver: { flush: () => Promise<void> } = { flush: () => Promise.resolve() };
+/** Other places that hold words which are not saved yet. Each is asked when the window closes. */
+export const beforeClosing = new Set<() => void>();
+
+export const useApp = create<App>((set, get) => {
+  const show = (spot: Spot, rest: Partial<App>) => {
+    void openNoteSaver.flush();
+    set({ spot, dialog: null, ...rest });
+    void get().refresh();
+  };
+  const step = (from: 'past' | 'next', to: 'past' | 'next') => {
+    const spot = get()[from].at(-1);
+    if (spot) show(spot, { [from]: get()[from].slice(0, -1), [to]: [...get()[to], get().spot] });
+  };
+  const visit = (spot: Spot) => {
+    if (JSON.stringify(spot) !== JSON.stringify(get().spot))
+      show(spot, { past: [...get().past, get().spot].slice(-100), next: [] });
+  };
+  let asked = 0;
+  let settingsChanged = 0;
+  return {
+    spot: { place: HOME, noteId: null },
+    past: [],
+    next: [],
+    spaces: [],
+    notebooks: [],
+    tags: [],
+    tasks: [],
+    pinned: [],
+    recent: [],
+    settings: {},
+    list: { notes: [], total: 0 },
+    sort: 'updated',
+    look: readLook(),
+    full: false,
+    dialog: null,
+    saving: 'saved',
+    toast: null,
+
+    start: async () => {
+      applyLook(get().look);
+      window.aven.onFlush(() => {
+        for (const save of beforeClosing) save();
+        return openNoteSaver.flush();
+      });
+      await get().refresh();
+    },
+    go: (place, noteId = null) => visit({ place, noteId }),
+    openNote: (id) => {
+      const { place } = get().spot;
+      visit({ place: place.view === 'notes' ? place : ALL, noteId: id });
+    },
+    newNote: () => {
+      const { place } = get().spot;
+      const here = place.view === 'notes' ? place : ALL;
+      visit({ place: here, noteId: crypto.randomUUID(), draft: { notebookId: here.where.notebookId ?? 'inbox' } });
+    },
+    back: () => step('past', 'next'),
+    forward: () => step('next', 'past'),
+    refresh: async () => {
+      const mine = (asked += 1);
+      const changes = settingsChanged;
+      const { place } = get().spot;
+      const [list, all, pinned, spaces, notebooks, tags, tasks, settings] = await Promise.all([
+        place.view === 'notes' ? library.list(place.where, get().sort) : get().list,
+        library.list({ byTimeOnly: true }, 'updated', 12),
+        library.list({ pinned: true }, 'updated', 20),
+        library.spaces(),
+        library.notebooks(),
+        library.tags(),
+        library.tasks(),
+        library.settings(),
+      ]);
+      // Only the newest answer counts: a slow one must never put an old list back.
+      if (mine !== asked) return;
+      set({ list, recent: all.notes, pinned: pinned.notes, spaces, notebooks, tags, tasks });
+      // Nor may it put back a setting that was changed here while it was on its way.
+      if (changes === settingsChanged) set({ settings });
+    },
+    setSort: (sort) => {
+      set({ sort });
+      void get().refresh();
+    },
+    setLook: (part) => {
+      const look = { ...get().look, ...part };
+      set({ look });
+      applyLook(look);
+    },
+    setSetting: (key, value) => {
+      settingsChanged += 1;
+      set({ settings: { ...get().settings, [key]: value } });
+      void library.saveSetting(key, value);
+    },
+    set: (part) => set(part),
+  };
+});

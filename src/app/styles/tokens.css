@@ -1,0 +1,156 @@
+@font-face {
+  font-family: 'Archivo';
+  font-weight: 100 900;
+  font-display: block;
+  src: url('@fontsource-variable/archivo/files/archivo-latin-wght-normal.woff2') format('woff2');
+  unicode-range: U+0000-02FF, U+2000-206F, U+20A0-20CF, U+2190-21FF, U+2212, U+2215;
+}
+@font-face {
+  font-family: 'Archivo';
+  font-weight: 100 900;
+  font-display: block;
+  src: url('@fontsource-variable/archivo/files/archivo-latin-ext-wght-normal.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+1E00-1E9F;
+}
+@font-face {
+  font-family: 'Noto Sans Devanagari';
+  font-weight: 400;
+  src: url('@fontsource/noto-sans-devanagari/files/noto-sans-devanagari-devanagari-400-normal.woff2') format('woff2');
+  unicode-range: U+0900-097F, U+200C-200D, U+20B9, U+25CC, U+A830-A839, U+A8E0-A8FF;
+}
+@font-face {
+  font-family: 'Noto Sans Devanagari';
+  font-weight: 700;
+  src: url('@fontsource/noto-sans-devanagari/files/noto-sans-devanagari-devanagari-700-normal.woff2') format('woff2');
+  unicode-range: U+0900-097F, U+200C-200D, U+20B9, U+25CC, U+A830-A839, U+A8E0-A8FF;
+}
+
+:root {
+  --ground: #f5f5f4;
+  --panel: #ffffff;
+  --raised: #ffffff;
+  --sunken: #ececee;
+  --border: #e4e4e7;
+  --border-strong: #d1d1d6;
+  --text: #1d1d1f;
+  --text-2: #5e5e66;
+  --text-3: #8e8e95;
+  --accent: #ec3013;
+  --accent-fill: #dd2b0f;
+  --accent-fill-hover: #c4250c;
+  --on-accent: #ffffff;
+  --danger: #cf2a10;
+  --select: #2f6fde;
+  --hover: color-mix(in srgb, var(--text) 5%, transparent);
+  --pressed: color-mix(in srgb, var(--text) 9%, transparent);
+  --select-tint: color-mix(in srgb, var(--select) 12%, transparent);
+  --selection: color-mix(in srgb, var(--select) 22%, transparent);
+  --scrim: rgb(0 0 0 / 0.32);
+  --hl-yellow: #ffe98f;
+  --hl-green: #bfeec8;
+  --hl-blue: #c9e0ff;
+  --hl-pink: #ffd0de;
+  --hl-orange: #ffd9b0;
+  --pen-red: #d8301a;
+  --pen-blue: #2563d6;
+  --pen-green: #16894a;
+  --pen-yellow: #e0a400;
+  --pen-ink: #2b2b2e;
+  --ink-purple: #7c3aed;
+  --ink-orange: #c2570c;
+  --ink-grey: #6b6b73;
+  --fill-grey: #f0f0f2;
+  --fill-red: #fde8e4;
+  --fill-orange: #fdeedd;
+  --fill-yellow: #fdf6d8;
+  --fill-green: #e4f5e8;
+  --fill-blue: #e4eefc;
+  --fill-purple: #efe8fc;
+  --shadow-1: 0 1px 2px rgb(16 16 16 / 0.06), 0 0 0 1px rgb(16 16 16 / 0.04);
+  --shadow-2: 0 6px 24px rgb(16 16 16 / 0.1), 0 1px 4px rgb(16 16 16 / 0.06);
+  --shadow-3: 0 18px 48px rgb(16 16 16 / 0.18), 0 2px 8px rgb(16 16 16 / 0.08);
+  --r-xs: 4px;
+  --r-sm: 6px;
+  --r-md: 8px;
+  --r-lg: 12px;
+  --r-full: 9999px;
+  --font-ui: 'Archivo', 'Noto Sans Devanagari', system-ui, 'Segoe UI', sans-serif;
+  --note-size: 16px;
+  --fast: 120ms;
+  --med: 180ms;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  color-scheme: light;
+}
+:root[data-theme='paper'] {
+  --ground: #efede9;
+  --panel: #fbfaf8;
+  --sunken: #e6e3de;
+  --border: #dfdbd5;
+  --border-strong: #cbc6bf;
+  --text: #201e1d;
+  --text-2: #625d58;
+  --text-3: #918b85;
+  --hover: color-mix(in srgb, var(--text) 6%, transparent);
+  --pressed: color-mix(in srgb, var(--text) 10%, transparent);
+}
+:root[data-theme='dark'] {
+  --ground: #131312;
+  --panel: #1c1b1a;
+  --raised: #242321;
+  --sunken: #2a2927;
+  --border: #32302e;
+  --border-strong: #46433f;
+  --text: #f2f0ee;
+  --text-2: #b3aea9;
+  --text-3: #7d7873;
+  --accent: #f4442a;
+  --danger: #ff6b55;
+  --select: #7aa7ff;
+  --hover: color-mix(in srgb, var(--text) 8%, transparent);
+  --pressed: color-mix(in srgb, var(--text) 13%, transparent);
+  --select-tint: color-mix(in srgb, var(--select) 18%, transparent);
+  --selection: color-mix(in srgb, var(--select) 32%, transparent);
+  --scrim: rgb(0 0 0 / 0.55);
+  --hl-yellow: #6b5a16;
+  --hl-green: #23552f;
+  --hl-blue: #274a78;
+  --hl-pink: #6b2c42;
+  --hl-orange: #6e431a;
+  --pen-red: #ff7a66;
+  --pen-blue: #8ab4ff;
+  --pen-green: #6fd896;
+  --pen-yellow: #f0c750;
+  --pen-ink: #d9d6d2;
+  --ink-purple: #b794ff;
+  --ink-orange: #f2a65a;
+  --ink-grey: #a09b96;
+  --fill-grey: #2b2a28;
+  --fill-red: #40241f;
+  --fill-orange: #3f2c1b;
+  --fill-yellow: #3b351b;
+  --fill-green: #1f3526;
+  --fill-blue: #1f2f48;
+  --fill-purple: #31274a;
+  --shadow-1: 0 1px 2px rgb(0 0 0 / 0.4), 0 0 0 1px var(--border);
+  --shadow-2: 0 6px 24px rgb(0 0 0 / 0.5), 0 0 0 1px var(--border);
+  --shadow-3: 0 18px 48px rgb(0 0 0 / 0.6), 0 0 0 1px var(--border);
+  color-scheme: dark;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  font: 400 14px/1.43 var(--font-ui);
+  color: var(--text);
+  background: var(--ground);
+  -webkit-font-smoothing: antialiased;
+}
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+::selection {
+  background: var(--selection);
+}

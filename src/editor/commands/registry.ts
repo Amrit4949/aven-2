@@ -1,0 +1,403 @@
+/* Every writing command, once. The toolbar, the selection bar, the menus, the keys and
+   the shortcuts page are all made from this list, so a button can never be dead and a
+   shown shortcut can never be false. test/app/keys.mjs presses every one of them.
+
+   Keys: never Ctrl+Alt. On Indian keyboards that is AltGr, which types ₹ and Hindi signs. */
+
+import { Extension, type Editor } from '@tiptap/core';
+import type { IconName } from '../../app/ui/icons';
+import { penKey } from '../pen/penLayer';
+
+export type CommandId =
+  | 'undo'
+  | 'redo'
+  | 'bold'
+  | 'italic'
+  | 'underline'
+  | 'strike'
+  | 'code'
+  | 'highlight'
+  | 'superscript'
+  | 'subscript'
+  | 'keyTerm'
+  | 'plain'
+  | 'text'
+  | 'heading1'
+  | 'heading2'
+  | 'heading3'
+  | 'bullets'
+  | 'numbers'
+  | 'todo'
+  | 'quote'
+  | 'callout'
+  | 'codeBlock'
+  | 'toggle'
+  | 'divider'
+  | 'table'
+  | 'indent'
+  | 'outdent'
+  | 'bigger'
+  | 'smaller'
+  | 'fold'
+  | 'link'
+  | 'draw';
+
+export interface Command {
+  id: CommandId;
+  label: string;
+  icon: IconName;
+  keys?: string;
+  on?: (e: Editor) => boolean;
+  can: (e: Editor) => boolean;
+  run: (e: Editor) => void;
+}
+
+export const SIZES = [12, 14, 16, 18, 20, 24, 28, 32];
+/** The size of the words at the caret, on the 16 px scale every note uses. */
+export function sizeAt(e: Editor): number {
+  const own = e.getAttributes('textStyle').size as number | null;
+  if (own) return own;
+  return e.isActive('heading', { level: 1 })
+    ? 24
+    : e.isActive('heading', { level: 2 })
+      ? 20
+      : e.isActive('heading', { level: 3 })
+        ? 17
+        : 16;
+}
+export function setSize(e: Editor, size: number | null): void {
+  e.view.focus();
+  const chain = e.chain().setMark('textStyle', { size: size === 16 && !e.isActive('heading') ? null : size });
+  if (e.state.selection.empty) chain.run();
+  else chain.removeEmptyTextStyle().run();
+}
+const step = (e: Editor, by: 1 | -1) => {
+  const now = sizeAt(e);
+  const next = by > 0 ? SIZES.find((s) => s > now) : [...SIZES].reverse().find((s) => s < now);
+  if (next) setSize(e, next);
+};
+
+/** The colours used last: a press on the button uses them, its little arrow offers the others. */
+export const last = { highlight: 'yellow', colour: 'red' };
+
+const mark = (name: string) => ({
+  on: (e: Editor) => e.isActive(name),
+  can: (e: Editor) => e.can().toggleMark(name),
+  run: (e: Editor) => {
+    e.view.focus();
+    e.commands.toggleMark(name);
+  },
+});
+const heading = (level: 1 | 2 | 3) => ({
+  on: (e: Editor) => e.isActive('heading', { level }),
+  can: (e: Editor) => e.can().toggleHeading({ level }) || e.can().clearNodes(), // a bullet leaves its list first
+  run: (e: Editor) => {
+    e.view.focus();
+    e.commands.toggleHeading({ level });
+  },
+});
+/** Some commands need an answer first (a link's address). The note view listens and shows the box. */
+export type Ask = 'link';
+const ask = (e: Editor, what: Ask) => {
+  e.view.dom.dispatchEvent(new CustomEvent<Ask>('note-ask', { bubbles: true, detail: what }));
+};
+const inList = (e: Editor) => (e.isActive('taskItem') ? 'taskItem' : 'listItem');
+
+export const COMMANDS: Record<CommandId, Command> = Object.fromEntries(
+  (
+    [
+      {
+        id: 'undo',
+        label: 'Undo',
+        icon: 'undo',
+        keys: 'Ctrl+Z',
+        can: (e) => e.can().undo(),
+        run: (e) => {
+          e.view.focus();
+          e.commands.undo();
+        },
+      },
+      {
+        id: 'redo',
+        label: 'Redo',
+        icon: 'redo',
+        keys: 'Ctrl+Y',
+        can: (e) => e.can().redo(),
+        run: (e) => {
+          e.view.focus();
+          e.commands.redo();
+        },
+      },
+      { id: 'bold', label: 'Bold', icon: 'bold', keys: 'Ctrl+B', ...mark('bold') },
+      { id: 'italic', label: 'Italic', icon: 'italic', keys: 'Ctrl+I', ...mark('italic') },
+      { id: 'underline', label: 'Underline', icon: 'underline', keys: 'Ctrl+U', ...mark('underline') },
+      { id: 'strike', label: 'Strikethrough', icon: 'strike', keys: 'Ctrl+Shift+X', ...mark('strike') },
+      { id: 'code', label: 'Code', icon: 'code', keys: 'Ctrl+E', ...mark('code') },
+      {
+        id: 'highlight',
+        label: 'Highlight',
+        icon: 'highlight',
+        keys: 'Ctrl+Shift+H',
+        on: (e) => e.isActive('highlight'),
+        can: (e) => e.can().toggleHighlight(),
+        run: (e) => {
+          e.view.focus();
+          if (e.isActive('highlight')) e.commands.unsetHighlight();
+          else e.commands.setHighlight({ color: last.highlight });
+        },
+      },
+      {
+        id: 'superscript',
+        label: 'Superscript',
+        icon: 'sup',
+        keys: 'Ctrl+Shift+=',
+        on: (e) => e.isActive('superscript'),
+        can: (e) => e.can().toggleSuperscript(),
+        run: (e) => {
+          e.view.focus();
+          e.chain().unsetSubscript().toggleSuperscript().run();
+        },
+      },
+      {
+        id: 'subscript',
+        label: 'Subscript',
+        icon: 'sub',
+        keys: 'Ctrl+Shift+-',
+        on: (e) => e.isActive('subscript'),
+        can: (e) => e.can().toggleSubscript(),
+        run: (e) => {
+          e.view.focus();
+          e.chain().unsetSuperscript().toggleSubscript().run();
+        },
+      },
+      {
+        id: 'keyTerm',
+        label: 'Key term',
+        icon: 'key',
+        keys: 'Ctrl+Shift+K',
+        on: (e) => e.isActive('bold') && e.isActive('highlight'),
+        can: (e) => e.can().toggleBold(),
+        run: (e) => {
+          e.view.focus();
+          if (e.isActive('bold') && e.isActive('highlight')) e.chain().unsetBold().unsetHighlight().run();
+          else e.chain().setBold().setHighlight({ color: last.highlight }).run();
+        },
+      },
+      {
+        id: 'plain',
+        label: 'Clear formatting',
+        icon: 'eraser',
+        can: (e) => !e.state.selection.empty,
+        run: (e) => {
+          e.view.focus();
+          e.commands.unsetAllMarks();
+        },
+      },
+      {
+        id: 'text',
+        label: 'Text',
+        icon: 'paragraph',
+        keys: 'Ctrl+Shift+0',
+        on: (e) => e.isActive('paragraph') && !e.isActive('listItem') && !e.isActive('taskItem'),
+        can: (e) => e.can().clearNodes(),
+        run: (e) => {
+          e.view.focus();
+          e.commands.clearNodes();
+        },
+      },
+      { id: 'heading1', label: 'Large heading', icon: 'heading', keys: 'Ctrl+Shift+1', ...heading(1) },
+      { id: 'heading2', label: 'Medium heading', icon: 'heading', keys: 'Ctrl+Shift+2', ...heading(2) },
+      { id: 'heading3', label: 'Small heading', icon: 'heading', keys: 'Ctrl+Shift+3', ...heading(3) },
+      {
+        id: 'bullets',
+        label: 'Bullets',
+        icon: 'bullets',
+        keys: 'Ctrl+Shift+8',
+        on: (e) => e.isActive('bulletList'),
+        can: (e) => e.can().toggleBulletList(),
+        run: (e) => {
+          e.view.focus();
+          e.commands.toggleBulletList();
+        },
+      },
+      {
+        id: 'numbers',
+        label: 'Numbers',
+        icon: 'numbers',
+        keys: 'Ctrl+Shift+7',
+        on: (e) => e.isActive('orderedList'),
+        can: (e) => e.can().toggleOrderedList(),
+        run: (e) => {
+          e.view.focus();
+          e.commands.toggleOrderedList();
+        },
+      },
+      {
+        id: 'todo',
+        label: 'To-do',
+        icon: 'todo',
+        keys: 'Ctrl+Shift+9',
+        on: (e) => e.isActive('taskList'),
+        can: (e) => e.can().toggleTaskList(),
+        run: (e) => {
+          e.view.focus();
+          e.commands.toggleTaskList();
+        },
+      },
+      {
+        id: 'quote',
+        label: 'Quote',
+        icon: 'quote',
+        on: (e) => e.isActive('blockquote'),
+        can: (e) => e.can().toggleAround('blockquote'),
+        run: (e) => {
+          e.view.focus();
+          e.commands.toggleAround('blockquote');
+        },
+      },
+      {
+        id: 'callout',
+        label: 'Callout',
+        icon: 'callout',
+        on: (e) => e.isActive('callout'),
+        can: (e) => e.can().toggleAround('callout'),
+        run: (e) => {
+          e.view.focus();
+          e.commands.toggleAround('callout', { kind: 'note' });
+        },
+      },
+      {
+        id: 'codeBlock',
+        label: 'Code block',
+        icon: 'codeBlock',
+        on: (e) => e.isActive('codeBlock'),
+        can: (e) => e.can().toggleCodeBlock(),
+        run: (e) => {
+          e.view.focus();
+          e.commands.toggleCodeBlock();
+        },
+      },
+      {
+        id: 'toggle',
+        label: 'Hidden answer',
+        icon: 'toggle',
+        on: (e) => e.isActive('details'),
+        can: (e) => e.can().toggleHidden(),
+        run: (e) => {
+          e.view.focus();
+          e.commands.toggleHidden();
+        },
+      },
+      {
+        id: 'divider',
+        label: 'Divider',
+        icon: 'divider',
+        can: (e) => e.can().setHorizontalRule(),
+        run: (e) => {
+          e.view.focus();
+          e.commands.setHorizontalRule();
+        },
+      },
+      {
+        id: 'table',
+        label: 'Table',
+        icon: 'table',
+        can: (e) => e.can().insertTable(),
+        run: (e) => {
+          e.view.focus();
+          e.commands.insertTable({ rows: 3, cols: 3, withHeaderRow: true });
+        },
+      },
+      {
+        id: 'indent',
+        label: 'Indent',
+        icon: 'right',
+        keys: 'Tab',
+        can: (e) => e.can().sinkListItem(inList(e)),
+        run: (e) => {
+          e.view.focus();
+          e.commands.sinkListItem(inList(e));
+        },
+      },
+      {
+        id: 'outdent',
+        label: 'Outdent',
+        icon: 'back',
+        keys: 'Shift+Tab',
+        can: (e) => e.can().liftListItem(inList(e)),
+        run: (e) => {
+          e.view.focus();
+          e.commands.liftListItem(inList(e));
+        },
+      },
+      {
+        id: 'bigger',
+        label: 'Bigger words',
+        icon: 'textSize',
+        keys: 'Ctrl+Shift+.',
+        can: (e) => sizeAt(e) < 32,
+        run: (e) => step(e, 1),
+      },
+      {
+        id: 'smaller',
+        label: 'Smaller words',
+        icon: 'textSize',
+        keys: 'Ctrl+Shift+,',
+        can: (e) => sizeAt(e) > 12,
+        run: (e) => step(e, -1),
+      },
+      {
+        id: 'link',
+        label: 'Link',
+        icon: 'link',
+        keys: 'Ctrl+Shift+L',
+        on: (e) => e.isActive('link'),
+        can: () => true,
+        run: (e) => ask(e, 'link'),
+      },
+      {
+        id: 'draw',
+        label: 'Draw',
+        icon: 'pen',
+        keys: 'Ctrl+Shift+D',
+        on: (e) => Boolean(penKey.getState(e.state)?.on),
+        can: () => true,
+        run: (e) => {
+          const on = !penKey.getState(e.state)?.on;
+          if (on) e.view.dom.blur();
+          e.commands.setPen({ on });
+        },
+      },
+      {
+        id: 'fold',
+        label: 'Fold this part',
+        icon: 'toggle',
+        keys: 'Ctrl+.',
+        can: (e) => e.can().toggleFold(),
+        run: (e) => {
+          e.view.focus();
+          e.commands.toggleFold();
+        },
+      },
+    ] satisfies Command[]
+  ).map((c) => [c.id, c]),
+) as Record<CommandId, Command>;
+
+/** The editor's keys, made from the list above. Tab is left to the lists and tables themselves. */
+export const Keys = Extension.create({
+  name: 'keys',
+  priority: 1000,
+  addKeyboardShortcuts() {
+    const own = Object.values(COMMANDS).filter((c) => c.keys?.startsWith('Ctrl+'));
+    return Object.fromEntries(
+      own.map((c) => [
+        (c.keys as string).replace('Ctrl+', 'Mod-').replace('Shift+', 'Shift-'),
+        () => {
+          if (!c.can(this.editor)) return true;
+          c.run(this.editor);
+          return true;
+        },
+      ]),
+    );
+  },
+});

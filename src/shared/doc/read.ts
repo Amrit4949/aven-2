@@ -1,0 +1,92 @@
+/* Everything the app needs to know about a note's content, read in one pass:
+   its words (for the list, search and Drive), and what it points at. */
+
+import type { DocNode } from './types';
+
+export interface NoteFacts {
+  text: string;
+  firstLine: string;
+  noteLinks: string[];
+  files: string[];
+  cover: string | null;
+  todos: { done: boolean; text: string }[];
+  words: number;
+  /** What the note holds, for searches such as has:table or hl:green. */
+  has: string[];
+}
+
+const BLOCKS = new Set(['paragraph', 'heading', 'codeBlock', 'detailsSummary']);
+
+export function readFacts(doc: DocNode): NoteFacts {
+  const lines: string[] = [];
+  const noteLinks = new Set<string>();
+  const files = new Set<string>();
+  const has = new Set<string>();
+  const todos: NoteFacts['todos'] = [];
+  let cover: string | null = null;
+  const inline = (n: DocNode): string => {
+    if (n.type === 'text') {
+      for (const m of n.marks ?? [])
+        if (m.type === 'highlight') has.add(`hl:${String(m.attrs?.color ?? 'yellow')}`);
+        else if (m.type === 'ink' || m.type === 'link' || m.type === 'comment')
+          has.add(m.type === 'ink' ? 'drawing' : m.type);
+      return n.text ?? '';
+    }
+    if (n.type === 'hardBreak') return '\n';
+    const id = n.attrs?.id as string | null | undefined;
+    if (n.type === 'picture') {
+      has.add('picture');
+      if (n.attrs?.ink) has.add('drawing');
+      if (id) {
+        files.add(id);
+        cover ??= id;
+      }
+      return n.attrs?.caption ? ` ${String(n.attrs.caption)} ` : ' ';
+    }
+    if (n.type === 'recording' || n.type === 'attachment') {
+      has.add(n.type === 'recording' ? 'recording' : 'file');
+      if (id) files.add(id);
+      return ` ${String(n.attrs?.name ?? '')} `;
+    }
+    if (n.type === 'noteLink') {
+      has.add('link');
+      if (id) noteLinks.add(id);
+      return String(n.attrs?.label ?? n.attrs?.title ?? '');
+    }
+    return (n.content ?? []).map(inline).join('');
+  };
+  const visit = (n: DocNode): void => {
+    if (BLOCKS.has(n.type)) {
+      const t = (n.content ?? [])
+        .map(inline)
+        .join('')
+        .replace(/[ \t]+/g, ' ')
+        .trim();
+      if (t) lines.push(t);
+      return;
+    }
+    if (n.type === 'table') has.add('table');
+    if (n.type === 'taskItem') {
+      has.add('todo');
+      if (!n.attrs?.checked) has.add('open-todo');
+      const at = lines.length;
+      (n.content ?? []).slice(0, 1).forEach(visit);
+      todos.push({ done: Boolean(n.attrs?.checked), text: lines.slice(at).join(' ') });
+      (n.content ?? []).slice(1).forEach(visit);
+      return;
+    }
+    (n.content ?? []).forEach(visit);
+  };
+  visit(doc);
+  const text = lines.join('\n');
+  return {
+    text,
+    firstLine: (lines[0] ?? '').split('\n')[0] ?? '',
+    noteLinks: [...noteLinks],
+    files: [...files],
+    cover,
+    todos,
+    has: [...has],
+    words: (text.match(/[\p{L}\p{N}][\p{L}\p{M}\p{N}'’-]*/gu) ?? []).length,
+  };
+}

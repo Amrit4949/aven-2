@@ -1,0 +1,593 @@
+/* The note itself. Every size hangs from --note-size, so one number scales the words,
+   the tables, the pictures' captions and the pen marks together. */
+.note {
+  font-size: var(--note-size);
+  line-height: 1.6;
+  outline: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: normal;
+  caret-color: var(--text);
+  position: relative;
+}
+.note > :first-child {
+  margin-top: 0;
+}
+.note p {
+  margin: 0 0 0.7em;
+}
+.note h1,
+.note h2,
+.note h3 {
+  position: relative;
+  margin-left: -26px;
+  padding-left: 26px;
+  font-weight: 600;
+  text-wrap: balance;
+}
+.note h1 {
+  font-size: calc(var(--note-size) * 1.5);
+  line-height: 1.3;
+  margin-top: 1.1em;
+  margin-bottom: 0.35em;
+}
+.note h2 {
+  font-size: calc(var(--note-size) * 1.25);
+  line-height: 1.35;
+  margin-top: 1.1em;
+  margin-bottom: 0.3em;
+}
+.note h3 {
+  font-size: calc(var(--note-size) * 1.0625);
+  line-height: 1.4;
+  margin-top: 1em;
+  margin-bottom: 0.25em;
+}
+.note strong {
+  font-weight: 650;
+}
+.note ul,
+.note ol {
+  margin: 0 0 0.7em;
+  padding-left: 1.6em;
+}
+.note li {
+  margin: 0.2em 0;
+}
+.note li > p,
+.note li > div > p {
+  margin: 0;
+}
+.note li > ul,
+.note li > ol {
+  margin: 0.2em 0 0;
+}
+.note li::marker {
+  color: var(--text-2);
+}
+.note a {
+  color: var(--select);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+.note blockquote {
+  margin: 0 0 0.7em;
+  padding: 0.1em 0 0.1em 1em;
+  border-left: 3px solid var(--border-strong);
+  color: var(--text-2);
+}
+.note blockquote > :last-child,
+.note aside > :last-child,
+.note td > :last-child,
+.note th > :last-child {
+  margin-bottom: 0;
+}
+.note aside {
+  margin: 0 0 0.9em;
+  padding: 0.75em 1em;
+  border-radius: var(--r-md);
+  background: var(--fill-grey);
+}
+.note aside[data-callout='tip'] {
+  background: var(--fill-green);
+}
+.note aside[data-callout='warning'] {
+  background: var(--fill-orange);
+}
+.note aside[data-callout='question'] {
+  background: var(--fill-blue);
+}
+.note hr {
+  border: 0;
+  border-top: 1px solid var(--border-strong);
+  margin: 1.4em 0;
+}
+.note code {
+  font:
+    0.88em/1.5 ui-monospace,
+    'Cascadia Code',
+    Consolas,
+    monospace;
+  background: var(--sunken);
+  border-radius: var(--r-xs);
+  padding: 0.1em 0.3em;
+}
+.note pre {
+  margin: 0 0 0.9em;
+  padding: 0.8em 1em;
+  border-radius: var(--r-md);
+  background: var(--sunken);
+  overflow-x: auto;
+}
+.note pre code {
+  background: none;
+  padding: 0;
+  white-space: pre;
+  overflow-wrap: normal;
+}
+
+/* marks */
+.note mark {
+  background: var(--hl-yellow);
+  color: inherit;
+  border-radius: 2px;
+  padding: 0.06em 0;
+  box-decoration-break: clone;
+}
+.note mark[data-hl='green'] {
+  background: var(--hl-green);
+}
+.note mark[data-hl='blue'] {
+  background: var(--hl-blue);
+}
+.note mark[data-hl='pink'] {
+  background: var(--hl-pink);
+}
+.note mark[data-hl='orange'] {
+  background: var(--hl-orange);
+}
+.note u {
+  text-decoration-thickness: from-font;
+  text-underline-offset: 0.18em;
+}
+.note u[data-line] {
+  text-decoration-thickness: 0.13em;
+  text-underline-offset: 0.2em;
+  text-decoration-skip-ink: none;
+}
+.note u[data-line='red'] {
+  text-decoration-color: var(--pen-red);
+}
+.note u[data-line='blue'] {
+  text-decoration-color: var(--pen-blue);
+}
+.note u[data-line='green'] {
+  text-decoration-color: var(--pen-green);
+}
+.note u[data-line='yellow'] {
+  text-decoration-color: var(--pen-yellow);
+}
+.note u[data-line='ink'] {
+  text-decoration-color: var(--pen-ink);
+}
+.note [data-ring] {
+  box-decoration-break: clone;
+  border-radius: 0.7em;
+  outline: 0.11em solid var(--pen-red);
+  outline-offset: 0.14em;
+}
+.note [data-ring='blue'] {
+  outline-color: var(--pen-blue);
+}
+.note [data-ring='green'] {
+  outline-color: var(--pen-green);
+}
+.note [data-ring='yellow'] {
+  outline-color: var(--pen-yellow);
+}
+.note [data-ring='ink'] {
+  outline-color: var(--pen-ink);
+}
+.note [data-ink='red'] {
+  color: var(--pen-red);
+}
+.note [data-ink='blue'] {
+  color: var(--pen-blue);
+}
+.note [data-ink='green'] {
+  color: var(--pen-green);
+}
+.note [data-ink='purple'] {
+  color: var(--ink-purple);
+}
+.note [data-ink='orange'] {
+  color: var(--ink-orange);
+}
+.note [data-ink='grey'] {
+  color: var(--ink-grey);
+}
+.note sup,
+.note sub {
+  font-size: 0.72em;
+  line-height: 0;
+}
+.note .has-comment {
+  background: color-mix(in srgb, var(--select) 10%, transparent);
+  border-bottom: 1.5px solid var(--select);
+}
+.note [data-chip='noteLink'] {
+  color: var(--select);
+  background: var(--select-tint);
+  border-radius: var(--r-xs);
+  padding: 0.05em 0.3em;
+  cursor: pointer;
+}
+
+/* folding: the arrow is drawn in the heading's own left margin, so nothing is added to the text */
+.note > h1::before,
+.note > h2::before,
+.note > h3::before {
+  content: '';
+  position: absolute;
+  left: 6px;
+  top: calc(0.5lh - 4px);
+  width: 6px;
+  height: 6px;
+  border-right: 1.75px solid var(--text-3);
+  border-bottom: 1.75px solid var(--text-3);
+  transform: rotate(45deg);
+  transition:
+    transform var(--fast) var(--ease),
+    opacity var(--fast);
+  opacity: 0;
+}
+.note > h1:hover::before,
+.note > h2:hover::before,
+.note > h3:hover::before {
+  opacity: 1;
+}
+.note > [data-folded]::before {
+  transform: rotate(-45deg);
+  opacity: 1;
+  border-color: var(--text-2);
+}
+.note > [data-folded]::after {
+  content: ' ···';
+  color: var(--text-3);
+  letter-spacing: 1px;
+}
+.note > .is-folded-away {
+  display: none !important;
+}
+
+/* tables always fit the page */
+.table-box {
+  position: relative;
+  margin: 0 0 1em;
+}
+.note table {
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  width: 100%;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-md);
+  overflow: hidden;
+}
+.note td,
+.note th {
+  border: 0;
+  border-right: 1px solid var(--border-strong);
+  border-bottom: 1px solid var(--border-strong);
+  padding: 0.5em 0.65em;
+  vertical-align: top;
+  text-align: left;
+  line-height: 1.5;
+  font-weight: 400;
+  min-width: 0;
+  position: relative;
+}
+.note tr > :last-child {
+  border-right: 0;
+}
+.note tr:last-child > * {
+  border-bottom: 0;
+}
+.note th {
+  background: var(--fill-grey);
+  font-weight: 600;
+}
+.note td p,
+.note th p {
+  margin: 0 0 0.4em;
+}
+.note [data-fill='grey'] {
+  background: var(--fill-grey);
+}
+.note [data-fill='red'] {
+  background: var(--fill-red);
+}
+.note [data-fill='orange'] {
+  background: var(--fill-orange);
+}
+.note [data-fill='yellow'] {
+  background: var(--fill-yellow);
+}
+.note [data-fill='green'] {
+  background: var(--fill-green);
+}
+.note [data-fill='blue'] {
+  background: var(--fill-blue);
+}
+.note [data-fill='purple'] {
+  background: var(--fill-purple);
+}
+.note .selectedCell::after {
+  content: '';
+  position: absolute;
+  inset: 0 -1px -1px 0;
+  background: var(--select-tint);
+  pointer-events: none;
+}
+.table-tools {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  user-select: none;
+}
+.table-line {
+  position: absolute;
+  width: 11px;
+  margin-left: -5.5px;
+  cursor: col-resize;
+  pointer-events: none;
+  opacity: 0;
+  touch-action: none;
+}
+.table-line::after {
+  content: '';
+  position: absolute;
+  left: 4.5px;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--select);
+  border-radius: 1px;
+}
+.table-line.on {
+  opacity: 1;
+  pointer-events: auto;
+}
+.table-plus,
+.table-grip {
+  position: absolute;
+  opacity: 0;
+  border: 0;
+  padding: 0;
+  transition: opacity var(--fast);
+}
+.table-plus.on,
+.table-grip.on {
+  opacity: 1;
+  pointer-events: auto;
+}
+.table-plus {
+  width: 18px;
+  height: 18px;
+  margin: -9px;
+  border-radius: 50%;
+  background: var(--select);
+  cursor: pointer;
+}
+.table-plus::before,
+.table-plus::after {
+  content: '';
+  position: absolute;
+  left: 5px;
+  top: 8.25px;
+  width: 8px;
+  height: 1.5px;
+  background: #fff;
+  border-radius: 1px;
+}
+.table-plus::after {
+  transform: rotate(90deg);
+}
+.table-plus-col {
+  translate: 0 -8px;
+}
+.table-plus-row {
+  translate: -8px 0;
+}
+.table-grip {
+  background: var(--raised);
+  box-shadow: var(--shadow-1);
+  border-radius: var(--r-xs);
+  cursor: pointer;
+}
+.table-grip::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  background: radial-gradient(circle, var(--text-2) 1.1px, transparent 1.4px) 0 0 / 5px 5px;
+}
+.table-grip-col {
+  width: 26px;
+  height: 14px;
+  margin: -7px -13px;
+}
+.table-grip-col::before {
+  width: 15px;
+  height: 10px;
+}
+.table-grip-row {
+  width: 14px;
+  height: 26px;
+  margin: -13px -7px;
+}
+.table-grip-row::before {
+  width: 10px;
+  height: 15px;
+}
+
+/* pictures */
+.pic {
+  position: relative;
+  display: inline-block;
+  vertical-align: top;
+  max-width: 100%;
+  margin: 0.25em 0;
+  line-height: 0;
+}
+.pic img {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: var(--r-sm);
+}
+.pic-ink {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.pic.is-missing {
+  width: min(100%, 320px);
+  padding: 14px;
+  line-height: 1.4;
+  font-size: 13px;
+  color: var(--text-2);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--r-md);
+}
+.pic.ProseMirror-selectednode img {
+  outline: 2px solid var(--select);
+  outline-offset: 2px;
+}
+.pic-grab {
+  position: absolute;
+  right: -4px;
+  top: 50%;
+  width: 8px;
+  height: 44px;
+  margin-top: -22px;
+  border-radius: 4px;
+  background: var(--select);
+  border: 2px solid var(--panel);
+  cursor: ew-resize;
+  opacity: 0;
+  touch-action: none;
+}
+.pic:hover .pic-grab,
+.pic.ProseMirror-selectednode .pic-grab {
+  opacity: 1;
+}
+
+/* to-dos */
+.note ul[data-type='taskList'] {
+  list-style: none;
+  padding-left: 0;
+}
+.note ul[data-type='taskList'] li {
+  display: flex;
+  gap: 0.6em;
+  align-items: flex-start;
+}
+.note ul[data-type='taskList'] li > label {
+  flex: none;
+  padding-top: 0.27em;
+  line-height: 0;
+}
+.note ul[data-type='taskList'] li > div {
+  flex: 1;
+  min-width: 0;
+}
+.note ul[data-type='taskList'] input {
+  width: 1em;
+  height: 1em;
+  margin: 0;
+  accent-color: var(--select);
+}
+.note li[data-checked='true'] > div > p {
+  color: var(--text-3);
+  text-decoration: line-through;
+}
+.ink {
+  position: relative;
+}
+.ink::before {
+  content: '';
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: var(--w);
+  height: var(--h);
+  background: var(--pen-red);
+  -webkit-mask: var(--ink) 0 0 / 100% 100% no-repeat;
+  mask: var(--ink) 0 0 / 100% 100% no-repeat;
+  pointer-events: none;
+  z-index: 1;
+}
+.ink[data-pen-color='blue']::before {
+  background: var(--pen-blue);
+}
+.ink[data-pen-color='green']::before {
+  background: var(--pen-green);
+}
+.ink[data-pen-color='yellow']::before {
+  background: var(--pen-yellow);
+}
+.ink[data-pen-color='ink']::before {
+  background: var(--pen-ink);
+}
+.ink[data-tool='highlighter']::before {
+  background: var(--hl-yellow);
+  mix-blend-mode: multiply;
+}
+.ink[data-tool='highlighter'][data-pen-color='green']::before {
+  background: var(--hl-green);
+}
+.ink[data-tool='highlighter'][data-pen-color='blue']::before {
+  background: var(--hl-blue);
+}
+.ink[data-tool='highlighter'][data-pen-color='pink']::before {
+  background: var(--hl-pink);
+}
+[data-theme='dark'] .ink[data-tool='highlighter']::before {
+  mix-blend-mode: screen;
+  opacity: 0.6;
+}
+.pen-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  cursor: crosshair;
+  touch-action: none;
+}
+.pen-layer[hidden] {
+  display: none;
+}
+.pen-layer svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.ProseMirror-gapcursor {
+  position: relative;
+}
+.note .is-empty:first-child:last-child::before {
+  content: attr(data-placeholder);
+  color: var(--text-3);
+  float: left;
+  height: 0;
+  pointer-events: none;
+}

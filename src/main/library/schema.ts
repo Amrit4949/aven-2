@@ -1,0 +1,62 @@
+/* The library file. One SQLite database holds every note, notebook and setting;
+   pictures and recordings are files beside it. Each change to the shape of the
+   database is one more entry in MIGRATIONS: a past entry is never edited. */
+
+import type { DatabaseSync } from 'node:sqlite';
+
+export const MIGRATIONS: string[] = [
+  /* 1 */ `
+  CREATE TABLE spaces    (id TEXT PRIMARY KEY, name TEXT NOT NULL, position REAL NOT NULL, updatedAt INTEGER NOT NULL, deletedAt INTEGER) STRICT;
+  CREATE TABLE notebooks (id TEXT PRIMARY KEY, name TEXT NOT NULL, spaceId TEXT, position REAL NOT NULL, createdAt INTEGER NOT NULL, updatedAt INTEGER NOT NULL, deletedAt INTEGER) STRICT;
+  CREATE TABLE notes (
+    id TEXT PRIMARY KEY, notebookId TEXT NOT NULL REFERENCES notebooks(id),
+    title TEXT NOT NULL DEFAULT '', doc TEXT NOT NULL, text TEXT NOT NULL DEFAULT '', has TEXT NOT NULL DEFAULT ' ', cover TEXT,
+    kind TEXT NOT NULL DEFAULT 'note', source TEXT, page TEXT NOT NULL DEFAULT '{}',
+    pinnedAt INTEGER, createdAt INTEGER NOT NULL, updatedAt INTEGER NOT NULL, trashedAt INTEGER,
+    rev INTEGER NOT NULL DEFAULT 1) STRICT;
+  CREATE INDEX notes_by_notebook ON notes(notebookId, trashedAt, updatedAt DESC);
+  CREATE INDEX notes_by_time ON notes(trashedAt, updatedAt DESC);
+
+  CREATE TABLE tags      (path TEXT PRIMARY KEY, position REAL NOT NULL DEFAULT 0) STRICT, WITHOUT ROWID;
+  CREATE TABLE note_tags (noteId TEXT NOT NULL REFERENCES notes(id), tag TEXT NOT NULL, PRIMARY KEY (tag, noteId)) STRICT, WITHOUT ROWID;
+  CREATE INDEX tags_of_note ON note_tags(noteId);
+  CREATE TABLE links     (fromId TEXT NOT NULL REFERENCES notes(id), toId TEXT NOT NULL, PRIMARY KEY (fromId, toId)) STRICT, WITHOUT ROWID;
+  CREATE INDEX links_back ON links(toId);
+  CREATE TABLE tasks     (id TEXT PRIMARY KEY, noteId TEXT, text TEXT NOT NULL, dueOn TEXT, doneAt INTEGER, position REAL NOT NULL, createdAt INTEGER NOT NULL, updatedAt INTEGER NOT NULL, deletedAt INTEGER) STRICT;
+  CREATE TABLE comments  (id TEXT PRIMARY KEY, noteId TEXT NOT NULL REFERENCES notes(id), quote TEXT NOT NULL DEFAULT '', text TEXT NOT NULL, createdAt INTEGER NOT NULL, doneAt INTEGER) STRICT;
+  CREATE TABLE searches  (id TEXT PRIMARY KEY, name TEXT NOT NULL, query TEXT NOT NULL, position REAL NOT NULL) STRICT;
+
+  -- A file is written once under the hash of its bytes and never changed, so a picture used in two notes is kept once.
+  CREATE TABLE files (id TEXT PRIMARY KEY, kind TEXT NOT NULL, name TEXT NOT NULL DEFAULT '', mime TEXT NOT NULL, size INTEGER NOT NULL, width INTEGER, height INTEGER, seconds REAL, words TEXT NOT NULL DEFAULT '', data TEXT, createdAt INTEGER NOT NULL) STRICT;
+  CREATE TABLE note_files (noteId TEXT NOT NULL REFERENCES notes(id), fileId TEXT NOT NULL, PRIMARY KEY (noteId, fileId)) STRICT, WITHOUT ROWID;
+  CREATE INDEX notes_of_file ON note_files(fileId);
+
+  CREATE TABLE versions (noteId TEXT NOT NULL REFERENCES notes(id), at INTEGER NOT NULL, title TEXT NOT NULL, doc BLOB NOT NULL, why TEXT NOT NULL, PRIMARY KEY (noteId, at)) STRICT, WITHOUT ROWID;
+  CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL) STRICT, WITHOUT ROWID;
+  -- What was brought in from the old app, exactly as it was. Never changed, never deleted.
+  CREATE TABLE legacy (kind TEXT NOT NULL, oldId TEXT NOT NULL, newId TEXT, record TEXT NOT NULL, broughtAt INTEGER NOT NULL, PRIMARY KEY (kind, oldId)) STRICT, WITHOUT ROWID;
+  -- What still has to be copied to the Drive folder. A row goes only when the file there is written.
+  CREATE TABLE outbox (kind TEXT NOT NULL, id TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (kind, id)) STRICT, WITHOUT ROWID;
+
+  -- Hindi vowel signs (Mn, Mc) count as letters here; without them "संविधान" would also find "सावधान".
+  CREATE VIRTUAL TABLE find USING fts5(noteId UNINDEXED, title, body, extra, tokenize = "unicode61 remove_diacritics 2 categories 'L* N* Co Mn Mc'", prefix = '2 3');
+  `,
+];
+
+/** Brings a database up to date. Each step runs whole or not at all. */
+export function migrate(db: DatabaseSync, backup?: (from: number) => void): void {
+  const now = (db.prepare('PRAGMA user_version').get() as { user_version: number }).user_version;
+  if (now > MIGRATIONS.length) throw new Error('This library was made by a newer Aven. Update Aven to open it.');
+  if (now && now < MIGRATIONS.length) backup?.(now);
+  for (let v = now; v < MIGRATIONS.length; v += 1) {
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      db.exec(MIGRATIONS[v] as string);
+      db.exec(`PRAGMA user_version = ${v + 1}`);
+      db.exec('COMMIT');
+    } catch (e) {
+      db.exec('ROLLBACK');
+      throw e;
+    }
+  }
+}

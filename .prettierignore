@@ -1,0 +1,7 @@
+dist
+installer
+node_modules
+package-lock.json
+tmpdata
+dev-profile
+*.md

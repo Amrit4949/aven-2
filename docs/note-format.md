@@ -1,0 +1,50 @@
+# What a note can hold
+
+A note is one ProseMirror document, kept as JSON in `notes.doc`. The list of kinds is `noteSchema()` in `src/editor/schema/index.ts`; the editor refuses anything else. Colours are kept as names, never as hex, so each theme can draw them well.
+
+## Marks on words
+
+| Mark | Attributes | Looks like |
+| --- | --- | --- |
+| `bold`, `italic`, `strike`, `code`, `superscript`, `subscript` | | |
+| `underline` | `color`: red, blue, green, yellow, ink, or null | a line; coloured when it came from the pen |
+| `highlight` | `color`: yellow, green, blue, pink, orange | |
+| `textStyle` | `size` (px on a 16 px page), `color`: red, blue, green, purple, orange, grey | the note's own text size scales it |
+| `link` | `href` (http, https, mailto) | |
+| `ring` | `color` | a loop round the words |
+| `ink` | `id`, `color`, `strokes` | free pen marks tied to this word |
+| `comment` | `id` | the row in `comments` |
+
+A stroke is `{ tool: 'pen' | 'highlighter', size: 1 | 2 | 3, pts }`. `pts` is packed by `packPoints` (running differences, base64). On words: ems from the left of the word and the top of its letters, in hundredths. On a picture: thousandths of the picture's width, in tenths, with its own `color`.
+
+## Blocks
+
+| Block | Attributes | Content |
+| --- | --- | --- |
+| `paragraph` | `bid` | words |
+| `heading` | `bid`, `level` 1 to 3, `folded` | words |
+| `bulletList`, `orderedList`, `listItem` | | blocks |
+| `taskList`, `taskItem` | `checked` | blocks |
+| `blockquote` | `bid` | blocks |
+| `callout` | `bid`, `kind`: note, tip, warning, question | blocks |
+| `details` with `detailsSummary` and `detailsContent` | `bid`, `open` | a question, and its hidden answer |
+| `codeBlock` | `bid`, `language` | plain text |
+| `table`, `tableRow`, `tableHeader`, `tableCell` | `bid`; cells `colspan`, `rowspan`, `colwidth`, `fill` | blocks |
+| `horizontalRule` | | |
+
+`bid` is a short id that a link can point at and a merge can match. `colwidth` numbers are weights: the table is always as wide as the page or less.
+
+## In a line of words
+
+| Item | Attributes |
+| --- | --- |
+| `picture` | `id` (file), `width` in percent, `px`, `caption`, `ink`; `src` only for a web picture not fetched yet |
+| `recording`, `attachment` | `id` (file), `name` |
+| `noteLink` | `id` of the note, `title` as it was, `anchor`, `label` |
+| `hardBreak` | |
+
+## Rules
+
+- `readFacts(doc)` is the only place that reads words out of a note. A new kind must be added there.
+- The page look (`width`, `paper`, `font`, `size`) is beside the document in `notes.page`, not in it.
+- Old readers must survive new kinds: before a new kind is used, the version that can read it is released.

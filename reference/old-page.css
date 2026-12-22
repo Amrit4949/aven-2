@@ -1,0 +1,202 @@
+/* How the old Aven laid a note out, in three ages. Phase 3 lays an old note out once with
+   these sizes, hidden, so that its pen strokes fall on the words they were drawn at.
+
+     classic  no "geometry" in the ink record, or 1. The usual case.
+     clean    "geometry" 2. The title is in Archivo, the words in the classic family.
+     autumn   before December 2026; the record does not say so, so it is tried and compared.
+
+   A stroke's point (x, y) is x / 10 and y / 10 units from the top left corner of .old-sheet;
+   one unit is the sheet's width / the record's width (760).
+   On Windows, Segoe UI and Georgia are there. For tests elsewhere, Selawik and Gelasio have the same widths. */
+
+.old-sheet {
+  box-sizing: border-box;
+  position: relative;
+  width: 760px;
+  margin: 0;
+  padding: 64px 32px 24px;
+  background: #fff;
+  color: #201e1d;
+}
+/* The old page sizes: standard 760, a4 794, wide 1280, extrawide 1800, canvas 2800, full (as wide as the window was).
+   The ink record's own width says how wide the sheet was. */
+.old-sheet[data-page='a4'] {
+  width: 794px;
+  padding: 56px 64px 72px;
+}
+.old-title {
+  box-sizing: content-box;
+  min-height: 32.94px;
+  margin: 0 0 14px;
+  padding: 0 0 4px;
+  border-bottom: 1.5px solid #888;
+  font:
+    700 27px/1.22 Georgia,
+    Gelasio,
+    serif;
+}
+.old-sheet .ProseMirror {
+  font:
+    14.5px/1.52 'Segoe UI',
+    Selawik,
+    sans-serif;
+  font-variant-ligatures: none;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+.old-sheet .ProseMirror > :first-child {
+  margin-top: 0 !important;
+}
+.old-sheet h1 {
+  margin: 20px 0 8px;
+  font:
+    700 20px/1.28 Georgia,
+    Gelasio,
+    serif;
+}
+.old-sheet h2 {
+  margin: 15px 0 6px;
+  font-size: 15.5px;
+  font-weight: 700;
+  line-height: 1.32;
+}
+.old-sheet h3 {
+  margin: 12px 0 4px;
+  font-size: 14.5px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.old-sheet p {
+  margin: 0 0 10px;
+}
+.old-sheet :is(ul, ol) {
+  margin: 0 0 10px;
+  padding-left: 22px;
+}
+.old-sheet :is(ul, ol) :is(ul, ol) {
+  margin: 3px 0;
+}
+.old-sheet li {
+  margin: 3px 0;
+}
+.old-sheet :is(li, td, th) > p {
+  margin: 0;
+}
+.old-sheet :is(aside, blockquote) {
+  margin: 8px 0 14px;
+  padding: 10px 14px;
+  border: 1px solid #bbb;
+}
+.old-sheet table {
+  width: 100% !important;
+  margin: 0;
+  border: 1px solid #bbb;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+.old-sheet :is(td, th) {
+  padding: 6px 9px;
+  border: 1px solid #c8c8c8;
+  font-size: 13px;
+  line-height: 1.42;
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: break-word;
+}
+.old-sheet th {
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+/* clean */
+.old-sheet[data-age='clean'] {
+  padding: 24px 48px 64px;
+}
+[data-age='clean'] .old-title {
+  min-height: 0;
+  margin: 0 0 16px;
+  padding: 0;
+  border: 0;
+  font:
+    600 28px/1.25 Archivo,
+    sans-serif;
+  letter-spacing: -0.01em;
+}
+[data-age='clean'] .ProseMirror {
+  font-size: 16px;
+  line-height: 1.6;
+}
+[data-age='clean'] :is(h1, h2, h3) {
+  font-family: inherit;
+  font-weight: 600;
+}
+[data-age='clean'] h1 {
+  margin: 28px 0 8px;
+  font-size: 24px;
+  line-height: 1.3;
+}
+[data-age='clean'] h2 {
+  margin: 24px 0 6px;
+  font-size: 20px;
+  line-height: 1.35;
+}
+[data-age='clean'] h3 {
+  margin: 20px 0 4px;
+  font-size: 17px;
+  line-height: 1.4;
+}
+[data-age='clean'] p {
+  margin-bottom: 12px;
+}
+[data-age='clean'] :is(ul, ol) {
+  margin-bottom: 12px;
+  padding-left: 26px;
+}
+[data-age='clean'] li {
+  margin: 4px 0;
+}
+[data-age='clean'] aside {
+  margin: 12px 0 16px;
+  padding: 12px 16px;
+}
+[data-age='clean'] table {
+  margin: 12px 0 16px;
+}
+[data-age='clean'] :is(td, th) {
+  padding: 8px 10px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+[data-age='clean'] th {
+  font-weight: 600;
+}
+
+/* autumn */
+[data-age='autumn'] .ProseMirror {
+  font-family: Archivo, sans-serif;
+  font-size: 15px;
+  line-height: 26px;
+}
+[data-age='autumn'] strong {
+  font-weight: 800;
+}
+[data-age='autumn'] p {
+  margin-bottom: 16px;
+}
+[data-age='autumn'] table {
+  margin: 18px 0 6px;
+  border: 1px solid #ccc;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+[data-age='autumn'] :is(td, th) {
+  padding: 6px 10px;
+  border: 0;
+  border-top: 1px solid #ccc;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 22px;
+}
+[data-age='autumn'] th {
+  font-weight: 700;
+}

@@ -1,0 +1,6 @@
+node_modules/
+dist/
+installer/
+dev-profile/
+tmpdata/
+*.log

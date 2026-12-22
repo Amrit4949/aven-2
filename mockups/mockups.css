@@ -1,0 +1,64 @@
+.bring {
+  width: min(620px, 92vw);
+}
+.bring p {
+  margin: 0 0 14px;
+  color: var(--text-2);
+  max-width: 60ch;
+}
+.bring h3 {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-2);
+  margin: 20px 0 0;
+}
+.bring .set-row p {
+  margin: 2px 0 0;
+}
+.bring .set-row:last-child {
+  border-bottom: 0;
+}
+.bring-counts {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin: 4px 0 10px;
+}
+.bring-count {
+  display: grid;
+  gap: 2px;
+  padding: 12px;
+  border-radius: var(--r-md);
+  background: var(--ground);
+  font-size: 12px;
+  color: var(--text-2);
+  align-content: start;
+}
+.bring-count b {
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--text);
+}
+.bring-good {
+  display: flex;
+  gap: 12px;
+  padding: 14px;
+  border-radius: var(--r-md);
+  background: var(--fill-green);
+  margin-bottom: 14px;
+}
+.bring-good p {
+  margin: 2px 0 0;
+  color: var(--text);
+}
+.bring-good .icon {
+  color: var(--pen-green);
+}
+.set-ok {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--pen-green);
+}

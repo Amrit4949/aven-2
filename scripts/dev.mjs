@@ -1,0 +1,30 @@
+/* npm run dev: the window reloads by itself as you save; the app restarts when the main process changes. */
+import { spawn } from 'node:child_process';
+import electron from 'electron';
+import { build, createServer } from 'vite';
+import { parts } from './build.mjs';
+
+const server = await (await createServer()).listen();
+const url = server.resolvedUrls.local[0];
+let child = null;
+const start = () => {
+  child?.removeAllListeners('exit');
+  child?.kill();
+  child = spawn(electron, ['.', ...process.argv.slice(2)], {
+    stdio: 'inherit',
+    env: { AVEN_PROFILE: 'dev-profile', ...process.env, AVEN_DEV_URL: url },
+  });
+  child.on('exit', () => process.exit());
+};
+await Promise.all(parts.map((p) => build(p)));
+start();
+for (const p of parts) {
+  const w = await build({ ...p, build: { ...p.build, watch: {} } });
+  let first = true;
+  w.on('event', (e) => {
+    if (e.code === 'END') {
+      if (first) first = false;
+      else start();
+    }
+  });
+}

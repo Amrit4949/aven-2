@@ -1,0 +1,210 @@
+/* Makes a stand-in for the old Aven's folder (%APPDATA%\Aven), with one made-up record of every kind.
+     npx electron reference/make-old-profile.cjs <folder> [number of extra notes]
+   The shapes are the old app's own; the words are invented. Tests use it. Never point it at a real folder. */
+const { app, BrowserWindow, protocol } = require('electron');
+const path = require('node:path');
+
+const args = process.argv.slice(process.argv.findIndex((a) => a.endsWith('make-old-profile.cjs')) + 1);
+app.setPath('userData', path.resolve(args[0]));
+protocol.registerSchemesAsPrivileged([
+  { scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true } },
+]);
+
+/** Runs inside the page. */
+async function fill(extra) {
+  const db = await new Promise((done, fail) => {
+    const q = indexedDB.open('aven', 2);
+    q.onupgradeneeded = () => {
+      for (const s of ['notes', 'notebooks', 'tasks', 'attachments']) q.result.createObjectStore(s, { keyPath: 'id' });
+      q.result.createObjectStore('meta', { keyPath: 'key' });
+    };
+    q.onsuccess = () => done(q.result);
+    q.onerror = () => fail(q.error);
+  });
+  const put = (store, value) =>
+    new Promise((done, fail) => {
+      const t = db.transaction(store, 'readwrite');
+      t.objectStore(store).put(value);
+      t.oncomplete = done;
+      t.onerror = () => fail(t.error);
+    });
+  const id = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+  const day = 86_400_000;
+  const start = Date.UTC(2026, 9, 1);
+  const picture = async (colour) => {
+    const c = new OffscreenCanvas(320, 180);
+    const g = c.getContext('2d');
+    g.fillStyle = colour;
+    g.fillRect(0, 0, 320, 180);
+    return c.convertToBlob({ type: 'image/png' });
+  };
+  const note = (n, more) => ({
+    id: id(n),
+    title: '',
+    body: '',
+    boxes: [],
+    notebookId: 'nb-inbox',
+    tags: [],
+    kind: 'note',
+    captureMeta: null,
+    pinned: false,
+    deleted: false,
+    createdAt: start + n * day,
+    updatedAt: start + n * day + 5000,
+    ...more,
+  });
+  const notes = [
+    note(1, {
+      title: 'Parliament',
+      notebookId: 'nb-polity',
+      tags: ['#polity/parliament', '#revise'],
+      pinned: true,
+      body: `# Two Houses\n\n- ==**Lok Sabha**==: the House of the People\n- =={green}**Rajya Sabha**==: the Council of States\n\n![The two Houses|45%](attachments/${id(101)}.png)\n\nSee [[Money Bill]] and [[Money Bill#Who decides|the Speaker]].`,
+      comments: [
+        {
+          id: 'c1',
+          quote: 'Council of States',
+          text: 'One third retire every two years',
+          author: 'You',
+          createdAt: start,
+        },
+      ],
+      pageSize: 'wide',
+      pageStyle: 'ruled',
+      fontStyle: 'serif',
+    }),
+    note(2, {
+      title: 'Money Bill',
+      notebookId: 'nb-polity',
+      tags: ['#polity/parliament'],
+      body: '## Who decides\n\nThe Speaker. H^^{sub}2^^O and x^^2^^ stay as they are.\n\n> [!tip] Remember\n> Only in the Lok Sabha.\n\n| Bill | Where |\n|---|:-:|\n| Money | Lok Sabha |\n| Ordinary | Either |',
+      boxes: [{ id: 'b1', title: 'Side', body: 'A note at the side.', x: 780, y: 120, width: 260 }],
+      recordings: [{ id: id(103), mime: 'audio/webm', duration: 12, size: 24000, createdAt: start, name: 'Class' }],
+      textSize: 18,
+    }),
+    note(3, { title: 'राज्य सभा', notebookId: 'nb-polity', body: '- [ ] अनुच्छेद 80 पढ़ना है\n- [x] अनुच्छेद 79' }),
+    note(4, {
+      body: `Slide from class\n\n![|180px](attachments/${id(102)}.png)\n\n![lost](attachments/${id(199)}.png)`,
+    }),
+    note(5, {
+      title: 'Monsoon explained',
+      kind: 'clip',
+      captureMeta: { url: 'https://example.org/monsoon', from: 'clip' },
+      body: 'Text from a page.\n\n[![chart\\](https://example.org/a.png)](https://example.org)',
+    }),
+    note(6, { title: 'Thrown away', deleted: true, body: 'Still here, in the trash.' }),
+    note(7, {}),
+    note(8, { title: 'Money Bill', body: 'A second note with the same name, in the Inbox.' }),
+    { ...note(9, { title: 'Sample', body: 'From the first start of the old app.' }), id: 'n-welcome' },
+  ];
+  for (const n of notes) await put('notes', n);
+  for (let i = 0; i < extra; i += 1)
+    await put(
+      'notes',
+      note(1000 + i, { title: `Extra ${i}`, body: `- ==**Term ${i}**==: ${'words '.repeat(i % 200)}` }),
+    );
+
+  await put('notebooks', { id: 'nb-inbox', name: 'Inbox', createdAt: start });
+  await put('notebooks', { id: 'nb-polity', name: 'Polity', createdAt: start });
+  await put('notebooks', { id: 'nb-ethics', name: 'Ethics', createdAt: start });
+  await put('tasks', {
+    id: 't1',
+    text: 'Revise Polity',
+    done: false,
+    noteId: id(1),
+    createdAt: start,
+    doneAt: null,
+    dueDate: '2026-12-24',
+  });
+  await put('tasks', {
+    id: 't-draft',
+    text: 'Sample task',
+    done: true,
+    noteId: null,
+    createdAt: start,
+    doneAt: start,
+    dueDate: null,
+  });
+  const meta = {
+    seeded: true,
+    scratchpads: [
+      { id: 's1', title: 'Today', text: 'Buy a pen' },
+      { id: 's2', title: 'Ideas', text: 'Essay on water' },
+    ],
+    savedSearches: ['tag:polity updated:week', '"money bill"'],
+    notebookOrder: ['nb-polity', 'nb-ethics', 'nb-inbox'],
+    homeLayout: ['quick', 'recent'],
+    spaces: { v: 1, items: [{ id: 'sp1', name: 'Prelims', notebookIds: ['nb-polity'], pinnedNoteIds: [id(3)] }] },
+  };
+  for (const [key, value] of Object.entries(meta)) await put('meta', { key, value });
+
+  const a = await picture('#c4defc');
+  const b = await picture('#bdebc4');
+  const files = [
+    { id: id(101), mime: 'image/png', width: 320, height: 180, size: a.size, bytes: a, ocr: 'Lok Sabha Rajya Sabha' },
+    { id: id(102), mime: 'image/png', width: 320, height: 180, size: b.size, bytes: b },
+    {
+      id: id(103),
+      kind: 'audio',
+      mime: 'audio/webm',
+      duration: 12,
+      size: 24000,
+      name: 'Class',
+      createdAt: start,
+      bytes: new Blob([new Uint8Array(24000).fill(9)], { type: 'audio/webm' }),
+    },
+    {
+      id: id(104),
+      kind: 'document',
+      mime: 'application/pdf',
+      name: 'Syllabus.pdf',
+      size: 5000,
+      createdAt: start,
+      bytes: new Blob([new Uint8Array(5000).fill(37)], { type: 'application/pdf' }),
+    },
+    {
+      id: id(105),
+      kind: 'drawing',
+      width: 760,
+      height: 300,
+      strokes: [{ tool: 'pen', colour: 'blue', size: 2, pts: 'ngjGLWTOCgsA' }],
+      points: 2,
+      createdAt: start,
+      updatedAt: start,
+    },
+    {
+      id: `ink:${id(1)}`,
+      kind: 'pageInk',
+      noteId: id(1),
+      version: 1,
+      width: 760,
+      height: 1000,
+      strokes: [{ tool: 'pen', colour: 'red', size: 2, pts: 'ngjGLWTOCgsA' }],
+      points: 2,
+      updatedAt: start + 6 * day,
+    },
+    {
+      id: `rev:${id(1)}`,
+      kind: 'revisions',
+      noteId: id(1),
+      list: [{ id: 'r1', at: start + 2 * day, title: 'Parliament', body: '# Two Houses' }],
+    },
+  ];
+  for (const f of files) await put('attachments', f);
+  localStorage.setItem('aven.theme', 'paper');
+  localStorage.setItem('aven.note.zoom', '110');
+  localStorage.setItem('aven_gemini_config', JSON.stringify({ apiKey: 'made-up-key', model: 'made-up-model' }));
+  db.close();
+  return notes.length + extra;
+}
+
+void app.whenReady().then(async () => {
+  const page = { headers: { 'content-type': 'text/html' } };
+  protocol.handle('app', () => new Response('<!doctype html><title>old</title>', page));
+  const win = new BrowserWindow({ show: false, webPreferences: { sandbox: true, contextIsolation: true } });
+  await win.loadURL('app://aven/index.html');
+  const made = await win.webContents.executeJavaScript(`(${fill})(${Number(args[1] ?? 0)})`);
+  process.stdout.write(`${made} notes, written by Chromium ${process.versions.chrome}\n`);
+  win.destroy();
+  setTimeout(() => app.quit(), 800); // time for the database to reach the disk
+});

@@ -1,0 +1,184 @@
+/* One open note: strip, tools, page, footer. */
+
+import type { Editor } from '@tiptap/core';
+import { TextSelection } from '@tiptap/pm/state';
+import { EditorContent, useEditorState } from '@tiptap/react';
+import { useEffect, useRef } from 'react';
+import { penKey } from '../../editor/pen/penLayer';
+import type { Note } from '../../main/library/library';
+import { useApp } from '../state/app';
+import { library } from '../state/library';
+import { Icon } from '../ui/Icon';
+import { Popover, useMenu } from '../ui/layers';
+import { useNoteEditor } from './editor';
+import { LinkBox } from './LinkBox';
+import { PenBar } from './PenBar';
+import { SelectionBar } from './SelectionBar';
+import { TableMenu } from './TableMenu';
+import { Toolbar } from './Toolbar';
+import { nextNoteSize, TopBar } from './TopBar';
+import { useOpenNote } from './useOpenNote';
+
+export function NoteView() {
+  const editor = useNoteEditor();
+  const { note, change, reload } = useOpenNote(editor);
+  const drawing = useEditorState({ editor, selector: ({ editor: e }) => Boolean(penKey.getState(e.state)?.on) });
+  const scroll = useRef<HTMLDivElement>(null);
+  const id = note?.id;
+  useEffect(() => {
+    scroll.current?.scrollTo(0, 0);
+  }, [id]);
+
+  const page = note?.page ?? {};
+  useEffect(() => {
+    // Ctrl+= and Ctrl+- change this note's letters, never the zoom of the page: the lines always fit the window.
+    const keys = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || !note) return;
+      const by = e.key === '=' || e.key === '+' ? 1 : e.key === '-' ? -1 : e.key === '0' ? 0 : null;
+      if (by === null) return;
+      e.preventDefault();
+      change({ page: { ...note.page, size: by ? nextNoteSize(note.page.size ?? 16, by) : 16 } });
+    };
+    window.addEventListener('keydown', keys);
+    return () => window.removeEventListener('keydown', keys);
+  }, [note, change]);
+
+  return (
+    <section className="note-view" aria-label="Note" data-empty={note ? undefined : ''}>
+      {note && <TopBar editor={editor} note={note} change={change} reload={reload} />}
+      {drawing ? <PenBar editor={editor} /> : <Toolbar editor={editor} />}
+      <div className="note-scroll" ref={scroll}>
+        <div
+          className="page"
+          data-width={page.width ?? 'standard'}
+          data-paper={page.paper ?? 'blank'}
+          data-font={page.font ?? 'sans'}
+          style={{ '--note-size': `${page.size ?? 16}px` } as React.CSSProperties}
+          onMouseDown={(e) => toEnd(e, editor)}
+        >
+          <textarea
+            className="note-title"
+            rows={1}
+            placeholder="Title"
+            aria-label="Title"
+            value={note?.title ?? ''}
+            onChange={(e) => change({ title: e.target.value.replace(/\n/g, ' ') })}
+            onKeyDown={(e) => intoPage(e, editor)}
+          />
+          <EditorContent editor={editor} className="note-holder" />
+        </div>
+      </div>
+      {note && <Footer note={note} reload={reload} />}
+      <SelectionBar editor={editor} />
+      <LinkBox editor={editor} />
+      <TableMenu editor={editor} />
+    </section>
+  );
+}
+
+/** Enter or the down key in the title goes into the note. */
+function intoPage(e: React.KeyboardEvent<HTMLTextAreaElement>, editor: Editor): void {
+  if (e.nativeEvent.isComposing) return;
+  const atEnd = e.currentTarget.selectionStart === e.currentTarget.value.length;
+  if (e.key !== 'Enter' && !(e.key === 'ArrowDown' && atEnd)) return;
+  e.preventDefault();
+  editor.view.dispatch(editor.state.tr.setSelection(TextSelection.atStart(editor.state.doc)));
+  editor.view.focus();
+}
+/** A press on the empty page below the note puts the caret at its end. */
+function toEnd(e: React.MouseEvent, editor: Editor): void {
+  if (e.target !== e.currentTarget || e.clientY < editor.view.dom.getBoundingClientRect().bottom) return;
+  e.preventDefault();
+  editor.view.dispatch(editor.state.tr.setSelection(TextSelection.atEnd(editor.state.doc)));
+  editor.view.focus();
+}
+
+function Footer({ note, reload }: { note: Note; reload: () => Promise<void> }) {
+  const saving = useApp((s) => s.saving);
+  const add = useMenu();
+  return (
+    <footer className="note-foot">
+      {note.tags.map((t) => (
+        <span className="chip" key={t}>
+          #{t}
+          <button
+            type="button"
+            aria-label={`Take off #${t}`}
+            onClick={() => void library.removeTag(note.id, t).then(reload)}
+          >
+            <Icon name="close" size={14} />
+          </button>
+        </span>
+      ))}
+      <button type="button" className="chip chip-add" onClick={add.toggle}>
+        <Icon name="tag" size={14} />
+        Add tag
+      </button>
+      {add.anchor && (
+        <Popover at={add.anchor} onClose={add.close} placement="top-start">
+          <TagBox
+            note={note}
+            done={async () => {
+              add.close();
+              await reload();
+            }}
+          />
+        </Popover>
+      )}
+      <span className="grow" />
+      <span className={`save-state is-${saving}`} role="status">
+        {saving === 'saved' ? (
+          <>
+            <Icon name="check" size={14} />
+            All changes saved
+          </>
+        ) : saving === 'saving' ? (
+          'Saving…'
+        ) : (
+          <>
+            <Icon name="warning" size={14} />
+            Not saved yet. Trying again
+          </>
+        )}
+      </span>
+    </footer>
+  );
+}
+
+function TagBox({ note, done }: { note: Note; done: () => Promise<void> }) {
+  const tags = useApp((s) => s.tags);
+  const input = useRef<HTMLInputElement>(null);
+  const add = (tag: string) => void library.addTag(note.id, tag).then(done);
+  return (
+    <form
+      className="box"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (input.current?.value.trim()) add(input.current.value);
+      }}
+    >
+      <div className="field">
+        <Icon name="tag" size={16} />
+        <input
+          ref={(el) => {
+            input.current = el;
+            el?.focus();
+          }}
+          placeholder="Name of the tag"
+          aria-label="Tag"
+          list="tag-names"
+        />
+      </div>
+      <div className="tag-cloud">
+        {tags
+          .filter((t) => !note.tags.includes(t.path))
+          .slice(0, 12)
+          .map((t) => (
+            <button type="button" className="chip" key={t.path} onClick={() => add(t.path)}>
+              #{t.path}
+            </button>
+          ))}
+      </div>
+    </form>
+  );
+}

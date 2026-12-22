@@ -1,0 +1,39 @@
+import type { Editor } from '@tiptap/core';
+import { EditorState } from '@tiptap/pm/state';
+import type { DocNode, NoteDoc } from '../shared/doc/types';
+import { shortId, WITH_ID } from '../shared/doc/ids';
+
+/** Gives every block that lacks one an id, and any copied id a new one. */
+export function withIds(doc: NoteDoc): NoteDoc {
+  const seen = new Set<string>();
+  const visit = (node: DocNode): DocNode => {
+    const next: DocNode = node.content ? { ...node, content: node.content.map(visit) } : node;
+    if (!WITH_ID.includes(node.type)) return next;
+    const own = node.attrs?.bid as string | undefined;
+    const bid = own && !seen.has(own) ? own : shortId();
+    seen.add(bid);
+    return { ...next, attrs: { ...next.attrs, bid } };
+  };
+  return { ...doc, content: doc.content.map(visit) };
+}
+
+const openNow = new WeakMap<Editor, symbol>();
+
+/** Shows another note in the same editor.
+    - The undo history starts empty, so undo can never reach into another note.
+    - Every block has its id BEFORE the first key press. An id added while a Hindi
+      letter is being composed redraws the line and types that letter twice.
+   It answers with the way to read this note's words. Once another note is open that
+   way is closed: it throws, so one note's words can never be saved as another's. */
+export function openDoc(editor: Editor, doc: NoteDoc): () => NoteDoc {
+  const { schema, plugins } = editor.state;
+  editor.view.updateState(EditorState.create({ schema, doc: schema.nodeFromJSON(withIds(doc)), plugins }));
+  // Tells the toolbar to look again. It changes nothing in the note, so nothing is saved.
+  editor.view.dispatch(editor.state.tr.setMeta('addToHistory', false));
+  const mine = Symbol('open note');
+  openNow.set(editor, mine);
+  return () => {
+    if (openNow.get(editor) !== mine) throw new Error('Another note is open now');
+    return editor.getJSON() as NoteDoc;
+  };
+}

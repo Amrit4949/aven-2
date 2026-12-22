@@ -1,0 +1,54 @@
+/* The one tooltip of the window. Whatever has data-tip shows its name (and its keys, from
+   data-keys) when the pointer rests on it or the Tab key reaches it. It lies above
+   everything and is moved inwards at the edges, so it is never cut off. */
+
+import { computePosition, flip, offset, shift } from '@floating-ui/dom';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Kbd } from './controls';
+
+const WAIT = 450;
+
+export function Tips() {
+  const [over, setOver] = useState<HTMLElement | null>(null);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let now: HTMLElement | null = null;
+    const show = (el: HTMLElement | null) => {
+      if (el === now) return;
+      now = el;
+      clearTimeout(timer);
+      setOver(null);
+      if (el) timer = setTimeout(() => el.isConnected && setOver(el), WAIT);
+    };
+    const find = (e: Event) => (e.target instanceof Element ? e.target.closest<HTMLElement>('[data-tip]') : null);
+    const pointer = (e: Event) => show(find(e));
+    const focus = (e: Event) => show((e.target as Element).matches(':focus-visible') ? find(e) : null);
+    const away = () => show(null);
+    window.addEventListener('pointerover', pointer);
+    window.addEventListener('focusin', focus);
+    for (const name of ['pointerdown', 'keydown', 'wheel', 'blur']) window.addEventListener(name, away, true);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('pointerover', pointer);
+      window.removeEventListener('focusin', focus);
+      for (const name of ['pointerdown', 'keydown', 'wheel', 'blur']) window.removeEventListener(name, away, true);
+    };
+  }, []);
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!over || !el) return;
+    void computePosition(over, el, {
+      placement: 'bottom',
+      strategy: 'fixed',
+      middleware: [offset(6), flip({ padding: 6 }), shift({ padding: 6 })],
+    }).then(({ x, y }) => Object.assign(el.style, { left: `${x}px`, top: `${y}px`, opacity: '1' }));
+  }, [over]);
+  if (!over) return null;
+  return (
+    <div className="tip" ref={box} aria-hidden="true" key={over.dataset.tip}>
+      {over.dataset.tip}
+      {over.dataset.keys && <Kbd keys={over.dataset.keys} />}
+    </div>
+  );
+}

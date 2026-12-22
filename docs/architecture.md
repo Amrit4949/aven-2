@@ -1,0 +1,96 @@
+# How Aven is built
+
+```
+ window (React)                      bridge             main process (Node)                 disk
+ src/app        what is shown        window.aven        src/main/library   notes, search    %APPDATA%\Aven 2\Library\
+ src/editor     the note itself      one door,          src/main/main.ts   window, files      library.db      (SQLite)
+ src/shared     used by both         checked names      later: old/ drive/ ai/ ocr/           files\ab\<id>.png
+                                                                                              backups\library-<day>.db
+```
+
+The window shows and edits. It has no Node, no network and no file access; a strict content policy blocks anything else. Everything it needs it asks for by name through `window.aven.call(name, args)`. `src/app/state/library.ts` turns that into `library.readNote(id)` and so on, with the types of the `Library` class itself.
+
+## Files
+
+| Folder | What is in it |
+| --- | --- |
+| `src/shared/api.ts` | The door: `LIBRARY_CALLS`, `LibraryApi`, `AvenBridge` |
+| `src/shared/doc/` | `types.ts` the note as JSON, `read.ts` `readFacts(doc)`: words, links, files, what it has; `ids.ts` |
+| `src/shared/ink/` | `points.ts` packing, `match.ts` what a stroke means, `draw.ts` strokes to a picture |
+| `src/shared/legacy/` | Reads the old app's Markdown and Drive files: `readBody`, `readInline`, `readNoteFile` |
+| `src/shared/search/parse.ts` | Typed words to a `Query` |
+| `src/shared/text/` | `tidy.ts` mends pasted text, `keyName.ts` names a key press |
+| `src/main/library/` | `schema.ts` tables, `base.ts` database, `places.ts` spaces, notebooks, tags, tasks, settings, `library.ts` notes, versions, files, `search.ts`, `safety.ts` |
+| `src/editor/schema/` | `noteSchema()`: every mark and block a note can hold |
+| `src/editor/commands/` | `registry.ts` all writing commands, `table.ts`, `wrap.ts` |
+| `src/editor/plugins/` | `fitTable.ts`, `folding.ts`, `pictureView.ts`, `undoSteps.ts` |
+| `src/editor/pen/` | `penLayer.ts` drawing, `inkMark.ts` marks on words, `importInk.ts` old strokes, `words.ts` where each word is |
+| `src/app/state/` | `app.ts` the one store, `saver.ts`, `look.ts` this computer's look, `library.ts` |
+| `src/app/{shell,list,note,home,search,settings}/` | The screens |
+| `src/app/ui/` | Shared parts: `controls.tsx` (Button, IconButton, Menu, Segmented, Switch, Tick, Stepper, Dialog, Kbd), `layers.tsx` (Popover, useMenu, useLayer), `icons.ts`, `Tips.tsx` |
+| `mockups/` | Screens drawn with the real parts, not connected yet |
+| `test/` | `*.test.ts` quick tests, `fixtures/` made-up notes, `app/` tests that use the real app |
+
+## The tables
+
+| Table | Holds |
+| --- | --- |
+| `notes` | One row per note: `title`, `doc` (JSON), `text` and `has` (made from the doc), `page` (look), `pinnedAt`, `trashedAt`, `rev` |
+| `notebooks`, `spaces`, `tags`, `note_tags` | Places. A notebook may stand in a space. A tag is a path: `polity/constitution` |
+| `links`, `note_files` | Made again from the doc at every save |
+| `tasks`, `comments`, `searches` | Beside the notes |
+| `files` | Pictures, recordings, documents. The id is the hash of the bytes, so the same picture is kept once and never changes. `words` holds what was read in it |
+| `versions` | Older texts, packed |
+| `settings` | `key` to JSON |
+| `legacy` | Every record of the old app, exactly as it was |
+| `outbox` | What the Drive copy still has to write |
+| `find` | Search words (FTS5): title, body, extra (tags and words in pictures) |
+
+`has` is a list of words with spaces around each: ` picture hl:green open-todo `. Search uses it for `has:` and `hl:`.
+
+## How a letter is saved
+
+Typing makes a ProseMirror transaction. `useOpenNote` hears `update` and tells the `Saver`. 400 ms after the last key, and never later than 2 s, the saver reads the document and calls `saveNote(id, { doc }, rev)`. In one transaction the library keeps an older version if it is time, writes the note, and makes its words, links and files again. `rev` goes up by one. If `rev` is not the one the change started from, nothing is written and the words go into a second copy. A save that fails is tried again every 3 s, and the footer says so. Closing waits up to 4 s for the last save.
+
+Rules that keep this safe:
+
+- Move, pin, trash and tags do not change `rev`, so they never collide with typing.
+- `openDoc(editor, doc)` is the only way to put a note into the editor. It starts a new undo history and returns a function that reads the note; that function throws once another note is open.
+- A new note is only written when something is typed (`Spot.draft`).
+
+## Recipes
+
+**A new thing the window can ask for.** Write the method in `Library` or `Places` (a new file with `class Safety extends Places` if one grows past 400 lines; put it into the chain `Library extends … extends Base`). Add its name to `LIBRARY_CALLS`. Test it in `test/library.test.ts`. Now `library.name(...)` works in the window, typed.
+
+**Something that is not the library** (old notes, Drive, AI, printing). Phase 1 makes a second door for it. A folder in `src/main/` with one class; one line per call in `AppApi` and `APP_CALLS` in `src/shared/api.ts`, named like `'old.find'`; the main process keeps `Record<AppCall, function>` and checks the name just as it does for the library. In the window: `ask('old.find')`. What main has to tell by itself goes out as `News` (`{ about: 'old', done, total }`), heard with `onNews`.
+
+**A writing command.** An entry in `COMMANDS` with an id in `CommandId`. Put it in `SHOWN` if it can be lit, and in a toolbar group or menu list in `Toolbar.tsx`. Keys only as `Ctrl+Shift+…` that are still free. `test/app/keys.mjs` finds it by itself if it has a key or stands in Insert or Kind of text; otherwise add a check there.
+
+**A key for the whole app.** An entry in `APP_KEYS`, and its check in `anywhere` in `test/app/keys.mjs`.
+
+**A setting.** Of this computer: a field in `Look`. Of the library: `setSetting(key, value)` and `settings[key]`. List it in the table below. Show it with `SettingRow` in its group in `src/app/settings/`; when a group is longer than 60 lines give it its own file.
+
+**A column or table.** One more string in `MIGRATIONS`. Then a test that opens a library made before the change: keep a small one in `test/fixtures/` as SQL text, made with the version before.
+
+**A new block or mark.** Its schema in `src/editor/schema/`, its look in `note.css` for all three themes, its case in `readFacts`, in the Markdown writer (phase 10), and a line in `docs/note-format.md`.
+
+**A slow job** (reading pictures, copying, importing). In a `utilityProcess`, or in small steps with `setImmediate` between them. The main process answers the window; it must never be busy for more than 50 ms.
+
+## Settings kept in the library
+
+| Key | Value | Phase |
+| --- | --- | --- |
+| `scratchPad` | text (becomes `scratchPads` in phase 2) | starter |
+| `quickNote` | what is typed in the quick note and not saved yet | starter |
+| `scratchPads` | `[{ id, title, text }]` | 2 |
+| `broughtIn` | the last report of the import, in numbers | 2 |
+| `sections` | `{ order: string[], hidden: string[] }` of the sidebar | 4 |
+| `writing` | `{ size, width, paper, font, tidy }` for new notes | 5 |
+| `home` | `{ order: string[], hidden: string[] }` | 8 |
+| `pictures` | `{ read }`: read the words in pictures | 9 |
+| `drive` | `{ on, folder, lastAt }` | 10 |
+| `ai` | `{ on, model, language }`, never the key | 11 |
+
+## Speed that must stay
+
+Measured with 2,000 heavy notes: the list 71 ms, a search 14 ms, saving a 59 KB note 18 ms, one letter in it 0.9 ms. If a change makes one of these more than twice as slow, it is not done.

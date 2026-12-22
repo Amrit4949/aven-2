@@ -1,0 +1,77 @@
+# Traps
+
+Each of these cost time once. Read the part that belongs to your phase.
+
+## In the old app, and why this one is built as it is
+
+| What went wrong | What prevents it here |
+| --- | --- |
+| Pen marks slid off their words whenever the layout changed a little | Marks hang on words, pictures or a drawing box |
+| Underline, alignment and indent were lost on save, because the file format had no place for them | One document format that holds everything the buttons can do |
+| The sync wrote older text over newer, and a deleted note came back | `rev`, second copies, and a Drive copy that only goes one way |
+| A "delete" that did nothing; an "insert row above" that inserted below; buttons that did nothing | One list of commands, and a test that presses each |
+| The page zoomed by itself with the wheel | No zoom exists |
+| A missing import blanked a screen although the build was green | Strict types, and tests that use the real app |
+| Files of 4,500 lines that nobody could change safely | 500 lines at most |
+| Text searches that took minutes on one long line | Every pattern is tried on a line of 50,000 signs and more |
+| Case changes flattened bold and links; copying a note lost its comments | Change the document by steps, never by rewriting its text |
+
+## The window's store
+
+- An answer that was on its way can put back an older value of something just changed here. `refresh()` drops an answer that is not the newest, and never overwrites a setting changed since it was asked. Keep both rules for anything new.
+- What a person types anywhere, not only in a note, must outlive leaving the page and closing the window: see `useKept` in `Home.tsx` and `beforeClosing`.
+
+## TipTap and ProseMirror
+
+- `setContent` puts the change into the undo history: one undo would bring the previous note back. Use `openDoc`.
+- An id added while someone types Hindi with an input method doubles the first letter. Blocks get their ids in `openDoc`; plugins must not touch the document while `view.composing`.
+- `editor.commands.focus()` waits a frame; the next key may be lost. Use `editor.view.focus()`.
+- Plugins may change a note as it opens (a last empty line). Such a change must never be saved.
+- If `useEditor` gets a new options object while the pen is on, it stores "cannot be written in" for good.
+- `can().toggleHeading()` says no in a bullet although the command can do it. Ask `can().clearNodes()` too.
+- The ready-made `setDetails` and `toggleWrap` go wrong in lists. Use `toggleHidden` and `toggleAround` in `wrap.ts`.
+- `setNodeMarkup` on a picture drops its marks unless you pass `node.marks`.
+- A text change inside a node view with its own HTML must be ignored in `ignoreMutation`, or the view is made again at every press.
+- In a table, a normal text selection may end in another cell. Ask `selection instanceof CellSelection`.
+
+## React and the window
+
+- A field inside something with `visibility: hidden` cannot take the caret. Use `opacity: 0`.
+- A menu that takes the focus loses the chosen words. `Popover` prevents it; do not build another.
+- A layer that opens must be in `useLayer`, or Escape closes the wrong thing.
+- Tips inside a box with `overflow: hidden` are cut off. `Tips.tsx` draws them above everything.
+
+## Electron
+
+- `protocol.registerSchemesAsPrivileged` counts once. All schemes (`aven`, and `app` for the old library's reader) go into the one call in `main.ts`; a second call takes the first away.
+- Chromium fetches a spelling list as soon as a session exists. `session-created` in `main.ts` stops it for every session. Leave it there.
+- `app.setPath('userData', …)` must run before the app is ready.
+- An unpackaged app has the name of `package.json`, a packaged one that of the installer. The data folder is therefore set by hand.
+- The installer's folder comes from `name` in `package.json`, on Windows without regard to capitals. The old app has `Aven`; this one must never be called `aven`.
+- `webContents.setZoomFactor` changes px everywhere: measure with `getBoundingClientRect`, never with window sizes kept from before.
+
+## SQLite
+
+- `node:sqlite` works at once and blocks. A question that takes 100 ms stops the whole app for 100 ms.
+- One `BEGIN` inside another fails. Use `tx`, which joins an open one.
+- A file copied while the database is open may be broken. Use `backup()` or `VACUUM INTO`.
+- FTS5 forgets Hindi vowel signs unless `categories` names them (`schema.ts`). After a change there, make `find` new from all notes.
+
+## Hindi and Indian keyboards
+
+- Ctrl+Alt is AltGr: it types ₹ and signs.
+- Compare text after `normalize('NFC')`. Letters are not the same as code units: cut words with `Intl.Segmenter`, not with `slice`.
+- `\b` and `\w` in patterns know only English. Use `[\p{L}\p{M}\p{N}]` with `u`.
+
+## GitHub and cloud sessions
+
+- A session starts from `main` with only the newest commits. Work on a branch is invisible to it until it asks: `npm run where`.
+- The logs, pictures and installers of a run lie on servers a cloud session may not reach. `gh run list` and `gh run watch` work; for the rest there is the branch `windows-results`.
+- "Run workflow" can be pressed only for a workflow that is on `main`.
+- GitHub refuses a commit with a file over 100 MB, so an installer never goes into one.
+
+## Testing
+
+- A green build proves little. Start the app and press the thing.
+- Give the app 60 ms after a key before looking; 400 ms and more before looking into the library.
+- Tests use made-up notes and a folder of their own. If a test needs `Aven 2` or `Aven` in `%APPDATA%`, it is wrong.

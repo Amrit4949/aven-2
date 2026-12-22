@@ -1,0 +1,293 @@
+import { spawn } from 'node:child_process';
+import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { Library } from '../src/main/library/library';
+import { tooMany } from '../src/main/library/safety';
+import type { NoteDoc } from '../src/shared/doc/types';
+import { parseQuery } from '../src/shared/search/parse';
+
+const doc = (...lines: string[]): NoteDoc => ({
+  type: 'doc',
+  content: lines.map((t) => ({ type: 'paragraph', content: [{ type: 'text', text: t }] })),
+});
+let dir: string;
+let lib: Library;
+let t = Date.parse('2026-12-22T09:00:00');
+const tick = (ms: number) => {
+  t += ms;
+};
+beforeEach(() => {
+  dir = mkdtempSync(path.join(process.env.SCRATCH ?? tmpdir(), 'lib-'));
+  lib = new Library(dir, { now: () => t });
+});
+afterEach(() => {
+  try {
+    lib.close();
+  } catch {
+    /* closed already */
+  }
+  rmSync(dir, { recursive: true, force: true });
+});
+const ids = (query: string) => lib.list({ query }).notes.map((n) => n.title);
+
+describe('saving', () => {
+  it('saves, and refuses a change made on an older copy', () => {
+    const n = lib.createNote({ title: 'Preamble', doc: doc('We, the people') });
+    const a = lib.saveNote(n.id, { doc: doc('We, the people of India') }, n.rev);
+    expect(a).toMatchObject({ ok: true, rev: 2 });
+    expect(lib.saveNote(n.id, { doc: doc('an old window writes') }, n.rev)).toEqual({
+      ok: false,
+      reason: 'newer-copy',
+      rev: 2,
+    });
+    expect(lib.readNote(n.id).doc).toEqual(doc('We, the people of India'));
+  });
+  it('keeps older texts, and going back can itself be undone', () => {
+    const n = lib.createNote({ doc: doc('first') });
+    let rev = n.rev;
+    const save = (text: string) => {
+      const r = lib.saveNote(n.id, { doc: doc(text) }, rev);
+      if (r.ok) rev = r.rev;
+    };
+    tick(1000);
+    save('second');
+    tick(1000);
+    save('third');
+    tick(11 * 60_000);
+    save('fourth');
+    expect(lib.versions(n.id).map((v) => lib.readVersion(n.id, v.at).content[0]?.content?.[0]?.text)).toEqual([
+      'third',
+      'first',
+    ]);
+    lib.restoreVersion(n.id, lib.versions(n.id)[1]!.at);
+    expect(lib.readNote(n.id).doc).toEqual(doc('first'));
+    expect(lib.versions(n.id).map((v) => lib.readVersion(n.id, v.at).content[0]?.content?.[0]?.text)).toContain(
+      'fourth',
+    );
+  });
+  it('keeps the text before a big cut, whatever the clock says', () => {
+    const long = 'word '.repeat(200);
+    const n = lib.createNote({ doc: doc('x') });
+    tick(1000);
+    const a = lib.saveNote(n.id, { doc: doc(long) }, n.rev);
+    tick(1000);
+    lib.saveNote(n.id, { doc: doc('oops') }, a.rev);
+    expect(
+      lib
+        .versions(n.id)
+        .some(
+          (v) => v.why === 'before a big cut' && lib.readVersion(n.id, v.at).content[0]?.content?.[0]?.text === long,
+        ),
+    ).toBe(true);
+  });
+  it('a save that fails half-way changes nothing', () => {
+    const n = lib.createNote({ title: 'A', doc: doc('one') });
+    expect(() =>
+      lib.tx(() => {
+        lib.saveNote(n.id, { doc: doc('two') }, n.rev);
+        throw new Error('stop');
+      }),
+    ).toThrow('stop');
+    expect(lib.readNote(n.id).doc).toEqual(doc('one'));
+    expect(ids('two')).toEqual([]);
+  });
+  it('trash and back', () => {
+    const n = lib.createNote({ title: 'A', doc: doc('one') });
+    lib.trash([n.id]);
+    expect(lib.list().total).toBe(0);
+    expect(lib.list({ trashed: true }).total).toBe(1);
+    lib.restore([n.id]);
+    expect(lib.list().total).toBe(1);
+  });
+});
+
+describe('search', () => {
+  beforeEach(() => {
+    lib.db
+      .prepare("INSERT INTO notebooks (id, name, position, createdAt, updatedAt) VALUES ('p', 'POLITY MMP+', 1, 1, 1)")
+      .run();
+    lib.createNote({ title: 'संविधान', doc: doc('भारत का संविधान सर्वोच्च है'), tags: ['polity/constitution'] });
+    lib.createNote({ title: 'सावधान', doc: doc('सावधान रहें') });
+    lib.createNote({
+      title: 'Preamble',
+      notebookId: 'p',
+      doc: doc('The Constitution derives its authority from the people'),
+      tags: ['polity'],
+    });
+    lib.createNote({
+      title: 'Nephrons',
+      doc: {
+        type: 'doc',
+        content: [
+          {
+            type: 'paragraph',
+            content: [
+              { type: 'text', text: 'kidney', marks: [{ type: 'highlight', attrs: { color: 'green' } }] },
+              { type: 'text', text: ' unit, 100% sure' },
+            ],
+          },
+        ],
+      },
+    });
+  });
+  it('finds Hindi words exactly, and by their beginning', () => {
+    expect(ids('संविधान')).toEqual(['संविधान']);
+    expect(ids('संवि')).toEqual(['संविधान']);
+    expect(ids('सावधान')).toEqual(['सावधान']);
+  });
+  it('finds words, phrases, beginnings, and parts of words', () => {
+    expect(ids('constit')).toEqual(['Preamble', 'संविधान']);
+    /* the second by its tag */ expect(ids('"authority from"')).toEqual(['Preamble']);
+    expect(ids('stitution')).toEqual(['Preamble']);
+    expect(ids('"from authority"')).toEqual([]);
+  });
+  it('leaves words out', () => {
+    expect(ids('constitution -people')).toEqual(['संविधान']);
+  });
+  it('finds by tag (with the tags inside it), notebook and highlight', () => {
+    expect(ids('tag:polity').sort()).toEqual(['Preamble', 'संविधान']);
+    expect(ids('#polity/constitution')).toEqual(['संविधान']);
+    expect(ids('in:polity')).toEqual(['Preamble']);
+    expect(ids('in:"polity mmp+" people')).toEqual(['Preamble']);
+    expect(ids('hl:green')).toEqual(['Nephrons']);
+  });
+  it('a title counts more than the text', () => {
+    lib.createNote({ title: 'People', doc: doc('nothing') });
+    expect(ids('people')[0]).toBe('People');
+  });
+  it('never throws, whatever is typed', () => {
+    for (const s of [
+      '"',
+      '""',
+      '*',
+      'AND',
+      'NOT (',
+      'tag:',
+      'in:"',
+      '-',
+      '--',
+      'a" OR "b',
+      "'; DROP TABLE notes; --",
+      '%',
+      '100%',
+      'updated:nonsense',
+      'updated:2026-99',
+      '(((',
+      'NEAR/2',
+      '\u0000',
+      ':',
+      'है',
+      '😀',
+      '-😀',
+      'x'.repeat(5000),
+    ])
+      expect(() => lib.list({ query: s })).not.toThrow();
+    expect(lib.list().total).toBe(4);
+    expect(ids('100%')).toEqual(['Nephrons']);
+  });
+  it('reads dates', () => {
+    expect(parseQuery('created:2026-12', t).created).toEqual([
+      new Date(2026, 11, 1).getTime(),
+      new Date(2027, 0, 1).getTime(),
+    ]);
+    expect(ids('updated:today').length).toBe(4);
+    expect(ids('created:2025').length).toBe(0);
+  });
+});
+
+describe('files and safety copies', () => {
+  it('keeps the same picture once', () => {
+    const a = lib.addFile(Uint8Array.from([1, 2, 3]), { kind: 'picture', mime: 'image/png' });
+    const b = lib.addFile(Uint8Array.from([1, 2, 3]), { kind: 'picture', mime: 'image/png' });
+    expect(b.id).toBe(a.id);
+    expect(existsSync(lib.filePath(a.id, 'image/png'))).toBe(true);
+    expect(readdirSync(path.join(lib.files, a.id.slice(0, 2)))).toHaveLength(1);
+  });
+  it('makes a copy that opens and holds everything', async () => {
+    const n = lib.createNote({ title: 'A', doc: doc('one') });
+    const file = await lib.backupNow();
+    lib.saveNote(n.id, { doc: doc('two') }, n.rev);
+    const other = mkdtempSync(path.join(dir, 'r-'));
+    const { copyFileSync } = await import('node:fs');
+    copyFileSync(file, path.join(other, 'library.db'));
+    const back = new Library(other);
+    expect(back.readNote(n.id).doc).toEqual(doc('one'));
+    back.close();
+  });
+  it('thins old copies: 7 days, 8 weeks, 12 months', () => {
+    const names = Array.from(
+      { length: 400 },
+      (_, i) => `library-${new Date(Date.parse('2026-12-22') - i * 86_400_000).toISOString().slice(0, 10)}.db`,
+    );
+    const gone = new Set(tooMany(names));
+    const kept = names.filter((n) => !gone.has(n));
+    expect(kept.slice(0, 7)).toEqual(names.slice(0, 7));
+    expect(kept.length).toBeGreaterThan(18);
+    expect(kept.length).toBeLessThan(28);
+    expect(tooMany(kept)).toEqual([]);
+  });
+});
+
+describe('when the power goes', () => {
+  it('a killed program loses nothing that was saved, and the library opens again', async () => {
+    const folder = mkdtempSync(path.join(dir, 'k-'));
+    const script = path.join(dir, 'writer.mts');
+    writeFileSync(
+      script,
+      `import { Library } from ${JSON.stringify(path.resolve('src/main/library/library.ts'))};
+      const lib = new Library(${JSON.stringify(folder)}); const n = lib.createNote({ id: 'n', title: 'K' }); let rev = n.rev;
+      for (let i = 1; ; i += 1) { const r = lib.saveNote('n', { doc: { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'save ' + i + ' ' + 'x'.repeat(20000) }] }] } }, rev); rev = r.rev; process.stdout.write(i + '\\n'); }`,
+    );
+    for (let round = 0; round < 3; round += 1) {
+      rmSync(folder, { recursive: true, force: true });
+      const child = spawn('npx', ['tsx', script], { stdio: ['ignore', 'pipe', 'pipe'], detached: true });
+      let last = 0;
+      let err = '';
+      child.stderr.on('data', (d) => {
+        err += d;
+      });
+      await new Promise<void>((resolve, reject) => {
+        child.stdout.on('data', (d) => {
+          const lines = String(d).trim().split('\n');
+          last = Number(lines[lines.length - 1]) || last;
+          if (last > 40 + round * 13) {
+            process.kill(-child.pid!, 'SIGKILL');
+            resolve();
+          }
+        });
+        child.on('exit', () => (last ? resolve() : reject(new Error(err.slice(0, 600)))));
+      });
+      const again = new Library(folder);
+      const text = String(again.readNote('n').doc.content[0]?.content?.[0]?.text);
+      expect(Number(/^save (\d+)/.exec(text)?.[1])).toBeGreaterThanOrEqual(last);
+      expect((again.db.prepare('PRAGMA integrity_check').get() as { integrity_check: string }).integrity_check).toBe(
+        'ok',
+      );
+      again.close();
+    }
+  }, 50_000);
+});
+
+describe('lists', () => {
+  it('puts pinned notes on top, but not where only time counts', () => {
+    const old = lib.createNote({ title: 'pinned long ago', createdAt: 1000, pinnedAt: 1000 }).id;
+    const now = lib.createNote({ title: 'just now' }).id;
+    const ids = (r: { notes: { id: string }[] }) => r.notes.map((n) => n.id).filter((id) => id === old || id === now);
+    expect(ids(lib.list())).toEqual([old, now]);
+    expect(ids(lib.list({ byTimeOnly: true }))).toEqual([now, old]);
+  });
+});
+
+describe('notebooks', () => {
+  it('taking a notebook away keeps its notes, and tells the Drive copy about each of them', () => {
+    const book = lib.saveNotebook({ name: 'Polity' });
+    const ids = [1, 2].map(() => lib.createNote({ notebookId: book.id }).id);
+    lib.db.exec('DELETE FROM outbox');
+    lib.removeNotebook(book.id);
+    expect(ids.map((id) => lib.readNote(id).notebookId)).toEqual(['inbox', 'inbox']);
+    const waiting = lib.db.prepare("SELECT id FROM outbox WHERE kind = 'note'").all() as { id: string }[];
+    expect(waiting.map((w) => w.id).sort()).toEqual([...ids].sort());
+  });
+});
