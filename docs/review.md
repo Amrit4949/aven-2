@@ -2,7 +2,7 @@
 
 For the reviewer: a fresh session, not the one that built it. `npm run where` shows the branch of the phase; merge it into the branch of this session. Read `docs/progress.md`, the phase file, and what is new (`git log origin/main..`, `git diff origin/main...`). Then:
 
-1. **Run it.** `npm run check` from a clean copy (`git clone` into a scratch folder, `npm ci`). Not "it should pass": the output. The Windows job of this phase must be green too (`gh run list --branch <branch>`).
+1. **Run it.** `npm run check` from a clean copy (`git clone` into a scratch folder, then as in `CLAUDE.md`). Not "it should pass": the output. The Windows job of this phase must be green too (`gh run list --branch <branch>`).
 2. **Use it.** Start the app on a scratch library and walk through the phase's "Done when" list, each line, by hand or by a script that presses real keys. In White and Dark, at 1360 and 683 px.
 3. **Try to break it.** Empty, very long, Hindi, emoji, a note of 60 KB, 2,000 notes, two quick presses, Escape half-way, closing in the middle, the disk full, a file missing.
 4. **Look for lost notes.** Any new write outside a `tx`? Any change to a note by only looking at it? Any `DELETE FROM notes`, `versions`, `legacy`? Any test that was weakened or skipped? Any new address the app asks?

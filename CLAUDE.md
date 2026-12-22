@@ -4,7 +4,7 @@ A note app for one person who studies for the UPSC examination, on Windows. Elec
 
 ## How to work
 
-1. `npm run where` shows what is not in `main` yet (see "Branches"). Then read `docs/progress.md`: what is done, what is next, what was left open.
+1. `npm run where` shows what is not in `main` yet (see "Branches"). A fresh copy also needs `npm ci`, then `node node_modules/electron/install.js`. Read `docs/progress.md`: what is done, what is next, what was left open.
 2. Read the phase you were asked for in `docs/phases/`. It names every other file you need. Read those and no more.
 3. Make a task list from its steps and do them in order. After each step run the checks named there and commit (`phase 04: move notes by dragging`).
 4. When the steps are done: `npm run check`, then start the app and go through the phase's "Done when" by hand, in all three themes and in a window 683 px wide. Take pictures of what is new and look at them with the ten questions of `docs/design.md`. Once phase 00 has made the Windows job, put `[windows]` into the message of your last commit, push, and wait until it is green (`gh run watch`). Its report and pictures come on the branch `windows-results`.
@@ -67,7 +67,7 @@ Every session starts from `main`, and `main` holds only what was checked.
 | `npm run fixtures` | fills `dev-profile/` with the made-up study notes |
 | `npm test`, `npm run types`, `npm run lint` | quick checks, run them often |
 | `npm run test:app` | builds, then uses the real app; on Linux `scripts/app-test.sh npm run test:app` |
-| `npm run check` | all of the above |
+| `npm run check` | types, lint, quick tests and app tests; on Linux `scripts/app-test.sh npm run check` |
 | `npm run mockups` | screens that are drawn but not connected yet |
 | `npm run installer` | `installer/Aven-Setup-<version>.exe` |
 
