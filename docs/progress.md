@@ -4,13 +4,45 @@ Newest first. One entry per session: what works now, what was decided, what is o
 
 ## Next
 
-Phase 00, `docs/phases/00-home-and-checks.md`.
+Review phase 00 (`docs/review.md`) in a new session with the stronger model. It is on the branch `phase-00`, not in `main`.
 
 ## Open points
 
-- The app has only run on Linux so far. The first run on Windows is part of phase 00.
+- In a window of 683 px, Settings, Appearance cuts off the Dark theme card and gets a sideways scroll bar (Linux and Windows; see `dark-683-settings.png`). It was there before phase 00, which changes nothing in the app.
+- `npm ci` reports 10 weaknesses (5 moderate, 5 high) in packages. Not looked into.
 - Not built yet, though the plan speaks of it: printing, finding inside a note, comments, the drawing box, the Drive copy, the AI helper, recording, words in pictures.
 - `Details` is set to `persist: true`, so opening a hidden answer changes the note, and so does folding a heading. Phase 05 puts that right.
+
+## Phase 00: a home, and checks that run by themselves (22 December 2026)
+
+**Works now.** Every push is checked on Linux (`.github/workflows/check.yml`). A push whose newest commit says `[windows]` is also checked on a Windows machine: quick tests, app tests, the installer, the installed app (`test/app/installed.mjs`) and pictures (`test/app/pictures.mjs`). The log and pictures arrive on the branch `windows-results`; the installer is kept 5 days on the page of the run.
+
+**How the owner gets and starts it.** On GitHub, signed in: the project, "Actions", the newest run with a green tick that was marked `[windows]`, at the bottom "Artifacts", "Aven-Setup". A zip file comes down; unpack it and start `Aven-Setup-0.1.0.exe`. Windows warns that it does not know the maker: "More info", "Run anyway". The app is called Aven 2 and keeps its own folder, apart from the old Aven. After 5 days the file is gone; a new `[windows]` run makes a new one.
+
+**Decided.**
+
+- The Windows machine's screen is set to 1920 x 1080 first, so that a window of 1360 fits.
+- The picture step builds the app again, so that a red run still has pictures. In the first run it did not, and waited 3 minutes for an app that was not there.
+- The power-cut test started `npx`, which Windows cannot start that way. It now starts Node itself, one process, kills it in the middle of writing as before, and opens the library only after it has gone. What it checks is unchanged.
+- `installed.mjs` installs a real program, so outside the Windows job it asks for `AVEN_TRY_INSTALL=1`.
+- Actions used: checkout 7, setup-node 7, upload-artifact 7, download-artifact 8. The cloud session could push the workflow file.
+
+**Checks, with their real results.**
+
+- Linux, this session: `npm run check` all good before the work; afterwards types, lint, format and quick tests (68 pass, 1 skipped).
+- First Windows run: red (the `npx` test, and the pictures as above). Its log was read from `windows-results`.
+- Second: green, 68 quick tests and 1 skipped, app tests good, installer made, installed app "all good": the note was there after a new start and after installing over the first.
+- A test broken on purpose: Linux and Windows red, log and all 19 pictures on `windows-results`. Taken back.
+- A change to one comment only: Linux, Windows and report green; "Aven-Setup" attached, 112.6 MB.
+- Pictures from Windows, looked at: in White, Paper and Dark the three window buttons are on the title bar's ground with nothing under them; Hindi signs are whole. White and Dark at 1360 and 683 show nothing new beyond the Settings fault above.
+
+**Not proven.**
+
+- Nothing was tried on the owner's computer, and the "unknown maker" warning was never seen.
+- The test machine had no old Aven, so it shows only that the old folders were not made, not that existing ones stay as they are.
+- Downloading the installer by hand was not tried; the run lists it.
+- Typing Hindi with a Windows input method, and screens set to 125 or 150 per cent.
+- The button "Run workflow" appears only once the file is in `main`.
 
 ## A home for the project
 
