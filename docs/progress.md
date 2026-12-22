@@ -9,6 +9,7 @@ Phase 01, safety (`docs/phases/01-safety.md`). Phase 00 was reviewed and holds.
 ## Open points
 
 - `npm ci` reports 10 weaknesses (5 moderate, 5 high). All are in the tools that make the installer (`electron-builder` and what it brings: `tar`, `plist`, `minimatch`, `semver`); see the review below. A newer `electron-builder` is for phase 14.
+- **One app test got stuck once, cause not found.** Run 51033859149 (the first on `main`, Linux) was red in `keys.mjs`: the click on Settings, Shortcuts waited 5 s "to be stable". The same commit was green on `phase-00`. Playwright reported no movement, so it looks as if the window drew no frame in that time. Not seen again here: six whole runs of the app tests on one processor each, and 165 starts with this one click, three windows at once, on the styles before and after the review. If it comes again: note `document.visibilityState`, whether the window is visible, and whether `requestAnimationFrame` still answers. Do not hide it with a longer wait or a second try.
 - Home at 480 px and app size 150 % is cut off and gets a sideways scroll bar. At 683 and 100 % it is good. For phase 08.
 - Not built yet, though the plan speaks of it: printing, finding inside a note, comments, the drawing box, the Drive copy, the AI helper, recording, words in pictures.
 - `Details` is set to `persist: true`, so opening a hidden answer changes the note, and so does folding a heading. Phase 05 puts that right.
