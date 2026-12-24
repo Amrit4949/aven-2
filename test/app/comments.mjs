@@ -131,6 +131,17 @@ check(
 );
 await open('Upper house');
 
+// ---- the box has the caret before the next key, which would else write over the chosen words ----------------
+await choose('Council of States');
+const held = await kit.page.evaluate(() => {
+  const key = { key: 'M', code: 'KeyM', keyCode: 77, ctrlKey: true, shiftKey: true, bubbles: true, cancelable: true };
+  document.querySelector('.note').dispatchEvent(new KeyboardEvent('keydown', key));
+  return document.activeElement.tagName; // asked in the same breath as the key
+});
+check('the box has the caret at once', held === 'TEXTAREA', held);
+await kit.page.keyboard.press('Escape');
+await line('Members serve').click();
+
 // ---- words in code take none ------------------------------------------------------------------------------
 await kit.page.locator('.note pre').click({ clickCount: 3 });
 await wait();

@@ -3,6 +3,7 @@
 
 import { posToDOMRect, type Editor } from '@tiptap/core';
 import { useEffect, useState } from 'react';
+import { flushSync } from 'react-dom';
 import type { Ask } from '../../editor/commands/registry';
 import { penKey } from '../../editor/pen/penLayer';
 import type { NoteComment } from '../../main/library/library';
@@ -31,7 +32,9 @@ export function Comments({ editor, noteId, readOnly }: { editor: Editor; noteId:
     const ask = (e: Event) => {
       if ((e as CustomEvent<Ask>).detail !== 'comment') return;
       const { from, to } = editor.state.selection;
-      setBox({ kind: 'new', from, to, quote: wordsAt(editor, from, to) });
+      // At once: the box must have the caret before the next key, which would else write over the chosen words.
+      // At once: the box must have the caret before the next key, which would else write over the chosen words.
+      flushSync(() => setBox({ kind: 'new', from, to, quote: wordsAt(editor, from, to) }));
     };
     const press = (e: MouseEvent) => {
       // A drag that chooses words is not a press, and under the pen nothing is pressed.

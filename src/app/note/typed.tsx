@@ -81,7 +81,7 @@ export function TypedField({ typed, label }: { typed: Typed; label: string }) {
           el.focus();
           el.setSelectionRange(el.value.length, el.value.length);
         }}
-        rows={3}
+        rows={2}
         value={typed.text}
         placeholder={label}
         aria-label={label}
@@ -93,7 +93,7 @@ export function TypedField({ typed, label }: { typed: Typed; label: string }) {
         }}
       />
       <div className="typed-foot">
-        <Button kind="primary" label="Save" type="submit" disabled={!typed.text.trim()} />
+        <Button kind="secondary" label="Save" type="submit" disabled={!typed.text.trim()} />
       </div>
     </form>
   );

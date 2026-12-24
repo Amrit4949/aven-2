@@ -59,9 +59,15 @@ export function Outline({ editor }: { editor: Editor }) {
           <p className="browse-empty">No headings yet. Ctrl+Shift+1 makes a line into one.</p>
         ) : (
           <ul className="outline-list">
-            {lines.map((l) => (
+            {lines.map((l, i) => (
               <li key={l.pos}>
-                <button type="button" className="menu-row" data-level={l.level} onClick={() => go(l)}>
+                <button
+                  type="button"
+                  className="menu-row"
+                  data-level={l.level}
+                  data-first={i === 0 ? '' : undefined}
+                  onClick={() => go(l)}
+                >
                   <span className="menu-label">{l.text}</span>
                 </button>
               </li>

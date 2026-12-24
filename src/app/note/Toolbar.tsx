@@ -97,6 +97,7 @@ export const rowsOf = (editor: Editor, ids: CommandId[], done: () => void, tools
     return {
       icon: c.icon,
       label: c.label,
+      wrap: true,
       ...(c.keys ? { keys: c.keys } : {}),
       ...(tools?.[id as keyof Tools] ? { on: true } : {}),
       onPick: () => {
