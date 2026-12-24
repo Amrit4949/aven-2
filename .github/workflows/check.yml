@@ -38,6 +38,14 @@ jobs:
           npm install --no-audit --no-fund electron@33.4.11
           node node_modules/electron/install.js
           echo "AVEN_OLD_ELECTRON=$(node -p "require('electron')")" >> "$GITHUB_ENV"
+      # The old page was set in Segoe UI and Georgia, which only Windows has. These two have the same widths.
+      # They are for the tests on this machine and are not shipped.
+      - name: Letters like those of the old page
+        run: |
+          mkdir "$RUNNER_TEMP/old-fonts" && cd "$RUNNER_TEMP/old-fonts"
+          npm init -y > /dev/null
+          npm install --no-audit --no-fund --ignore-scripts @fontsource/selawik@5.2.1 @fontsource/gelasio@5.3.1
+          echo "AVEN_OLD_FONTS=$RUNNER_TEMP/old-fonts" >> "$GITHUB_ENV"
       - run: npm run types
       - run: npm run lint
       - run: npx prettier --check .

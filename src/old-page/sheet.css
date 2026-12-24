@@ -215,7 +215,6 @@
   unicode-range: U+0100-02BA, U+1E00-1E9F;
 }
 html {
-  overflow: hidden;
   background: #fff;
 }
 body {

@@ -25,6 +25,8 @@ export interface OldPageJob {
 export interface Placing {
   age: Age;
   sure: boolean;
+  /** The page was laid out just as it was. */
+  exact: boolean;
   score: number;
   lead: number;
   gain: number;
@@ -45,8 +47,10 @@ export interface Placed extends Placing {
   /** The note with its marks. Null if it is not sure. */
   doc: NoteDoc | null;
 }
-/** One part of the page, in px of the window it is shown in. */
+/** One part of the page, in its own px. */
 export interface Piece {
+  x: number;
+  y: number;
   width: number;
   height: number;
 }
@@ -54,9 +58,7 @@ export interface Piece {
 /** What the page answers to, as `oldPage` in its window. */
 export interface OldPageCalls {
   place: (job: OldPageJob) => Promise<Placed>;
-  /** Draws the strokes on the page as they lay, and answers with the pieces that have some. `all` is false
-      when only strokes without a place are wanted. */
+  /** Draws the strokes on the page as they lay, and answers with the pieces, `height` px high, that have some.
+      `all` is false when only strokes without a place are wanted. */
   cut: (all: boolean, height: number) => Piece[];
-  /** Brings one piece to the top left corner of the window. */
-  show: (piece: number) => Promise<void>;
 }

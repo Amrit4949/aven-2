@@ -1,6 +1,6 @@
 /* An old note on the old app's page: the same words in the same places as on the day a pen was used on it. */
 
-import { Editor, type NodeViewRendererProps } from '@tiptap/core';
+import { Editor, type Extension, type NodeViewRendererProps } from '@tiptap/core';
 import { EditorState } from '@tiptap/pm/state';
 import { wordBoxes } from '../editor/pen/words';
 import type { Page } from '../editor/pen/importInk';
@@ -65,7 +65,11 @@ export class Sheet {
       element: page,
       editable: false,
       injectCSS: false,
-      extensions: noteSchema().map((e) => (e.name === 'picture' ? Picture.extend({ addNodeView: () => view }) : e)),
+      extensions: noteSchema().map((e) => {
+        if (e.name === 'picture') return Picture.extend({ addNodeView: () => view });
+        // It gives every block an id a moment after the start. The ids must be those of the note, or none.
+        return e.name === 'uniqueID' ? (e as Extension).extend({ onCreate: () => undefined }) : e;
+      }),
     });
     // Without the editor's plugins: nothing may be added to the note, no id and no last empty line.
     const { schema } = this.editor;

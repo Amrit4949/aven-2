@@ -80,7 +80,7 @@ export const openNoteSaver: { flush: () => Promise<boolean> } = { flush: flushAl
 export const beforeClosing = new Set<() => void>();
 
 /** Told how far the bringing in of old notes is, while its dialog is open. */
-export const bringing: { tell?: (done: number, total: number) => void } = {};
+export const bringing: { tell?: (done: number, total: number, ink: boolean) => void } = {};
 
 /** The note made in this visit, while it is open. */
 let fresh: string | null = null;
@@ -140,7 +140,7 @@ export const useApp = create<App>((set, get) => {
       applyLook(get().look);
       onSaving((saving, why) => set({ saving, why }));
       window.aven.onNews((news) =>
-        news.about === 'old' ? bringing.tell?.(news.done, news.total) : set({ news: news.text }),
+        news.about === 'old' ? bringing.tell?.(news.done, news.total, news.ink === true) : set({ news: news.text }),
       );
       window.aven.onFlush(async () => {
         for (const save of beforeClosing) save();

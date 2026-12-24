@@ -42,10 +42,11 @@ export interface Settled {
   gain: number;
 }
 
-/* Chosen on 4,300 made-up pages with 3 to 165 strokes (test/fixtures/oldInk.ts), in the three ages and with lines
-   and gaps 1.5 to 6 % off. A page that was laid out exactly: a lead of 0.15 or more nearly always, a gain that
-   grows with the strokes, 0.2 for each. A page that was not: sure and wrong only with few strokes and a gain
-   below 2.5, or with all strokes 6 px off the place they should have. The numbers below shut these out. */
+/* Chosen on some 6,000 made-up pages with 3 to 165 strokes (test/fixtures/oldInk.ts), in the three ages and with
+   lines and gaps 1.5 to 6 % off. Laid out exactly: a lead of 0.15 or more nearly always, and a gain that grows
+   with the strokes. Not laid out so, but taken for it: only with few strokes and a gain below 2.5, all 6 px off.
+   Bent: of 239 pages with these numbers 99.9 of 100 strokes were right; with a lead of 0.2 and a gain of 0.3,
+   99.6, and 18 of 455 pages had more than one in 20 wrong. */
 export const RULES = {
   /** Strokes further apart than this many ems are not of one group, and no group is taller than `tall`. */
   gap: 2,
@@ -60,15 +61,18 @@ export const RULES = {
   bend: 0.02,
   start: 8,
   startBend: 0.02,
-  /** When it is sure: the mean score, the share of lines and loops that found words, and how much worse, for each
-      stroke that would lie on other words and for all of them, every other placing must be. */
-  score: 0.8,
+  /** Lines and loops that must have found words, of all of them. */
   placed: 0.9,
-  lead: 0.12,
-  gain: 1.2,
-  /** A page laid out exactly begins where it began. If it seems to begin further off, more has to speak for it. */
+  /** When it is sure: the least mean score, and how much worse every other placing must be, for each stroke that
+      would lie on other words and for all of them. On a page laid out exactly the strokes bear each other out. */
+  straight: { score: 0.8, lead: 0.12, gain: 1.2 },
+  /** If such a page seems to begin further off than this, more has to speak for it. */
   far: 4,
   farGain: 3,
+  /** Where the strokes had to be bent to the page, one slip of a line costs little, so each stroke has to tell
+      its line clearly, and there must be enough of them. */
+  bent: { score: 0.88, lead: 0.25, gain: 0.5 },
+  bentLeast: 8,
 };
 export type Rules = typeof RULES;
 
@@ -322,8 +326,9 @@ export function settle(marks: OldMark[], layouts: Laid[], rules: Rules = RULES):
   const smart = lies.filter((l, i) => !l.over && trial.shape[i]);
   const placed = smart.filter((l) => l.look.on).length;
   const score = counted.length ? counted.reduce((sum, l) => sum + l.look.score, 0) / counted.length : 0;
-  const far = exact && Math.abs(lies[0]?.d ?? 0) > rules.far;
   const finite = (n: number) => (Number.isFinite(n) ? n : 0);
+  const need = { ...(exact ? rules.straight : rules.bent) };
+  if (exact && Math.abs(lies[0]?.d ?? 0) > rules.far) need.gain = rules.farGain;
   return {
     layout: trials.indexOf(trial),
     shifts: lies.map((l) => l.d),
@@ -335,10 +340,11 @@ export function settle(marks: OldMark[], layouts: Laid[], rules: Rules = RULES):
     gain: finite(gain),
     sure:
       placed > 0 &&
-      score >= rules.score &&
       placed >= smart.length * rules.placed &&
-      finite(lead) >= rules.lead &&
-      finite(gain) >= (far ? rules.farGain : rules.gain),
+      (exact || smart.length >= rules.bentLeast) &&
+      score >= need.score &&
+      finite(lead) >= need.lead &&
+      finite(gain) >= need.gain,
   };
 }
 

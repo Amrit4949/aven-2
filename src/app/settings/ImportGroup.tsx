@@ -1,7 +1,8 @@
 /* Settings, Import and export. Files in and everything out come with phase 13. */
 
 import { useEffect, useState } from 'react';
-import { lastReport, openBringIn, useRun } from '../old/run';
+import { inkLine } from '../old/Report';
+import { inkReport, lastReport, openBringIn, useRun } from '../old/run';
 import { useApp } from '../state/app';
 import { ask } from '../state/ask';
 import { Button } from '../ui/controls';
@@ -11,6 +12,7 @@ export function ImportGroup() {
   const { settings, set } = useApp();
   const phase = useRun((s) => s.phase);
   const report = useRun((s) => s.report);
+  const place = useRun((s) => s.place);
   const notHere = useRun((s) => s.notHere);
   const [here, setHere] = useState<boolean | null>(null);
   useEffect(() => {
@@ -18,6 +20,7 @@ export function ImportGroup() {
   }, []);
   const last = lastReport(settings);
   const going = phase.at === 'going';
+  const marks = inkLine(inkReport(settings));
   const day = last && new Date(last.at).toLocaleDateString('en-IN', { day: 'numeric', month: 'long' });
   const other = here === false || notHere;
   const instead = other ? undefined : 'Not needed: the old library on this computer holds more.';
@@ -26,7 +29,7 @@ export function ImportGroup() {
       <h3>The old Aven</h3>
       {going && (
         <SettingRow
-          name="Bringing in your old notes"
+          name={phase.ink ? 'Placing your old pen marks' : 'Bringing in your old notes'}
           note={`${phase.done.toLocaleString('en-IN')} of ${phase.total.toLocaleString('en-IN')}`}
         >
           <Button label="Show" onClick={() => set({ dialog: 'bring' })} />
@@ -65,6 +68,14 @@ export function ImportGroup() {
           note={`${day}: ${(last.notes.added + last.notes.renewed + last.notes.beside).toLocaleString('en-IN')} notes came in.`}
         >
           <Button label="See report" disabled={going} onClick={report} />
+        </SettingRow>
+      )}
+      {marks && (
+        <SettingRow
+          name="Old pen marks"
+          note={`${marks} Placing them again leaves alone every note you have written in since.`}
+        >
+          <Button label="Place old pen marks again" disabled={going} onClick={() => void place(true)} />
         </SettingRow>
       )}
     </>

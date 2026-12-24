@@ -123,6 +123,8 @@ else {
         'old.bring': (leave) => old.bring(leave),
         'old.stop': () => old.stop(),
         'old.leave': () => old.leave(),
+        'ink.waiting': () => old.waiting(),
+        'ink.place': (again, open) => old.place(again, open),
       },
       {
         wrote: (call, args, result) => rescue.wrote(call, args, result),

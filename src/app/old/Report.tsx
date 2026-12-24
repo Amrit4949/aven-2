@@ -1,19 +1,27 @@
 /* What came of bringing in the old notes: numbers, and the few notes that are worth a look. */
 
-import { useEffect, useState } from 'react';
-import { reportText, type BroughtIn, type WorthALook } from '../../shared/old';
+import { useEffect, useMemo, useState } from 'react';
+import {
+  reportText,
+  sumOfInk,
+  type BroughtIn,
+  type InkResult,
+  type OldInkReport,
+  type WorthALook,
+} from '../../shared/old';
 import { SettingRow } from '../settings/SettingRow';
 import { useApp } from '../state/app';
 import { library } from '../state/library';
 import { Button } from '../ui/controls';
 import { Icon } from '../ui/Icon';
 import { Count } from './BringIn';
-import { openBringIn } from './run';
+import { inkReport, openBringIn } from './run';
 
 const num = (n: number) => n.toLocaleString('en-IN');
 const many = (n: number, one: string, more: string) => `${num(n)} ${n === 1 ? one : more}`;
 const MOST = 100;
 
+type Row = { noteId: string; why: string; text: string };
 const WHY: Record<WorthALook['why'], (n: number) => string> = {
   differs: () => 'Its letters are not exactly the old ones. Please compare it with the old Aven.',
   plain: () => 'The old text could not be read as usual. It came just as it was written.',
@@ -24,10 +32,47 @@ const WHY: Record<WorthALook['why'], (n: number) => string> = {
   trashed: () => 'It was changed in the old Aven, and is in the trash here.',
 };
 
+/** "13 notes: 214 pen lines made real, 96 marks kept on their words. 2 notes shown as pictures." */
+export function inkLine(ink: OldInkReport | null): string | null {
+  const { notes, lines, kept, shown } = sumOfInk(ink);
+  if (!notes) return null;
+  const made = [
+    lines && many(lines, 'pen line made real', 'pen lines made real'),
+    kept && `${many(kept, 'mark', 'marks')} kept on ${kept === 1 ? 'its word' : 'their words'}`,
+  ].filter(Boolean);
+  const pictures = shown.length && `${many(shown.length, 'note', 'notes')} shown as pictures`;
+  return `${many(notes, 'note', 'notes')} with pen marks: ${[made.join(', '), pictures].filter(Boolean).join('. ')}.`;
+}
+const ANSWER = 'They stand at its end, under "The old page with its pen marks".';
+const inkRow = (n: InkResult): Row | null => {
+  const text =
+    n.how === 'shown'
+      ? n.touched
+        ? `You changed this note here, so its old pen marks are shown as pictures. ${ANSWER}`
+        : `It is not sure which words its old pen marks belong to, so they are shown as pictures. ${ANSWER}`
+      : n.pictured
+        ? `${many(n.pictured, 'old pen mark has', 'old pen marks have')} no place on the words. ${ANSWER}`
+        : n.unread
+          ? `${many(n.unread, 'old pen mark', 'old pen marks')} could not be read.`
+          : null;
+  return text ? { noteId: n.noteId, why: 'ink', text } : null;
+};
+
 export function Report({ report: r, close }: { report: BroughtIn; close: () => void }) {
   const openNote = useApp((s) => s.openNote);
   const [copied, setCopied] = useState(false);
-  const titles = useTitles(r.look);
+  const ink = useApp((s) => inkReport(s.settings));
+  const placed = sumOfInk(ink);
+  const look: Row[] = useMemo(
+    () => [
+      ...r.look.map((l) => ({ noteId: l.noteId, why: l.why, text: WHY[l.why](l.n ?? 0) })),
+      ...Object.values(ink?.notes ?? {})
+        .map(inkRow)
+        .filter((l) => l !== null),
+    ],
+    [r, ink],
+  );
+  const titles = useTitles(look);
   const came = r.notes.added + r.notes.renewed + r.notes.beside;
   const good = came > 0 && !r.notes.differ && !r.notes.failed;
 
@@ -42,7 +87,10 @@ export function Report({ report: r, close }: { report: BroughtIn; close: () => v
       `${many(r.files.unread, 'picture or file', 'pictures or files')} could not be read in the old library.`,
     r.comments.added && `${many(r.comments.added, 'comment', 'comments')} came along.`,
     r.versions && `${many(r.versions, 'older text', 'older texts')} can be found in History.`,
-    r.old.withInk && `${many(r.old.withInk, 'note has', 'notes have')} pen marks. They are kept and come next.`,
+    inkLine(ink),
+    r.old.withInk > placed.notes &&
+      !Object.keys(ink?.notes ?? {}).length &&
+      `${many(r.old.withInk, 'note has', 'notes have')} pen marks. They are kept, and get their place at the next start.`,
     r.loose && `${many(r.loose, 'picture or recording', 'pictures or recordings')} in no note. Kept in the library.`,
     r.unknown.length && 'The old app wrote some things that this Aven does not know. Copy report names them.',
   ].filter((l): l is string => Boolean(l));
@@ -87,9 +135,9 @@ export function Report({ report: r, close }: { report: BroughtIn; close: () => v
               : 'The old library changed while this ran. Perhaps the old Aven was open. Bring in again to be sure.'}
           </li>
         </ul>
-        {(r.look.length > 0 || r.documents.length > 0) && <h3>Worth a look</h3>}
-        {r.look.slice(0, MOST).map((l) => (
-          <SettingRow key={`${l.noteId} ${l.why}`} name={titles[l.noteId] ?? 'A note'} note={WHY[l.why](l.n ?? 0)}>
+        {(look.length > 0 || r.documents.length > 0) && <h3>Worth a look</h3>}
+        {look.slice(0, MOST).map((l) => (
+          <SettingRow key={`${l.noteId} ${l.why}`} name={titles[l.noteId] ?? 'A note'} note={l.text}>
             <Button
               label="Open"
               onClick={() => {
@@ -99,7 +147,7 @@ export function Report({ report: r, close }: { report: BroughtIn; close: () => v
             />
           </SettingRow>
         ))}
-        {r.look.length > MOST && <p>And {num(r.look.length - MOST)} more. Copy report has their number.</p>}
+        {look.length > MOST && <p>And {num(look.length - MOST)} more. Copy report has their number.</p>}
         {r.documents.length > 0 && (
           <SettingRow
             name={`${many(r.documents.length, 'document', 'documents')} that no note mentions`}
@@ -115,7 +163,7 @@ export function Report({ report: r, close }: { report: BroughtIn; close: () => v
           icon={copied ? 'check' : 'copy'}
           label={copied ? 'Copied, numbers only' : 'Copy report'}
           data-tip="Only numbers, no titles and no words"
-          onClick={() => void navigator.clipboard.writeText(reportText(r)).then(() => setCopied(true))}
+          onClick={() => void navigator.clipboard.writeText(reportText(r, ink)).then(() => setCopied(true))}
         />
         {r.stopped ? (
           <Button kind="primary" label="Go on" onClick={() => openBringIn(r.from)} />
@@ -128,7 +176,7 @@ export function Report({ report: r, close }: { report: BroughtIn; close: () => v
 }
 
 /** The report holds only ids, so the titles are asked for when it is shown. */
-function useTitles(look: WorthALook[]): Record<string, string> {
+function useTitles(look: Row[]): Record<string, string> {
   const [titles, setTitles] = useState<Record<string, string>>({});
   useEffect(() => {
     let left = false;

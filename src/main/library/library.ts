@@ -8,18 +8,13 @@ import path from 'node:path';
 import type { DocNode, NoteDoc } from '../../shared/doc/types';
 import { PAD, type Pad } from '../../shared/pads';
 import { INBOX } from './base';
-import { Notes, type NewFile, type NewNote } from './notes';
+import { OldInk } from './ink';
+import type { NewFile, NewNote } from './notes';
 import { copyAs } from './safety';
 
 export * from './notes';
+export type { InkCase, OldRow } from './ink';
 
-export interface OldRow {
-  oldId: string;
-  newId: string | null;
-  record: string;
-  broughtAt: number;
-  rev: number | null;
-}
 export interface OldText {
   /** The old record, word for word. */
   record: string;
@@ -43,45 +38,7 @@ export interface OldTaskRow {
   doneAt: number | null;
   createdAt: number | null;
 }
-export class Library extends Notes {
-  /** What is known of one old record: the first time it came, and each later time, the newest last. */
-  oldRows(kind: string, oldId: string): OldRow[] {
-    // One stretch of the key, so that not every old record is read; "A" is the sign after "@".
-    const rows = this.all<OldRow>(
-      'SELECT oldId, newId, record, broughtAt, rev FROM legacy WHERE kind = ? AND oldId >= ? AND oldId < ?',
-      kind,
-      oldId,
-      `${oldId}A`,
-    ).filter((r) => r.oldId === oldId || r.oldId.startsWith(`${oldId}@`));
-    const stamp = (r: OldRow) => (r.oldId === oldId ? -1 : Number(r.oldId.slice(oldId.length + 1)));
-    return rows.sort((a, b) => a.broughtAt - b.broughtAt || stamp(a) - stamp(b));
-  }
-
-  /** Keeps an old record as it was. The first stands under its id, a later one under `id@time`. */
-  keepOld(kind: string, oldId: string, record: string, newId: string | null = null, rev: number | null = null): void {
-    this.tx(() => {
-      const rows = this.oldRows(kind, oldId);
-      const same = rows.find((r) => r.record === record);
-      if (same) {
-        // Known and not brought until now: only what became of it is written in.
-        if (newId)
-          this.run('UPDATE legacy SET newId = ?, rev = ? WHERE kind = ? AND oldId = ?', newId, rev, kind, same.oldId);
-        return;
-      }
-      let at = this.now();
-      while (rows.some((r) => r.oldId === `${oldId}@${at}`)) at += 1;
-      this.run(
-        'INSERT INTO legacy (kind, oldId, newId, record, broughtAt, rev) VALUES (?, ?, ?, ?, ?, ?)',
-        kind,
-        rows.length ? `${oldId}@${at}` : oldId,
-        newId,
-        record,
-        this.now(),
-        rev,
-      );
-    });
-  }
-
+export class Library extends OldInk {
   /** A picture, recording or document of the old app, with its record. `file` is null when it is missing. */
   bringFile(oldId: string, record: string, file: { bytes: Uint8Array; info: NewFile } | null): string | null {
     return this.tx(() => {
@@ -89,13 +46,6 @@ export class Library extends Notes {
       this.keepOld('file', oldId, record, id);
       return id;
     });
-  }
-  /** Old id to new id, for everything that came. */
-  broughtFiles(): Map<string, string> {
-    const rows = this.all<{ oldId: string; newId: string }>(
-      "SELECT oldId, newId FROM legacy WHERE kind = 'file' AND newId IS NOT NULL ORDER BY broughtAt, oldId",
-    );
-    return new Map(rows.map((r) => [r.oldId.split('@')[0] as string, r.newId]));
   }
 
   /** Puts a picture that was missing into its place, wherever a note waits for it. The words stay, and so
@@ -115,14 +65,7 @@ export class Library extends Notes {
         const note = this.readNote(noteId);
         const doc = visit(note.doc) as NoteDoc;
         this.run('UPDATE notes SET doc = ?, rev = rev + 1 WHERE id = ?', JSON.stringify(doc), noteId);
-        // Nobody wrote in it, so it still counts as not touched here.
-        this.run(
-          'UPDATE legacy SET rev = ? WHERE kind = ? AND newId = ? AND rev = ?',
-          note.rev + 1,
-          'note',
-          noteId,
-          note.rev,
-        );
+        this.stillUntouched(noteId, note.rev);
         this.index(noteId, doc, note.title);
       }
       return waiting.length;
@@ -133,11 +76,6 @@ export class Library extends Notes {
     return this.all(
       'SELECT noteId, count(*) AS n FROM note_files LEFT JOIN files ON files.id = fileId WHERE files.id IS NULL GROUP BY noteId ORDER BY noteId',
     );
-  }
-
-  /** Whether this very record came already, and became a note or was left out on purpose. */
-  knowsOld(kind: string, oldId: string, record: string, leftOutToo: boolean): boolean {
-    return this.oldRows(kind, oldId).some((r) => r.record === record && (leftOutToo || r.newId !== null));
   }
 
   /** One note of the old app. `sameWords` tells whether two of its records hold the same words. */
@@ -226,18 +164,7 @@ export class Library extends Notes {
       );
   }
   private addVersions(from: OldText, noteId: string): void {
-    for (const v of from.versions) {
-      const doc = JSON.stringify(v.doc);
-      const there = (at: number) =>
-        this.one<{ title: string }>('SELECT title FROM versions WHERE noteId = ? AND at = ?', noteId, at);
-      let { at } = v;
-      // Two texts of one moment are both kept, a millisecond apart.
-      for (let t = there(at); t; t = there(at)) {
-        if (t.title === v.title && JSON.stringify(this.readVersion(noteId, at)) === doc) break;
-        at += 1;
-      }
-      this.keepVersion(noteId, at, v.title, doc, 'from the old Aven');
-    }
+    for (const v of from.versions) this.keepAt(noteId, v.at, v.title, JSON.stringify(v.doc), 'from the old Aven');
   }
 
   // ---- places, tasks and the rest ---------------------------------------------------------------

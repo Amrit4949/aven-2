@@ -93,7 +93,8 @@ check(
     /"type":"picture","attrs":\{"id":"[0-9a-f]{32}","width":45/.test(doc),
   doc,
 );
-const files = ask(one, 'SELECT id, mime, size, name FROM files');
+// Phase 03 adds pictures of the old page beside them.
+const files = ask(one, "SELECT id, mime, size, name FROM files WHERE name <> 'Old page'");
 check(
   'every picture, recording, document and drawing is there with all its bytes',
   files.length === 5 &&
@@ -115,12 +116,14 @@ const beside = [
 ].join('; ');
 check(
   'notebooks in their order, the space, the task, the searches, the older text',
-  beside === 'Inbox,Polity,Ethics; Prelims|Polity; Revise Polity|2026-12-24; 2; from the old Aven',
+  beside ===
+    'Inbox,Polity,Ethics; Prelims|Polity; Revise Polity|2026-12-24; 2; before the old pen marks,from the old Aven',
   beside,
 );
 check(
-  'pen marks wait in legacy for phase 03',
-  [...kept.keys()].some((k) => k.startsWith('pageInk ')) && good.includes('1 note has pen marks'),
+  'pen marks are kept as they were, and one stroke that lies nowhere surely is shown on the old page',
+  [...kept.keys()].some((k) => k.startsWith('pageInk ')) &&
+    good.includes('1 note with pen marks: 1 note shown as pictures.'),
 );
 const everyFile = readdirSync(one, { recursive: true, withFileTypes: true }).filter((e) => e.isFile());
 const holdsKey = everyFile.filter((e) => {
@@ -160,10 +163,13 @@ check(
 );
 await page.locator('.side-label', { hasText: /^Notes$/ }).click();
 await page.locator('.list-row', { hasText: 'Parliament' }).first().click();
-await page.locator('.note .pic img').waitFor();
+await page.locator('.note .pic img').first().waitFor();
 check(
   'an old note opens with its picture and its comment',
-  (await page.locator('.note .pic img').evaluate((i) => i.naturalWidth)) === 320 &&
+  (await page
+    .locator('.note .pic img')
+    .first()
+    .evaluate((i) => i.naturalWidth)) === 320 &&
     (await page.locator('.note [data-comment]').innerText()).includes('Council of States'),
 );
 check('nothing complained', !trouble.length, trouble.join('\n'));

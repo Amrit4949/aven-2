@@ -19,8 +19,6 @@ const MARKER = { yellow: '#ffe98f', green: '#bfeec8', blue: '#c9e0ff', pink: '#f
 let sheet: Sheet | null = null;
 let job: OldPageJob | null = null;
 let lost = new Set<number>();
-let pieces: (Piece & { top: number })[] = [];
-let corner = { left: 0, top: 0, scale: 1 };
 
 async function open(next: OldPageJob): Promise<Sheet> {
   sheet?.close();
@@ -55,6 +53,7 @@ const place: OldPageCalls['place'] = async (next) => {
   return {
     age: way.age,
     sure: found.sure,
+    exact: found.exact,
     score: found.score,
     lead: found.lead,
     gain: found.gain,
@@ -89,7 +88,7 @@ const cut: OldPageCalls['cut'] = (all, height) => {
     svg.append(path);
   });
   paper.append(svg);
-  // A stroke may have left the sheet. The picture is as big as both, and never wider than the window.
+  // A stroke may have left the sheet. The picture is as big as both.
   const edge = 16;
   const bounds = some.map((s) => boundsOf(unpackPoints(s.pts, 10)));
   const reach = (from: number, side: 'left' | 'top' | 'right' | 'bottom') =>
@@ -100,23 +99,15 @@ const cut: OldPageCalls['cut'] = (all, height) => {
   const top = Math.floor(reach(0, 'top'));
   const width = Math.ceil(reach(paper.offsetWidth, 'right')) - left;
   const bottom = Math.ceil(reach(paper.offsetHeight, 'bottom'));
-  const scale = Math.min(1, window.innerWidth / width);
-  const tall = Math.floor(Math.min(height, window.innerHeight) / scale);
-  corner = { left, top, scale };
-  pieces = [];
-  for (let y = top; y < bottom; y += tall) {
-    const end = Math.min(bottom, y + tall);
-    if (bounds.some((b) => b.bottom >= y - edge && b.top <= end + edge))
-      pieces.push({ top: y, width: Math.floor(width * scale), height: Math.max(1, Math.floor((end - y) * scale)) });
+  root.style.transform = `translate(${-left}px, ${-top}px)`;
+  const pieces: Piece[] = [];
+  for (let y = top; y < bottom; y += height) {
+    const end = Math.min(bottom, y + height);
+    // The line of a stroke is a little wider than its points.
+    if (bounds.some((b) => b.bottom >= y - 2 && b.top <= end + 2))
+      pieces.push({ x: 0, y: y - top, width, height: end - y });
   }
-  return pieces.map(({ width: w, height: h }) => ({ width: w, height: h }));
-};
-
-const show: OldPageCalls['show'] = async (n) => {
-  const { left, scale } = corner;
-  sheet!.root.style.transform = `scale(${scale}) translate(${-left}px, ${-pieces[n]!.top}px)`;
-  void document.body.offsetHeight;
-  await document.fonts.ready;
+  return pieces;
 };
 
 /** For the tests: they make their truth on the same page, in one age and with other gaps between the lines. */
@@ -134,4 +125,4 @@ declare global {
     oldPage: OldPageCalls & { words: typeof words };
   }
 }
-window.oldPage = { place, cut, show, words };
+window.oldPage = { place, cut, words };

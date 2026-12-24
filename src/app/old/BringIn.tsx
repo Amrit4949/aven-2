@@ -158,16 +158,21 @@ export function BringIn() {
     );
   }
   if (phase.at === 'going') {
-    const { done, total, stopping } = phase;
+    const { done, total, stopping, ink } = phase;
     const share = total ? Math.floor((100 * done) / total) : 0;
-    title = 'Bringing in your old notes';
+    title = ink ? 'Placing your old pen marks' : 'Bringing in your old notes';
+    const of = `${done.toLocaleString('en-IN')} of ${total.toLocaleString('en-IN')}`;
     body = (
       <>
-        <p>A safety copy of your library is made first. You can close this and go on writing.</p>
+        <p>
+          {ink
+            ? 'Each old page is laid out once more, to find the words under the marks. You can close this and go on writing.'
+            : 'A safety copy of your library is made first. You can close this and go on writing.'}
+        </p>
         <div
           className="bring-bar"
           role="progressbar"
-          aria-label="Bringing in your old notes"
+          aria-label={title}
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={share}
@@ -175,9 +180,7 @@ export function BringIn() {
           <i style={{ width: `${share}%` }} />
         </div>
         <p className="tnum">
-          {total
-            ? `${done.toLocaleString('en-IN')} of ${total.toLocaleString('en-IN')} notes, pictures and files`
-            : 'Getting ready'}
+          {total ? `${of} ${ink ? 'notes with pen marks' : 'notes, pictures and files'}` : 'Getting ready'}
         </p>
       </>
     );

@@ -4,7 +4,7 @@
    second is everything that is not one of its methods. */
 
 import type { Library, Note, NoteChange, NoteHead } from '../main/library/library';
-import type { BroughtIn, LeaveOut, OldFrom, OldLook } from './old';
+import type { BroughtIn, InkDone, LeaveOut, OldFrom, OldLook } from './old';
 
 export const LIBRARY_CALLS = [
   'list',
@@ -86,6 +86,10 @@ export interface AppApi {
   'old.bring': (leave: LeaveOut) => Promise<BroughtIn>;
   'old.stop': () => void;
   'old.leave': () => Promise<void>;
+  /** How many old notes have pen marks that wait to be placed. */
+  'ink.waiting': () => number;
+  /** Places them; with `again` also those that have their place. `open` is the note in the window. */
+  'ink.place': (again: boolean, open: string | null) => Promise<InkDone>;
 }
 export const APP_CALLS = [
   'library.state',
@@ -103,6 +107,8 @@ export const APP_CALLS = [
   'old.bring',
   'old.stop',
   'old.leave',
+  'ink.waiting',
+  'ink.place',
 ] as const satisfies readonly (keyof AppApi)[];
 export type AppCall = keyof AppApi;
 
@@ -111,7 +117,10 @@ export type AppCall = keyof AppApi;
 export type Flushed = 'saved' | 'kept' | 'lost';
 
 /** What the main process has to tell by itself. */
-export type News = { about: 'trouble'; text: string } | { about: 'old'; done: number; total: number };
+export type News =
+  | { about: 'trouble'; text: string }
+  /** `ink`: these are notes whose pen marks are placed. */
+  | { about: 'old'; done: number; total: number; ink?: boolean };
 
 export type Theme = 'light' | 'paper' | 'dark';
 export interface AvenBridge {

@@ -3,7 +3,14 @@
 
 import { create } from 'zustand';
 import { PLAIN } from '../../shared/trouble';
-import type { BroughtIn, LeaveOut, OldFrom, OldLook } from '../../shared/old';
+import {
+  sumOfInk,
+  type BroughtIn,
+  type LeaveOut,
+  type OldFrom,
+  type OldInkReport,
+  type OldLook,
+} from '../../shared/old';
 import { beforeClosing, bringing, useApp } from '../state/app';
 import { ask } from '../state/ask';
 import { flushAll } from '../state/savers';
@@ -15,7 +22,8 @@ export type Phase =
   | { at: 'looking' }
   | { at: 'no'; why: Extract<OldLook, { ok: false }>['why']; need?: number }
   | { at: 'found'; look: Found }
-  | { at: 'going'; done: number; total: number; stopping: boolean }
+  /** `ink`: the notes are here, and their pen marks are being placed. */
+  | { at: 'going'; done: number; total: number; stopping: boolean; ink: boolean }
   | { at: 'report' }
   | { at: 'wrong'; text: string };
 
@@ -29,6 +37,8 @@ interface Run {
   from: OldFrom;
   look: (from: OldFrom) => Promise<void>;
   bring: (leave: LeaveOut) => Promise<void>;
+  /** Puts old pen marks on their words: those that wait, or all of them again. */
+  place: (again: boolean) => Promise<void>;
   stop: () => void;
   report: () => void;
   /** The dialog is closed. What is being brought in goes on. */
@@ -38,8 +48,26 @@ interface Run {
 export const lastReport = (settings: Record<string, unknown>): BroughtIn | null =>
   (settings.broughtIn as BroughtIn | undefined) ?? null;
 
+export const inkReport = (settings: Record<string, unknown>): OldInkReport | null =>
+  (settings.oldInk as OldInkReport | undefined) ?? null;
+
 export const useRun = create<Run>((set, get) => {
   let asked = 0;
+  const follow = () => {
+    bringing.tell = (done, total, ink) => {
+      const { phase } = get();
+      if (phase.at === 'going') set({ phase: { ...phase, done, total, ink } });
+    };
+  };
+  /** Words typed a moment ago first, so that none of them meets a change from the other side. */
+  const saveFirst = async () => {
+    for (const save of beforeClosing) save();
+    await flushAll();
+  };
+  const placeNow = async (again: boolean) => {
+    await saveFirst();
+    return ask('ink.place', again, useApp.getState().spot.noteId);
+  };
   return {
     phase: { at: 'idle' },
     notHere: false,
@@ -62,24 +90,24 @@ export const useRun = create<Run>((set, get) => {
     },
     bring: async (leave) => {
       if (get().phase.at !== 'found') return;
-      set({ phase: { at: 'going', done: 0, total: 0, stopping: false } });
-      bringing.tell = (done, total) => {
-        const { phase } = get();
-        if (phase.at === 'going') set({ phase: { ...phase, done, total } });
-      };
+      set({ phase: { at: 'going', done: 0, total: 0, stopping: false, ink: false } });
+      follow();
       const app = useApp.getState();
       try {
-        // Words typed a moment ago first, so that none of them meets a change from the other side.
-        for (const save of beforeClosing) save();
-        await flushAll();
+        await saveFirst();
         const report = await ask('old.bring', leave);
+        // The notes are here, whatever becomes of their marks: those that could not be placed wait in the library.
+        if (!report.stopped)
+          await placeNow(false).catch((e: unknown) =>
+            app.set({ news: `Old pen marks could not be placed yet: ${PLAIN[asTrouble(e).why]}. ${WAIT}` }),
+          );
         await app.refresh();
         set({ phase: { at: 'report' } });
         if (useApp.getState().dialog !== 'bring')
           app.set({
             toast: {
               text: report.stopped ? 'Bringing in the old notes was stopped.' : 'Your old notes are here.',
-              action: { label: 'See report', run: () => app.set({ dialog: 'bring' }) },
+              action: seeReport,
             },
           });
       } catch (e) {
@@ -90,6 +118,32 @@ export const useRun = create<Run>((set, get) => {
       } finally {
         bringing.tell = undefined;
         useApp.getState().reopen(); // the open note and the pads may have a newer text now
+      }
+    },
+    place: async (again) => {
+      const before = get().phase;
+      if (['going', 'looking', 'found'].includes(before.at)) return;
+      set({ phase: { at: 'going', done: 0, total: 0, stopping: false, ink: true } });
+      follow();
+      const app = useApp.getState();
+      try {
+        const out = await placeNow(again);
+        await app.refresh();
+        const n = sumOfInk(inkReport(useApp.getState().settings)).notes;
+        const text = out.failed
+          ? `The pen marks of ${out.failed === 1 ? 'one old note' : `${out.failed} old notes`} could not be placed. ${WAIT}`
+          : out.stopped
+            ? 'Placing the old pen marks was stopped. The rest can follow.'
+            : `The pen marks of ${n === 1 ? 'one old note' : `${n} old notes`} are placed.`;
+        app.set({ toast: { text, ...(lastReport(useApp.getState().settings) ? { action: seeReport } : {}) } });
+      } catch (e) {
+        await app.refresh().catch(() => undefined);
+        app.set({ news: `Old pen marks could not be placed yet: ${PLAIN[asTrouble(e).why]}. ${WAIT}` });
+      } finally {
+        bringing.tell = undefined;
+        // The dialog may have been opened meanwhile. It goes on with what came of the notes.
+        set({ phase: useApp.getState().dialog === 'bring' ? { at: 'report' } : { at: 'idle' } });
+        useApp.getState().reopen();
       }
     },
     stop: () => {
@@ -112,6 +166,9 @@ export const useRun = create<Run>((set, get) => {
   };
 });
 
+const WAIT = 'They are kept, and Aven tries again at the next start.';
+const seeReport = { label: 'See report', run: () => useRun.getState().report() };
+
 /** Opens the dialog and looks. */
 export function openBringIn(from: OldFrom): void {
   useApp.getState().set({ dialog: 'bring' });
@@ -124,4 +181,9 @@ export async function offerOld(): Promise<void> {
   const last = lastReport(settings);
   if (settings.oldAsked || (last && !last.stopped)) return;
   if ((await ask('old.find')).here) openBringIn('here');
+}
+
+/** At the start: pen marks that came with an earlier Aven, or were left when it was closed, get their place. */
+export async function placeWaiting(): Promise<void> {
+  if (useRun.getState().phase.at === 'idle' && (await ask('ink.waiting'))) await useRun.getState().place(false);
 }

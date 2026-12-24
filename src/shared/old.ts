@@ -1,5 +1,7 @@
 /* Bringing in the old Aven's notes, as both sides of the door know it. */
 
+import type { Placing } from './ink/oldPage';
+
 /** Where old notes are read from: the old app's own folder, its copy in Drive, or its export file. */
 export type OldFrom = 'here' | 'drive' | 'file';
 
@@ -101,13 +103,82 @@ export interface BroughtIn {
   unchanged: boolean;
 }
 
+/** The id of the hidden answer that holds the pictures of the old page. A note has at most one. */
+export const OLD_PAGE = 'old-page';
+
+/** What became of the pen marks of one note, in numbers. */
+export interface InkResult {
+  noteId: string;
+  /** real: the marks stand on their words. shown: they could not be placed surely, or the note was changed here
+      since, and it has pictures of the old page. none: there is no stroke in the record. */
+  how: 'real' | 'shown' | 'none';
+  touched: boolean;
+  strokes: number;
+  /** Underlines, highlights, rings and lines through words. */
+  lines: number;
+  /** Drawings that hang on a word or on a picture. */
+  kept: number;
+  /** Shown as part of a picture of the old page. */
+  pictured: number;
+  /** Could not be read in the old record. */
+  unread: number;
+  /** Which layout fitted, and how well; null if there was nothing to place. */
+  fit: Placing | null;
+  /** The older text that is the note without these marks. */
+  before: number | null;
+}
+/** The setting `oldInk`: by the old id of the note. */
+export interface OldInkReport {
+  at: number;
+  notes: Record<string, InkResult>;
+}
+/** What came of one run. Those that failed wait for the next time. */
+export interface InkDone {
+  done: number;
+  failed: number;
+  stopped: boolean;
+}
+export interface InkSum {
+  notes: number;
+  lines: number;
+  kept: number;
+  /** Notes that show their marks as pictures only. */
+  shown: string[];
+  unread: number;
+}
+export function sumOfInk(r: OldInkReport | null | undefined): InkSum {
+  const all = Object.values(r?.notes ?? {}).filter((n) => n.how !== 'none' || n.unread);
+  const add = (of: 'lines' | 'kept' | 'unread') => all.reduce((sum, n) => sum + n[of], 0);
+  return {
+    notes: all.length,
+    lines: add('lines'),
+    kept: add('kept'),
+    unread: add('unread'),
+    shown: all.filter((n) => n.how === 'shown').map((n) => n.noteId),
+  };
+}
+
+/** What became of one note's marks, in numbers only. */
+export function inkNumbers(n: InkResult): string {
+  const { fit } = n;
+  const two = (x: number) => Math.round(x * 100) / 100;
+  return [
+    `${n.how}${n.touched ? ' (changed here)' : ''}, strokes ${n.strokes}, lines ${n.lines}, kept ${n.kept}, pictured ${n.pictured}, unread ${n.unread}`,
+    fit &&
+      `${fit.age}${fit.exact ? ' exact' : ''}, ${fit.sure ? 'sure' : 'not sure'}, score ${two(fit.score)}, lead ${two(fit.lead)}, gain ${two(fit.gain)}, placed ${fit.placed} of ${fit.smart}, moved ${fit.from} to ${fit.to}, pictures missing ${fit.missing}, of no known size ${fit.unsized}`,
+  ]
+    .filter(Boolean)
+    .join('; ');
+}
+
 /** The report as it can be sent to whoever helps: numbers and names of fields, no title and no word of a note. */
-export function reportText(r: BroughtIn): string {
+export function reportText(r: BroughtIn, ink?: OldInkReport | null): string {
   const say = (part: object) =>
     Object.entries(part)
       .filter(([, v]) => typeof v === 'number')
       .map(([k, v]) => `${k} ${v}`)
       .join(', ');
+  const marks = Object.values(ink?.notes ?? {}).map((n, i) => `  ${i + 1}: ${inkNumbers(n)}`);
   const why = (w: WorthALook['why']) => r.look.filter((l) => l.why === w).length;
   return [
     'Aven: report of bringing in the old notes (numbers only)',
@@ -120,5 +191,7 @@ export function reportText(r: BroughtIn): string {
     `worth a look: ${say({ differs: why('differs'), missing: why('missing'), beside: why('beside'), cut: why('cut'), trashed: why('trashed'), plain: why('plain') })}`,
     `fields not known: ${r.unknown.join(', ') || 'none'}`,
     `the old library is as it was: ${r.unchanged ? 'yes' : 'NO'}`,
+    `pen marks, note by note: ${marks.length || 'none placed yet'}`,
+    ...marks,
   ].join('\n');
 }

@@ -15,7 +15,9 @@ await app.close();
 clean(profile);
 
 // The longest first, so that the short ones fill the gaps.
-const parts = ['oldStop', 'old', 'held', 'safety', 'run', 'keys', 'quiet'];
+const parts = ['oldStop', 'old-ink', 'old', 'held', 'safety', 'run', 'keys', 'quiet'];
+// Only on a computer that has real notes: it prints numbers and nothing else.
+if (process.env.REAL_NOTES) parts.unshift('realInk');
 let bad = 0;
 const runPart = (part) =>
   new Promise((done) => {
