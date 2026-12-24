@@ -253,6 +253,27 @@ check('which can be searched', await until(async () => (await inside.count()) ==
 await inside.first().click();
 check('and read', await until(async () => (await dialog.locator('.reading').textContent()).includes('Objectivity')));
 check('looking into a copy changes no note', !changed(unchanged).length, changed(unchanged).join(' '));
+// The smallest window at the largest app size: the button that matters is still inside the dialog.
+const resize = (width, height, zoom) =>
+  app.evaluate(
+    ({ BrowserWindow }, [w, h, z]) => {
+      const win = BrowserWindow.getAllWindows()[0];
+      win.setSize(w, h);
+      win.webContents.setZoomFactor(z);
+    },
+    [width, height, zoom],
+  );
+await resize(480, 400, 1.5);
+await wait(500);
+const inDialog = () =>
+  page.evaluate(() => {
+    const box = document.querySelector('.browse').getBoundingClientRect();
+    const button = document.querySelector('.browse-foot button').getBoundingClientRect();
+    return button.bottom <= box.bottom + 1 && button.right <= box.right + 1 && button.height > 20;
+  });
+check('at 480 x 400 and 150 %, "Bring this note back" is in reach', await inDialog());
+await resize(1360, 860, 1);
+await wait(500);
 check('the copy itself is opened nowhere', copies().length === 1, copies().join(' '));
 const look = () => readdirSync(profile).includes('Look');
 check('a copy of it is looked at', look());

@@ -31,13 +31,25 @@ Name of the place, number of notes, sort, new note here. A row: notebook (when t
 | Page | title, then the note |
 | Foot | tags, add tag, whether it is saved |
 
-- **⋯ Actions**: pin, fold all, open all, move to trash; *find (5), comments (5), what links here (5), history (1), duplicate (4), copy a link (5), export and print (13)*. **Appearance**: text size, width, paper, font, of this note.
+- **⋯ Actions**: pin, fold all, open all, history, move to trash; *find (5), comments (5), what links here (5), duplicate (4), copy a link (5), export and print (13)*. **Appearance**: text size, width, paper, font, of this note.
 - **Over chosen words**: B I U S, highlight, key term, size, x² x₂, link; *comment (5), make a task (8), ask the helper (11)*.
 - **Insert**: table, hidden answer, callout, to-do, code block, divider, link; *picture and file (6), drawing (7), recording (12), date (5)*.
 - **Table**: a + between any two rows or columns; the grips open a menu: insert, move, colour, fit to words, same widths, header, merge, delete. Drag a line to change widths. It never gets wider than the page.
 - **Picture**: drag its corner; *press twice to see it large, menu with sizes, caption, copy, save, words in it (6, 9)*.
 - **Draw**: pen, highlighter, eraser, colours, three thicknesses, smart lines, undo, redo, Done. A line under words becomes an underline; through them, strikes them; the highlighter marks; a loop becomes a ring. Anything else stays as drawn, on the nearest word or on the picture under it.
 - **Heading**: the little arrow left of it folds its part.
+
+## Trash, History, safety copies
+
+- **Trash** (Settings, Library and trash, "Open trash"). A list like any other, with no new note. A note in it is only read: a bar with Restore stands where the tools were. Restore also by the right button, or the menu key, on a row. "Move to trash" shows a toast with Undo for 6 seconds.
+- **History** (⋯ of a note). Older texts by day on the left, with why for special ones; the chosen one on the right with its number of words; "Bring this text back" brings text and title.
+- **Safety copies** (Settings, "See copies"). Day, number of notes and size; "Copy now", "Open folder", and "Look inside": search its notes, read one, "Bring this note back".
+
+## When something is wrong
+
+- A bar over the window says why words cannot be saved and what to do, and goes when a save works. Other trouble stands in it until closed.
+- Closing with unsaved words asks: "Keep Aven open" or "Close anyway". The words are kept aside and come back as a note marked (rescued).
+- A library that cannot be opened shows a page instead of Aven: for a damaged one, the newest safety copy that is whole, "Another copy", "Open folder", and afterwards what came of it in numbers.
 
 ## Search (`Ctrl+K`)
 

@@ -132,6 +132,21 @@ for (const [what, code, message, says] of [
   check(`${what}: and the bar goes by itself`, await barGone());
 }
 
+// Going back to an older text waits until the last words are saved.
+await broken(13, 'database or disk is full');
+await writeAtEnd(' typed-while-full');
+await barSays('The disk is full');
+await page.locator('.note-top [aria-label="Note options"]').click();
+await page.locator('[role="menuitem"]', { hasText: 'History' }).click();
+await page.locator('button', { hasText: 'Bring this text back' }).click();
+check(
+  'nothing is brought back while words are not saved, and it says so',
+  await until(async () => (await page.locator('.toast').textContent()).includes('Nothing was brought back'), 8000),
+);
+check('the words are still there', (await page.locator('.note').textContent()).includes('typed-while-full'));
+await mended();
+check('and are saved in the end', await until(() => textOf(NOTE).includes('typed-while-full'), 9000));
+
 // ---- closing while words cannot be saved ------------------------------------------------------
 /** Answers Aven's questions for the person, and remembers what was asked. */
 const answerWith = (button) =>

@@ -102,6 +102,12 @@ function Versions({
     e.currentTarget.querySelector<HTMLElement>(`[data-at="${next.at}"]`)?.focus();
   };
   const back = async () => {
+    // Words that are still only in the window would end up beside the old text, not before it.
+    if (!(await flushAll())) {
+      const text = 'Nothing was brought back: your last words are not saved yet. Try again once they are.';
+      set({ dialog: null, toast: { text } });
+      return;
+    }
     await library.restoreVersion(noteId, at);
     reopen();
     await refresh();
