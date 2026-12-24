@@ -22,7 +22,7 @@ A stroke is `{ tool: 'pen' | 'highlighter', size: 1 | 2 | 3, pts }`. `pts` is pa
 | Block | Attributes | Content |
 | --- | --- | --- |
 | `paragraph` | `bid` | words |
-| `heading` | `bid`, `level` 1 to 3, `folded` | words |
+| `heading` | `bid`, `level` 1 to 3, `folded` (how it starts; only notes of before phase 05 say yes, and folding writes nothing: see the setting `folds`) | words |
 | `bulletList`, `orderedList`, `listItem` | | blocks |
 | `taskList`, `taskItem` | `checked` | blocks |
 | `blockquote` | `bid` | blocks |

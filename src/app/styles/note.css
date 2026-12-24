@@ -260,12 +260,12 @@
 .note > h3:hover::before {
   opacity: 1;
 }
-.note > [data-folded]::before {
+.note > .is-folded::before {
   transform: rotate(-45deg);
   opacity: 1;
   border-color: var(--text-2);
 }
-.note > [data-folded]::after {
+.note > .is-folded::after {
   content: ' ···';
   color: var(--text-3);
   letter-spacing: 1px;
@@ -275,10 +275,10 @@
 }
 
 /* opened for this visit only, to show what was looked for */
-.note > [data-folded].is-seen::before {
+.note > .is-folded.is-seen::before {
   transform: rotate(45deg);
 }
-.note > [data-folded].is-seen::after {
+.note > .is-folded.is-seen::after {
   content: none;
 }
 

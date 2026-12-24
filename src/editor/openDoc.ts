@@ -3,6 +3,18 @@ import { EditorState } from '@tiptap/pm/state';
 import type { DocNode, NoteDoc } from '../shared/doc/types';
 import { shortId, WITH_ID } from '../shared/doc/ids';
 
+/* A heading without an id gets one made from its own words, the same at every opening: what is remembered of its
+   fold must find it again, also in a note that has never been written in. */
+function headingId(node: DocNode, taken: ReadonlySet<string>): string {
+  const words = JSON.stringify([node.attrs?.level, node.content?.map((n) => n.text ?? n.type)]);
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < words.length; i += 1) hash = Math.imul(hash ^ words.charCodeAt(i), 0x01000193) >>> 0;
+  let n = 0;
+  // No random id has a "-", so none of these is ever one of those.
+  while (taken.has(`h-${hash.toString(36)}-${n}`)) n += 1;
+  return `h-${hash.toString(36)}-${n}`;
+}
+
 /** Gives every block that lacks one an id, and any copied id a new one. */
 export function withIds(doc: NoteDoc): NoteDoc {
   const seen = new Set<string>();
@@ -10,7 +22,7 @@ export function withIds(doc: NoteDoc): NoteDoc {
     const next: DocNode = node.content ? { ...node, content: node.content.map(visit) } : node;
     if (!WITH_ID.includes(node.type)) return next;
     const own = node.attrs?.bid as string | undefined;
-    const bid = own && !seen.has(own) ? own : shortId();
+    const bid = own && !seen.has(own) ? own : node.type === 'heading' && !own ? headingId(node, seen) : shortId();
     seen.add(bid);
     return { ...next, attrs: { ...next.attrs, bid } };
   };

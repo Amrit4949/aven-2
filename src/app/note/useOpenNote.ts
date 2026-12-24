@@ -11,6 +11,7 @@ import { openDoc } from '../../editor/openDoc';
 import { emptyDoc, type NoteDoc } from '../../shared/doc/types';
 import { useApp } from '../state/app';
 import { library } from '../state/library';
+import { loadFolds, useKeptFolds } from './folds';
 import { Saver } from '../state/saver';
 import { holder, noted } from '../state/savers';
 import { asTrouble, noSuchNote } from '../state/trouble';
@@ -101,6 +102,7 @@ export function useOpenNote(editor: Editor) {
         // A note in the trash is only read. Set before it is put in, so that no part of it is made writable.
         editor.setEditable(next.trashedAt === null, false);
         const readDoc = openDoc(editor, next.doc);
+        loadFolds(editor, next.id);
         // A note that still holds unsaved words goes on with the saver that holds them. A note in the
         // trash has none, so nothing done while reading it (a fold, a tick) is ever written.
         if (next.trashedAt === null) saver.current = holder(next.id)?.saver ?? saverFor(next);
@@ -118,6 +120,7 @@ export function useOpenNote(editor: Editor) {
     };
   }, [editor, noteId, notebookId, opened]);
 
+  useKeptFolds(editor);
   useEffect(() => {
     const typed = () => saver.current?.change({ doc: readWords.current });
     editor.on('update', typed);

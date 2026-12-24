@@ -137,6 +137,17 @@ const special = {
     await wait();
     return closed && open;
   },
+  // Folding is not writing: it is taken back by pressing it again, and undo knows nothing of it.
+  'Fold this part': async (keys) => {
+    await page.locator('.note h2').first().click();
+    const b = await words();
+    await press(keys);
+    await wait();
+    const folded = (await words()) !== b;
+    await press(keys);
+    await wait();
+    return folded && (await words()) === b;
+  },
   Draw: async (keys) => {
     await word();
     await press(keys);
@@ -171,7 +182,6 @@ for (const { label, keys } of rows('Writing')) {
     continue;
   }
   if (label === 'Indent') await caret('li', 'Objectivity');
-  else if (label === 'Fold this part') await page.locator('.note h2').first().click();
   else await word();
   const before = await words();
   await press(keys);

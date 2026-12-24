@@ -1,9 +1,12 @@
 /* Folding under a heading. The hidden blocks stay in the document and in the page
    and are only not drawn, so nothing can be lost by folding, and a search still finds
-   them. The fold itself is part of the note: it is there again tomorrow.
+   them.
 
-   To show what a search or a link points at, a fold can also be opened for this visit
-   only. That is kept here and not in the note, so reading never changes the note. */
+   Which headings are folded is remembered apart from the note (the setting `folds`), so folding and opening
+   change no note: not its words, its time, its revision or its versions. A heading that was folded in the note
+   itself, by an earlier version, still says how it starts.
+
+   To show what a search or a link points at, a fold can also be opened for this visit only. */
 
 import { Extension } from '@tiptap/core';
 import type { Node as PMNode } from '@tiptap/pm/model';
@@ -11,19 +14,34 @@ import { Plugin, PluginKey, type EditorState, type Transaction } from '@tiptap/p
 import { Decoration, DecorationSet, type EditorView } from '@tiptap/pm/view';
 import { answersKey, closedAround, type AnswerAsk } from './hiddenAnswer';
 
+/** What is remembered for one note: headings, by their ids, that are not as the note itself says. */
+export type Kept = Record<string, boolean>;
+
 interface Folds {
   set: DecorationSet;
   hidden: [number, number][];
+  /** The note these are of; null until it has been told. */
+  note: string | null;
+  own: ReadonlyMap<string, boolean>;
   /** Folded headings that are shown open for this visit, by their ids. */
   seen: ReadonlySet<string>;
 }
 export const foldingKey = new PluginKey<Folds>('folding');
-type Ask = { show: string[] } | { hide: string[] | 'all' };
+export interface FoldAsk {
+  load?: { note: string; folds: Kept };
+  keep?: [string, boolean][];
+  show?: string[];
+  hide?: string[] | 'all';
+}
 const GUTTER = 26;
 const NONE: ReadonlySet<string> = new Set();
 
+const bidOf = (node: PMNode) => String(node.attrs.bid ?? '');
+const isFolded = (node: PMNode, own: ReadonlyMap<string, boolean>) =>
+  own.get(bidOf(node)) ?? Boolean(node.attrs.folded);
+
 /** What each folded heading hides: everything up to the next heading of its level or above. */
-export function hiddenRanges(doc: PMNode, seen: ReadonlySet<string> = NONE): [number, number][] {
+export function hiddenRanges(doc: PMNode, folded: (heading: PMNode) => boolean): [number, number][] {
   const out: [number, number][] = [];
   let level = 0;
   let from = 0;
@@ -32,7 +50,7 @@ export function hiddenRanges(doc: PMNode, seen: ReadonlySet<string> = NONE): [nu
       if (offset > from) out.push([from, offset]);
       level = 0;
     }
-    if (!level && node.type.name === 'heading' && node.attrs.folded && !seen.has(node.attrs.bid as string)) {
+    if (!level && node.type.name === 'heading' && folded(node)) {
       level = node.attrs.level as number;
       from = offset + node.nodeSize;
     }
@@ -41,57 +59,54 @@ export function hiddenRanges(doc: PMNode, seen: ReadonlySet<string> = NONE): [nu
   return out;
 }
 
-function read(doc: PMNode, seen: ReadonlySet<string>): Folds {
-  const hidden = hiddenRanges(doc, seen);
+function read(doc: PMNode, note: string | null, own: ReadonlyMap<string, boolean>, seen: ReadonlySet<string>): Folds {
+  const hidden = hiddenRanges(doc, (h) => isFolded(h, own) && !seen.has(bidOf(h)));
   const list: Decoration[] = [];
-  if (seen.size)
-    doc.forEach((node, pos) => {
-      if (node.type.name === 'heading' && node.attrs.folded && seen.has(node.attrs.bid as string))
-        list.push(Decoration.node(pos, pos + node.nodeSize, { class: 'is-seen' }));
-    });
+  doc.forEach((node, pos) => {
+    if (node.type.name === 'heading' && isFolded(node, own))
+      list.push(
+        Decoration.node(pos, pos + node.nodeSize, { class: seen.has(bidOf(node)) ? 'is-folded is-seen' : 'is-folded' }),
+      );
+  });
   for (const [from, to] of hidden)
     doc.nodesBetween(from, to, (node, pos, parent) => {
       if (parent === doc) list.push(Decoration.node(pos, pos + node.nodeSize, { class: 'is-folded-away' }));
       return false;
     });
-  return { hidden, seen, set: DecorationSet.create(doc, list) };
+  return { hidden, note, own, seen, set: DecorationSet.create(doc, list) };
 }
 
 /** The folded headings that `pos` sits under: a chapter, and the part folded inside it. */
-function foldsOver(doc: PMNode, pos: number): { at: number; node: PMNode }[] {
+function foldsOver(state: EditorState, pos: number): { at: number; node: PMNode }[] {
   const over: { at: number; level: number; node: PMNode }[] = []; // the headings `pos` sits under
-  doc.forEach((node, offset) => {
+  state.doc.forEach((node, offset) => {
     if (node.type.name !== 'heading' || offset >= pos) return;
     const level = node.attrs.level as number;
     while (over.length && over[over.length - 1]!.level >= level) over.pop();
     over.push({ at: offset, level, node });
   });
-  return over.filter((h) => h.node.attrs.folded && pos >= h.at + h.node.nodeSize);
+  const own = foldingKey.getState(state)?.own ?? new Map();
+  return over.filter((h) => isFolded(h.node, own) && pos >= h.at + h.node.nodeSize);
 }
 
-/** Opens in the note every folded heading that hides `pos`: what moving there by the keys does. */
+const ask = (tr: Transaction, what: FoldAsk) => tr.setMeta(foldingKey, what).setMeta('addToHistory', false);
+
+/** Opens every folded heading that hides `pos`: what moving there by the keys does. */
 export function reveal(state: EditorState, pos: number, tr: Transaction = state.tr): Transaction | null {
   const seen = foldingKey.getState(state)?.seen ?? NONE;
-  const folded = foldsOver(state.doc, pos).filter((h) => !seen.has(h.node.attrs.bid as string));
-  for (const h of folded) tr.setNodeMarkup(h.at, null, { ...h.node.attrs, folded: false });
-  return folded.length ? tr : null;
+  const folded = foldsOver(state, pos).filter((h) => !seen.has(bidOf(h.node)));
+  return folded.length ? ask(tr, { keep: folded.map((h) => [bidOf(h.node), false]) }) : null;
 }
 
-/** Shows `pos` for this visit: folds over it and hidden answers round it are drawn open. The note is not
-    changed. */
+/** Shows `pos` for this visit: folds over it and hidden answers round it are drawn open. Nothing is remembered. */
 export function showHere(view: EditorView, pos: number): void {
   const { state } = view;
-  const folds = foldsOver(state.doc, pos)
-    .map((h) => h.node.attrs.bid as string)
+  const folds = foldsOver(state, pos)
+    .map((h) => bidOf(h.node))
     .filter((bid) => bid && !foldingKey.getState(state)?.seen.has(bid));
   const answers = closedAround(state, pos);
   if (!folds.length && !answers.length) return;
-  view.dispatch(
-    state.tr
-      .setMeta(foldingKey, { show: folds } satisfies Ask)
-      .setMeta(answersKey, { open: answers } satisfies AnswerAsk)
-      .setMeta('addToHistory', false),
-  );
+  view.dispatch(ask(state.tr, { show: folds }).setMeta(answersKey, { open: answers } satisfies AnswerAsk));
 }
 
 declare module '@tiptap/core' {
@@ -118,14 +133,15 @@ export const Folding = Extension.create({
           }
           const node = at === null ? null : state.doc.nodeAt(at);
           if (at === null || !node) return false;
-          const bid = node.attrs.bid as string;
-          // A fold opened for this visit only is shut again, and the note says what it said before.
-          const shown = Boolean(node.attrs.folded) && Boolean(foldingKey.getState(state)?.seen.has(bid));
+          const bid = bidOf(node);
+          const now = foldingKey.getState(state);
+          const folded = isFolded(node, now?.own ?? new Map());
+          // A fold opened for this visit only is shut again, and what is remembered stays as it was.
+          const shown = folded && Boolean(now?.seen.has(bid));
           if (dispatch) {
-            if (shown) tr.setMeta(foldingKey, { hide: [bid] } satisfies Ask);
-            else tr.setNodeMarkup(at, null, { ...node.attrs, folded: !node.attrs.folded });
+            ask(tr, shown ? { hide: [bid] } : { keep: [[bid, !folded]] });
             // The caret must not stay in what has just been hidden.
-            if ((shown || !node.attrs.folded) && state.selection.from > at + node.nodeSize) {
+            if ((shown || !folded) && state.selection.from > at + node.nodeSize) {
               const Sel = state.selection.constructor as unknown as { near: (p: unknown, d: number) => never };
               tr.setSelection(Sel.near(tr.doc.resolve(at + node.nodeSize - 1), -1));
             }
@@ -135,12 +151,11 @@ export const Folding = Extension.create({
       foldAll:
         (folded) =>
         ({ state, tr, dispatch }) => {
-          if (dispatch) tr.setMeta(foldingKey, { hide: 'all' } satisfies Ask);
-          if (dispatch)
-            state.doc.forEach((n, o) => {
-              if (n.type.name === 'heading' && n.attrs.folded !== folded)
-                tr.setNodeMarkup(o, null, { ...n.attrs, folded });
-            });
+          const keep: [string, boolean][] = [];
+          state.doc.forEach((n) => {
+            if (n.type.name === 'heading') keep.push([bidOf(n), folded]);
+          });
+          if (dispatch) ask(tr, { keep, hide: 'all' });
           return true;
         },
     };
@@ -150,30 +165,29 @@ export const Folding = Extension.create({
       'Mod-.': () => this.editor.commands.toggleFold(),
       Enter: () => {
         // Enter at the end of a folded heading opens it: words must never go in unseen.
-        const { selection, doc } = this.editor.state;
-        const h = selection.$from.parent;
-        if (h.type.name !== 'heading' || !h.attrs.folded) return false;
-        this.editor.view.dispatch(
-          this.editor.state.tr.setNodeMarkup(selection.$from.before(), null, { ...h.attrs, folded: false }),
-        );
-        return !doc;
+        const { state, view } = this.editor;
+        const h = state.selection.$from.parent;
+        if (h.type.name !== 'heading' || !isFolded(h, foldingKey.getState(state)?.own ?? new Map())) return false;
+        view.dispatch(ask(state.tr, { keep: [[bidOf(h), false]] }));
+        return false;
       },
     };
   },
   addProseMirrorPlugins() {
     return [
-      new Plugin({
+      new Plugin<Folds>({
         key: foldingKey,
         state: {
-          init: (_, s) => read(s.doc, NONE),
+          init: (_, s) => read(s.doc, null, new Map(), NONE),
           apply: (tr, old) => {
-            const ask = tr.getMeta(foldingKey) as Ask | undefined;
-            if (!ask) return tr.docChanged ? read(tr.doc, old.seen) : old;
-            const seen = new Set(old.seen);
-            if ('show' in ask) for (const bid of ask.show) seen.add(bid);
-            else if (ask.hide === 'all') seen.clear();
-            else for (const bid of ask.hide) seen.delete(bid);
-            return read(tr.doc, seen);
+            const what = tr.getMeta(foldingKey) as FoldAsk | undefined;
+            if (!what) return tr.docChanged ? read(tr.doc, old.note, old.own, old.seen) : old;
+            const { load, keep, show, hide } = what;
+            const own = load ? new Map(Object.entries(load.folds)) : keep ? new Map([...old.own, ...keep]) : old.own;
+            const seen = new Set(hide === 'all' ? [] : old.seen);
+            for (const bid of show ?? []) seen.add(bid);
+            if (hide && hide !== 'all') for (const bid of hide) seen.delete(bid);
+            return read(tr.doc, load?.note ?? old.note, own, seen);
           },
         },
         appendTransaction: (trs, _old, state) => {
@@ -198,3 +212,13 @@ export const Folding = Extension.create({
     ];
   },
 });
+
+/** What to remember of a note's folds: only the headings that are still there and differ from the note. */
+export function toKeep(doc: PMNode, own: ReadonlyMap<string, boolean>): Kept {
+  const out: Kept = {};
+  doc.forEach((n) => {
+    const folded = n.type.name === 'heading' ? own.get(bidOf(n)) : undefined;
+    if (folded !== undefined && folded !== Boolean(n.attrs.folded)) out[bidOf(n)] = folded;
+  });
+  return out;
+}

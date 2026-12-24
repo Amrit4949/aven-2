@@ -1,11 +1,13 @@
-/* npm run test:app: hidden answers, on notes made here and on notes brought in from a made-up old library.
-   Opening and closing them, one or all, changes no note: not its words, its time, its revision or its versions.
+/* npm run test:app: hidden answers and folding, on notes made here and on notes brought in from a made-up old
+   library. Opening and closing them, one or all, changes no note: not its words, its time, its revision or its
+   versions.
    Turning answer tables into hidden answers is writing, and one undo takes it back.
-   Runs by itself: it presses in notes it makes, and counts every change. */
+   Runs by itself: it presses in notes it makes, counts every change, and starts Aven again. */
 import { start, until } from './placesKit.mjs';
 
 const kit = await start();
-const { check, wait, sql, one, page } = kit;
+const { check, wait, sql, one } = kit;
+let page = kit.page;
 
 const t = (text) => ({ type: 'text', text });
 const p = (...content) => ({ type: 'paragraph', content });
@@ -49,9 +51,9 @@ const pick = async (name) => {
   await until(async () => (await title()) === name);
   await wait(400);
 };
-const open = async (name) => {
+const open = async (name, words = name) => {
   await page.keyboard.press('Control+k');
-  await page.locator('.palette input').fill(name);
+  await page.locator('.palette input').fill(words);
   await page.locator('.palette-row', { hasText: name }).first().click();
   await until(async () => (await title()) === name);
   await wait(400);
@@ -208,4 +210,72 @@ for (const note of withBoxes) {
 await wait(2500);
 check('old notes are read without a change', snapshot() === still && withBoxes.length > 0, String(withBoxes.length));
 
-await kit.end([], [quiz, old]);
+// ---- folding -----------------------------------------------------------------------------------------
+const h = (text, folded = false) => ({ type: 'heading', attrs: { level: 2, folded }, content: [t(text)] });
+// The first was folded by the version before, which wrote it into the note.
+const parts = await make('Parts', [
+  h('Folded before', true),
+  p(t('Under the first.')),
+  h('Never folded'),
+  p(t('Under the second.')),
+]);
+const heading = (text) => page.locator('.note h2', { hasText: text });
+const press = (text) => heading(text).click({ position: { x: 8, y: 12 } });
+const two = async () => [await seen('Under the first'), await seen('Under the second')].join();
+const folds = () => JSON.parse(one("SELECT value FROM settings WHERE key = 'folds'")?.value ?? '{}');
+await pick('Parts');
+const flat = snapshot();
+check('what was folded in the note is folded', (await two()) === 'false,true', await two());
+await press('Folded before');
+check('its arrow opens it', await until(async () => (await two()) === 'true,true'), await two());
+await press('Never folded');
+check('and folds another', await until(async () => (await two()) === 'true,false'), await two());
+check('both are remembered, apart from the note', await until(() => Object.keys(folds()[parts] ?? {}).length === 2));
+await pick('Quiz on the Houses');
+await pick('Parts');
+check('and are so again on the next visit', (await two()) === 'true,false', await two());
+await kit.again();
+page = kit.page;
+await pick('Parts');
+check('and after Aven was closed', (await two()) === 'true,false', await two());
+await heading('Never folded').click();
+await page.keyboard.press('Control+.');
+check('Ctrl+. opens it again', await until(async () => (await two()) === 'true,true'), await two());
+await page.locator('[aria-label="Note options"]').click();
+await kit.menuRow('Fold all headings').click();
+check('“Fold all headings” folds both', await until(async () => (await two()) === 'false,false'), await two());
+await page.locator('[aria-label="Note options"]').click();
+await kit.menuRow('Open all headings').click();
+check('“Open all headings” opens both', await until(async () => (await two()) === 'true,true'), await two());
+await press('Never folded');
+// A search opens a folded part for the visit only.
+await pick('Quiz on the Houses');
+await open('Parts', 'second');
+check('a search opens the part that holds a lit word', await until(() => seen('Under the second')));
+check('and what is remembered stays', Object.keys(folds()[parts] ?? {}).length === 2);
+await press('Never folded'); // shuts what was opened for the visit
+await press('Never folded'); // and opens it for good
+await wait(1500);
+check('no folding changes a note or its versions', snapshot() === flat);
+check(
+  'and only what differs from the note is remembered',
+  Object.keys(folds()[parts] ?? {}).length === 1,
+  JSON.stringify(folds()[parts]),
+);
+
+// ---- old notes with headings: folding changes none ----------------------------------------------------
+const headed = sql(
+  `SELECT DISTINCT title FROM notes WHERE trashedAt IS NULL AND id IN (SELECT newId FROM legacy)
+   AND title IN (SELECT title FROM notes GROUP BY title HAVING count(*) = 1) AND doc LIKE '%"type":"heading"%' LIMIT 4`,
+);
+const unfolded = snapshot();
+for (const note of headed) {
+  await open(note.title);
+  await page.locator('[aria-label="Note options"]').click();
+  await kit.menuRow('Fold all headings').click();
+  await wait(300);
+}
+await wait(2500);
+check('old notes fold without a change', snapshot() === unfolded && headed.length > 0, String(headed.length));
+
+await kit.end([], [quiz, old, parts]);

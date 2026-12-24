@@ -38,6 +38,7 @@ Each of these cost time once. Read the part that belongs to your phase.
 - In a table, a normal text selection may end in another cell. Ask `selection instanceof CellSelection`.
 
 - Every inline decoration is a piece of the page. With 5,000 of them one change made Chromium lay out a whole 60 KB note, 75 ms. Draw those near the screen (`find.ts`).
+- Blocks of a note brought in or made by a program hold no `bid` until it is written in; `openDoc` gives new ones each time. What is remembered of a block needs an id that comes out the same (`headingId`).
 - To show something without changing the note (a fold, a hidden answer), use a decoration and state in the plugin, never an attribute: an attribute is the note, and is saved.
 
 ## React and the window
