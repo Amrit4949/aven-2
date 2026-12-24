@@ -6,7 +6,6 @@ Parts that were tried and work, kept as starting points. Nothing here is shipped
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------- | ----------------------- |
 | `read-old-library.mjs` | Reads everything the old Aven kept on a computer, from a copy of its folder, and proves the original did not change | phase 2                 |
 | `make-old-profile.cjs` | Makes a stand-in for the old folder with one made-up record of every kind                                           | tests of phases 2 and 3 |
-| `old-page.css`         | How the old app laid a note out, in three ages                                                                      | phase 3                 |
 
 Try them (on Linux put `scripts/app-test.sh` in front and `--no-sandbox` after `electron`):
 

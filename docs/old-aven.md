@@ -57,7 +57,7 @@ Anything not understood stays as plain text, and the original record is kept in 
 
 `strokes` `{ tool: 'pen' | 'highlighter', colour: red | blue | green | yellow | ink, size: 1 | 2 | 3, pts }`. Unpack with `unpackPoints(pts, 10)`. Points are in the sheet's own px from its inner top left corner; the drawing is `width` wide (760 for a standard page).
 
-They were placed by position only, so they fit just as long as the page is laid out exactly as it was on that day. `reference/old-page.css` has the three layouts the old app had. Results so far, with the real letters of Windows missing here: one real note came out right (32 of 34 strokes became real underlines and highlights, 2 ticks stayed as drawings, none lost); another, drawn weeks earlier on another layout, did not.
+They were placed by position only, so they fit just as long as the page is laid out exactly as it was on that day. `src/old-page/sheet.css` has the three layouts the old app had. Results so far, with the real letters of Windows missing here: one real note came out right (32 of 34 strokes became real underlines and highlights, 2 ticks stayed as drawings, none lost); another, drawn weeks earlier on another layout, did not.
 
 ## What the notes look like
 

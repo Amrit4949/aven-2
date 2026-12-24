@@ -19,6 +19,15 @@ const part = (entry, format, file) => ({
 });
 export const parts = [part('src/main/main.ts', 'es', 'main.js'), part('src/main/preload.ts', 'cjs', 'preload.cjs')];
 
+/** The hidden page on which old notes are laid out as the old app did (dist/old-page). */
+export const oldPage = {
+  configFile: false,
+  logLevel: 'warn',
+  root: 'src/old-page',
+  base: './',
+  build: { outDir: '../../dist/old-page', emptyOutDir: true, target: 'chrome150', chunkSizeWarningLimit: 1500 },
+};
+
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
-  await Promise.all([build({ logLevel: 'warn' }), ...parts.map((p) => build(p))]);
+  await Promise.all([build({ logLevel: 'warn' }), build(oldPage), ...parts.map((p) => build(p))]);
 }

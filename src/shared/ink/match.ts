@@ -19,6 +19,14 @@ export interface Meaning {
   to: number;
 }
 
+/** A meaning with what it was read from: the words that were hit, and how far the stroke lies from the
+    height where such a mark belongs, in heights of the line. */
+export interface Reading {
+  kind: Meaning['kind'];
+  hit: WordBox[];
+  off: number;
+}
+
 export interface Bounds {
   left: number;
   right: number;
@@ -44,6 +52,9 @@ export function boundsOf(points: Point[]): Bounds {
 const pathLength = (pts: Point[]) =>
   pts.reduce((sum, p, i) => (i ? sum + Math.hypot(p.x - pts[i - 1]!.x, p.y - pts[i - 1]!.y) : 0), 0);
 
+/** Where on the line each kind of mark belongs: 0 is the top of the letters, 1 the bottom. */
+const BEST: Record<Meaning['kind'], number> = { underline: 1.1, highlight: 0.55, strike: 0.5, ring: 0.5 };
+
 interface Line {
   words: WordBox[];
   top: number;
@@ -68,9 +79,40 @@ function linesOf(words: WordBox[]): Line[] {
   return lines;
 }
 
+/** Whether a stroke has the form of a line or of a loop, wherever it lies. */
+export function shapeOf(tool: 'pen' | 'highlighter', points: Point[], em: number): 'line' | 'loop' | null {
+  if (points.length < 2) return null;
+  const b = boundsOf(points);
+  const length = pathLength(points);
+  const first = points[0]!;
+  const last = points[points.length - 1]!;
+  const gap = Math.hypot(first.x - last.x, first.y - last.y);
+  // Going over the same words twice or three times is still one line.
+  const thin = b.height <= Math.max(em * 0.55, Math.min(em * 1.1, b.width * 0.12));
+  if (b.width >= em * 1.1 && thin && length < b.width * (tool === 'highlighter' ? 8 : b.height < em * 0.5 ? 4 : 1.6))
+    return 'line';
+  const looped =
+    tool === 'pen' &&
+    gap <= Math.max(b.width, b.height) * 0.5 &&
+    length >= (b.width + b.height) * 1.3 &&
+    length <= (b.width + b.height) * 2.6;
+  return looped && b.height <= em * 4.5 ? 'loop' : null;
+}
+
 /** `em` is the size of the text in the same units as the points. `words` are in reading order. */
 export function meaningOf(tool: 'pen' | 'highlighter', points: Point[], words: WordBox[], em: number): Meaning | null {
-  if (points.length < 2) return null;
+  const read = readStroke(tool, points, words, em);
+  return read && { kind: read.kind, from: read.hit[0]!.from, to: read.hit[read.hit.length - 1]!.to };
+}
+
+export function readStroke(
+  tool: 'pen' | 'highlighter',
+  points: Point[],
+  words: WordBox[],
+  em: number,
+  shape = shapeOf(tool, points, em),
+): Reading | null {
+  if (!shape) return null;
   const b = boundsOf(points);
   const near = words.filter(
     (w) =>
@@ -81,18 +123,9 @@ export function meaningOf(tool: 'pen' | 'highlighter', points: Point[], words: W
   );
   if (!near.length) return null;
 
-  const length = pathLength(points);
-  const first = points[0]!;
-  const last = points[points.length - 1]!;
-  const gap = Math.hypot(first.x - last.x, first.y - last.y);
-  // Going over the same words twice or three times is still one line.
-  const thin = b.height <= Math.max(em * 0.55, Math.min(em * 1.1, b.width * 0.12));
-  const flat =
-    b.width >= em * 1.1 && thin && length < b.width * (tool === 'highlighter' ? 8 : b.height < em * 0.5 ? 4 : 1.6);
-
-  if (flat) {
+  if (shape === 'line') {
     const y = points.reduce((sum, p) => sum + p.y, 0) / points.length;
-    let best: { line: Line; score: number; kind: Meaning['kind'] } | null = null;
+    let best: { line: Line; score: number; kind: Meaning['kind']; off: number } | null = null;
     for (const line of linesOf(near)) {
       const h = line.bottom - line.top;
       const depth = (y - line.top) / h; // 0 = top of the letters, 1 = bottom
@@ -104,32 +137,33 @@ export function meaningOf(tool: 'pen' | 'highlighter', points: Point[], words: W
             : ['strike', Math.abs(depth - 0.5) + 0.3];
       const allowed =
         kind === 'highlight' ? depth > -0.15 && depth < 1.25 : kind === 'underline' ? depth < 1.75 : depth > 0.34;
-      if (allowed && (!best || score < best.score)) best = { line, score, kind };
+      if (allowed && (!best || score < best.score)) {
+        const off = Math.abs(depth - BEST[kind]);
+        best = { line, score, kind, off };
+      }
     }
     if (!best) return null;
     const hit = best.line.words.filter((w) => {
       const over = Math.min(w.right, b.right) - Math.max(w.left, b.left);
       return over >= Math.min((w.right - w.left) * 0.45, em * 2.5);
     });
-    return hit.length ? { kind: best.kind, from: hit[0]!.from, to: hit[hit.length - 1]!.to } : null;
+    return hit.length ? { kind: best.kind, hit, off: best.off } : null;
   }
 
-  const looped =
-    tool === 'pen' &&
-    gap <= Math.max(b.width, b.height) * 0.5 &&
-    length >= (b.width + b.height) * 1.3 &&
-    length <= (b.width + b.height) * 2.6;
-  if (looped && b.height <= em * 4.5) {
-    const hit = near.filter((w) => {
-      const cx = (w.left + w.right) / 2;
-      const cy = (w.top + w.bottom) / 2;
-      const over = Math.min(w.right, b.right) - Math.max(w.left, b.left);
-      return cy > b.top && cy < b.bottom && ((cx > b.left && cx < b.right) || over > (w.right - w.left) * 0.6);
-    });
-    const lines = linesOf(hit);
-    if (lines.length === 1) return { kind: 'ring', from: hit[0]!.from, to: hit[hit.length - 1]!.to };
-  }
-  return null;
+  const hit = near.filter((w) => {
+    const cx = (w.left + w.right) / 2;
+    const cy = (w.top + w.bottom) / 2;
+    const over = Math.min(w.right, b.right) - Math.max(w.left, b.left);
+    return cy > b.top && cy < b.bottom && ((cx > b.left && cx < b.right) || over > (w.right - w.left) * 0.6);
+  });
+  const lines = linesOf(hit);
+  if (lines.length !== 1) return null;
+  const [line] = lines as [Line];
+  return {
+    kind: 'ring',
+    hit,
+    off: Math.abs((b.top + b.bottom - line.top - line.bottom) / 2 / (line.bottom - line.top)),
+  };
 }
 
 /** The word a free drawing belongs to: the closest one, leaning to the line it starts on. */

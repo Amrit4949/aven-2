@@ -200,3 +200,80 @@
 [data-age='autumn'] th {
   font-weight: 700;
 }
+
+/* What the old app's sheet did not say, or what this app's own parts need to stand in it. */
+@font-face {
+  font-family: 'Archivo';
+  font-weight: 100 900;
+  src: url('@fontsource-variable/archivo/files/archivo-latin-wght-normal.woff2') format('woff2');
+  unicode-range: U+0000-02FF, U+2000-206F, U+20A0-20CF, U+2190-21FF, U+2212, U+2215;
+}
+@font-face {
+  font-family: 'Archivo';
+  font-weight: 100 900;
+  src: url('@fontsource-variable/archivo/files/archivo-latin-ext-wght-normal.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+1E00-1E9F;
+}
+html {
+  overflow: hidden;
+  background: #fff;
+}
+body {
+  margin: 0;
+}
+.old-page {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+}
+.old-sheet .table-tools {
+  display: none;
+}
+.old-sheet ul[data-type='taskList'] {
+  padding-left: 0;
+  list-style: none;
+}
+.old-sheet ul[data-type='taskList'] li {
+  display: flex;
+  gap: 8px;
+}
+.old-sheet ul[data-type='taskList'] li > div {
+  flex: 1;
+  min-width: 0;
+}
+.old-sheet pre {
+  white-space: pre-wrap;
+}
+.old-pic {
+  display: inline-block;
+  box-sizing: border-box;
+  max-width: 100%;
+  vertical-align: top;
+}
+.old-pic img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.old-pic.is-missing {
+  border: 1px dashed #bbb;
+}
+.old-sheet mark {
+  background: #ffe98f;
+  color: inherit;
+}
+.old-sheet mark[data-hl='green'] {
+  background: #bfeec8;
+}
+.old-sheet mark[data-hl='blue'] {
+  background: #c9e0ff;
+}
+.old-strokes {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

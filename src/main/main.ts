@@ -48,9 +48,10 @@ let old: Old;
 let win: BrowserWindow | null = null;
 
 function serve(): void {
-  const root = path.join(here, '..', 'app');
   protocol.handle('aven', async (request) => {
     const url = new URL(request.url);
+    // Two pages live here: the window, and the hidden one that lays old notes out (aven://old-page/).
+    const root = path.join(here, '..', url.hostname === 'old-page' ? 'old-page' : 'app');
     const name = decodeURIComponent(url.pathname);
     if (name.startsWith('/file/')) {
       // a picture or recording of the library: aven://app/file/<id>
