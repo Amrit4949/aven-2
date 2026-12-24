@@ -10,13 +10,14 @@ import path from 'node:path';
 import type { DocNode, NoteDoc } from '../../shared/doc/types';
 import { PAD, type Pad } from '../../shared/pads';
 import { INBOX } from './base';
-import { Order } from './order';
+import { Links } from './links';
 import { bareTag, type NewFile, type NewNote } from './notes';
 import { copyAs } from './safety';
 
 export * from './notes';
 export type { InkCase, OldRow } from './ink';
 export type { TagChange } from './order';
+export type { LinkChoice, LinkFrom, LinkName } from './links';
 
 export interface OldText {
   /** The old record, word for word. */
@@ -51,7 +52,7 @@ const tagged = (from: OldText, tags: string[], notebookId = from.note.notebookId
   note: { ...from.note, tags, ...(notebookId === undefined ? {} : { notebookId }) },
 });
 
-export class Library extends Order {
+export class Library extends Links {
   /** A picture, recording or document of the old app, with its record. `file` is null when it is missing. */
   bringFile(oldId: string, record: string, file: { bytes: Uint8Array; info: NewFile } | null): string | null {
     return this.tx(() => {

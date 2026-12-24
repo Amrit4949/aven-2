@@ -16,6 +16,7 @@ import { Popover, useMenu } from '../ui/layers';
 import { useNoteEditor } from './editor';
 import { FindBar } from './FindBar';
 import { LinkBox } from './LinkBox';
+import { LinkPicker } from './LinkPicker';
 import { Lit } from './Lit';
 import { PenBar } from './PenBar';
 import { SelectionBar } from './SelectionBar';
@@ -23,6 +24,7 @@ import { TableMenu } from './TableMenu';
 import { Toolbar } from './Toolbar';
 import { nextNoteSize, TopBar } from './TopBar';
 import { useArrive } from './useArrive';
+import { useNoteLinks } from './useNoteLinks';
 import { useOpenNote } from './useOpenNote';
 
 export function NoteView() {
@@ -36,6 +38,7 @@ export function NoteView() {
   }, [id]);
   // After the line above, so that a note opened at a place stays there.
   useArrive(editor, id);
+  useNoteLinks(editor, note);
 
   // The find bar belongs to the note it was opened in.
   const [finding, setFinding] = useState<{ id: string; replace: boolean } | null>(null);
@@ -114,6 +117,7 @@ export function NoteView() {
         <>
           <SelectionBar editor={editor} />
           <LinkBox editor={editor} />
+          {note && <LinkPicker key={note.id} editor={editor} note={note} write={write} />}
           <TableMenu editor={editor} />
         </>
       )}

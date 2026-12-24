@@ -46,6 +46,9 @@ export const LIBRARY_CALLS = [
   'settings',
   'saveSetting',
   'addFile',
+  'linkChoices',
+  'titles',
+  'linksTo',
 ] as const;
 export type LibraryCall = (typeof LIBRARY_CALLS)[number];
 /** The same functions the Library has, each answering later. */

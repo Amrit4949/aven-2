@@ -44,7 +44,9 @@ export function useArrive(editor: Editor, open: string | undefined): void {
       at = headingAt(editor, arrive.anchor);
     }
     if (at === null) return;
-    showHere(editor.view, at + 1);
+    // At a heading: the part under it is what was meant, so its own fold opens too.
+    const inside = arrive.anchor ? at + (editor.state.doc.nodeAt(at)?.nodeSize ?? 1) : at + 1;
+    showHere(editor.view, inside);
     const el = shown ? editor.view.dom.querySelector(shown) : (editor.view.nodeDOM(at) as Element | null);
     intoSight(el);
   }, [editor, open, arrive]);

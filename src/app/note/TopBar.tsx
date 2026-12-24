@@ -3,6 +3,8 @@
 import type { Editor } from '@tiptap/core';
 import { useState } from 'react';
 import type { Note, PageLook } from '../../main/library/library';
+import { readFacts } from '../../shared/doc/read';
+import type { NoteDoc } from '../../shared/doc/types';
 import { NOTE_SIZES } from '../../shared/doc/look';
 import { ALL, inNotebook, useApp } from '../state/app';
 import { duplicateNote, moveNotes, pinNotes, restoreNotes } from '../state/actions';
@@ -13,6 +15,7 @@ import { MovePicker } from '../ui/pickers';
 import { Icon } from '../ui/Icon';
 import { Popover, useMenu } from '../ui/layers';
 import { useWindowSize } from '../ui/useWindowSize';
+import { copyLink } from './copyLink';
 
 interface Props {
   editor: Editor;
@@ -153,6 +156,16 @@ function NoteMenu({ editor, note, change, reload, write, close }: Props & { clos
                         onPick: () => {
                           close();
                           void write().then(() => duplicateNote(note.id));
+                        },
+                      },
+                      {
+                        icon: 'link',
+                        label: 'Copy a link',
+                        onPick: () => {
+                          close();
+                          const name =
+                            note.title.trim() || readFacts(editor.getJSON() as NoteDoc).firstLine.trim() || 'Untitled';
+                          void write().then(() => copyLink(note.id, name));
                         },
                       },
                       ...folding,
