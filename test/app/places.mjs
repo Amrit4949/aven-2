@@ -85,7 +85,11 @@ check(
 );
 
 await side('Prelims').click();
-check('a press on a space shows all its notes', (await head()) === 'Prelims' && (await count()) === '3', await count());
+check(
+  'a press on a space shows all its notes',
+  await until(async () => (await head()) === 'Prelims' && (await count()) === '3'),
+  await count(),
+);
 await side('Prelims').click({ button: 'right' });
 await menuRow('Rename').click();
 await page.keyboard.type('Prelims 2027');
@@ -183,6 +187,9 @@ check('a section folds', await until(async () => !(await sideNames()).includes('
 
 check('there is a row for clips, since one was brought', (await side('Clips').count()) === 1);
 await side('Clips').click();
-check('it lists them', (await count()) === '1' && (await row('Monsoon explained').count()) === 1);
+check(
+  'it lists them',
+  await until(async () => (await count()) === '1' && (await row('Monsoon explained').count()) === 1),
+);
 
 await kit.end();

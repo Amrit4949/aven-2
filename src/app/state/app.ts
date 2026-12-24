@@ -61,6 +61,9 @@ interface App {
   recent: NoteHead[];
   settings: Record<string, unknown>;
   list: { notes: NoteHead[]; total: number };
+  /** The place the list was read for. Until the answer for another place is here, its rows are not shown:
+      they are other notes. */
+  listOf: string;
   /** How many rows of the list are loaded. */
   limit: number;
   /** What stands in the list's filter; null while the field is closed. */
@@ -97,6 +100,9 @@ interface App {
   forward: () => void;
   /** Reads the list and the sidebar again, after something in the library changed. */
   refresh: () => Promise<void>;
+  /** After a save, or when another note of the same list is opened: only words, titles and times can have
+      changed, so only the first rows are read again, and no places. */
+  freshen: (saved?: string) => Promise<void>;
   loadMore: () => Promise<void>;
   setSort: (sort: Sort) => void;
   setFilter: (filter: string | null) => void;
@@ -135,9 +141,12 @@ export const useApp = create<App>((set, get) => {
     else void openNoteSaver.flush();
     if (spot.draft) fresh = spot.noteId;
     // In another place the list starts from its top, unfiltered and with nothing chosen.
-    const list = samePlace(spot.place, get().spot.place) ? {} : { limit: PAGE, filter: null, chosen: [] };
+    const list = samePlace(spot.place, get().spot.place)
+      ? {}
+      : { limit: PAGE, filter: null, chosen: [], list: { notes: [], total: 0 } };
     set({ spot, dialog: null, ...list, ...rest });
-    void get().refresh();
+    // Places and counts are as they were while one stays in a list; whatever changes them asks itself.
+    void (Object.keys(list).length ? get().refresh() : get().freshen(spot.noteId ?? undefined));
   };
   const step = (from: 'past' | 'next', to: 'past' | 'next') => {
     const spot = get()[from].at(-1);
@@ -148,6 +157,7 @@ export const useApp = create<App>((set, get) => {
       show(spot, { past: [...get().past, get().spot].slice(-100), next: [] });
   };
   let asked = 0;
+  let freshened = 0;
   let settingsChanged = 0;
   return {
     spot: { place: HOME, noteId: null },
@@ -161,6 +171,7 @@ export const useApp = create<App>((set, get) => {
     recent: [],
     settings: {},
     list: { notes: [], total: 0 },
+    listOf: '',
     limit: PAGE,
     filter: null,
     chosen: [],
@@ -233,10 +244,40 @@ export const useApp = create<App>((set, get) => {
       ]);
       // Only the newest answer counts: a slow one must never put an old list back.
       if (mine !== asked) return;
+      if (place.view === 'notes') set({ listOf: placeKey(place) });
       set({ list, recent: all.notes, pinned: pinned.notes, clips: clipped.total, spaces, notebooks, tags, tasks });
       // Nor may it put back a setting that was changed here while it was on its way.
       // Nor may it hide words that could not be written and are only in this window.
       if (changes === settingsChanged) set({ settings: { ...settings, ...unkeptSettings() } });
+    },
+    freshen: async (saved) => {
+      const before = asked;
+      const mine = (freshened += 1);
+      const { spot, filter, sort } = get();
+      const { place } = spot;
+      const [first, all, pinned] = await Promise.all([
+        place.view === 'notes' ? library.list(listWhere(place.where, filter), sort, PAGE) : null,
+        library.list({ byTimeOnly: true }, 'updated', 12),
+        library.list({ pinned: true }, 'updated', 100_000),
+      ]);
+      // A full reading that began since brings all of this and more.
+      if (before !== asked || mine !== freshened) return;
+      set({ recent: all.notes, pinned: pinned.notes });
+      const { list, limit, listOf } = get();
+      if (place.view !== 'notes' || !first || listOf !== placeKey(place)) return;
+      if (limit <= PAGE) {
+        set({ list: first });
+        return;
+      }
+      // The rows loaded beyond the first ones stay as they are, but for one that was saved and stands down there.
+      const top = new Set(first.notes.map((n) => n.id));
+      let rest = list.notes.filter((n) => !top.has(n.id));
+      if (saved && !top.has(saved) && rest.some((n) => n.id === saved)) {
+        const now = await library.readNote(saved).catch(() => null);
+        if (before !== asked || mine !== freshened) return;
+        if (now) rest = rest.map((n) => (n.id === saved ? now : n));
+      }
+      set({ list: { total: first.total, notes: [...first.notes, ...rest] } });
     },
     loadMore: async () => {
       const { limit, list } = get();

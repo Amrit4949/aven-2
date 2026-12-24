@@ -1,7 +1,7 @@
 /* The middle column: the notes of the place one is in. It shows 200 of them and loads 200 more as its end
    comes near, so that every note of a long list can be reached. */
 
-import { useRef } from 'react';
+import { memo, useRef } from 'react';
 import type { Sort } from '../../main/library/search';
 import { inTrash, placeKey, placeName, useApp } from '../state/app';
 import { IconButton } from '../ui/controls';
@@ -25,10 +25,13 @@ const SORTS: { id: Sort; label: string }[] = [
 /** This near the end of what is loaded, in px, the next rows are fetched. */
 const NEAR = 2000;
 
-export function NoteList() {
+/* It reads what it shows from the store itself, so nothing above it needs to draw it again: a long list
+   must not be gone through each time a letter is saved. */
+export const NoteList = memo(function NoteList() {
   const place = useApp((s) => s.spot.place);
   const noteId = useApp((s) => s.spot.noteId);
   const list = useApp((s) => s.list);
+  const listOf = useApp((s) => s.listOf);
   const sort = useApp((s) => s.sort);
   const notebooks = useApp((s) => s.notebooks);
   const spaces = useApp((s) => s.spaces);
@@ -62,7 +65,7 @@ export function NoteList() {
           <h1 className="cut" data-cut={name}>
             {name}
           </h1>
-          <span className="list-count tnum">{list.total.toLocaleString('en-IN')}</span>
+          <span className="list-count tnum">{listOf === placeKey(place) && list.total.toLocaleString('en-IN')}</span>
           <span className="grow" />
           <div ref={filterButton}>
             <IconButton
@@ -149,7 +152,7 @@ export function NoteList() {
             actions={rows.actions}
           />
         ))}
-        {!list.notes.length && (
+        {!list.notes.length && listOf === placeKey(place) && (
           <p className="list-empty">
             {filter?.trim() ? 'Nothing here has these words.' : trash ? 'Nothing in the trash.' : 'No notes here yet.'}
           </p>
@@ -169,4 +172,4 @@ export function NoteList() {
       )}
     </section>
   );
-}
+});

@@ -44,7 +44,7 @@ function saverFor(note: Note): Saver {
     save: async (change, rev) => {
       if (rev > 0) {
         const r = await library.saveNote(note.id, change, rev);
-        void app.refresh();
+        void app.freshen(note.id);
         return r;
       }
       const made = await library.createNote({ id: note.id, notebookId: note.notebookId, ...change });
@@ -59,6 +59,7 @@ function saverFor(note: Note): Saver {
         doc: change.doc ?? now.doc,
       });
       app.set({ toast: { text: 'This note was changed in another place too. Your words are kept in a second copy.' } });
+      void app.refresh();
       return now.rev;
     },
   });
