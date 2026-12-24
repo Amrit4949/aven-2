@@ -67,6 +67,8 @@ export interface BroughtIn {
     here: number;
     empty: number;
     samples: number;
+    /** Those of the samples that are in the trash now. */
+    samplesTrashed: number;
     /** Read again and the same, letter by letter. */
     checked: number;
     /** Read again, and not letter by letter the same. */

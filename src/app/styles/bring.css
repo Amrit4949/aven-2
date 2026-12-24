@@ -72,6 +72,10 @@
 .bring .set-row b {
   overflow-wrap: anywhere;
 }
+.bring .dialog-head,
+.bring .dialog-foot {
+  flex: none; /* in a low window only the middle gives up room */
+}
 .bring-bar {
   height: 8px;
   border-radius: var(--r-full);

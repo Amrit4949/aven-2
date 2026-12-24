@@ -46,13 +46,13 @@ export interface OldTaskRow {
 export class Library extends Notes {
   /** What is known of one old record: the first time it came, and each later time, the newest last. */
   oldRows(kind: string, oldId: string): OldRow[] {
+    // One stretch of the key, so that not every old record is read; "A" is the sign after "@".
     const rows = this.all<OldRow>(
-      'SELECT oldId, newId, record, broughtAt, rev FROM legacy WHERE kind = ? AND (oldId = ? OR (oldId > ? AND oldId < ?))',
+      'SELECT oldId, newId, record, broughtAt, rev FROM legacy WHERE kind = ? AND oldId >= ? AND oldId < ?',
       kind,
       oldId,
-      `${oldId}@`,
-      `${oldId}A`, // the sign after "@"
-    );
+      `${oldId}A`,
+    ).filter((r) => r.oldId === oldId || r.oldId.startsWith(`${oldId}@`));
     const stamp = (r: OldRow) => (r.oldId === oldId ? -1 : Number(r.oldId.slice(oldId.length + 1)));
     return rows.sort((a, b) => a.broughtAt - b.broughtAt || stamp(a) - stamp(b));
   }

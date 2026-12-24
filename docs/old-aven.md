@@ -8,7 +8,7 @@ What phases 2 and 3 have to read. The old app was Electron 33 with Chromium's ow
 
 The old app also wrote a Drive folder "Aven Notes": `notes\<title>--<8 letters of the id>.md`, `attachments\<uuid>.<ext>`, `ink\<note id>.json`, `aven-structure.json`, `sync-manifest.json`. **It is not complete**: pictures, recordings, history and comments may be missing. It is the second choice, for when the old folder is gone. The third is an export file `aven-export.json`.
 
-`reference/read-old-library.mjs` reads the first kind. It copies the folder, lets Electron open the copy under the old address (`app://aven`), reads every record, and checks that the original has not changed. Opening an old folder with a newer Chromium changes its format for good, which is why the original must never be opened.
+`src/main/old/profile.ts` reads the first kind (`reference/read-old-library.mjs` is where it came from). It copies the folder, lets Electron open the copy under the old address (`app://aven`), reads every record, and checks that the original has not changed. Opening an old folder with a newer Chromium changes its format for good, which is why the original must never be opened.
 
 ## The database `aven`, version 2
 

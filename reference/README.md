@@ -11,9 +11,11 @@ Parts that were tried and work, kept as starting points. Nothing here is shipped
 Try them (on Linux put `scripts/app-test.sh` in front and `--no-sandbox` after `electron`):
 
 ```
-npx electron reference/make-old-profile.cjs tmpdata/old 50
+npx electron reference/make-old-profile.cjs tmpdata/old 50 tmpdata/records.json
 npx electron reference/read-old-library.mjs tmpdata/old tmpdata/old-work
 ```
+
+The app's own reader is `src/main/old/profile.ts`, made from the second one.
 
 The second one prints counts and field names, never a word of a note.
 It was tried on a folder written by the old app's own Electron 33 and on one written by Electron 45.

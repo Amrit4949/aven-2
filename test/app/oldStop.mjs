@@ -3,6 +3,7 @@
 import { spawn } from 'node:child_process';
 import { cpSync, existsSync, readdirSync } from 'node:fs';
 import path from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import electronPath from 'electron';
 import { until } from './app.mjs';
 import { ask, before, check, content, differs, end, maker, oldFolder, open, print, root } from './standIn.mjs';
@@ -60,6 +61,31 @@ check(
   differs(content(one), resumed),
 );
 await shut();
+
+// ---- the window is closed in the middle ----------------------------------------------------------
+const five = path.join(root, 'five');
+await start(five);
+await button('Bring them in').waitFor({ timeout: 30_000 });
+await button('Bring them in').click();
+await until(async () => (await share()) >= 20, 20_000);
+const gone = app.waitForEvent('close', { timeout: 10_000 }).then(
+  () => true,
+  () => false,
+);
+await app.evaluate(({ BrowserWindow }) =>
+  BrowserWindow.getAllWindows()
+    .find((w) => w.isVisible())
+    .close(),
+);
+check('closing the window in the middle ends Aven, the hidden reader too', await gone);
+const left = new DatabaseSync(path.join(five, 'Library', 'library.db'));
+check(
+  'and leaves a whole library behind',
+  left.prepare('PRAGMA quick_check').get().quick_check === 'ok' &&
+    left.prepare("SELECT count(*) AS n FROM legacy WHERE kind = 'note' AND newId IS NOT NULL").get().n ===
+      left.prepare('SELECT count(*) AS n FROM notes').get().n,
+);
+left.close();
 
 // ---- not now, with the keyboard alone ------------------------------------------------------------
 const three = path.join(root, 'three');

@@ -36,6 +36,8 @@ Each of these cost time once. Read the part that belongs to your phase.
 
 ## React and the window
 
+- A `querySelector` with two selectors answers the first in the page, not the first named: ask twice.
+
 - A field inside something with `visibility: hidden` cannot take the caret. Use `opacity: 0`.
 - A menu that takes the focus loses the chosen words. `Popover` prevents it; do not build another.
 - A layer that opens must be in `useLayer`, or Escape closes the wrong thing.
@@ -45,6 +47,8 @@ Each of these cost time once. Read the part that belongs to your phase.
 
 - `protocol.registerSchemesAsPrivileged` counts once. All schemes (`aven`, and `app` for the old library's reader) go into the one call in `main.ts`; a second call takes the first away.
 - Chromium fetches a spelling list as soon as a session exists. `session-created` in `main.ts` stops it for every session. Leave it there.
+- A hidden window counts: while one is open, closing the main window does not end the app. `main.ts` quits by itself then.
+- `session.fromPath` keeps what it once opened by its path. The reader of old notes takes a new folder each time.
 - `app.setPath('userData', …)` must run before the app is ready.
 - An unpackaged app has the name of `package.json`, a packaged one that of the installer. The data folder is therefore set by hand.
 - The installer's folder comes from `name` in `package.json`, on Windows without regard to capitals. The old app has `Aven`; this one must never be called `aven`.
@@ -57,6 +61,8 @@ Each of these cost time once. Read the part that belongs to your phase.
 - While a save waits for a held file the whole window stands still, typing too. So `busy_timeout` stays at 1 s.
 - One `BEGIN` inside another fails. Use `tx`, which joins an open one.
 - A file copied while the database is open may be broken. Use `backup()` or `VACUUM INTO`.
+- `VACUUM INTO` puts the tables on other pages than `backup()` does. A list of tables from such a copy, lent to a damaged file, reads one table's rows as another's (`lend.ts` holds each list against the file first).
+- `a = ? OR (a > ? AND a < ?)` reads every row of the table. One stretch of the key and a filter took 0.14 s in place of 6.
 - FTS5 forgets Hindi vowel signs unless `categories` names them (`schema.ts`). After a change there, make `find` new from all notes.
 
 ## Hindi and Indian keyboards

@@ -57,6 +57,7 @@ export async function lookAt(old: OldLibrary, from: OldFrom, library: Library): 
   for (const n of old.notes) {
     if (!isSample(n) && isEmpty(n, ink.has(n.id), await pastOf(old, n, ink))) empty += 1;
     if (library.knowsOld('note', n.id, JSON.stringify(n), true)) here += 1;
+    await breathe();
   }
   return {
     ok: true,
@@ -93,7 +94,18 @@ const newReport = (at: number, from: OldFrom): BroughtIn => ({
     comments: 0,
     versions: 0,
   },
-  notes: { added: 0, renewed: 0, beside: 0, here: 0, empty: 0, samples: 0, checked: 0, differ: 0, failed: 0 },
+  notes: {
+    added: 0,
+    renewed: 0,
+    beside: 0,
+    here: 0,
+    empty: 0,
+    samples: 0,
+    samplesTrashed: 0,
+    checked: 0,
+    differ: 0,
+    failed: 0,
+  },
   files: { added: 0, missing: 0, unread: 0 },
   comments: { added: 0, unplaced: 0 },
   versions: 0,
@@ -323,7 +335,10 @@ class Bringing {
       const record = JSON.stringify(n);
       const sample = isSample(n);
       const empty = going.leave.empty && !sample && isEmpty(n, this.ink.has(n.id), await pastOf(old, n, this.ink));
-      if (sample) report.notes.samples += 1;
+      if (sample) {
+        report.notes.samples += 1;
+        if (going.leave.samples) report.notes.samplesTrashed += 1;
+      }
       if (empty) {
         report.notes.empty += 1;
         if (!library.knowsOld('note', n.id, record, true)) {

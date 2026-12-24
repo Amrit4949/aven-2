@@ -5,7 +5,7 @@
  src/app        what is shown        window.aven        src/main/library   notes, search    %APPDATA%\Aven 2\Library\
  src/editor     the note itself      one door,          src/main/main.ts   window, files      library.db      (SQLite)
  src/shared     used by both         checked names      src/main/keeper    open, mend       files\ab\<id>.png
-                                                        later: old/ drive/ ai/ ocr/           backups\library-<day>.db
+                                                        old/ bring in old notes              backups\library-<day>.db
 ```
 
 The window shows and edits. It has no Node, no network and no file access; a strict content policy blocks anything else. Everything it needs it asks for by name through `window.aven.call(name, args)`. `src/app/state/library.ts` turns that into `library.readNote(id)` and so on, with the types of the `Library` class itself.
@@ -15,20 +15,24 @@ The window shows and edits. It has no Node, no network and no file access; a str
 | Folder | What is in it |
 | --- | --- |
 | `src/shared/api.ts` | The two doors: `LIBRARY_CALLS`, `LibraryApi`, `APP_CALLS`, `AppApi`, `News`, `AvenBridge` |
+| `src/shared/old.ts` | Bringing in old notes: what the two sides tell each other, the report and its text to send |
+| `src/shared/pads.ts` | The scratch pads as a setting |
 | `src/shared/trouble.ts` | The words for each way something can fail, and for what a mending gave |
 | `src/shared/doc/` | `types.ts` the note as JSON, `read.ts` `readFacts(doc)`: words, links, files, what it has; `ids.ts` |
 | `src/shared/ink/` | `points.ts` packing, `match.ts` what a stroke means, `draw.ts` strokes to a picture |
-| `src/shared/legacy/` | Reads the old app's Markdown and Drive files: `readBody`, `readInline`, `readNoteFile` |
+| `src/shared/legacy/` | Reads the old app's Markdown and Drive files: `readBody`, `readInline`, `readNoteFile`; `check.ts` compares letter by letter, `strokes.ts` old pen strokes |
 | `src/shared/search/parse.ts` | Typed words to a `Query` |
 | `src/shared/text/` | `tidy.ts` mends pasted text, `keyName.ts` names a key press |
 | `src/main/` | `main.ts` start, `window.ts` the window and how it closes, `doors.ts` the two doors, checked |
-| `src/main/library/` | `schema.ts` tables, `base.ts` database, `places.ts` spaces, notebooks, tags, tasks, settings, `library.ts` notes, versions, files, `search.ts`, `safety.ts` safety copies, `trouble.ts` why something failed, `recover.ts` mending, `whole.ts` files written whole or not at all |
+| `src/main/library/` | `schema.ts` tables, `base.ts` database, `places.ts` spaces, notebooks, tags, tasks, settings, `notes.ts` notes, versions, files, `library.ts` the `Library` itself, with all that takes in old records, `search.ts`, `safety.ts` safety copies, `trouble.ts` why something failed, `recover.ts` mending, `lend.ts` a list of tables for a file that lost its own, `whole.ts` files written whole or not at all |
 | `src/main/keeper/` | `keeper.ts` opens and checks the library, copies, mending, looking into a copy; `rescue.ts` words kept aside at closing |
+| `src/main/old/` | The old Aven's notes. `old.ts` answers the door; `profile.ts` (the old folder), `drive.ts`, `bundle.ts` read, all into the shape of `types.ts`; `turn.ts` one note, `files.ts` what stands beside it, `bring.ts` the run and its report |
 | `src/editor/schema/` | `noteSchema()`: every mark and block a note can hold |
 | `src/editor/commands/` | `registry.ts` all writing commands, `table.ts`, `wrap.ts` |
 | `src/editor/plugins/` | `fitTable.ts`, `folding.ts`, `pictureView.ts`, `undoSteps.ts` |
 | `src/editor/pen/` | `penLayer.ts` drawing, `inkMark.ts` marks on words, `importInk.ts` old strokes, `words.ts` where each word is |
 | `src/app/state/` | `app.ts` the one store, `saver.ts`, `savers.ts` all words not yet on disk, `library.ts` and `ask.ts` the doors, `trouble.ts`, `look.ts` |
+| `src/app/old/` | The dialog and the report; `run.ts` keeps the state while the dialog is closed |
 | `src/app/recover/` | The screen shown when the library cannot be opened |
 | `src/app/{shell,list,note,home,search,settings}/` | The screens |
 | `src/app/ui/` | Shared parts: `controls.tsx` (Button, IconButton, Menu, Segmented, Switch, Tick, Stepper, Dialog, Kbd), `layers.tsx` (Popover, useMenu, useLayer), `icons.ts`, `Tips.tsx` |
@@ -46,7 +50,7 @@ The window shows and edits. It has no Node, no network and no file access; a str
 | `files` | Pictures, recordings, documents. The id is the hash of the bytes, so the same picture is kept once and never changes. `words` holds what was read in it |
 | `versions` | Older texts, packed |
 | `settings` | `key` to JSON |
-| `legacy` | Every record of the old app, exactly as it was |
+| `legacy` | Every record of the old app, exactly as it was. The first under its id, each later one under `id@time`. `newId` is what it became here (null: left out, or a file that is missing), `rev` that of the new note at that moment. Kinds: `note`, `file` (pictures, recordings, documents, drawings), `pageInk` and `revisions` (by the id of the note), `notebook`, `space`, `task`, `search`, `scratchpad`, `meta` |
 | `outbox` | What the Drive copy still has to write |
 | `find` | Search words (FTS5): title, body, extra (tags and words in pictures) |
 
@@ -64,7 +68,7 @@ Rules that keep this safe:
 
 ## Recipes
 
-**A new thing the window can ask for.** Write the method in `Library` or `Places` (a new file with `class Safety extends Places` if one grows past 400 lines; put it into the chain `Library extends … extends Base`). Add its name to `LIBRARY_CALLS`. Test it in `test/library.test.ts`. Now `library.name(...)` works in the window, typed.
+**A new thing the window can ask for.** Write the method in `Library` or `Places` (a new file with `class Safety extends Places` if one grows past 400 lines; put it into the chain `Library extends Notes extends Places extends Base`). Add its name to `LIBRARY_CALLS`. Test it in `test/library.test.ts`. Now `library.name(...)` works in the window, typed.
 
 **Something that is not the library** (old notes, Drive, AI, printing). The second door. A folder in `src/main/` with one class; one line per call in `AppApi` and `APP_CALLS` in `src/shared/api.ts`, named like `'old.find'`; give it its answer in the list in `main.ts`, which the types insist on. In the window: `ask('old.find')`. What main has to tell by itself goes out as `News` (`{ about: 'trouble', text }`, more kinds as needed), heard with `onNews`.
 
@@ -84,10 +88,11 @@ Rules that keep this safe:
 
 | Key | Value | Phase |
 | --- | --- | --- |
-| `scratchPad` | text (becomes `scratchPads` in phase 2) | starter |
+| `scratchPad` | text; only read while there is no `scratchPads` yet | starter |
 | `quickNote` | what is typed in the quick note and not saved yet | starter |
 | `scratchPads` | `[{ id, title, text }]` | 2 |
-| `broughtIn` | the last report of the import, in numbers | 2 |
+| `broughtIn` | the last report of the import (`BroughtIn`): numbers, ids of notes worth a look, names of documents | 2 |
+| `oldAsked` | the old library was offered at the start and put off | 2 |
 | `sections` | `{ order: string[], hidden: string[] }` of the sidebar | 4 |
 | `writing` | `{ size, width, paper, font, tidy }` for new notes | 5 |
 | `home` | `{ order: string[], hidden: string[] }` | 8 |
@@ -101,6 +106,10 @@ Rules that keep this safe:
 - A save that fails stays in its `Saver` and is tried again every 3 s. `savers.ts` knows every saver that still holds words; the bar over the window shows why. Closing asks, after writing the words to `Library/rescue/`, and the next start makes a note of them. The window answers `saved`, `kept` or `lost` (`Flushed`), and the question says which.
 - `Library/open` is there while Aven runs. If it is there at a start, the file is looked through (`quick_check`). A library that is damaged, gone, empty, or without any note where a safety copy has some, is never opened: the recover screen offers a copy, renames the old files to `damaged-<time>.db`, and fetches from them what is newer (`recover.ts`). `Library/recovering` makes a mending that was cut off go on at the next start.
 - A wait for a held file is 1 s (`busy_timeout`), because the whole app stands still meanwhile.
+
+## Bringing in old notes
+
+`old.look` copies the old folder to `OldWork/<time>`, opens the copy in a hidden page at the old address, and counts. `old.bring` then goes on in small steps: a safety copy (only if there is something to write), places, files, notes, the rest. Each note comes in one transaction with its old record, and is read again and compared. A step that is known (`knowsOld`) is passed over, which is how a second run, a stop and a power cut are all the same thing. `News { about: 'old' }` moves the bar.
 
 ## Speed that must stay
 

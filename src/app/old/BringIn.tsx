@@ -119,7 +119,7 @@ export function BringIn() {
         {look.samples > 0 && (
           <SettingRow
             name="Leave out the old sample notes"
-            note={`${many(look.samples, 'note', 'notes')} came with the old app. They go to the trash.`}
+            note={`${many(look.samples, 'note', 'notes')} came with the old app. ${look.samples === 1 ? 'It goes' : 'They go'} to the trash.`}
           >
             <Switch
               on={out.samples}

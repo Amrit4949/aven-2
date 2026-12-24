@@ -34,15 +34,16 @@ export function Report({ report: r, close }: { report: BroughtIn; close: () => v
   const lines = [
     r.notes.here && `${many(r.notes.here, 'note was', 'notes were')} here already.`,
     r.notes.empty && `${many(r.notes.empty, 'empty note was', 'empty notes were')} left out.`,
-    r.notes.samples &&
-      `${many(r.notes.samples, 'sample note', 'sample notes')} of the old app came along, or went to the trash.`,
+    r.notes.samplesTrashed
+      ? `${many(r.notes.samplesTrashed, 'sample note of the old app is', 'sample notes of the old app are')} in the trash.`
+      : r.notes.samples && `${many(r.notes.samples, 'sample note', 'sample notes')} of the old app came along.`,
     r.notes.failed && `${many(r.notes.failed, 'note', 'notes')} could not be written. Bring in again to try once more.`,
     r.files.unread &&
       `${many(r.files.unread, 'picture or file', 'pictures or files')} could not be read in the old library.`,
     r.comments.added && `${many(r.comments.added, 'comment', 'comments')} came along.`,
     r.versions && `${many(r.versions, 'older text', 'older texts')} can be found in History.`,
     r.old.withInk && `${many(r.old.withInk, 'note has', 'notes have')} pen marks. They are kept and come next.`,
-    r.loose && `${many(r.loose, 'picture or recording', 'pictures or recordings')} stand in no note. They are kept.`,
+    r.loose && `${many(r.loose, 'picture or recording', 'pictures or recordings')} in no note. Kept in the library.`,
     r.unknown.length && 'The old app wrote some things that this Aven does not know. Copy report names them.',
   ].filter((l): l is string => Boolean(l));
 
