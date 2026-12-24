@@ -4,7 +4,7 @@ Newest first. One entry per session: what works now, what was decided, what is o
 
 ## Next
 
-Review phase 04 with `docs/review.md`. It is built, on the branch `phase-04`, and not checked. The owner's real library has not been brought in yet: "On the owner's computer" in the review of phase 03 does it for phases 02 and 03 together.
+The review of phase 04 is being finished on the branch `phase-04`: it waits for the Windows run.
 
 ## Open points
 
@@ -12,9 +12,49 @@ Review phase 04 with `docs/review.md`. It is built, on the branch `phase-04`, an
 - **One app test got stuck once, cause not found.** Since phase 01 a timed-out step prints why (`test/app/why.mjs`). Run 51033859149 (the first on `main`, Linux) was red in `keys.mjs`: the click on Settings, Shortcuts waited 5 s "to be stable". The same commit was green on `phase-00`. Playwright reported no movement, so it looks as if the window drew no frame in that time. Not seen again here: six whole runs of the app tests on one processor each, and 165 starts with this one click, three windows at once, on the styles before and after the review. If it comes again: note `document.visibilityState`, whether the window is visible, and whether `requestAnimationFrame` still answers. Do not hide it with a longer wait or a second try.
 - Tagging 2,000 notes in one go stops the app for about a second (phase 04, see its entry).
 - The keys of the list are not on Settings, Shortcuts (phase 04).
+- After mending a damaged library a tag may be back that was renamed or taken off since the safety copy: the tags of both files are joined, and nothing is taken off (`adopt`). No word is touched. Seen in the code, not tried.
 - Home at 480 px and app size 150 % is cut off and gets a sideways scroll bar. At 683 and 100 % it is good. For phase 08.
 - Not built yet, though the plan speaks of it: printing, finding inside a note, comments, the drawing box, the Drive copy, the AI helper, recording, words in pictures.
 - `Details` is set to `persist: true`, so opening a hidden answer changes the note, and so does folding a heading. Phase 05 puts that right.
+
+## Review of phase 04 (24 December 2026)
+
+**It holds, after the mends below.** No fault was found that loses or changes words. Three could undo what the owner had put in order.
+
+**Mended, each with a check that was red before or would have been.**
+
+- **"Bring in again" and tags.** Seen: take a tag off a note here, change the note in the old Aven, bring in again: the tag was back. The same for a tag renamed or deleted here, and also with a note that was new in the old Aven. Now only tags that no earlier record of the note had are put on it, under the name they have here. A renamed tag comes as its new name, also one inside it; a deleted one does not come, unless the owner made it again. The library remembers this in the setting `tagsWent`.
+- **"Bring in again" and places.** A note moved, trashed or unpinned here stayed so already, with the new words in it; that is a test now. If both sides wrote in a note, the second one, "(from the old Aven)", came into the old notebook with the old tags. It stands in the notebook of the first now, with its tags.
+- **A tag put on in the old Aven,** with no word changed, never came. It does now.
+- **Undo was gone with the toast.** After six seconds nobody could tell which of 500 notes had come from which notebook. Now every step can be taken back until Aven is closed: Ctrl+Z in the list or the sidebar, or Undo in the ⋯ menu at the foot, the newest first. In a field, in a note and while drawing Ctrl+Z is about the words, as before.
+- **Undo of a move** was one write for each notebook the notes came from, so closing in between could leave half of them. It is one now, and leaves alone a note that was put somewhere else since.
+- **Undo of a restore** gave the notes a new time in the trash. They get back the one they had.
+- **The trash** was sorted by when a note was last written in, so ten notes trashed together lay scattered among older ones. The last trashed stand on top now, together, with the time they went; Shift chooses them, also after a new start.
+- **Ctrl+A, then another place at once:** the choice could arrive in the new place, of notes not in sight. It is dropped now. (Seen in the code; it has no check of its own.)
+- **Hindi in the menus.** The up and down keys, pressed while a sign was composed, took the caret out of the field of Move to, Add tag and Move to a space, and the word was lost. They belong to the input method now.
+
+**The three points the owner asked about.** "Bring in again": `test/oldPlaces.test.ts`, 8 checks. Many notes at once: `test/app/several.mjs` moves, tags and trashes all notes of a list of about 500, takes all back with no toast, restores them from the trash after a new start, and closes or kills Aven seven times right after the key; `test/order.test.ts` kills a program that does the same to 1,500 notes without a pause, five times: every note was in the same state each time. Hindi: `test/app/hindi.mjs` has the browser compose words sign by sign in rename, filter, Move to, Add tag and Move to a space, and presses nine keys at each sign.
+
+**Decided.**
+
+- The second note of one that lies in the trash here is not put into the trash: it holds words written in the old Aven since.
+- A deleted tag is left off new old notes without a word in the report. The old record keeps it.
+- Taking back has no "redo": do it again.
+
+**Looked at and good.** No removal of a row of `notes`, `versions` or `legacy`, every write in one `tx`, no new address, no older test changed but for the new key in `keys.mjs`. The new menu, toast, trash and shortcuts page: White and Dark at 1360 and 683, Paper at 1360.
+
+**Checks, with their real results.**
+
+- Clean copy of f892e47, as it was built, with the old page's letters: types, lint, format, 182 quick tests and 1 skipped, all app parts good.
+- The runs of the mended state: written here when they are done.
+- 2,000 notes of about 8 KB, Linux here: "Notes" opens in 76 to 82 ms; 222 jumps to the end without a gap; all 2,000 to the trash in 0.4 s, back with Ctrl+Z in 0.5 s.
+
+**Not proven.**
+
+- Nothing on the owner's computer, and no real old library.
+- Windows' own Hindi input method. The test composes as the browser does when such a method sends its signs, and imitates the keys. Which keys the real one passes on, nobody has seen.
+- Dragging by a hand with a real mouse, and screens at 125 or 150 per cent, on Windows.
+- In the app test the kill always came after the write was done, it is that short. Killing in the middle of one is proven by the quick test only.
 
 ## Phase 04: notebooks, spaces, tags and lists (24 December 2026)
 
@@ -62,7 +102,7 @@ Review phase 04 with `docs/review.md`. It is built, on the branch `phase-04`, an
 **Left open.**
 
 - Tagging some thousand notes at once blocks the main process longer than the 50 ms rule: the search has to write each note's entry again. Some hundred are quick.
-- "Bring in again" adds the old tags to a note whose words were changed in the old app since, also tags that were renamed or removed here.
+- "Bring in again" adds the old tags to a note whose words were changed in the old app since, also tags that were renamed or removed here. *Mended in the review.*
 - After Undo of a rename that made two tags one, a list that was open on the tag stays on the joined name.
 - The keys of the list are not on Settings, Shortcuts.
 - Home's cards and the search box have no right press. The search box shows 20 results; the list and its filter reach all.

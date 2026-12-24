@@ -41,6 +41,7 @@ export const APP_KEYS: AppKey[] = [
   { id: 'full', label: 'Full screen for the note', keys: 'Ctrl+Shift+F', run: () => app().set({ full: !app().full }) },
   { id: 'settings', label: 'Settings', keys: 'Ctrl+,', run: () => app().set({ dialog: 'settings' }) },
   { id: 'back', label: 'Back', keys: 'Alt+ArrowLeft', run: () => app().back() },
+  { id: 'forward', label: 'Forward', keys: 'Alt+ArrowRight', run: () => app().forward() },
   {
     id: 'undo',
     label: 'Undo in the list and the sidebar',
@@ -48,7 +49,6 @@ export const APP_KEYS: AppKey[] = [
     run: () => void takeBack(),
     when: inLists,
   },
-  { id: 'forward', label: 'Forward', keys: 'Alt+ArrowRight', run: () => app().forward() },
 ];
 /** Bigger and smaller letters are handled by the open note itself. */
 export const NOTE_KEYS = [

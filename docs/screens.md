@@ -20,7 +20,7 @@ Search (opens the box, `Ctrl+K`), New note. Home, Notes, Tasks, and Clips when t
 - Right press, the menu key, or the ⋯ that shows on hover. A notebook: new note here, rename, move to a space, move up or down, delete (its notes go to the Inbox). The Inbox: new note only. A space: new notebook here, rename, move up or down, delete (its notebooks stay). A tag: rename (also the tags inside it; two of one name become one), delete (the tags inside it stay).
 - A section title: move up or down, hide, and which are shown. New notebook and new space are in the menu of the Notebooks title and of the sidebar itself.
 - Drag notes onto a notebook (they move) or a tag (they get it). Drag a notebook between two others, or onto a space. Drag sections among each other. Escape leaves everything as it was.
-- Each of these says what it did, with Undo for 6 seconds.
+- Each of these says what it did, with Undo for 6 seconds. After that, until Aven is closed: Ctrl+Z in the list or the sidebar, or Undo in the ⋯ menu at the foot, which says what it would take back. Pressed again it takes back the step before.
 
 ## List
 
@@ -51,7 +51,7 @@ Name of the place, number of notes, filter, sort, new note here. A row: notebook
 
 ## Trash, History, safety copies
 
-- **Trash** (Settings, Library and trash, "Open trash"). A list like any other, with no new note. A note in it is only read: a bar with Restore stands where the tools were. Restore also by the right button, or the menu key, on a row. "Move to trash" shows a toast with Undo for 6 seconds.
+- **Trash** (Settings, Library and trash, "Open trash"). A list like any other, with no new note. A note in it is only read: a bar with Restore stands where the tools were. Restore also by the right button, or the menu key, on a row. What was put there last stands on top, with the time it was put there. "Move to trash" shows a toast with Undo for 6 seconds.
 - **History** (⋯ of a note). Older texts by day on the left, with why for special ones; the chosen one on the right with its number of words; "Bring this text back" brings text and title.
 - **Bring in your old notes** (at the first start if the old library is there, later from Settings, Import and export). What was found, two switches, "Bring them in"; a bar with Stop, and it goes on when the dialog is closed; then the report: every word checked or not, what came, "Worth a look" with Open for each note, "Copy report" (numbers only). After the notes the same bar goes through their old pen marks, and the report has a line for them. A mark whose words are not certain is shown on a picture at the end of its note, and the note stands under "Worth a look". Marks that wait since an earlier version are placed at the start without a dialog; a toast says so.
 - **Safety copies** (Settings, "See copies"). Day, number of notes and size; "Copy now", "Open folder", and "Look inside": search its notes, read one, "Bring this note back".

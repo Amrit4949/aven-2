@@ -65,7 +65,7 @@ Typing makes a ProseMirror transaction. `useOpenNote` hears `update` and tells t
 
 Rules that keep this safe:
 
-- Move, pin, trash and tags do not change `rev`, so they never collide with typing. Each answers what it changed (`move` the notebooks from before, `renameTag` a `TagChange`), and Undo hands that back.
+- Move, pin, trash and tags do not change `rev`, so they never collide with typing. Each answers what it changed (`move` the notebooks from before, `renameTag` a `TagChange`), and Undo hands that back in one call (`moveBack`, `trashAgain`, `setPins`, `undoTags`), so that it is one transaction too. `actions.ts` keeps these steps until Aven closes, the newest first.
 - After a save the window reads again only the first 200 rows of its list (`freshen`); places, counts and a long list are read when something else changes (`refresh`).
 - A new note, a move or an Undo never puts a note into a removed notebook: it goes to the Inbox.
 - `openDoc(editor, doc)` is the only way to put a note into the editor. It starts a new undo history and returns a function that reads the note; that function throws once another note is open.
@@ -100,6 +100,7 @@ Rules that keep this safe:
 | `oldInk` | what became of the pen marks of each old note (`OldInkReport`): ids and numbers | 3 |
 | `oldAsked` | the old library was offered at the start and put off | 2 |
 | `sections` | `{ order: string[], hidden: string[] }` of the sidebar | 4 |
+| `tagsWent` | tags renamed here (their new name) or deleted here (`null`), so that old records do not bring them back | 4 |
 | `writing` | `{ size, width, paper, font, tidy }` for new notes | 5 |
 | `home` | `{ order: string[], hidden: string[] }` | 8 |
 | `pictures` | `{ read }`: read the words in pictures | 9 |
@@ -115,7 +116,7 @@ Rules that keep this safe:
 
 ## Bringing in old notes
 
-`old.look` copies the old folder to `OldWork/<time>`, opens the copy in a hidden page at the old address, and counts. `old.bring` then goes on in small steps: a safety copy (only if there is something to write), places, files, notes, the rest. Each note comes in one transaction with its old record, and is read again and compared. A step that is known (`knowsOld`) is passed over, which is how a second run, a stop and a power cut are all the same thing. `News { about: 'old' }` moves the bar.
+`old.look` copies the old folder to `OldWork/<time>`, opens the copy in a hidden page at the old address, and counts. `old.bring` then goes on in small steps: a safety copy (only if there is something to write), places, files, notes, the rest. Each note comes in one transaction with its old record, and is read again and compared. A step that is known (`knowsOld`) is passed over, which is how a second run, a stop and a power cut are all the same thing. A note that is here already keeps its notebook, its pin, its place in the trash and its tags; only tags that no earlier record of it had are put on, under the name they have here now (`tagNow`). `News { about: 'old' }` moves the bar.
 
 ## Old pen marks
 
