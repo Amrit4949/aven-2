@@ -19,7 +19,7 @@ window.aven = {
 };
 const { GROUPS, Settings } = await import('../src/app/settings/Settings');
 const { SettingRow } = await import('../src/app/settings/SettingRow');
-const { Button, Segmented, Stepper, Switch } = await import('../src/app/ui/controls');
+const { Button, Switch } = await import('../src/app/ui/controls');
 const { Icon } = await import('../src/app/ui/Icon');
 type Group = (typeof GROUPS)[number];
 
