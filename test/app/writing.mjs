@@ -101,7 +101,11 @@ await page.keyboard.type(' ');
 await page.locator('.toolbar > button', { hasText: 'Insert' }).click();
 await page.locator('[role="menu"][aria-label="Insert"] .menu-label', { hasText: /^Date$/ }).click();
 const last = () => page.locator('.note > p', { hasText: 'electoral college' }).textContent();
-check('Insert, Date puts in today, as words', await until(async () => (await last()).endsWith(` ${today}`)), await last());
+check(
+  'Insert, Date puts in today, as words',
+  await until(async () => (await last()).endsWith(` ${today}`)),
+  await last(),
+);
 check('and it is saved', await until(() => one('SELECT text FROM notes WHERE id = ?', long).text.includes(today)));
 await page.keyboard.press('Control+z');
 check('one undo takes it out', await until(async () => (await last()).endsWith('college. ')), await last());
