@@ -6,6 +6,7 @@ import { NoteView } from './note/NoteView';
 import { SearchDialog } from './search/SearchDialog';
 import { Settings } from './settings/Settings';
 import { Sidebar } from './shell/Sidebar';
+import { TroubleBar } from './shell/TroubleBar';
 import { TitleBar } from './shell/TitleBar';
 import { useApp } from './state/app';
 import { Button, IconButton } from './ui/controls';
@@ -24,6 +25,7 @@ export function App() {
   return (
     <div className="window" data-size={size} data-full={wide ? '' : undefined}>
       <TitleBar />
+      <TroubleBar />
       <div className="columns">
         {!wide && <Sidebar />}
         {!wide && notes && (look.listOpen || small) && <NoteList />}

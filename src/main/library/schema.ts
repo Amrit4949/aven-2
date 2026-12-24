@@ -43,10 +43,13 @@ export const MIGRATIONS: string[] = [
   `,
 ];
 
+/** The library was made by a later Aven than this one. Nothing in it may be touched. */
+export class NewerLibrary extends Error {}
+
 /** Brings a database up to date. Each step runs whole or not at all. */
 export function migrate(db: DatabaseSync, backup?: (from: number) => void): void {
   const now = (db.prepare('PRAGMA user_version').get() as { user_version: number }).user_version;
-  if (now > MIGRATIONS.length) throw new Error('This library was made by a newer Aven. Update Aven to open it.');
+  if (now > MIGRATIONS.length) throw new NewerLibrary('This library was made by a newer Aven. Update Aven to open it.');
   if (now && now < MIGRATIONS.length) backup?.(now);
   for (let v = now; v < MIGRATIONS.length; v += 1) {
     db.exec('BEGIN IMMEDIATE');
@@ -55,7 +58,7 @@ export function migrate(db: DatabaseSync, backup?: (from: number) => void): void
       db.exec(`PRAGMA user_version = ${v + 1}`);
       db.exec('COMMIT');
     } catch (e) {
-      db.exec('ROLLBACK');
+      if (db.isTransaction) db.exec('ROLLBACK');
       throw e;
     }
   }

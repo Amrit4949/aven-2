@@ -5,9 +5,11 @@ import { create } from 'zustand';
 import type { NoteHead } from '../../main/library/library';
 import type { Notebook, Space, Tag, Task } from '../../main/library/places';
 import type { Sort, Where } from '../../main/library/search';
+import type { Why } from '../../shared/api';
 import { library } from './library';
 import { applyLook, readLook, type Look } from './look';
 import type { SaveState } from './saver';
+import { flushAll, keepSetting, onSaving, unkeptSettings } from './savers';
 
 export type Place = { view: 'home' } | { view: 'tasks' } | { view: 'notes'; name: string; where: Where };
 /** Where one is: a place, and the note open there. `draft` is a new note that is not in the library yet. */
@@ -41,6 +43,10 @@ interface App {
   full: boolean;
   dialog: Dialog;
   saving: SaveState;
+  /** Why saving fails, while it does. */
+  why: Why | null;
+  /** Something else that went wrong, said until it is closed. */
+  news: string | null;
   toast: string | null;
 
   start: () => Promise<void>;
@@ -54,11 +60,11 @@ interface App {
   setSort: (sort: Sort) => void;
   setLook: (look: Partial<Look>) => void;
   setSetting: (key: string, value: unknown) => void;
-  set: (part: Partial<Pick<App, 'full' | 'dialog' | 'saving' | 'toast'>>) => void;
+  set: (part: Partial<Pick<App, 'full' | 'dialog' | 'news' | 'toast'>>) => void;
 }
 
-/** Saves the open note's words. The note view puts its own function here. */
-export const openNoteSaver: { flush: () => Promise<void> } = { flush: () => Promise.resolve() };
+/** Saves every word that is waiting. Answers whether nothing is left to save. */
+export const openNoteSaver: { flush: () => Promise<boolean> } = { flush: flushAll };
 /** Other places that hold words which are not saved yet. Each is asked when the window closes. */
 export const beforeClosing = new Set<() => void>();
 
@@ -95,14 +101,17 @@ export const useApp = create<App>((set, get) => {
     full: false,
     dialog: null,
     saving: 'saved',
+    why: null,
+    news: null,
     toast: null,
 
     start: async () => {
       applyLook(get().look);
+      onSaving((saving, why) => set({ saving, why }));
+      window.aven.onNews((news) => set({ news: news.text }));
       window.aven.onFlush(async () => {
         for (const save of beforeClosing) save();
-        await openNoteSaver.flush();
-        return true;
+        return openNoteSaver.flush();
       });
       await get().refresh();
     },
@@ -136,7 +145,8 @@ export const useApp = create<App>((set, get) => {
       if (mine !== asked) return;
       set({ list, recent: all.notes, pinned: pinned.notes, spaces, notebooks, tags, tasks });
       // Nor may it put back a setting that was changed here while it was on its way.
-      if (changes === settingsChanged) set({ settings });
+      // Nor may it hide words that could not be written and are only in this window.
+      if (changes === settingsChanged) set({ settings: { ...settings, ...unkeptSettings() } });
     },
     setSort: (sort) => {
       set({ sort });
@@ -150,7 +160,7 @@ export const useApp = create<App>((set, get) => {
     setSetting: (key, value) => {
       settingsChanged += 1;
       set({ settings: { ...get().settings, [key]: value } });
-      void library.saveSetting(key, value);
+      void keepSetting(key, value);
     },
     set: (part) => set(part),
   };

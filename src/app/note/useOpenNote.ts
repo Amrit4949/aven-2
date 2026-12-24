@@ -9,9 +9,12 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Note, PageLook } from '../../main/library/library';
 import { openDoc } from '../../editor/openDoc';
 import { emptyDoc, type NoteDoc } from '../../shared/doc/types';
-import { openNoteSaver, useApp } from '../state/app';
+import { useApp } from '../state/app';
 import { library } from '../state/library';
 import { Saver } from '../state/saver';
+import { holder, noted } from '../state/savers';
+import { asTrouble } from '../state/trouble';
+import { PLAIN } from '../../shared/trouble';
 
 /** A new note is only written to the library when the first word is typed, so no empty notes are left behind. */
 const blank = (id: string, notebookId: string): Note => ({
@@ -35,9 +38,9 @@ const blank = (id: string, notebookId: string): Note => ({
 
 function saverFor(note: Note): Saver {
   const app = useApp.getState();
-  return new Saver({
+  const saver: Saver = new Saver({
     rev: note.rev,
-    onState: (saving) => app.set({ saving }),
+    onState: () => noted(note.id, { saver, notebookId: note.notebookId }),
     save: async (change, rev) => {
       if (rev > 0) {
         const r = await library.saveNote(note.id, change, rev);
@@ -59,6 +62,18 @@ function saverFor(note: Note): Saver {
       return now.rev;
     },
   });
+  return saver;
+}
+
+/** The note as it must be shown: with whatever was typed into it and could not be saved yet. */
+async function read(noteId: string, notebookId: string | undefined): Promise<Note> {
+  const waiting = holder(noteId);
+  const stored = await library.readNote(noteId).catch((e: unknown) => {
+    // Only a note that was never written may be missing.
+    if (notebookId || waiting) return blank(noteId, notebookId ?? waiting!.notebookId);
+    throw e;
+  });
+  return { ...stored, ...waiting?.saver.unsaved() };
 }
 
 export function useOpenNote(editor: Editor) {
@@ -71,24 +86,23 @@ export function useOpenNote(editor: Editor) {
   useEffect(() => {
     let left = false;
     if (!noteId) return undefined;
-    void library
-      .readNote(noteId)
-      .catch(() => (notebookId ? blank(noteId, notebookId) : null)) // only a new note may be missing
-      .then((next) => {
+    void read(noteId, notebookId).then(
+      (next) => {
         if (left) return;
-        if (!next) {
-          useApp.getState().set({ toast: 'This note could not be opened. Nothing in it was changed.' });
-          return;
-        }
         void saver.current?.flush();
         saver.current = null;
-        const read = openDoc(editor, next.doc);
-        saver.current = saverFor(next);
-        readWords.current = read;
-        openNoteSaver.flush = () => saver.current?.flush() ?? Promise.resolve();
-        useApp.getState().set({ saving: 'saved' });
+        const readDoc = openDoc(editor, next.doc);
+        // A note that still holds unsaved words goes on with the saver that holds them.
+        saver.current = holder(next.id)?.saver ?? saverFor(next);
+        readWords.current = readDoc;
         setNote(next);
-      });
+      },
+      (e: unknown) => {
+        const reason = PLAIN[asTrouble(e).why];
+        if (!left)
+          useApp.getState().set({ news: `This note could not be opened: ${reason}. Nothing in it was changed.` });
+      },
+    );
     return () => {
       left = true;
     };

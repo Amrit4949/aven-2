@@ -69,8 +69,14 @@ function Tasks({ most = Infinity }: { most?: number }) {
   const [typed, setTyped] = useState('');
   const today = new Date(useNow()).toLocaleDateString('en-CA');
   const add = () => {
-    if (typed.trim()) void library.addTask(typed).then(refresh);
+    const words = typed;
     setTyped('');
+    // A task that could not be written comes back into the field, unless a new one is being typed there.
+    if (words.trim())
+      void library.addTask(words).then(refresh, (e: unknown) => {
+        setTyped((now) => now || words);
+        throw e;
+      });
   };
   return (
     <section className="widget" aria-label="My tasks">

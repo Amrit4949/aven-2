@@ -108,4 +108,15 @@ describe('saving what is typed', () => {
     await vi.advanceTimersByTimeAsync(1000);
     expect(t.saved).toEqual([{ words: 'next', title: undefined, rev: 9 }]);
   });
+  it('a save that fails never writes older words over newer ones that were waiting behind it', async () => {
+    const t = make((n) => (n === 1 ? 'fail' : 'ok'));
+    t.saver.change({ doc: () => doc('one') });
+    void t.saver.flush();
+    t.saver.change({ doc: () => doc('two') });
+    void t.saver.flush(); // waits behind the save that is about to fail
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(t.saved.at(-1)?.words).toBe('two');
+    expect(t.saved.map((s) => s.words)).not.toContain('one');
+    expect(t.states.at(-1)).toBe('saved');
+  });
 });

@@ -1,7 +1,7 @@
 /* Runs the parts of the app test side by side, each on a scratch library of its own. */
 import { spawn } from 'node:child_process';
 
-const parts = ['run', 'keys', 'quiet'];
+const parts = ['run', 'keys', 'quiet', 'safety'];
 const codes = await Promise.all(
   parts.map(
     (part) =>

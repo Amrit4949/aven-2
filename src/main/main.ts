@@ -7,7 +7,9 @@ import { pathToFileURL } from 'node:url';
 import type { News } from '../shared/api';
 import { openDoors } from './doors';
 import { Library } from './library/library';
+import { why } from './library/trouble';
 import { openWindow } from './window';
+import { PLAIN } from '../shared/trouble';
 
 const here = import.meta.dirname;
 
@@ -96,7 +98,7 @@ else {
       if (!library.hasBackupToday())
         library
           .backupNow()
-          .catch((e: Error) => tell({ about: 'trouble', text: `The daily safety copy failed: ${e.message}` }));
+          .catch((e: unknown) => tell({ about: 'trouble', text: `The daily safety copy failed: ${PLAIN[why(e)]}.` }));
     };
     setTimeout(copy, 30_000);
     setInterval(copy, 3_600_000);

@@ -24,8 +24,18 @@ export class Base {
     mkdirSync(this.files, { recursive: true });
     mkdirSync(this.backups, { recursive: true });
     this.db = new DatabaseSync(path.join(folder, 'library.db'));
+    try {
+      this.prepare();
+    } catch (e) {
+      this.db.close(); // a file that would not open is let go of, so that it can be moved aside
+      throw e;
+    }
+  }
+
+  private prepare(): void {
+    // Saving stops the whole app while it waits for a held file, so it waits one second. It is tried again anyway.
     this.db.exec(
-      'PRAGMA journal_mode = WAL; PRAGMA synchronous = FULL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 4000;',
+      'PRAGMA journal_mode = WAL; PRAGMA synchronous = FULL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 1000;',
     );
     migrate(this.db, (from) => {
       const target = path.join(this.backups, `before-update-${from}-${this.now()}.db`);
@@ -60,8 +70,18 @@ export class Base {
       this.db.exec('COMMIT');
       return out;
     } catch (e) {
-      this.db.exec('ROLLBACK');
+      // On a full disk SQLite has taken the change back by itself; asking again would hide the real error.
+      if (this.db.isTransaction) this.db.exec('ROLLBACK');
       throw e;
+    }
+  }
+
+  /** Whether the database file is whole, as far as a quick look can tell. */
+  sound(): boolean {
+    try {
+      return this.one<{ quick_check: string }>('PRAGMA quick_check(1)')?.quick_check === 'ok';
+    } catch {
+      return false;
     }
   }
 
