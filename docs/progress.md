@@ -4,7 +4,7 @@ Newest first. One entry per session: what works now, what was decided, what is o
 
 ## Next
 
-The review of phase 02 is under way on the branch `phase-02`, and the phase is **not in `main` yet**: only the result of the last run on Windows is missing. Then phase 03: `docs/phases/03-old-pen-marks.md`.
+Phase 03: `docs/phases/03-old-pen-marks.md`. Phase 02 is reviewed and in `main`. Before or beside it the owner does "On the owner's computer" (below, in the review of phase 02) and sends the report; what it names as not known belongs into `docs/old-aven.md` first.
 
 ## Open points
 
@@ -39,7 +39,7 @@ The review of phase 02 is under way on the branch `phase-02`, and the phase is *
 - Clean copy of `aac1952`, Linux: `npm run check` good, 141 quick tests and 1 skipped.
 - On 24 December the owner's own session ran the quick tests of `aac1952` with `REAL_NOTES` set to 11 real notes from the owner's Drive folder: 164 of 164 passed. The notes are not in the project and must not be.
 - After the changes, here: types, lint, format, 144 quick tests and 1 skipped, all app parts, the full disk.
-- The run on GitHub, Linux and Windows, of these changes: not finished when this was written.
+- Run 51551700778 (commit 0e22ee4): Linux, Windows and report green. 144 quick tests and 1 skipped, the app parts, installer (112.6 MB), installed app: it brought the notes of the Electron 33 stand-in in from the true `%APPDATA%\Aven`, and the 77 things there were the same after installing, starting, installing again and removing. While Electron 33 held the old library: "The old Aven is open". Its pictures were looked at.
 
 **Not proven.**
 
@@ -51,7 +51,7 @@ The review of phase 02 is under way on the branch `phase-02`, and the phase is *
 **On the owner's computer.** In plain words:
 
 1. Open the old Aven. If it shows how many notes there are, write the number down. Then close it. Look also beside the clock, at the bottom right, that it is not running there.
-2. In the browser of that computer, signed in to GitHub: the project, "Actions", the newest run with a green tick marked `[windows]`, at the bottom "Artifacts", "Aven-Setup". It is there for 5 days only. After that ask for a new one.
+2. In the browser of that computer, signed in to GitHub: the project, "Actions", the newest run with a green tick marked `[windows]`, at the bottom "Artifacts", "Aven-Setup". For this review that is run 51551700778. It is there until 29 December 2026 only. After that ask for a new one.
 3. Open the downloaded zip file and start `Aven-Setup-0.1.0.exe` in it. If Windows warns that it does not know the maker: "More info", "Run anyway". Aven 2 starts by itself. If not: it is in the Start menu, "Aven 2".
 4. It says "Aven found your old library on this computer". If it says nothing: Settings, Import and export, "Bring in". Look at the number of notes. It also counts empty notes, samples and those in the trash, so it may be somewhat bigger than your number. If it is smaller, press "Not now" and say so in the chat.
 5. If there are switches, leave them on. Press "Bring them in" and wait for the report.
