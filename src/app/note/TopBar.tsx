@@ -16,6 +16,8 @@ interface Props {
   note: Note;
   change: (part: { page?: PageLook }) => void;
   reload: () => Promise<void>;
+  /** Writes a new note into the library before something is done to it. */
+  write: () => Promise<void>;
 }
 const NOTE_SIZES = [12, 13, 14, 15, 16, 17, 18, 20, 22, 24, 28];
 
@@ -24,7 +26,7 @@ export function nextNoteSize(now: number, by: 1 | -1): number {
   return (by > 0 ? NOTE_SIZES.find((s) => s > now) : NOTE_SIZES.findLast((s) => s < now)) ?? now;
 }
 
-export function TopBar({ editor, note, change, reload }: Props) {
+export function TopBar({ editor, note, change, reload, write }: Props) {
   const { look, full, notebooks, setLook, set, go } = useApp();
   const place = useApp((s) => s.spot.place);
   const small = useWindowSize() === 'small';
@@ -74,6 +76,7 @@ export function TopBar({ editor, note, change, reload }: Props) {
         <Popover at={move.anchor} onClose={move.close}>
           <MoveMenu
             note={note}
+            write={write}
             done={async () => {
               move.close();
               await reload();
@@ -83,14 +86,14 @@ export function TopBar({ editor, note, change, reload }: Props) {
       )}
       {more.anchor && (
         <Popover at={more.anchor} onClose={more.close} placement="bottom-end">
-          <NoteMenu editor={editor} note={note} change={change} reload={reload} close={more.close} />
+          <NoteMenu editor={editor} note={note} change={change} reload={reload} write={write} close={more.close} />
         </Popover>
       )}
     </header>
   );
 }
 
-function MoveMenu({ note, done }: { note: Note; done: () => Promise<void> }) {
+function MoveMenu({ note, write, done }: { note: Note; write: () => Promise<void>; done: () => Promise<void> }) {
   const notebooks = useApp((s) => s.notebooks);
   const spaces = useApp((s) => s.spaces);
   const rows = (list: typeof notebooks): MenuRow[] =>
@@ -98,7 +101,10 @@ function MoveMenu({ note, done }: { note: Note; done: () => Promise<void> }) {
       icon: 'notebook',
       label: b.name,
       on: b.id === note.notebookId,
-      onPick: () => void library.move([note.id], b.id).then(done),
+      onPick: () =>
+        void write()
+          .then(() => library.move([note.id], b.id))
+          .then(done),
     }));
   return (
     <Menu
@@ -113,7 +119,7 @@ function MoveMenu({ note, done }: { note: Note; done: () => Promise<void> }) {
   );
 }
 
-function NoteMenu({ editor, note, change, reload, close }: Props & { close: () => void }) {
+function NoteMenu({ editor, note, change, reload, write, close }: Props & { close: () => void }) {
   const [tab, setTab] = useState<'actions' | 'look'>('actions');
   const { notebooks, set } = useApp();
   const page = note.page;
@@ -162,7 +168,7 @@ function NoteMenu({ editor, note, change, reload, close }: Props & { close: () =
                       {
                         icon: 'pin',
                         label: note.pinnedAt ? 'Unpin' : 'Pin to the sidebar',
-                        onPick: act(() => library.pin([note.id], !note.pinnedAt)),
+                        onPick: act(() => write().then(() => library.pin([note.id], !note.pinnedAt))),
                       },
                       ...folding,
                       {

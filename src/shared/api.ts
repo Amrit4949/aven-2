@@ -14,6 +14,7 @@ export const LIBRARY_CALLS = [
   'pin',
   'trash',
   'restore',
+  'trashIfEmpty',
   'addTag',
   'removeTag',
   'versions',

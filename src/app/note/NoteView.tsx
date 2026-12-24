@@ -23,7 +23,7 @@ import { useOpenNote } from './useOpenNote';
 
 export function NoteView() {
   const editor = useNoteEditor();
-  const { note, change, reload } = useOpenNote(editor);
+  const { note, change, reload, write } = useOpenNote(editor);
   const drawing = useEditorState({ editor, selector: ({ editor: e }) => Boolean(penKey.getState(e.state)?.on) });
   const scroll = useRef<HTMLDivElement>(null);
   const id = note?.id;
@@ -48,7 +48,7 @@ export function NoteView() {
 
   return (
     <section className="note-view" aria-label="Note" data-empty={note ? undefined : ''}>
-      {note && <TopBar editor={editor} note={note} change={change} reload={reload} />}
+      {note && <TopBar editor={editor} note={note} change={change} reload={reload} write={write} />}
       {trashed ? (
         <div className="trash-bar" role="status">
           <Icon name="trash" size={16} />
@@ -82,7 +82,7 @@ export function NoteView() {
           <EditorContent editor={editor} className="note-holder" />
         </div>
       </div>
-      {note && <Footer note={note} reload={reload} />}
+      {note && <Footer note={note} reload={reload} write={write} />}
       {!trashed && (
         <>
           <SelectionBar editor={editor} />
@@ -111,7 +111,7 @@ function toEnd(e: React.MouseEvent, editor: Editor): void {
   editor.view.focus();
 }
 
-function Footer({ note, reload }: { note: Note; reload: () => Promise<void> }) {
+function Footer({ note, reload, write }: { note: Note; reload: () => Promise<void>; write: () => Promise<void> }) {
   const saving = useApp((s) => s.saving);
   const add = useMenu();
   if (note.trashedAt !== null)
@@ -146,6 +146,7 @@ function Footer({ note, reload }: { note: Note; reload: () => Promise<void> }) {
         <Popover at={add.anchor} onClose={add.close} placement="top-start">
           <TagBox
             note={note}
+            write={write}
             done={async () => {
               add.close();
               await reload();
@@ -173,10 +174,13 @@ function Footer({ note, reload }: { note: Note; reload: () => Promise<void> }) {
   );
 }
 
-function TagBox({ note, done }: { note: Note; done: () => Promise<void> }) {
+function TagBox({ note, write, done }: { note: Note; write: () => Promise<void>; done: () => Promise<void> }) {
   const tags = useApp((s) => s.tags);
   const input = useRef<HTMLInputElement>(null);
-  const add = (tag: string) => void library.addTag(note.id, tag).then(done);
+  const add = (tag: string) =>
+    void write()
+      .then(() => library.addTag(note.id, tag))
+      .then(done);
   return (
     <form
       className="box"

@@ -140,10 +140,17 @@ export function useOpenNote(editor: Editor) {
       );
     await useApp.getState().refresh();
   }, []);
+  /** A tag, a pin or a move needs the note to be in the library, also before a word is typed. */
+  const write = useCallback(async () => {
+    if (saver.current?.rev !== 0) return;
+    // An empty change is enough: the first write makes the note. A title already typed goes with it.
+    saver.current.change({});
+    await saver.current.flush();
+  }, []);
   // A new note is ready for words at once.
   const isNew = note?.rev === 0;
   useEffect(() => {
     if (isNew) editor.view.focus();
   }, [editor, isNew, note?.id]);
-  return { note, change, reload };
+  return { note, change, reload, write };
 }

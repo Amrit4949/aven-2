@@ -45,9 +45,18 @@ export function History({ noteId }: { noteId: string }) {
     let left = false;
     // The last words are saved first, so that "now" is what is on the screen.
     void flushAll()
-      .then(() => Promise.all([library.versions(noteId), library.readNote(noteId)]))
-      .then(([versions, note]) => {
-        if (!left) setLoaded({ versions, words: readFacts(note.doc).words });
+      .then(() =>
+        Promise.all([
+          library.versions(noteId),
+          // A new note with nothing typed in it is not in the library yet.
+          library.readNote(noteId).then(
+            (note) => readFacts(note.doc).words,
+            () => 0,
+          ),
+        ]),
+      )
+      .then(([versions, words]) => {
+        if (!left) setLoaded({ versions, words });
       });
     return () => {
       left = true;

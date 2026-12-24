@@ -288,12 +288,72 @@ check('which is opened', await until(async () => (await titleShown()) === made))
 check('every other note is as it was', !changed(unchanged).length, changed(unchanged).join(' '));
 check('and the looked-at copy is removed', await until(() => !look()));
 
-// The dialogs give the focus back, and fit a narrow window.
-await page.keyboard.press('Control+,');
-await page.keyboard.press('Escape');
+// ---- no empty notes ---------------------------------------------------------------------------
+const emptied = () => ask('SELECT count(*) AS n FROM notes WHERE trashedAt IS NOT NULL')[0].n;
+const rows = () => Object.keys(all()).length;
+const clear = async () => {
+  await page.keyboard.press('Control+a');
+  await page.keyboard.press('Backspace');
+  await page.keyboard.press('Control+a');
+  await page.keyboard.press('Backspace');
+};
+let had = rows();
+await notes();
+await page.keyboard.press('Control+n');
+await wait();
+await page.keyboard.type('here and gone');
+await until(() => rows() === had + 1);
+await clear();
+await wait(700);
+check('while it is open the new note stays', emptied() === 0);
+await page.locator('.side-row', { hasText: 'Home' }).click();
+check('left with nothing in it, it goes to the trash', await until(() => emptied() === 1));
+check(
+  'without a toast',
+  !(await page.locator('.toast').count()) || !(await page.locator('.toast').textContent()).includes('trash'),
+);
+
+await open(NOTE);
+const old = note(NOTE);
+await page.locator('.note-title').fill('');
+await page.locator('.note-view .note').click({ position: { x: 5, y: 5 } });
+await clear();
+await wait(700);
+await page.locator('.side-row', { hasText: 'Home' }).click();
+await wait(700);
+check(
+  'a note from before is left alone, however empty',
+  ask('SELECT trashedAt FROM notes WHERE id = ?', old.id)[0].trashedAt === null,
+);
+
+had = rows();
+await notes();
+await page.keyboard.press('Control+n');
+await wait();
+await page.locator('.chip-add').click();
+await page.locator('.layer input[aria-label="Tag"]').fill('kept-by-its-tag');
+await page.keyboard.press('Enter');
+check(
+  'a new note can be tagged before a word is typed',
+  await until(() => ask("SELECT 1 FROM note_tags WHERE tag = 'kept-by-its-tag'").length === 1),
+);
+await page.locator('.side-row', { hasText: 'Home' }).click();
+await wait(700);
+check('and its tag keeps it', emptied() === 1 && rows() === had + 1, `${emptied()} ${rows()}`);
+
+// Closing the window counts as leaving.
+await notes();
+await page.keyboard.press('Control+n');
+await wait();
+await page.keyboard.type('x');
+await page.keyboard.press('Backspace');
+await wait(700);
 
 check('no error in the window', trouble.length === 0, trouble.join(' | '));
-await app.close();
+const gone = app.waitForEvent('close');
+await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].close());
+await gone;
+check('an empty new note goes to the trash on closing too', emptied() === 2, `${emptied()}`);
 clean(profile);
 process.stdout.write(bad ? `${bad} BAD\n` : 'all good\n');
 process.exit(bad ? 1 : 0);

@@ -79,9 +79,24 @@ export const openNoteSaver: { flush: () => Promise<boolean> } = { flush: flushAl
 /** Other places that hold words which are not saved yet. Each is asked when the window closes. */
 export const beforeClosing = new Set<() => void>();
 
+/** The note made in this visit, while it is open. */
+let fresh: string | null = null;
+/** Saves everything, then puts the new note away if nothing came of it. Answers as a flush does. */
+async function leaveFresh(): Promise<boolean> {
+  const id = fresh;
+  fresh = null;
+  const clean = await openNoteSaver.flush();
+  // While words cannot be saved, what the library holds is not what was typed: leave it alone.
+  if (clean && id) await library.trashIfEmpty(id);
+  return clean;
+}
+
 export const useApp = create<App>((set, get) => {
   const show = (spot: Spot, rest: Partial<App>) => {
-    void openNoteSaver.flush();
+    // A new note that is left with nothing in it is not kept in the lists.
+    if (fresh && spot.noteId !== fresh) void leaveFresh().then(() => get().refresh());
+    else void openNoteSaver.flush();
+    if (spot.draft) fresh = spot.noteId;
     set({ spot, dialog: null, ...rest });
     void get().refresh();
   };
@@ -124,7 +139,7 @@ export const useApp = create<App>((set, get) => {
       window.aven.onNews((news) => set({ news: news.text }));
       window.aven.onFlush(async () => {
         for (const save of beforeClosing) save();
-        if (await openNoteSaver.flush()) return true;
+        if (await leaveFresh()) return true;
         await keepAside();
         return false;
       });

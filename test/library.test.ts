@@ -279,6 +279,25 @@ describe('when the power goes', () => {
   }, 50_000);
 });
 
+describe('empty notes', () => {
+  it('only a note with no title, words, picture or tag is put into the trash', () => {
+    const empty = lib.createNote({ doc: doc('   ') }).id;
+    const kept = [
+      lib.createNote({ title: 'A title' }).id,
+      lib.createNote({ doc: doc('a word') }).id,
+      lib.createNote({ tags: ['polity'] }).id,
+      lib.createNote({
+        doc: { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'picture', attrs: {} }] }] },
+      }).id,
+    ];
+    expect(lib.trashIfEmpty(empty)).toBe(true);
+    expect(kept.map((id) => lib.trashIfEmpty(id))).toEqual([false, false, false, false]);
+    expect(lib.trashIfEmpty('no-such-note')).toBe(false);
+    expect(lib.readNote(empty).trashedAt).not.toBeNull();
+    expect(lib.list().total).toBe(4);
+  });
+});
+
 describe('lists', () => {
   it('puts pinned notes on top, but not where only time counts', () => {
     const old = lib.createNote({ title: 'pinned long ago', createdAt: 1000, pinnedAt: 1000 }).id;

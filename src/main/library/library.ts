@@ -270,6 +270,22 @@ export class Library extends Places {
   restore(ids: string[]): void {
     this.mark(ids, 'trashedAt', null);
   }
+  /** A new note left with no title, words, picture or tag goes to the trash. Looked at and marked in
+      one transaction, so words that arrive in between are never marked away. */
+  trashIfEmpty(id: string): boolean {
+    return this.tx(() => {
+      const n = this.one<{ title: string; doc: string }>(
+        'SELECT title, doc FROM notes WHERE id = ? AND trashedAt IS NULL',
+        id,
+      );
+      if (!n || n.title.trim() || this.one('SELECT 1 FROM note_tags WHERE noteId = ?', id)) return false;
+      const facts = readFacts(JSON.parse(n.doc) as NoteDoc);
+      if (facts.text.trim() || facts.has.some((h) => ['picture', 'recording', 'file', 'link'].includes(h)))
+        return false;
+      this.trash([id]);
+      return true;
+    });
+  }
   private mark(ids: string[], column: 'notebookId' | 'pinnedAt' | 'trashedAt', value: SQLInputValue): void {
     this.tx(() => {
       for (const id of ids) {
