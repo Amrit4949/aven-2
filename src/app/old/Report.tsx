@@ -56,9 +56,14 @@ export function Report({ report: r, close }: { report: BroughtIn; close: () => v
             <Icon name={good ? 'check' : 'info'} size={20} />
             <div>
               <b>
-                {num(r.notes.checked)} of {many(came + r.notes.failed, 'note', 'notes')}, every word checked
+                {num(r.notes.checked)} of {many(came + r.notes.failed, 'note', 'notes')}
+                {good ? ', every word checked' : ' are the same, letter by letter'}
               </b>
-              <p>Each note was read again after copying and compared with the old one, letter by letter.</p>
+              <p>
+                {good
+                  ? 'Each note was read again after copying and compared with the old one, letter by letter.'
+                  : 'Each was read again after copying and compared with the old one. The others need a look.'}
+              </p>
             </div>
           </div>
         )}

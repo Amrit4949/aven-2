@@ -166,6 +166,25 @@ check(
     (await page.locator('.note [data-comment]').innerText()).includes('Council of States'),
 );
 check('nothing complained', !trouble.length, trouble.join('\n'));
+for (const title of ['Slide from class', 'Text from a page']) {
+  await page.keyboard.press('Control+k');
+  await page.keyboard.type(title);
+  await page.locator('.palette', { hasText: title }).waitFor();
+  await page.waitForTimeout(300);
+  await page.keyboard.press('Enter');
+  await page.locator('.note', { hasText: title }).waitFor();
+  await page.waitForTimeout(600); // longer than a save would wait
+}
+const opened = ask(one, 'SELECT id, doc, rev, updatedAt FROM notes').filter((n) => {
+  const was = rows.get(n.id);
+  return n.doc !== was.doc || n.rev !== was.rev || n.updatedAt !== was.updatedAt;
+});
+check('opening old notes changes none of them', !opened.length, opened.map((n) => n.id).join());
+check(
+  'nothing complained but the place of the missing picture',
+  trouble.length === 1 && trouble[0].includes('404'),
+  trouble.join('\n'),
+);
 
 // ---- again ---------------------------------------------------------------------------------------
 const had = content(one);
