@@ -6,7 +6,7 @@ import path from 'node:path';
 import { tsImport } from 'tsx/esm/api';
 import { clean, scratch, startApp, until } from './app.mjs';
 import { ask, content, differs } from './library.mjs';
-import { LETTERS, lettersOf, oldFonts } from './oldFonts.mjs';
+import { asOnWindows, lettersOf, oldFonts } from './oldFonts.mjs';
 
 const {
   AGE_GAPS,
@@ -48,7 +48,7 @@ const page = (...args) =>
 const letters = await maker.page.evaluate(lettersOf);
 say(`one sentence in them is this wide: ${letters}`);
 if (process.platform === 'win32' || process.env.AVEN_OLD_FONTS)
-  check('the old page has letters as wide as Segoe UI and Georgia', letters === LETTERS, letters);
+  check('the old page has letters as wide as Segoe UI and Georgia', asOnWindows(letters), letters);
 // How much more a line, and how much more a gap between two paragraphs. The first is the layout as it is known.
 const LAYOUTS = [[1, 1], [1.06, 1.06], [0.94, 0.94], [1.03, 0.97], [1, 1.06]]; // prettier-ignore
 const cases = [];

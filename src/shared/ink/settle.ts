@@ -44,10 +44,9 @@ export interface Settled {
 
 /* Chosen on made-up pages with strokes like those of a real hand (test/fixtures/oldHand.ts): the three layouts; lines
    and gaps up to 6 % off; other widths, letters, lists and tables; and notes with 1 to 5 lines written in after the
-   marks. Tried on 765 new ones: 254 were called sure, and 99.1, 99.4, 98.7 and 98.8 of 100 of their certain strokes
-   were right. The hand itself misses by that much: laid on the very page they were drawn on, 97 of 100 of all
-   strokes are read as the words that were meant. The bar before this one looked at the whole page at once. It was
-   sure of notes that were written in later with 89 of 100 right. */
+   marks. Tried on 1,530 others: 465 were called sure, and 99.7, 99.9, 98.8 and 98.5 of 100 of their certain lines and
+   loops were on the words that were meant. Stricter numbers place less and are not more often right. The bar before
+   this one looked at the whole page at once. It was sure of notes that were written in later with 90 of 100 right. */
 export const RULES = {
   /** Strokes further apart than this many ems are not of one group, and no group is taller than `tall`. */
   gap: 2,

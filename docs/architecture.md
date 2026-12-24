@@ -115,11 +115,11 @@ Rules that keep this safe:
 
 ## Old pen marks
 
-They come as `pageInk` records in `legacy` and wait there. The window asks for them (`ink.place`) after bringing notes in, at the start if some wait, and from Settings. For each note main sends the text, the title and the strokes to the hidden page. It lays the note out in three ages, and `settle.ts` looks for the one, and the small shifts, with which the strokes lie on words best. Sure: the page answers with the note and its marks. Not sure, or changed here since: with pictures of the old page, which go into a hidden answer with the `bid` `old-page`.
+They come as `pageInk` records in `legacy` and wait there. The window asks for them (`ink.place`) after bringing notes in, at the start if some wait, and from Settings. For each note main sends the text, the title and the strokes to the hidden page. It lays the note out in three ages, and `settle.ts` looks for the one, and the small shifts, with which the strokes lie on words best. Then each stroke is asked by itself whether it is certain: every page on which it lies on other words must be clearly worse, also one where a line was written in above it. If enough strokes are certain, the page answers with the note and these marks on their words. All others, and all strokes of a note that is not sure or was changed here since, are shown on pictures of the old page, which go into a hidden answer with the `bid` `old-page`.
 
 `Library.bringInk` writes it: only marks may differ (`sameButMarks`), the text before becomes a version, `updatedAt` stays, `rev` goes up in the note and in its `legacy` rows alike, so the note still counts as not changed here. A `pageInk` row is done when its `newId` is the note and its `rev` is not behind that of the `note` row. Placing again starts from the version before.
 
-The numbers that decide "sure" are `RULES` in `settle.ts`, with how they were found. After a change there run `test/settle.test.ts` and `test/app/old-ink.mjs`, and look at the lines with "strokes on their words".
+The numbers that decide "sure" are `RULES` in `settle.ts`, with how they were found. After a change there run `test/settle.test.ts` and `test/app/old-ink.mjs`, and look at the lines with "on the right ones". `REAL_NOTES=<folder> test/app/realInk.mjs` says in numbers how the strokes of real notes lie on each layout, and nothing of the notes.
 
 ## Speed that must stay
 

@@ -4,7 +4,7 @@ Newest first. One entry per session: what works now, what was decided, what is o
 
 ## Next
 
-The review of phase 03 with `docs/review.md`. After it: phase 04, `docs/phases/04-places-and-lists.md`. The owner's real library has not been brought in yet; "On the owner's computer" below does it for phases 02 and 03 together.
+Phase 04, `docs/phases/04-places-and-lists.md`. The owner's real library has not been brought in yet: "On the owner's computer" just below does it for phases 02 and 03 together.
 
 ## Open points
 
@@ -13,6 +13,101 @@ The review of phase 03 with `docs/review.md`. After it: phase 04, `docs/phases/0
 - Home at 480 px and app size 150 % is cut off and gets a sideways scroll bar. At 683 and 100 % it is good. For phase 08.
 - Not built yet, though the plan speaks of it: printing, finding inside a note, comments, the drawing box, the Drive copy, the AI helper, recording, words in pictures.
 - `Details` is set to `persist: true`, so opening a hidden answer changes the note, and so does folding a heading. Phase 05 puts that right.
+
+## Review of phase 03 (24 December 2026)
+
+**It holds, after two large mends.** The first two lines of "Done when" were seen to work on Linux and Windows. The third, each note with marks looked at by the owner, can only come from the owner's computer.
+
+**Why the real notes were not sure: the wrong letters.** The two real notes had been laid out in Inter. The cloud machines give it for "Segoe UI", whatever else is installed, and it is 6 % wider, so lines broke at other words. The test said "Selawik" and had never looked. Now the two names are bound (`oldFonts.mjs`), and the page itself is measured, on Windows too: regular Segoe UI and Georgia are as wide as the letters that stand in for them, the bold differs by less than half a px on a whole line. The owner's session ran the test again (commit e0a0391):
+
+| | Before (4dd69aa) | In the right letters, with the new rule |
+| --- | --- | --- |
+| Note 2, 34 strokes | not sure, 0.76, moved -6 to 18 | **sure, 0.92: 32 of 32 lines certain, 2 ticks kept, all moved by the same -4 px** |
+| Note 1, 165 strokes | not sure, 0.77, moved -64 to 12 | not sure, 0.78, 1 of 104 lines certain: shown as pictures |
+
+So `sheet.css` is the old app's page, for a note of lists in the classic layout. That was the largest thing "not proven" of this phase. The ends of the lines in note 2 lie within 15 px of the ends of the words, but for one of 22.
+
+Note 1 has 37 tables and was last written in 38 days after its marks were saved. Its strokes reach further down (19,731 px) than our page (19,168). The test then tried 162 other layouts, with other gaps round tables and in their cells: at most 16 of its 104 lines became certain, and no layout stood out. So it stays as pictures of the old page. Nothing of it is lost, and no word of it is marked.
+
+**The bar was not safe, and is a new one.** The made-up strokes were too good. With strokes as uneven as a hand's (`test/fixtures/oldHand.ts`) the old bar was sure of notes that had been written in after their marks with 90 of 100 strokes right. It looked at the page as a whole, and one line written in low down moved only the last strokes. Now each stroke is asked by itself (`settle.ts`):
+
+- Certain is a stroke if every page on which it lies on other words is worse by 0.7, also pages on which a line was written in somewhere (such a jump costs 0.6 and no more), and if the lines next to it lie well (0.75).
+- So is one between two certain ones that were moved alike, and a tick beside a certain one.
+- A note is placed if 6 in 10 of its lines are certain, and at least 4. Its other strokes are shown on pictures of the old page, and the report says how many.
+
+1,530 made-up pages in the right letters, not those the numbers were chosen on, with 10 to 60 uneven strokes each. Counted are lines and loops that Aven put on words; a highlight so thick that it stays a drawing in its place is not counted.
+
+| Pages | Old bar: notes sure, on the words that were meant | New: notes sure, on the words that were meant |
+| --- | --- | --- |
+| Layouts it knows | 38 %, 2,213 of 2,219 | 66 %, 3,276 of 3,287 (99.7 of 100) |
+| Lines and gaps up to 6 % off | 3 %, 327 of 327 | 27 %, 3,185 of 3,188 (99.9) |
+| Other widths, letters, lists, tables | 6 %, 567 of 579 | 22 %, 2,114 of 2,140 (98.8) |
+| 1 to 5 lines written in after the marks | 6 %, 375 of 418 (89.7) | 24 %, 2,512 of 2,549 (98.5) |
+
+It is not perfect: of the 105 sure notes that were written in later, 5 had more than one mark a line off. That is why the owner is asked to look at each.
+
+**Ruled out.** The old app's own Electron 33 (Chromium 130) and ours lay nine made-up pages out alike, to 0.02 px.
+
+**Mended besides.**
+
+- The Drive copy names the width, paper and letters of a note's page; the reader dropped them.
+- A scribble of 60,000 points took 94 s, longer than the page is waited for, so such a note would have failed at every start. Now 0.4 s.
+- `old-ink.mjs` tries strokes drawn by hand and notes written in since. A stroke that was not put on words can no longer count as right by chance.
+
+**Looked at and good.** No removal of a row of `notes`, `versions` or `legacy`, no new address, no test skipped. One check of `old-ink.mjs` reads differently: it counted all strokes of a sure note, and now those put on words, since the others are on pictures. In return nine in ten of the straight strokes must be put on words. Every write goes through `bringInk`, in one `tx`. Pictures of a page 20,640 px high are right to its last line. No strokes, single dots, strokes off the page, 1,700 strokes on one note (1 s). The report and a placed note in White, Paper and Dark, at 1360 and 683.
+
+**Checks, with their real results.**
+
+- Clean copy of 4dd69aa: types, lint, format, 167 quick tests and 1 skipped, all nine app parts. The parts of `npm run check` were started side by side.
+- Clean copy of b64671c, the same way: all good, 169 quick tests and 1 skipped.
+- @@RUN@@
+- `old-ink.mjs`, 60 notes, 2,418 strokes:
+
+| Notes | Sure | Put on words | On the right ones |
+| --- | --- | --- | --- |
+| layouts it knows, straight strokes | 9 of 9 | 477 of 510 | 475 |
+| layouts it knows, drawn by hand | 8 of 9 | 351 of 510 | 347 |
+| layouts it does not know | 16 of 36 | 355 of 1,080 | 355 |
+| written in after the marks | 3 of 6 | 143 of 318 | 142 |
+
+That is Linux, here. On GitHub's Windows, in the real Segoe UI and Georgia: 9 of 9, 9 of 9, 15 of 36 and 3 of 6 notes sure; 467 of 469, 373 of 378, 343 of 347 and 143 of 144 strokes on the right words.
+
+**Not proven.**
+
+- Whether the 34 strokes of the real note 2 are on the words that were meant: nobody has looked. The numbers leave little doubt.
+- Real notes with tables, pictures, headings, Hindi or a font of their own, and the layouts `clean` and `autumn`.
+- A Windows screen at 125 or 150 per cent.
+
+**Left open.**
+
+- This was the second session on a better match, and the phase allows no third. What is not sure stays as pictures, which is the safe way out.
+- Should it ever be taken up again: the old library keeps older texts of a note (`revisions`), which the Drive copy does not. The marks could be laid on the text of the day they were drawn, and carried from there to the words of today.
+- Opening the hidden answer still counts as a change of the note (phase 05).
+
+**On the owner's computer.** This list takes the place of those in phases 02 and 03. It brings the notes and their pen marks in together.
+
+1. Open the old Aven. If it shows how many notes there are, write the number down. Then close it. Look also beside the clock, at the bottom right, that it is not running there.
+2. In the browser of that computer, signed in to GitHub, open the address of the run: @@URL@@. Go to the bottom, "Artifacts", and press "Aven-Setup". It is there until 29 December 2026. After that ask for a new one.
+3. Open the downloaded zip file and start `Aven-Setup-0.1.0.exe` in it. If Windows warns that it does not know the maker: "More info", "Run anyway". Aven 2 starts by itself. If not, it is in the Start menu, "Aven 2". The old Aven stays as it is.
+4. It says "Aven found your old library on this computer". If it says nothing: Settings, "Import and export", "Bring in". Look at the number of notes. It also counts empty notes, samples and the trash, so it may be a little bigger than yours. If it is smaller, press "Not now" and say so in the chat.
+5. If there are switches, leave them on. Press "Bring them in". After the notes, Aven goes on by itself with "Placing your old pen marks". Wait for the report.
+6. Press "Copy report" and paste it into the chat. It holds only numbers and names of fields, no title and no word of a note.
+7. Under "Worth a look" press "Open" at each note, and compare it with the same note in the old Aven.
+8. Open every note you had marked with the pen, and the same note in the old Aven beside it. Are the lines, highlights, rings and ticks on the right words? Write down for each note only: all right, or how many are wrong.
+9. Some marks are not on the words but on pictures, because Aven was not certain. Go to the end of that note and press the little arrow before "The old page with its pen marks". On these pictures a mark may stand a line or two too high or too low. Can you still see what you had marked? The note then counts as changed just now. That is known and does no harm.
+10. If marks are on wrong words: press the three dots at the top right of that note, "History", choose "Before the old pen marks were placed", and "Bring this text back". No word is lost by that, and the old marks are still kept.
+11. Open the old Aven once more and see that everything is still there. Do not remove it. If you go on writing in it, close it afterwards and press "Bring in again" in Aven 2: only what is new comes.
+12. Send only the numbers from step 6 and your counts from steps 7 to 9. No titles, no notes, no pictures of them.
+
+If Aven says something else instead:
+
+- "The old Aven is open": close it, then "Try again".
+- "There is too little room on the disk": free some, then "Try again".
+- "It stopped", with a reason: what came until then is safe. Put the reason right and press "Start again".
+- That the library could not be read, is not in its folder, or holds not one note: your notes are not gone. Remove nothing, and send the sentence it shows.
+- That the old pen marks could not be placed yet: your notes are here. Aven tries again at the next start.
+
+The list "Notes" shows only the newest 200 for now. An older note is in its notebook, or found with Ctrl+K.
 
 ## Phase 03: old pen marks (24 December 2026)
 
@@ -25,13 +120,7 @@ The review of phase 03 with `docs/review.md`. After it: phase 04, `docs/phases/0
 - A stroke on words written as code finds no place there; it is shown on a picture of the old page, beside the marks that did.
 - "Copy report" has one line of numbers for each note with marks.
 
-**How sure is found.** Scores and path are as in the phase text, with these changes. The reasons and numbers stand in `RULES` (`src/shared/ink/settle.ts`), chosen on some 6,000 made-up pages.
-
-- A line begins and ends where words do. That counts in the score, and tells one line of text from the next far better than the height.
-- If one small shift fits the whole page, it was laid out just so. Then: mean 0.8, 9 of 10 placed, every other placing 0.12 worse for each stroke that would lie on other words and 1.2 worse in all. (0.08 as in the phase text would also have held.)
-- If the strokes had to be bent to the page: mean 0.88, 0.25 worse for each, 0.5 in all, at least 8 lines or loops.
-- "Every other placing" is more than all groups moved by a line: also one group alone with what follows it, and the other ages.
-- Few strokes (under about 8) are often not sure, even when they would be right.
+**How sure is found.** The review above replaced the rule. What stays of the first one: a line begins and ends where words do. That counts in the score, and tells one line of text from the next far better than the height.
 
 **Decided, where the phase text left room.**
 
@@ -47,13 +136,13 @@ The review of phase 03 with `docs/review.md`. After it: phase 04, `docs/phases/0
 **Checks, with their real results.**
 
 - Run 51562675489 (commit 3686dc6): Linux, Windows and report green. 167 quick tests and 1 skipped (needs `REAL_NOTES`), all app parts, installer, installed app; on Linux also the really full disk.
-- `test/app/old-ink.mjs`: 45 made-up notes, 1,590 strokes (questions, tables and pictures, Hindi; three ages; the known layouts, and lines and gaps up to 6 % off).
+- `test/app/old-ink.mjs`, before the review: 45 made-up notes, 1,590 strokes (questions, tables and pictures, Hindi; three ages; the known layouts, and lines and gaps up to 6 % off).
 
 | Machine | Letters | Layouts it knows | Layouts it does not know |
 | --- | --- | --- | --- |
 | GitHub, Windows | Segoe UI and Georgia, the real ones | 9 of 9 notes sure, 510 of 510 strokes right | 9 of 36 sure, 265 of 270 right |
 | GitHub, Linux | Selawik and Gelasio | 9 of 9 sure, 510 of 510 | 11 of 36 sure, 324 of 330 |
-| here, Linux | Selawik and Gelasio | 9 of 9 sure, 510 of 510 | 9 of 36 sure, 267 of 270 |
+| here, Linux | said Selawik, were Inter (see the review) | 9 of 9 sure, 510 of 510 | 9 of 36 sure, 267 of 270 |
 
 - The wrong ones are single strokes, never a whole note. No stroke was lost anywhere, and the strokes in `legacy` were the same.
 - Here at 150 % screen scale: 510 of 510 in the known layouts.
@@ -64,7 +153,7 @@ The review of phase 03 with `docs/review.md`. After it: phase 04, `docs/phases/0
 
 **Not proven.**
 
-- **No real pen mark has been placed.** The test draws its strokes on the same sheet that Aven then lays out. It proves that marks are found again, not that the sheet is the old app's page. What the sheet does not say was guessed: gaps round pictures, to-do lists, code, a note's own font and size.
+- **No real pen mark has been placed** (the review placed the first ones). The test draws its strokes on the same sheet that Aven then lays out. It proves that marks are found again, not that the sheet is the old app's page. What the sheet does not say was guessed: gaps round pictures, to-do lists, code, a note's own font and size.
 - Real notes: `test/app/realInk.mjs` is ready. Tried on made-up notes only.
 - A Windows screen at 125 or 150 per cent (150 was tried on Linux). The hidden page takes the scale of the first screen, as the old app did.
 
@@ -78,15 +167,7 @@ The review of phase 03 with `docs/review.md`. After it: phase 04, `docs/phases/0
 
 **Real marks without real notes in the project.** `REAL_NOTES=<folder> node test/app/realInk.mjs` after `npm run build` (on Linux `scripts/app-test.sh` in front, and `AVEN_OLD_FONTS`, see `check.yml`). The folder is the Drive copy or a part of it: `.md` notes, in it or in `notes/`, `ink/<id>.json`, perhaps `attachments/`. It is only read. For each note it prints numbers, no title, word, id or path: the age, sure or not, the scores, lines made real, kept as drawings, pictured, lost, pictures missing.
 
-**On the owner's computer, after the review.** In plain words:
-
-1. Do the steps "On the owner's computer" in the review of phase 02 below, but with the newest Aven-Setup, from the newest green run marked `[windows]`. For this phase that is run 51562675489, there until 29 December 2026; after that ask for a new one. If the notes are in Aven 2 already, only install the new one over it. Nothing has to be brought in again.
-2. After the notes, Aven goes on by itself with "Placing your old pen marks". If the notes were there already, this happens at the first start; a small line at the bottom says when it is done.
-3. Open Settings, "Import and export", "See report". Look at the line "… notes with pen marks: …". Press "Copy report" and paste it into the chat. It holds only numbers.
-4. Open each note with pen marks, and the same note in the old Aven beside it. For each: are the lines, highlights, rings and ticks on the right words? Write down only: right, partly wrong (how many marks), or shown as pictures.
-5. For a note under "Worth a look" go to its end and press the little arrow before "The old page with its pen marks". Can you see there what you had marked?
-6. If marks are on wrong words: press the three dots of that note, "History", choose the text "Before the old pen marks were placed", and "Bring this text back". No word was lost, and the strokes are still kept.
-7. Send the numbers and your list from step 4. No titles, no notes, no pictures of them. Keep the old Aven.
+**On the owner's computer:** the steps stand in the review above.
 
 ## Review of phase 02 (24 December 2026)
 
@@ -122,24 +203,7 @@ The review of phase 03 with `docs/review.md`. After it: phase 04, `docs/phases/0
 
 **Left open.** If the file of one very long note is gone, the whole old library "could not be read", although the other notes could be. Its copy in Drive can be chosen then.
 
-**On the owner's computer.** In plain words:
-
-1. Open the old Aven. If it shows how many notes there are, write the number down. Then close it. Look also beside the clock, at the bottom right, that it is not running there.
-2. In the browser of that computer, signed in to GitHub: the project, "Actions", the newest run with a green tick marked `[windows]`, at the bottom "Artifacts", "Aven-Setup". For this review that is run 51551700778. It is there until 29 December 2026 only. After that ask for a new one.
-3. Open the downloaded zip file and start `Aven-Setup-0.1.0.exe` in it. If Windows warns that it does not know the maker: "More info", "Run anyway". Aven 2 starts by itself. If not: it is in the Start menu, "Aven 2".
-4. It says "Aven found your old library on this computer". If it says nothing: Settings, Import and export, "Bring in". Look at the number of notes. It also counts empty notes, samples and those in the trash, so it may be somewhat bigger than your number. If it is smaller, press "Not now" and say so in the chat.
-5. If there are switches, leave them on. Press "Bring them in" and wait for the report.
-6. Press "Copy report" and paste it into the chat. It holds only numbers and names of fields: no title, no word of a note. Send nothing else: no notes, no titles, no files.
-7. If there is something under "Worth a look", press "Open" and compare the note with the old Aven. The report is found again under Settings, Import and export, "See report". Say only how many were right and how many were not.
-8. The list "Notes" shows only the newest 200 for now, although the number beside it counts all. An older note is there all the same: look in its notebook, or search with Ctrl+K.
-9. Open the old Aven once more and see that everything is still there. Do not remove it: it stays until the new one is better. If you go on writing in it, close it and press "Bring in again" in Aven 2: only what is new comes.
-
-What it may say instead:
-
-- "The old Aven is open": close it, "Try again".
-- "There is too little room on the disk": free some, "Try again".
-- "It stopped", with a reason: what came until then is safe. Put the reason right and press "Start again".
-- That the library could not be read, is not in its folder, or holds not one note: this does not mean that your notes are gone. Remove nothing, and send the sentence it shows.
+**On the owner's computer:** the steps stand in the review of phase 03.
 
 For whoever reads the report: compare `in the old library` with the old app's own numbers; `checked` should be `added`; `fields not known` names what the reader has to learn, first of all how a drawing over a picture and a document in a note are marked.
 

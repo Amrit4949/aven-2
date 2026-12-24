@@ -72,5 +72,8 @@ export const lettersOf = `(() => {
   const wide = (font) => ((c.font = font), Math.round(c.measureText('The Finance Commission of 1951, mill and wagon').width));
   return ['400 1000px "Segoe UI"', '700 1000px "Segoe UI"', '700 1000px Georgia'].map(wide).join(' ');
 })()`;
-/** What it must answer. `old-ink.mjs` holds Windows' own letters and the two that stand in for them against this. */
-export const LETTERS = '21794 23233 25208';
+/** What Windows' own letters answer. Of the two that stand in for them only the bold Segoe UI is not the same: 23233,
+    which is less than half a px on a whole line. The letters that a cloud machine gave were 1,400 off. */
+const WINDOWS = [21794, 23218, 25208];
+export const asOnWindows = (answer) =>
+  answer.split(' ').every((n, i) => Math.abs(Number(n) - WINDOWS[i]) <= WINDOWS[i] / 1000);
