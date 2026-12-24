@@ -6,12 +6,21 @@ import path from 'node:path';
 import { tsImport } from 'tsx/esm/api';
 import { clean, scratch, startApp, until } from './app.mjs';
 import { ask, content, differs } from './library.mjs';
-import { oldFonts } from './oldFonts.mjs';
+import { LETTERS, lettersOf, oldFonts } from './oldFonts.mjs';
 
-const { AGE_GAPS, asPhase02, drawOn, judge, madeNotes, otherGaps, readBody, strokeAt, writeFolder } = await tsImport(
-  '../fixtures/oldInkFolder.ts',
-  import.meta.url,
-);
+const {
+  AGE_GAPS,
+  asPhase02,
+  drawByHand,
+  drawOn,
+  furtherOn,
+  judge,
+  madeNotes,
+  otherGaps,
+  readBody,
+  strokeAt,
+  writeFolder,
+} = await tsImport('../fixtures/oldInkFolder.ts', import.meta.url);
 let bad = 0;
 const check = (name, ok, more = '') => {
   if (!ok) bad += 1;
@@ -36,26 +45,42 @@ const page = (...args) =>
     (_, code) => globalThis.truthPage.executeJavaScript(code),
     `oldPage.words(${args.map((a) => JSON.stringify(a)).join(',')})`,
   );
+const letters = await maker.page.evaluate(lettersOf);
+say(`one sentence in them is this wide: ${letters}`);
+if (process.platform === 'win32' || process.env.AVEN_OLD_FONTS)
+  check('the old page has letters as wide as Segoe UI and Georgia', letters === LETTERS, letters);
 // How much more a line, and how much more a gap between two paragraphs. The first is the layout as it is known.
 const LAYOUTS = [[1, 1], [1.06, 1.06], [0.94, 0.94], [1.03, 0.97], [1, 1.06]]; // prettier-ignore
 const cases = [];
+const jobOf = (note, body, width = 760) => ({ doc: readBody(body), title: note.title, width, a4: false, font: null, size: null, strokes: [], sizes }); // prettier-ignore
 for (const note of madeNotes(Object.keys(pictures)))
   for (const age of ['classic', 'clean', 'autumn'])
     for (const [line, gap] of LAYOUTS) {
       const known = line === 1 && gap === 1;
-      const n = cases.length;
-      const job = { doc: readBody(note.body), title: note.title, width: 760, a4: false, font: null, size: null };
-      const { words } = await page(
-        { ...job, strokes: [], sizes },
-        age,
-        known ? '' : otherGaps(AGE_GAPS[age], line, gap),
-      );
+      const css = known ? '' : otherGaps(AGE_GAPS[age], line, gap);
+      const { words } = await page(jobOf(note, note.body), age, css);
       const many = known ? { questions: 90, mixed: 45, hindi: 35 }[note.name] : 30;
-      cases.push({ ...note, id: id(n + 1), age, known, ...drawOn(words, many, n + 1) });
+      const kind = known ? 'known' : 'other';
+      const n = cases.length;
+      // On the layouts that are not known, every other note is drawn by hand.
+      if (known || n % 2) cases.push({ ...note, id: id(n + 1), age, kind, ...drawOn(words, many, n + 1) });
+      if (known || !(n % 2)) cases.push({ ...note, id: id(cases.length + 1), age, kind: known ? 'hand' : kind, byHand: true, ...drawByHand(words, many, n + 1) }); // prettier-ignore
     }
+// Written in after the marks: one paragraph more, near the top or far down.
+for (const note of madeNotes(Object.keys(pictures)))
+  for (const at of [0.3, 0.75]) {
+    const parts = note.body.split('\n\n');
+    let k = Math.floor(parts.length * at);
+    while (!/^[^#|\-!>*]{40}/.test(parts[k])) k += 1;
+    const less = parts.filter((_, i) => i !== k).join('\n\n');
+    const { words } = await page(jobOf(note, less), 'classic', '');
+    const n = cases.length + 1;
+    const { strokes, truth } = drawByHand(words, 60, n);
+    cases.push({ ...note, id: id(n), age: 'classic', kind: 'written', byHand: true, strokes, truth: furtherOn(readBody(less), readBody(note.body), truth) }); // prettier-ignore
+  }
 // One on a wide sheet, with a stroke drawn on its first picture.
 const wide = madeNotes(Object.keys(pictures))[1];
-const laid = await page({ doc: readBody(wide.body), title: wide.title, width: 1280, a4: false, font: null, size: null, strokes: [], sizes }, 'classic', ''); // prettier-ignore
+const laid = await page(jobOf(wide, wide.body, 1280), 'classic', '');
 const onWide = { ...wide, id: id(500), width: 1280, ...drawOn(laid.words, 40, 500) };
 const [box] = laid.pictures;
 const onPicture = strokeAt(
@@ -90,32 +115,46 @@ say(`placed in ${((Date.now() - began) / 1000).toFixed(1)} s`);
 
 const now = rows();
 const results = settled();
-const sum = { known: [0, 0, 0, 0], other: [0, 0, 0, 0] };
+/** For each kind of note: strokes on the right words, strokes put on words, all strokes, notes sure, notes not sure. */
+const KINDS = {
+  known: 'layouts it knows, straight strokes',
+  hand: 'layouts it knows, drawn by hand',
+  other: 'layouts it does not know',
+  written: 'written in after the marks',
+};
+const sum = Object.fromEntries(Object.keys(KINDS).map((k) => [k, { right: 0, put: 0, all: 0, sure: 0, not: 0 }]));
 const poor = [];
 const lost = [];
 for (const c of cases) {
   const r = results[c.id];
   if (!r || r.lines + r.kept + r.pictured !== c.strokes.length || r.unread) lost.push(c.id);
-  const s = sum[c.known ? 'known' : 'other'];
+  const s = sum[c.kind];
+  s.all += c.strokes.length;
   if (r?.how !== 'real') {
-    s[3] += 1;
+    s.not += 1;
     continue;
   }
-  const { right, all } = judge(JSON.parse(now.get(c.id).doc), c.strokes, c.truth);
-  s[0] += right;
-  s[1] += all;
-  s[2] += 1;
-  if (right < all * 0.98) poor.push(`${c.name} ${c.age} ${c.known ? 'known' : 'other'} ${right} of ${all}`);
+  const { right } = judge(JSON.parse(now.get(c.id).doc), c.strokes, c.truth, c.byHand, r.fit.lost);
+  const put = r.lines + r.kept;
+  s.right += right;
+  s.put += put;
+  s.sure += 1;
+  if (right < put * 0.95) poor.push(`${c.name} ${c.age} ${c.kind} ${right} of ${put}`);
 }
-for (const [name, [right, all, sure, not]] of Object.entries(sum))
-  say(
-    `${name === 'known' ? 'layouts it knows' : 'layouts it does not know'}: ${sure} notes sure, ${right} of ${all} strokes on their words; ${not} notes not sure`,
-  );
-if (poor.length) say(`less than 98 of 100 in: ${poor.join('; ')}`);
-const [known, other] = [sum.known, sum.other];
-check('every note in a layout it knows is sure', known[3] === 0, `${known[3]} are not`);
-check('of these at least 98 of 100 strokes are on the right word', known[0] >= known[1] * 0.98);
-check('so are those of the notes with another layout that it calls sure', other[0] >= other[1] * 0.98);
+for (const [kind, words] of Object.entries(KINDS)) {
+  const { right, put, all, sure, not } = sum[kind];
+  say(`${words}: ${sure} notes sure, ${not} not; ${put} of ${all} strokes put on words, ${right} of them on the right ones`); // prettier-ignore
+}
+if (poor.length) say(`less than 95 of 100 in: ${poor.join('; ')}`);
+check(
+  'every note in a layout it knows is sure, if the strokes are straight',
+  !sum.known.not,
+  `${sum.known.not} are not`,
+);
+check('and has nearly all its strokes on the words', sum.known.put >= sum.known.all * 0.9);
+check('so have most of those drawn by hand', sum.hand.sure >= 6, `${sum.hand.sure} of 9`);
+for (const [kind, words] of Object.entries(KINDS))
+  check(`of the strokes put on words 98 of 100 are right: ${words}`, sum[kind].right >= sum[kind].put * 0.98, `${sum[kind].right} of ${sum[kind].put}`); // prettier-ignore
 check('no stroke is lost', !lost.length, lost.join());
 check('the strokes themselves are in the library as they came', strokesKept() === strokes);
 check(
@@ -208,7 +247,7 @@ await run.app.close();
 // ---- the whole way through the window, and a picture that is gone ---------------------------------
 const second = path.join(root, 'two');
 run = await startApp(second);
-const some = [...cases.filter((c) => c.known && c.name === 'mixed'), onWide];
+const some = [...cases.filter((c) => c.kind === 'known' && c.name === 'mixed'), onWide];
 const note = (c) => ({ id: c.id, title: c.title, body: c.body, createdAt: 1, updatedAt: 2, notebookId: 'nb-inbox', boxes: [], tags: [], kind: 'note' }); // prettier-ignore
 const file = path.join(root, 'aven-export.json');
 const facts = Object.entries(sizes).map(([k, s]) => ({ id: k, mime: 'image/png', ...s })); // no bytes: they are gone
@@ -228,16 +267,22 @@ check(
   report.includes('4 notes with pen marks: '),
   report,
 );
+const secondInk = JSON.parse(ask(second, "SELECT value FROM settings WHERE key = 'oldInk'")[0].value).notes;
 const placed = some.map((c) => {
   const { doc } = ask(second, 'SELECT doc FROM notes WHERE id = ?', c.id)[0];
-  return judge(JSON.parse(doc), c.strokes, c.truth);
+  const r = secondInk[c.id];
+  return {
+    right: judge(JSON.parse(doc), c.strokes, c.truth, false, r.fit.lost).right,
+    put: r.lines + r.kept,
+    all: c.strokes.length,
+  };
 });
-const right = placed.reduce((n, p) => n + p.right, 0);
-const all = placed.reduce((n, p) => n + p.all, 0);
-check('also below pictures that are gone, whose size is known', right >= all * 0.98, `${right} of ${all}`);
-check('and on a wide sheet', placed.at(-1).right >= placed.at(-1).all * 0.95, JSON.stringify(placed.at(-1)));
+const good = (p, onPictures = 0) => p.right >= (p.put - onPictures) * 0.98 - 1 && p.put >= p.all * 0.9;
+check('also below pictures that are gone, whose size is known', placed.slice(0, -1).every((p) => good(p)), JSON.stringify(placed)); // prettier-ignore
+check('and on a wide sheet', good(placed.at(-1), 1), JSON.stringify(placed.at(-1)));
 const drawnOn = [];
 const see = (n) => {
+  if (n.attrs?.bid === 'old-page') return; // pictures of the page itself
   if (n.type === 'picture') drawnOn.push(n.attrs.ink?.map((s) => s.color).join() ?? '');
   n.content?.forEach(see);
 };

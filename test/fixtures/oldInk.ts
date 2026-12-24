@@ -111,7 +111,7 @@ export interface Truth {
   to: number;
 }
 
-const lines = (words: WordBox[]): WordBox[][] => {
+export const linesOf = (words: WordBox[]): WordBox[][] => {
   const out: WordBox[][] = [];
   for (const w of words) {
     const last = out.at(-1)?.at(-1);
@@ -125,7 +125,7 @@ const lines = (words: WordBox[]): WordBox[][] => {
 /** `n` strokes on a page whose words lie at these places. */
 export function drawOn(words: WordBox[], n: number, seed: number): { strokes: OldStroke[]; truth: Truth[] } {
   const d = dice(seed);
-  const all = lines(words.filter((w) => w.right - w.left > 3));
+  const all = linesOf(words.filter((w) => w.right - w.left > 3));
   const strokes: OldStroke[] = [];
   const truth: Truth[] = [];
   const used = new Set<number>();

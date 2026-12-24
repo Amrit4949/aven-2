@@ -7,7 +7,7 @@ import path from 'node:path';
 import { tsImport } from 'tsx/esm/api';
 import { clean, scratch, startApp } from './app.mjs';
 import { ask } from './library.mjs';
-import { oldFonts } from './oldFonts.mjs';
+import { LETTERS, lettersOf, oldFonts } from './oldFonts.mjs';
 
 const from = process.env.REAL_NOTES;
 const say = (line) => process.stdout.write(`${line}\n`);
@@ -40,6 +40,8 @@ try {
   doing = 'starting Aven';
   const run = await startApp(profile);
   ({ app } = run);
+  const letters = await run.page.evaluate(lettersOf);
+  say(`the letters are as wide as those of the old page: ${letters === LETTERS ? 'yes' : `NO, ${letters}`}`);
   await app.evaluate(({ dialog }, f) => {
     dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [f] });
   }, folder);

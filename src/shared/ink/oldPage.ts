@@ -25,19 +25,20 @@ export interface OldPageJob {
 export interface Placing {
   age: Age;
   sure: boolean;
-  /** The page was laid out just as it was. */
-  exact: boolean;
   score: number;
-  lead: number;
-  gain: number;
-  placed: number;
+  /** Lines and loops, those that found words, and those that surely belong there. */
   smart: number;
+  placed: number;
+  told: number;
   /** The least and the most that strokes were moved. */
   from: number;
   to: number;
   formatted: number;
   drawn: number;
+  /** Not on the words: it is not sure where they belong, or their words can take no mark. */
   unplaced: number;
+  /** The numbers of these strokes in the old record. */
+  lost: number[];
   /** Pictures of the note that are not here, and how many of them have no known size either. */
   missing: number;
   unsized: number;

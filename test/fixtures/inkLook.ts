@@ -3,7 +3,7 @@
 import type { DocNode, NoteDoc } from '../../src/shared/doc/types';
 import { boundsOf, readStroke, shapeOf, type WordBox } from '../../src/shared/ink/match';
 import { unpackPoints } from '../../src/shared/ink/points';
-import { lookAt, RULES, settle, Trial, type Laid, type OldMark } from '../../src/shared/ink/settle';
+import { RULES, settle, Trial, type Laid, type OldMark } from '../../src/shared/ink/settle';
 import type { OldStroke } from '../../src/shared/legacy/strokes';
 
 export type LaidPage = Laid & { height: number };
@@ -46,16 +46,14 @@ interface Hand {
   depth: number;
   left: number;
   right: number;
-  score: number;
 }
 /** How one stroke lies on the words it was read for: its height on the line, and px past the first and last word. */
 function hand(m: OldMark, d: number, shape: Shape, words: WordBox[], em: number): Hand {
   const pts = m.pts.map((p) => ({ ...p, y: p.y + d }));
   const b = boundsOf(pts);
   const near = words.filter((w) => w.bottom > b.top - em * 1.7 && w.top < b.bottom + em * 1.7);
-  const { score } = lookAt(m.tool, pts, shape, near, em);
   const read = readStroke(m.tool, pts, near, em, shape);
-  if (!read) return { kind: shape ?? 'free', depth: 0, left: 0, right: 0, score };
+  if (!read) return { kind: shape ?? 'free', depth: 0, left: 0, right: 0 };
   const [first, last] = [read.hit[0]!, read.hit.at(-1)!];
   const y = shape === 'loop' ? (b.top + b.bottom) / 2 : pts.reduce((s, p) => s + p.y, 0) / pts.length;
   return {
@@ -63,7 +61,6 @@ function hand(m: OldMark, d: number, shape: Shape, words: WordBox[], em: number)
     depth: (y - first.top) / (first.bottom - first.top),
     left: first.left - b.left,
     right: b.right - last.right,
-    score,
   };
 }
 const how = (hands: Hand[], name: string): string[] =>
@@ -118,27 +115,27 @@ export function layoutNumbers(strokes: OldStroke[], laid: LaidPage, name: string
     if (f.score > scaled.score + 0.005) scaled = { scale, ...f };
   }
   const on = t.path.reduce((sum, k, g) => sum + t.groups[g]!.filter((i) => t.looks[i]![k]!.on).length, 0);
-  return `  ${name}: ${laid.height} high; as they lie ${flatly(flat(marks, laid, 0))}; one shift ${flatly(flat(marks, laid, 8))}, up to 80 ${flatly(flat(marks, laid, 80))}; drawn apart by ${at(scaled.scale, 2)} ${flatly(scaled)}; bent ${at(t.worth(t.path) / marks.length, 2)} (${on} on words)`; // prettier-ignore
+  return `  ${name}: ${laid.height} high; as they lie ${flatly(flat(marks, laid, 0))}; one shift ${flatly(flat(marks, laid, 8))}, up to 80 ${flatly(flat(marks, laid, 80))}; drawn apart by ${at(scaled.scale, 2)} ${flatly(scaled)}; bent ${at(t.best / marks.length, 2)} (${on} on words)`; // prettier-ignore
 }
 
-/** The way that was found for a page: each group with its place, its shift and what a line more or less would cost. */
+/** The way that was found for a page: each group with its place and its shift, and how sure its strokes are. */
 export function pathNumbers(strokes: OldStroke[], layouts: Laid[]): string[] {
   const marks = marksOf(strokes);
   const found = settle(marks, layouts);
   const laid = layouts[found.layout]!;
-  const t = new Trial(laid, marks, heights, RULES);
-  const { path } = t;
-  const line = laid.line / 2;
-  const groups = t.groups.map((g, n) => {
-    const k = path[n]!;
-    const slip = [-1, 1].map((side) => {
-      const some = heights.map((_, j) => j).filter((j) => Math.abs(j - k - side * line) <= line * 0.4);
-      return some.length ? at(t.worth(path) - t.worth(t.through({ group: n, heights: some })), 1) : '-';
-    });
+  const trials = layouts.map((l) => new Trial(l, marks, heights, RULES));
+  const t = trials[found.layout]!;
+  const lies = t.lies();
+  /** How much worse the page would be with this stroke on other words. */
+  const margin = (i: number) => {
+    const { on } = lies[i]!.look;
+    return on ? at(t.best - Math.max(...trials.map((o) => o.without(i, on))), 1) : '-';
+  };
+  const groups = t.groups.map((g) => {
     const top = Math.min(...g.map((i) => boundsOf(marks[i]!.pts).top));
-    return `${at(top)}: ${g.length} moved ${heights[k]} ${at(mean(g.map((i) => t.looks[i]![k]!.score)), 2)} (${slip.join(' ')})`;
+    const each = g.map((i) => `${margin(i)}${found.certain[i] ? '+' : ''}`).join(' ');
+    return `${at(top)}: ${g.length} moved ${lies[g[0]!]!.d} ${at(mean(g.map((i) => lies[i]!.look.score)), 2)} (${each})`;
   });
-  const lies = t.lies(path);
   const bent = marks.map((m, i) => hand(m, lies[i]!.d, t.shape[i]!, laid.words, laid.em));
   const still = marks.map((m, i) => hand(m, 0, t.shape[i]!, laid.words, laid.em));
   const across = [-20, -15, -10, -5, 0, 5, 10, 15, 20].map((x) => {
@@ -146,14 +143,14 @@ export function pathNumbers(strokes: OldStroke[], layouts: Laid[]): string[] {
     return `${x} ${at(flat(some, laid, 0).score, 2)}`;
   });
   return [
-    `  groups from top to bottom, strokes, shift, score (what a line up, a line down would cost): ${groups.join('; ')}`,
+    `  groups from top to bottom, strokes, shift, score (each: how much worse on other words, + is certain): ${groups.join('; ')}`,
     `  moved across, on that path: ${across.join(', ')}`,
     ...how(bent, 'on that path'),
     ...how(still, 'not moved'),
     ...(marks.length > 60
       ? []
       : [
-          `  one by one (kind, moved, height on the line, past the first word, past the last, score): ${bent.map((h, i) => `${h.kind} ${lies[i]!.d} ${at(h.depth, 2)} ${at(h.left)} ${at(h.right)} ${at(h.score, 2)}`).join('; ')}`,
+          `  one by one (kind, moved, height on the line, past the first word, past the last, score): ${bent.map((h, i) => `${h.kind} ${lies[i]!.d} ${at(h.depth, 2)} ${at(h.left)} ${at(h.right)} ${at(lies[i]!.look.score, 2)}`).join('; ')}`,
         ]),
   ];
 }

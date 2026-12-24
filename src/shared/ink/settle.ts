@@ -3,8 +3,10 @@
    stand a little higher or lower than they did, more so further down. So the strokes are taken in groups
    from top to bottom, and each group may move up or down a little from the one before it.
 
-   The danger is a whole line: in dense text the line above looks nearly as good. So the answer is only
-   called sure if every other way to lay the strokes, with some of them on other words, is clearly worse. */
+   The danger is a whole line: in dense text the line above looks nearly as good, and a note that was written in
+   after its marks has all that follows a line further down. So each stroke is asked by itself: how much worse is
+   the best page on which it lies on other words? Only strokes with a clear answer are put on words. The others
+   are shown on a picture of the old page. */
 
 import { boundsOf, readStroke, shapeOf, type Bounds, type WordBox } from './match';
 import type { Point } from './points';
@@ -28,25 +30,24 @@ export interface Settled {
   layout: number;
   /** How far each stroke is moved down before it is read. */
   shifts: number[];
-  /** The page is laid out just as it was: every stroke fits with the same small shift. */
-  exact: boolean;
+  /** For each stroke, whether it surely belongs there. */
+  certain: boolean[];
+  /** Enough of them are certain to put these on their words. */
   sure: boolean;
   /** Numbers only, for the report and the tests. */
   score: number;
-  /** Lines and loops that found their words, of all lines and loops that do not lie on a picture. */
-  placed: number;
+  /** Lines and loops that do not lie on a picture; how many found words, and how many of these are certain. */
   smart: number;
-  /** The least that any other placing is worse, for each stroke that would then lie on other words. */
-  lead: number;
-  /** The same for all those strokes together. */
-  gain: number;
+  placed: number;
+  told: number;
 }
 
-/* Chosen on some 6,000 made-up pages with 3 to 165 strokes (test/fixtures/oldInk.ts), in the three ages and with
-   lines and gaps 1.5 to 6 % off. Laid out exactly: a lead of 0.15 or more nearly always, and a gain that grows
-   with the strokes. Not laid out so, but taken for it: only with few strokes and a gain below 2.5, all 6 px off.
-   Bent: of 239 pages with these numbers 99.9 of 100 strokes were right; with a lead of 0.2 and a gain of 0.3,
-   99.6, and 18 of 455 pages had more than one in 20 wrong. */
+/* Chosen on made-up pages with strokes like those of a real hand (test/fixtures/oldHand.ts): the three layouts; lines
+   and gaps up to 6 % off; other widths, letters, lists and tables; and notes with 1 to 5 lines written in after the
+   marks. Tried on 765 new ones: 254 were called sure, and 99.1, 99.4, 98.7 and 98.8 of 100 of their certain strokes
+   were right. The hand itself misses by that much: laid on the very page they were drawn on, 97 of 100 of all
+   strokes are read as the words that were meant. The bar before this one looked at the whole page at once. It was
+   sure of notes that were written in later with 89 of 100 right. */
 export const RULES = {
   /** Strokes further apart than this many ems are not of one group, and no group is taller than `tall`. */
   gap: 2,
@@ -54,25 +55,22 @@ export const RULES = {
   /** How far a group may be moved, in px, and in what steps. */
   reach: 80,
   step: 2,
-  /** A page counts as laid out exactly as it was if one small shift for all is worse than the best bends by no
-      more than this, for each stroke. Bends always win a little: they follow the shaking of the hand. */
-  exact: 0.03,
   /** What one px of difference between two groups costs, and what one px costs at the start beyond `start`. */
   bend: 0.02,
   start: 8,
   startBend: 0.02,
-  /** Lines and loops that must have found words, of all of them. */
-  placed: 0.9,
-  /** When it is sure: the least mean score, and how much worse every other placing must be, for each stroke that
-      would lie on other words and for all of them. On a page laid out exactly the strokes bear each other out. */
-  straight: { score: 0.8, lead: 0.12, gain: 1.2 },
-  /** If such a page seems to begin further off than this, more has to speak for it. */
-  far: 4,
-  farGain: 3,
-  /** Where the strokes had to be bent to the page, one slip of a line costs little, so each stroke has to tell
-      its line clearly, and there must be enough of them. */
-  bent: { score: 0.88, lead: 0.25, gain: 0.5 },
-  bentLeast: 8,
+  /** No difference between two groups costs more: a line may have been written in between them. */
+  jump: 0.6,
+  /** A stroke is certain if every page on which it lies on other words is worse by this much, ... */
+  margin: 0.7,
+  /** ... and the lines and loops next to it, this many on each side, lie this well. */
+  beside: 3,
+  around: 0.75,
+  /** So is one between two certain strokes that were moved alike, to this many px. */
+  alike: 2,
+  /** A page is sure if this part of its lines and loops is certain, and at least so many. */
+  part: 0.6,
+  least: 4,
 };
 export type Rules = typeof RULES;
 
@@ -83,7 +81,7 @@ interface Look {
 }
 
 /** How well one stroke lies on this page when it is moved to these points. */
-export function lookAt(tool: OldMark['tool'], pts: Point[], shape: 'line' | 'loop' | null, near: WordBox[], em: number): Look {
+function lookAt(tool: OldMark['tool'], pts: Point[], shape: 'line' | 'loop' | null, near: WordBox[], em: number): Look {
   const b = boundsOf(pts);
   const read = readStroke(tool, pts, near, em, shape);
   if (read) {
@@ -197,7 +195,7 @@ export class Trial {
     });
     this.groups = groupsOf(bounds, em, rules);
     this.own = this.groups.map((g) => heights.map((_, k) => g.reduce((sum, i) => sum + this.looks[i]![k]!.score, 0)));
-    const bend = (a: number, b: number) => rules.bend * Math.abs(heights[a]! - heights[b]!);
+    const bend = (a: number, b: number) => Math.min(rules.jump, rules.bend * Math.abs(heights[a]! - heights[b]!));
     const start = heights.map((d) => -rules.startBend * Math.max(0, Math.abs(d) - rules.start));
     const { own } = this;
     own.forEach((row, g) => {
@@ -210,59 +208,49 @@ export class Trial {
       const below = this.up[0];
       this.up.unshift(own[g]!.map((s, k) => s + (below ? Math.max(...below.map((v, j) => v - bend(j, k))) : 0)));
     }
-    this.path = this.through(null);
+    this.path = this.trace();
     this.best = Math.max(...(this.down[this.down.length - 1] ?? [0]));
   }
 
-  /** The best path; or the best one that goes through group `at` at one of these heights. */
-  through(at: { group: number; heights: number[] } | null): number[] {
-    const n = this.groups.length;
-    if (!n) return [];
-    const { bend } = this.rules;
-    const pick = (values: number[], from?: number) => {
+  /** The best path, read back from the last group. */
+  private trace(): number[] {
+    const { bend, jump } = this.rules;
+    const path: number[] = [];
+    for (let g = this.groups.length - 1; g >= 0; g -= 1) {
+      const from = path[0];
       let best = 0;
       let most = -Infinity;
-      values.forEach((v, k) => {
+      this.down[g]!.forEach((v, k) => {
         // Of two that are as good, the one that moves the strokes less.
         const s =
           v -
-          (from === undefined ? 0 : bend * Math.abs(this.heights[k]! - this.heights[from]!)) -
+          (from === undefined ? 0 : Math.min(jump, bend * Math.abs(this.heights[k]! - this.heights[from]!))) -
           Math.abs(this.heights[k]!) * 1e-6;
         if (s > most) {
           most = s;
           best = k;
         }
       });
-      return best;
-    };
-    const path: number[] = Array.from({ length: n }, () => 0);
-    const g = at?.group ?? n - 1;
-    path[g] = pick(
-      this.heights.map((_, k) =>
-        at && !at.heights.includes(k) ? -Infinity : this.down[g]![k]! + this.up[g]![k]! - this.own[g]![k]!,
-      ),
-    );
-    for (let i = g - 1; i >= 0; i -= 1) path[i] = pick(this.down[i]!, path[i + 1]);
-    for (let i = g + 1; i < n; i += 1) path[i] = pick(this.up[i]!, path[i - 1]);
+      path.unshift(best);
+    }
     return path;
   }
-  /** What a path is worth, the cost of its bends taken off. */
-  worth(path: number[]): number {
-    return path.reduce((sum, k, g) => {
-      const d = this.heights[k]!;
-      const cost =
-        g === 0
-          ? this.rules.startBend * Math.max(0, Math.abs(d) - this.rules.start)
-          : this.rules.bend * Math.abs(d - this.heights[path[g - 1]!]!);
-      return sum + this.own[g]![k]! - cost;
-    }, 0);
+  /** What the best page is worth on which stroke `i` lies on none of these words. */
+  without(i: number, words: [number, number]): number {
+    const g = this.groups.findIndex((group) => group.includes(i));
+    return Math.max(
+      ...this.heights.map((_, k) =>
+        sameWords(words, this.looks[i]![k]!.on) ? -Infinity : this.down[g]![k]! + this.up[g]![k]! - this.own[g]![k]!,
+      ),
+    );
   }
-  /** Each stroke as it lies on this path. */
-  lies(path: number[]): { look: Look; over: boolean; d: number }[] {
-    const out: { look: Look; over: boolean; d: number }[] = [];
-    this.groups.forEach((g, n) => {
-      const k = path[n]!;
-      for (const i of g) out[i] = { look: this.looks[i]![k]!, over: this.onPicture[i]![k]!, d: this.heights[k]! };
+  /** Each stroke as it lies on the best path. */
+  lies(): { look: Look; over: boolean; d: number; group: number }[] {
+    const out: { look: Look; over: boolean; d: number; group: number }[] = [];
+    this.groups.forEach((g, group) => {
+      const k = this.path[group]!;
+      for (const i of g)
+        out[i] = { look: this.looks[i]![k]!, over: this.onPicture[i]![k]!, d: this.heights[k]!, group };
     });
     return out;
   }
@@ -272,79 +260,50 @@ export function settle(marks: OldMark[], layouts: Laid[], rules: Rules = RULES):
   const heights: number[] = [];
   for (let d = -rules.reach; d <= rules.reach; d += rules.step) heights.push(d);
   const trials = layouts.map((l) => new Trial(l, marks, heights, rules));
-  const flat = (t: Trial, k: number) => t.groups.map(() => k);
-  const near = heights.map((_, k) => k).filter((k) => Math.abs(heights[k]!) <= rules.start);
+  const trial = trials.reduce((a, b) => (b.best > a.best + 1e-9 ? b : a));
+  const lies = trial.lies();
 
-  // Either one small shift for the whole page, or a path that bends.
-  const paths = trials.map((t) => ({ trial: t, path: t.path, worth: t.worth(t.path), exact: false }));
-  const flats = trials.map((t) =>
-    near
-      .map((k) => ({ trial: t, path: flat(t, k), worth: t.worth(flat(t, k)), exact: true, d: Math.abs(heights[k]!) }))
-      .reduce((a, b) => (b.worth > a.worth + 1e-9 || (b.worth > a.worth - 1e-9 && b.d < a.d) ? b : a)),
-  );
-  const best = <T extends { worth: number }>(all: T[]) => all.reduce((a, b) => (b.worth > a.worth + 1e-9 ? b : a));
-  const bent = best(paths);
-  const straight = best(flats);
-  const won = straight.worth >= bent.worth - rules.exact * marks.length ? straight : bent;
-  const { trial, path, worth, exact } = won;
-  const lies = trial.lies(path);
-
-  // Every other placing that is worth a thought, held against this one.
-  let lead = Infinity;
-  let gain = Infinity;
-  const rival = (t: Trial, other: number[]) => {
-    const there = t.lies(other);
-    const differ = lies.filter((l, i) => trial.shape[i] && !l.over && !sameWords(l.look.on, there[i]!.look.on)).length;
-    if (!differ) return;
-    const by = worth - t.worth(other);
-    gain = Math.min(gain, by);
-    lead = Math.min(lead, by / differ);
-  };
-  const clamp = (k: number) => Math.min(heights.length - 1, Math.max(0, k));
-  for (const t of trials) {
-    if (t !== trial) rival(t, exact ? flats[trials.indexOf(t)]!.path : t.path);
-    const lines = Math.round(t.laid.line / rules.step);
-    for (const by of [-lines, lines])
-      rival(
-        t,
-        (exact ? flats[trials.indexOf(t)]!.path : t.path).map((k) => clamp(k + by)),
-      );
-    if (exact) heights.forEach((_, k) => rival(t, flat(t, k)));
-  }
-  if (!exact) {
-    // One group, and with it all that follows or comes before, may have slipped by a line.
-    const line = trial.laid.line / rules.step;
-    path.forEach((k, group) => {
-      for (const side of [-1, 1]) {
-        const some = heights.map((_, j) => j).filter((j) => Math.abs(j - k - side * line) <= line * 0.4);
-        if (some.length) rival(trial, trial.through({ group, heights: some }));
-      }
-    });
+  // From top to bottom, first those that can tell by themselves where they belong.
+  const tops = marks.map((m) => boundsOf(m.pts).top);
+  const order = marks.map((_, i) => i).sort((a, b) => tops[a]! - tops[b]! || a - b);
+  const smart = order.filter((i) => trial.shape[i] && !lies[i]!.over);
+  const certain = marks.map(() => false);
+  smart.forEach((i, at) => {
+    const { on } = lies[i]!.look;
+    if (!on) return;
+    const near = smart.slice(Math.max(0, at - rules.beside), at + rules.beside + 1).filter((j) => j !== i);
+    const around = near.reduce((sum, j) => sum + (lies[j]!.look.on ? lies[j]!.look.score : 0), 0) / near.length;
+    certain[i] =
+      around >= rules.around && trial.best - Math.max(...trials.map((t) => t.without(i, on))) >= rules.margin;
+  });
+  // Then those between them, and ticks and drawings right beside one.
+  const first = order.filter((i) => certain[i]);
+  const sided = new Set(first.map((i) => lies[i]!.group));
+  let next = 0;
+  for (const i of order) {
+    if (certain[i]) {
+      next += 1;
+      continue;
+    }
+    const [above, below] = [first[next - 1], first[next]];
+    const { d, group, look, over } = lies[i]!;
+    const alike = (j: number | undefined) => j !== undefined && Math.abs(lies[j]!.d - d) <= rules.alike;
+    const between = alike(above) && alike(below) && Math.abs(lies[above!]!.d - lies[below!]!.d) <= rules.alike;
+    // A line that lies under nothing is no drawing: it stays in doubt.
+    certain[i] = trial.shape[i] && !over ? between && look.on !== null : between || sided.has(group);
   }
 
   const counted = lies.filter((l) => !l.over);
-  const smart = lies.filter((l, i) => !l.over && trial.shape[i]);
-  const placed = smart.filter((l) => l.look.on).length;
-  const score = counted.length ? counted.reduce((sum, l) => sum + l.look.score, 0) / counted.length : 0;
-  const finite = (n: number) => (Number.isFinite(n) ? n : 0);
-  const need = { ...(exact ? rules.straight : rules.bent) };
-  if (exact && Math.abs(lies[0]?.d ?? 0) > rules.far) need.gain = rules.farGain;
+  const told = smart.filter((i) => certain[i]).length;
   return {
     layout: trials.indexOf(trial),
     shifts: lies.map((l) => l.d),
-    exact,
-    score,
-    placed,
+    certain,
+    score: counted.length ? counted.reduce((sum, l) => sum + l.look.score, 0) / counted.length : 0,
     smart: smart.length,
-    lead: finite(lead),
-    gain: finite(gain),
-    sure:
-      placed > 0 &&
-      placed >= smart.length * rules.placed &&
-      (exact || smart.length >= rules.bentLeast) &&
-      score >= need.score &&
-      finite(lead) >= need.lead &&
-      finite(gain) >= need.gain,
+    placed: smart.filter((i) => lies[i]!.look.on).length,
+    told,
+    sure: told >= rules.least && told >= smart.length * rules.part,
   };
 }
 

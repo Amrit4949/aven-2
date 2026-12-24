@@ -4,16 +4,18 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { crc32, deflateSync } from 'node:zlib';
 import { getSchema } from '@tiptap/core';
+import type { Mark as PMMark } from '@tiptap/pm/model';
 import { noteSchema } from '../../src/editor/schema';
 import { Library } from '../../src/main/library/library';
 import { bringIn } from '../../src/main/old/bring';
 import { openDrive } from '../../src/main/old/drive';
 import type { NoteDoc } from '../../src/shared/doc/types';
-import { packPoints } from '../../src/shared/ink/points';
+import { packPoints, unpackPoints } from '../../src/shared/ink/points';
 import { readBody } from '../../src/shared/legacy/markdown';
 import { colourOf, type OldStroke } from '../../src/shared/legacy/strokes';
 import type { Truth } from './oldInk';
 
+export { drawByHand } from './oldHand';
 export { AGE_GAPS, drawOn, madeNotes, otherGaps } from './oldInk';
 export { readBody };
 
@@ -96,34 +98,48 @@ export async function asPhase02(folder: string, library: string): Promise<void> 
 }
 
 const schema = getSchema(noteSchema());
+/** The truth of strokes drawn on a note, after more was written into it: the same words, further on. */
+export function furtherOn(less: NoteDoc, more: NoteDoc, truth: Truth[]): Truth[] {
+  const [a, b] = [schema.nodeFromJSON(less), schema.nodeFromJSON(more)];
+  const from = a.content.findDiffStart(b.content) ?? 0;
+  const by = b.content.size - a.content.size;
+  return truth.map((t) => (t.from >= from ? { ...t, from: t.from + by, to: t.to + by } : t));
+}
+
 export interface Judged {
+  /** Strokes whose mark is on the words they were drawn for. */
   right: number;
-  wrong: number;
   all: number;
 }
-/** Goes to the words each stroke was drawn for, and looks whether its mark is there. */
-export function judge(doc: NoteDoc, strokes: OldStroke[], truth: Truth[]): Judged {
+/** Goes to the words each stroke was drawn for, and looks whether its mark is there. A real hand misses the ends of
+    the words: then a quarter of them is enough, or a drawing on that line if it was too little to be read. */
+export function judge(doc: NoteDoc, strokes: OldStroke[], truth: Truth[], byHand = false, lost: number[] = []): Judged {
   const note = schema.nodeFromJSON(doc);
   let right = 0;
   truth.forEach((t, i) => {
-    const s = strokes[i]!;
-    const color = colourOf(s);
-    let there = 0;
-    let all = 0;
-    // A tick belongs to its line; the nearest word of it may be another one than the first or the last.
-    const [from, to] = t.kind === 'tick' ? [Math.max(0, t.from - 30), Math.min(note.content.size, t.to + 30)] : [t.from, t.to]; // prettier-ignore
-    note.nodesBetween(from, to, (n, pos) => {
-      if (!n.isText) return;
-      const length = Math.min(to, pos + n.nodeSize) - Math.max(from, pos);
-      all += length;
-      const has = n.marks.some((m) =>
-        t.kind === 'tick'
-          ? m.type.name === 'ink' && m.attrs.color === color
-          : m.type.name === t.kind && (t.kind === 'strike' || m.attrs.color === color),
-      );
-      if (has) there += length;
-    });
-    if (t.kind === 'tick' ? there > 0 : there >= all / 2 && all > 0) right += 1;
+    if (lost.includes(i)) return; // not put on words, so it cannot be right there by chance
+    const color = colourOf(strokes[i]!);
+    /** The part of the words from here to there that carries such a mark. */
+    const share = (from: number, to: number, kind: string, own: (m: PMMark) => boolean = () => true) => {
+      let there = 0;
+      let all = 0;
+      note.nodesBetween(Math.max(0, from), Math.min(note.content.size, to), (n, pos) => {
+        if (!n.isText) return;
+        const length = Math.min(to, pos + n.nodeSize) - Math.max(from, pos);
+        all += length;
+        if (n.marks.some((m) => m.type.name === kind && (kind === 'strike' || m.attrs.color === color) && own(m)))
+          there += length;
+      });
+      return all ? there / all : 0;
+    };
+    // A drawing belongs to its line; the nearest word of it may be another one than the first or the last.
+    // It is this very stroke if it has as many points, and not another one of its colour nearby.
+    const points = unpackPoints(strokes[i]!.pts, 10).length;
+    const own = (m: PMMark) =>
+      (m.attrs.strokes as { pts: string }[]).some((s) => unpackPoints(s.pts, 100).length === points);
+    const drawn = () => share(t.from - 30, t.to + 30, 'ink', own) > 0;
+    if (t.kind === 'tick') right += Number(drawn());
+    else right += Number(share(t.from, t.to, t.kind) >= (byHand ? 0.25 : 0.5) || (byHand && drawn()));
   });
-  return { right, wrong: truth.length - right, all: truth.length };
+  return { right, all: truth.length };
 }

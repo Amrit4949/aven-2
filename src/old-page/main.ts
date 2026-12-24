@@ -47,23 +47,28 @@ const place: OldPageCalls['place'] = async (next) => {
   // It stays laid out as it fits best, for the pictures.
   page.own(way.own ? next : null);
   await page.as(way.age);
-  const moved = strokes.map((s, i) => ({ ...s, pts: s.pts.map((p) => ({ ...p, y: p.y + found.shifts[i]! })) }));
+  // Only what surely belongs somewhere goes on the words. The rest is shown on a picture of the page.
+  const numbers = strokes.map((_, i) => i).filter((i) => found.certain[i]);
+  const moved = numbers.map((i) => {
+    const { stroke, pts } = strokes[i]!;
+    return { stroke, pts: pts.map((p) => ({ ...p, y: p.y + found.shifts[i]! })) };
+  });
   const { doc, report } = importInk(page.editor.state.doc, moved, way.page);
-  lost = new Set(report.unplaced);
+  lost = new Set(strokes.map((_, i) => i).filter((i) => !found.certain[i]));
+  for (const n of report.unplaced) lost.add(numbers[n]!);
   return {
     age: way.age,
     sure: found.sure,
-    exact: found.exact,
     score: found.score,
-    lead: found.lead,
-    gain: found.gain,
     placed: found.placed,
     smart: found.smart,
+    told: found.told,
     from: Math.min(0, ...found.shifts),
     to: Math.max(0, ...found.shifts),
     formatted: report.formatted,
     drawn: report.drawn,
-    unplaced: report.unplaced.length,
+    unplaced: lost.size,
+    lost: [...lost].sort((a, b) => a - b),
     ...page.counts,
     strokes: strokes.length,
     doc: found.sure ? (doc.toJSON() as NoteDoc) : null,

@@ -165,7 +165,7 @@ export function inkNumbers(n: InkResult): string {
   return [
     `${n.how}${n.touched ? ' (changed here)' : ''}, strokes ${n.strokes}, lines ${n.lines}, kept ${n.kept}, pictured ${n.pictured}, unread ${n.unread}`,
     fit &&
-      `${fit.age}${fit.exact ? ' exact' : ''}, ${fit.sure ? 'sure' : 'not sure'}, score ${two(fit.score)}, lead ${two(fit.lead)}, gain ${two(fit.gain)}, placed ${fit.placed} of ${fit.smart}, moved ${fit.from} to ${fit.to}, pictures missing ${fit.missing}, of no known size ${fit.unsized}`,
+      `${fit.age}, ${fit.sure ? 'sure' : 'not sure'}, score ${two(fit.score)}, lines ${fit.smart}, on words ${fit.placed}, certain ${fit.told}, moved ${fit.from} to ${fit.to}, pictures missing ${fit.missing}, of no known size ${fit.unsized}`,
   ]
     .filter(Boolean)
     .join('; ');
