@@ -46,13 +46,27 @@ The review of phase 03 with `docs/review.md`. After it: phase 04, `docs/phases/0
 
 **Checks, with their real results.**
 
-(The results of the last run follow.)
+- Run 51562675489 (commit 3686dc6): Linux, Windows and report green. 167 quick tests and 1 skipped (needs `REAL_NOTES`), all app parts, installer, installed app; on Linux also the really full disk.
+- `test/app/old-ink.mjs`: 45 made-up notes, 1,590 strokes (questions, tables and pictures, Hindi; three ages; the known layouts, and lines and gaps up to 6 % off).
+
+| Machine | Letters | Layouts it knows | Layouts it does not know |
+| --- | --- | --- | --- |
+| GitHub, Windows | Segoe UI and Georgia, the real ones | 9 of 9 notes sure, 510 of 510 strokes right | 9 of 36 sure, 265 of 270 right |
+| GitHub, Linux | Selawik and Gelasio | 9 of 9 sure, 510 of 510 | 11 of 36 sure, 324 of 330 |
+| here, Linux | Selawik and Gelasio | 9 of 9 sure, 510 of 510 | 9 of 36 sure, 267 of 270 |
+
+- The wrong ones are single strokes, never a whole note. No stroke was lost anywhere, and the strokes in `legacy` were the same.
+- Here at 150 % screen scale: 510 of 510 in the known layouts.
+- Here also: a sheet 1,280 px wide, a stroke on a picture, pictures that are gone but whose size is known, closing in the middle.
+- The main process was busy for about 50 ms at most while pages were laid out and drawn (measured here at 100 %).
+- Looked at: the going, the report, Settings, notes with marks, the hidden answer, in White, Paper and Dark at 1360 and 683; the report of the installed app on Windows.
+- Three Windows runs were red before that one. The first and the second because the new tests kept the machine too busy for older ones: `lend.test.ts` (5.07 s of its 5) and `held.mjs`. The new quick tests make fewer copies now and `old-ink` runs alone; no limit was changed. The third because `old.mjs` read the report that `old-ink` had left on the shared clipboard; each empties it first now. Linux was red once: a sliver of a page, 49 px high, was made a picture of its own. Pieces are of one height now.
 
 **Not proven.**
 
 - **No real pen mark has been placed.** The test draws its strokes on the same sheet that Aven then lays out. It proves that marks are found again, not that the sheet is the old app's page. What the sheet does not say was guessed: gaps round pictures, to-do lists, code, a note's own font and size.
 - Real notes: `test/app/realInk.mjs` is ready. Tried on made-up notes only.
-- Screens at 125 or 150 per cent. The hidden page takes the scale of the first screen, as the old app did.
+- A Windows screen at 125 or 150 per cent (150 was tried on Linux). The hidden page takes the scale of the first screen, as the old app did.
 
 **Left open.**
 
@@ -61,13 +75,12 @@ The review of phase 03 with `docs/review.md`. After it: phase 04, `docs/phases/0
 - A tick that stood after the last word of an old line may lie over the next word, where the new line goes on.
 - Marks the old app drew over a picture are on the picture in the note, but not in the pictures of the old page.
 - A note without pictures of its own shows the old page as its small picture in the list.
-- `lend.test.ts` took 5.07 s of its 5 s on Windows in run 51559099815, because the new tests kept the disk busy at the same time. The new ones make fewer copies now. Its limit was not changed.
 
 **Real marks without real notes in the project.** `REAL_NOTES=<folder> node test/app/realInk.mjs` after `npm run build` (on Linux `scripts/app-test.sh` in front, and `AVEN_OLD_FONTS`, see `check.yml`). The folder is the Drive copy or a part of it: `.md` notes, in it or in `notes/`, `ink/<id>.json`, perhaps `attachments/`. It is only read. For each note it prints numbers, no title, word, id or path: the age, sure or not, the scores, lines made real, kept as drawings, pictured, lost, pictures missing.
 
 **On the owner's computer, after the review.** In plain words:
 
-1. Do the steps "On the owner's computer" in the review of phase 02 below, but with the newest Aven-Setup, from the newest green run marked `[windows]`. If the notes are in Aven 2 already, only install the new one over it. Nothing has to be brought in again.
+1. Do the steps "On the owner's computer" in the review of phase 02 below, but with the newest Aven-Setup, from the newest green run marked `[windows]`. For this phase that is run 51562675489, there until 29 December 2026; after that ask for a new one. If the notes are in Aven 2 already, only install the new one over it. Nothing has to be brought in again.
 2. After the notes, Aven goes on by itself with "Placing your old pen marks". If the notes were there already, this happens at the first start; a small line at the bottom says when it is done.
 3. Open Settings, "Import and export", "See report". Look at the line "… notes with pen marks: …". Press "Copy report" and paste it into the chat. It holds only numbers.
 4. Open each note with pen marks, and the same note in the old Aven beside it. For each: are the lines, highlights, rings and ticks on the right words? Write down only: right, partly wrong (how many marks), or shown as pictures.
