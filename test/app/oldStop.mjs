@@ -38,12 +38,23 @@ await button('Go on').click();
 await comes(button('Bring them in'), 30_000);
 await button('Bring them in').click();
 await until(async () => (await share()) >= 60, 20_000);
-app.process().kill('SIGKILL'); // the power goes
+// The power goes. On Windows `app.process()` is only the shell that started Aven, so Aven is asked for its own number.
+const pid = await app.evaluate(() => process.pid);
+process.kill(pid, 'SIGKILL');
+const runs = () => {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+};
+check('Aven is really gone', await until(() => !runs()));
 await new Promise((done) => {
-  setTimeout(done, 1500);
+  setTimeout(done, 1500); // its helpers go a moment later
 });
 const cutOff = ask(two, 'SELECT count(*) AS n FROM notes')[0].n;
-check('it can be cut off', cutOff >= half && cutOff < 309, String(cutOff));
+check('it can be cut off', cutOff >= half && cutOff < 308, String(cutOff));
 await start(two);
 await comes(button('Bring them in'), 30_000);
 await button('Bring them in').click();
