@@ -45,6 +45,8 @@ await runPart('find');
 await runPart('links');
 /* Chooses words and presses keys in notes it makes, and closes Aven while a comment is typed. */
 await runPart('comments');
+/* Presses the arrows of hidden answers and headings, and starts Aven again. */
+await runPart('answers');
 /* Lays out and draws hundreds of pages. Beside it, on a machine with two processors, `held` once waited more than
    its five seconds for the window. */
 await runPart('old-ink');
