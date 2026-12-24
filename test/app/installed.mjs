@@ -134,8 +134,12 @@ check(
 await session(async (page) => {
   // It finds the old library in the true folder by itself.
   const dialog = page.locator('.dialog.bring');
-  await dialog.getByRole('button', { name: 'Bring them in' }).click({ timeout: 60_000 });
+  await dialog.getByRole('button', { name: 'Bring them in' }).waitFor({ timeout: 60_000 });
+  await page.screenshot({ path: path.resolve('look', 'bring-found.png') });
+  await dialog.getByRole('button', { name: 'Bring them in' }).click();
   await dialog.locator('.bring-good').waitFor({ timeout: 120_000 });
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: path.resolve('look', 'bring-report.png') });
   const all = records.notes.length - 1; // one is empty
   const told = await dialog.innerText();
   check(

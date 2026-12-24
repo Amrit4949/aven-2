@@ -202,6 +202,20 @@ describe('again', () => {
     expect(lib.list().total).toBe(count);
     expect(lib.readNote(id(1)).firstLine).toBe('mine');
   });
+  it('a drawing that was drawn on since is shown anew, and another one that looked the same is left alone', async () => {
+    const blank = (n: number) => ({ id: id(n), kind: 'drawing', width: 100, height: 80, strokes: [] as object[] });
+    const notes = [70, 71].map((n) => oldNote(n, { title: `D${n}`, body: `![](attachments/${id(n)}.svg)` }));
+    await bring({ notes, files: [blank(70), blank(71)] });
+    const shown = (n: number) => String(nodes(lib.readNote(id(n)).doc, 'picture')[0]!.attrs!.id);
+    const [a, b] = [shown(70), shown(71)];
+    const at = lib.readNote(id(70)).updatedAt;
+    await bring({ notes, files: [{ ...blank(70), strokes: [stroke], updatedAt: 9 }, blank(71)] });
+    expect(shown(70)).not.toBe(a);
+    expect(lib.fileOf(shown(70))).not.toBeNull();
+    expect(shown(71)).toBe(b);
+    expect(lib.readNote(id(70)).updatedAt).toBe(at);
+    expect(legacy('file', id(70))).toHaveLength(2);
+  });
   it('a picture that was missing and is found later is put in its place, in a note changed here too', async () => {
     const s = full();
     const [picture, ...others] = s.files!;

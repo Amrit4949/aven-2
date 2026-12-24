@@ -4,7 +4,7 @@ Newest first. One entry per session: what works now, what was decided, what is o
 
 ## Next
 
-Phase 01 is reviewed and in `main`. **Phase 02: `docs/phases/02-old-notes.md`.**
+Phase 02 is built on the branch `phase-02` and **not reviewed yet**: "Review phase 02 with docs/review.md.", with the stronger model. After the review the owner does "On the owner's computer" (below, in the entry of phase 02), and then comes phase 03: `docs/phases/03-old-pen-marks.md`.
 
 ## Open points
 
@@ -13,6 +13,75 @@ Phase 01 is reviewed and in `main`. **Phase 02: `docs/phases/02-old-notes.md`.**
 - Home at 480 px and app size 150 % is cut off and gets a sideways scroll bar. At 683 and 100 % it is good. For phase 08.
 - Not built yet, though the plan speaks of it: printing, finding inside a note, comments, the drawing box, the Drive copy, the AI helper, recording, words in pictures.
 - `Details` is set to `persist: true`, so opening a hidden answer changes the note, and so does folding a heading. Phase 05 puts that right.
+
+## Phase 02: bring in the old notes (24 December 2026)
+
+**Works now.**
+
+- At the first start Aven finds the old library, counts what is in it, and offers to bring it in: one press, a bar that moves, Stop, and a report. Closed, it goes on in the background. Later the same under Settings, Import and export, "Bring in again".
+- Every kind of record comes: notes with title, words, tags, notebook, look, pin, times to the millisecond; side notes, recordings, pictures with the words read in them, drawings, documents, comments on their words, older texts in History; notebooks in their order, spaces, tasks, searches, scratch pads. Each old record is kept word for word in `legacy`.
+- Each note is read again after it was written and compared letter by letter. One that is not the same is kept and listed.
+- A second run passes over what is here. Changed only there: the new text goes over the old one, which stays in History. Changed here too: the old one stands beside, "… (from the old Aven)". A picture found later goes into its place.
+- Stopped, closed or cut off in the middle, it goes on where it was.
+- Without an old library: from its Drive folder or its export file.
+- Scratch pads on Home: several, as tabs, to add, rename, and remove when empty.
+- Keys, the Supabase settings and the theme are not read. The part of the old folder that holds the keys is not even copied.
+
+**The lent list of tables (the warning of the review of phase 01).** It was real, and there was a second fault behind it.
+
+- An old list on a newer file: every `rev` in `legacy` was lost without a word. The list is now brought to the version of the damaged file before it is lent (`lend.ts`).
+- The copy made just before an update (`before-update-…`) has its tables on other pages. Lent, one table's rows would be read as another's. Each list is now held against the damaged file, and one that does not fit is not lent. If no copy fits, the list of a new library is: so mending without any safety copy works too.
+- The list no longer goes over pages of the damaged file, but behind the last one.
+- `test/lend.test.ts`: four of its six checks were red on the code before.
+
+**Decided, where the phase text left room or was not safe.**
+
+- `Library` is now `library.ts` (taking in) on top of `notes.ts` (all it was before): the file had reached 500 lines.
+- `unchanged` and `close` of a reader answer later, not at once: reading the whole old folder would stop the window.
+- An empty note whose older texts hold words is not left out. A note with a comment neither.
+- "Same words" decides whether a second note is needed: only pinned or tagged in the old app since is no reason for one.
+- A note that was deleted in the old app after it came here is not put into the trash here. One changed there that lies in the trash here stays there, and is listed.
+- The safety copy `before-bringing-in-…` is made only if there is something to write.
+- The window writes all scratch pads at once, so the library never drops one that has words in it.
+- A record in `meta` whose name or content looks like a key is not kept, not even in `legacy`. The report has its name.
+- The report as a setting holds ids of notes and names of documents that no note mentions. "Copy report" has numbers and names of fields only.
+- "Not now" is remembered (`oldAsked`), so it is not asked at every start.
+- Closing the window now ends the app by itself: the hidden page that reads old notes would have kept it running, unseen.
+- How the old app marked a drawing over a picture is not known. If a drawing has a field with the id of a picture, its strokes go onto that picture; otherwise it is a picture of its own.
+
+**On the owner's computer, after the review.** Not done in this session. In plain words:
+
+1. Close the old Aven. Look also beside the clock, at the bottom right, that it is not running there.
+2. On GitHub, signed in: the project, "Actions", the newest run with a green tick marked `[windows]`, at the bottom "Artifacts", "Aven-Setup". Unpack the zip file and start `Aven-Setup-0.1.0.exe`. If Windows warns that it does not know the maker: "More info", "Run anyway".
+3. Aven 2 starts and says "Aven found your old library on this computer". If it does not: Settings, Import and export, "Bring in".
+4. Look at the number of notes it names. Leave both switches on. Press "Bring them in" and wait for the report.
+5. Press "Copy report" and paste it into the chat. It holds only numbers and names of fields: no title, no word of a note. Send nothing else: no notes, no titles, no files.
+6. If there is something under "Worth a look", open it and compare it with the old Aven. Say only how many were right and how many were not.
+7. Open the old Aven once and see that everything is still there. Then close it. Do not remove it: it stays until the new one is better.
+
+If it says "The old Aven is open": close it, "Try again". If there is too little room: free some, "Try again". If it stops for another reason: send the sentence it shows. What came until then is safe, and it goes on from there.
+
+For whoever reads the report: compare `in the old library` with the old app's own numbers; `checked` should be `added`; `fields not known` names what the reader has to learn, first of all how a drawing over a picture and a document in a note are marked.
+
+**Checks, with their real results.**
+
+- Linux, this session: types, lint and format clean, quick tests and app tests all good.
+- Windows: the run of this commit was not finished when this was written.
+
+**Not proven.**
+
+- No real old library has been read. The stand-in was written by this Electron's Chromium with the fields of `docs/old-aven.md`; the old app may have written others.
+- The Drive reader was tried on two made-up files, and `aven-structure.json` was never seen. The export file was never seen at all: its shape is a guess.
+- How a document in a note, a drawing over a picture and a video were written.
+- A real virus scanner holding files; an old library of several GB; a disk that is really full while old notes come in (tried with SQLite's own limit).
+- A recording was brought with all its bytes, but there is no player yet (phase 12).
+
+**Left open.**
+
+- A comment whose words are gone is kept in the library but cannot be seen anywhere yet; the report counts them. Comments have no place in the window so far.
+- A document that no note mentions is kept and named in the report, but cannot be opened from there.
+- If the marks over a picture change in the old app and the note does not, the picture here keeps the earlier ones. The strokes are in `legacy`.
+- The copy of the old library (`OldWork`) is removed at the end. If Windows still holds it, it goes at the next start.
 
 ## Review of phase 01 (24 December 2026)
 

@@ -62,7 +62,9 @@ export function drawingAsSvg(facts: OldRecord): { bytes: Uint8Array; info: NewFi
     const under = s.tool === 'highlighter' ? ' style="mix-blend-mode:multiply"' : '';
     return `<path d="${p.d}" stroke="${colours[colourOf(s)] ?? ON_WHITE.pen.red}" stroke-width="${p.width}"${under}/>`;
   });
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="${left} ${top} ${width} ${height}"><rect x="${left}" y="${top}" width="${width}" height="${height}" fill="#ffffff"/><g fill="none" stroke-linecap="round" stroke-linejoin="round">${drawn.join('')}</g></svg>`;
+  // The same bytes are kept once. Two empty drawings are still two: one of them may be drawn on later.
+  const own = text(facts.id).replace(/[^\w-]/g, '');
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" id="d-${own}" width="${width}" height="${height}" viewBox="${left} ${top} ${width} ${height}"><rect x="${left}" y="${top}" width="${width}" height="${height}" fill="#ffffff"/><g fill="none" stroke-linecap="round" stroke-linejoin="round">${drawn.join('')}</g></svg>`;
   return {
     bytes: new TextEncoder().encode(svg),
     info: {
