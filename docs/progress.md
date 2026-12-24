@@ -4,7 +4,7 @@ Newest first. One entry per session: what works now, what was decided, what is o
 
 ## Next
 
-Phase 05, `docs/phases/05-find-links-answers.md`, is half done on the branch `phase-05`: steps 1 to 4. Next are steps 5 to 10. Phase 04 is reviewed and in `main`. The owner's real library has not been brought in yet: "On the owner's computer" in the review of phase 03 does it for phases 02 and 03 together.
+Phase 05, `docs/phases/05-find-links-answers.md`, is built on the branch `phase-05`: all ten steps. Next is its review: "Review phase 05 with docs/review.md." Phase 04 is reviewed and in `main`. The owner's real library has not been brought in yet: "On the owner's computer" in the review of phase 03 does it for phases 02 and 03 together.
 
 ## Open points
 
@@ -14,10 +14,54 @@ Phase 05, `docs/phases/05-find-links-answers.md`, is half done on the branch `ph
 - The keys of the list are not on Settings, Shortcuts (phase 04).
 - After mending a damaged library a tag may be back that was renamed or taken off since the safety copy: the tags of both files are joined, and nothing is taken off (`adopt`). No word is touched. Seen in the code, not tried.
 - Home at 480 px and app size 150 % is cut off and gets a sideways scroll bar. At 683 and 100 % it is good. For phase 08.
-- Not built yet, though the plan speaks of it: printing, comments, the drawing box, the Drive copy, the AI helper, recording, words in pictures.
-- `Details` is set to `persist: true`, so opening a hidden answer by its arrow changes the note, and so does folding a heading. Phase 05 puts that right in steps 6 and 7.
+- Not built yet, though the plan speaks of it: printing, the drawing box, the Drive copy, the AI helper, recording, words in pictures.
+- The box for a link's address (`Ctrl+Shift+L`) takes the caret a moment after it opens: a key typed in that moment would write over the chosen words (one undo brings them back). The comment box had the same and is mended with `flushSync`; `LinkBox.tsx` was left alone.
+- A duplicate of a note starts with its headings folded as the note itself says, not as they were folded here.
 - A link cannot stand in the visible line of a hidden answer: that line holds words only (phase 05).
 - Words are lit after `Ctrl+K`, not after the filter of the list (phase 05).
+
+## Phase 05, second session: comments, hidden answers, the rest (24 December 2026)
+
+**Works now.** Steps 5 to 10.
+
+- Comments: `Ctrl+Shift+M` or the button over chosen words; dotted line; press to read, Edit, Done; ⋯, Comments lists all, also done ones and those whose words are gone. What is typed into one is kept however the box goes (Enter, Save, a press elsewhere, another note, closing Aven); only Escape throws it away. A comment that cannot be written yet waits and is tried again, and is put aside at closing like a setting.
+- Hidden answers: all closed when a note opens. The arrow, `Ctrl+Shift+A` and the eye open and close them. ⋯ turns one-cell answer tables into hidden answers, in one undo step.
+- Folding no longer writes into the note.
+- ⋯, Outline. The number of words at the foot, also of the chosen ones. Insert, Date. Settings, Writing: size, width, paper, font of new notes, and Smart lines.
+
+**Words, times, versions.** Opening and closing answers (arrow, all, a search), folding (arrow, `Ctrl+.`, all, by the keys) and reading comments were held against `doc`, `rev` and `updatedAt` of every note and against the versions, also on 508 notes brought in from a made-up old library: nothing changed (`test/app/answers.mjs`, `comments.mjs`, `writing.mjs`). This settles what the review of phase 03 left open.
+
+**Decided, where the phase text and the owner clashed, or it left room.**
+
+- **Folding is not kept in the note.** Step 7 says to keep it there and save it quietly. The owner's words to this session were that folding never changes a note's words, time or versions, and that a remembered state is kept apart. So it is kept apart: the setting `folds`, by note and heading. No `quiet` save was built. A heading folded by an earlier version still says so in the note, and that is how it starts.
+- A heading of a note that was never written in has no id of its own; `openDoc` now gives it one made from its words, so that its fold is found again.
+- Opening an answer is no step of undo. A new one is open. An undo, or anything else that writes into a closed one, opens it.
+- A line "asks" if it ends in a question mark, also with a year or an examination in brackets after it, or starts like an option: (a) to (d), क to घ, अ ब स द. A line with a picture or a link stays where it is, since a visible line holds words only.
+- Smart lines stands in Settings and stays on the pen's bar. It was never applied to the pen after a new start; it is now.
+- Ctrl+0 and "Back to the usual text size" go to the size set for new notes.
+- "Save" in the comment box is not red: one red thing on a screen.
+- In `trash.mjs` nothing changed: the menu of a note is two rows longer (Outline, Comments), and nine presses still reach "Move to trash". With answer tables in the note it is three.
+- In `keys.mjs` "Fold this part" is taken back by pressing it again, as the phase says.
+
+**Found and mended on the way.**
+
+- A key typed straight after `Ctrl+Shift+M` wrote over the chosen words before the box had the caret. Seen in a picture run at 150 %. `comments.mjs` asks in the same breath as the key now: red before, green after.
+- A dialog's own Tab took the caret out of a field while a Hindi word was being composed (`useDialog`, since phase 01).
+- A comment edited after the last safety copy would have come back old from mending. The damaged file's row is taken now (`comments.test.ts`).
+
+**Checks, with their real results.**
+
+- Linux here, the last commit with code, with the old page's letters: format, types, lint, 220 quick tests and 1 skipped (needs `REAL_NOTES`), all app parts, the new ones `comments`, `answers` and `writing` among them.
+- A letter in the find bar, in a note of 60 KB: 26 ms at worst. `held.mjs` stood still 747 ms at most.
+- Hindi composed by the browser in the comment box and in editing a comment (`hindi.mjs`). No other field came with these steps.
+- Looked at: the box, the shown comment, the list, the outline, the menus and Settings, Writing in White, Paper and Dark at 1360 and 683; box, list, outline and menus at 480 px and app size 150 %.
+
+**Not proven.**
+
+- Nothing on the owner's computer, and no real old library.
+- Windows' own Hindi input method.
+- Screens at 125 or 150 per cent on Windows.
+- "Turn answer tables" on the owner's own notes: it was tried on made-up ones only.
 
 ## Phase 05, first session: find and links (24 December 2026)
 
