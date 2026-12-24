@@ -21,7 +21,7 @@ const first = async () => {
 const all = async () => {
   await (await first()).focus();
   await page().keyboard.press('Control+a');
-  return until(async () => / chosen$/.test(await chosen()));
+  return until(async () => (await chosen()).endsWith(' chosen'));
 };
 const bar = (label) => page().locator(`.several [aria-label="${label}"]`);
 const noToast = () =>

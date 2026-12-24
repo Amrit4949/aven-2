@@ -34,7 +34,11 @@ const value = () => page.evaluate(() => document.activeElement?.value ?? null);
 /** Composes a word sign by sign, as a phonetic keyboard does, and presses every key that acts elsewhere. */
 async function write(word, steps) {
   const acted = [];
-  const had = await value();
+  // A name that is chosen as a whole is written over.
+  const had = await page.evaluate(() => {
+    const { value: v, selectionStart, selectionEnd } = document.activeElement;
+    return v.slice(0, selectionStart) + v.slice(selectionEnd);
+  });
   for (const step of steps) {
     await compose(step);
     for (const key of KEYS) {
