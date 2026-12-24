@@ -213,6 +213,20 @@ check('with one toast', await says('3 notes moved to trash'), await toast());
 await undo();
 check('Undo brings them back', await until(() => gone() === 0), String(gone()));
 
+const inTrash = () => one('SELECT count(*) AS n FROM notes WHERE trashedAt IS NOT NULL').n;
+const binnedNow = inTrash();
+await rows.nth(1).focus();
+await page.keyboard.down('Delete');
+for (let i = 0; i < 4; i += 1) {
+  await wait(250);
+  await page.keyboard.down('Delete'); // held: the key repeats
+}
+await page.keyboard.up('Delete');
+await wait(600);
+check('a Delete key held down moves one note only', inTrash() === binnedNow + 1, String(inTrash() - binnedNow));
+await undo();
+await until(() => inTrash() === binnedNow);
+
 // ---- the menu of a row by keys ---------------------------------------------------------------------
 await rows.nth(2).focus();
 const keyed = await titleAt(2);

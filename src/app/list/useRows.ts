@@ -151,7 +151,8 @@ export function useRows() {
         if (note.trashedAt === null) set({ enter: note.id });
       } else if (e.key === 'Delete') {
         e.preventDefault();
-        void remove(at);
+        // Once for each press: a key held down must not go through the list note by note.
+        if (!e.repeat) void remove(at);
       }
     };
 

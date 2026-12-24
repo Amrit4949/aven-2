@@ -4,15 +4,68 @@ Newest first. One entry per session: what works now, what was decided, what is o
 
 ## Next
 
-Phase 04, `docs/phases/04-places-and-lists.md`. The owner's real library has not been brought in yet: "On the owner's computer" just below does it for phases 02 and 03 together.
+Review phase 04 with `docs/review.md`. It is built, on the branch `phase-04`, and not checked. The owner's real library has not been brought in yet: "On the owner's computer" in the review of phase 03 does it for phases 02 and 03 together.
 
 ## Open points
 
 - `npm ci` reports 10 weaknesses (5 moderate, 5 high). All are in the tools that make the installer (`electron-builder` and what it brings: `tar`, `plist`, `minimatch`, `semver`); see the review below. A newer `electron-builder` is for phase 14.
 - **One app test got stuck once, cause not found.** Since phase 01 a timed-out step prints why (`test/app/why.mjs`). Run 51033859149 (the first on `main`, Linux) was red in `keys.mjs`: the click on Settings, Shortcuts waited 5 s "to be stable". The same commit was green on `phase-00`. Playwright reported no movement, so it looks as if the window drew no frame in that time. Not seen again here: six whole runs of the app tests on one processor each, and 165 starts with this one click, three windows at once, on the styles before and after the review. If it comes again: note `document.visibilityState`, whether the window is visible, and whether `requestAnimationFrame` still answers. Do not hide it with a longer wait or a second try.
+- Tagging 2,000 notes in one go stops the app for about a second (phase 04, see its entry).
+- The keys of the list are not on Settings, Shortcuts (phase 04).
 - Home at 480 px and app size 150 % is cut off and gets a sideways scroll bar. At 683 and 100 % it is good. For phase 08.
 - Not built yet, though the plan speaks of it: printing, finding inside a note, comments, the drawing box, the Drive copy, the AI helper, recording, words in pictures.
 - `Details` is set to `persist: true`, so opening a hidden answer changes the note, and so does folding a heading. Phase 05 puts that right.
+
+## Phase 04: notebooks, spaces, tags and lists (24 December 2026)
+
+**Works now.**
+
+- Right press, the menu key or ⋯ on every notebook, space, tag, section title and row of the list. Rename in the row. New notebook and new space start with the name to type.
+- Drag notes onto a notebook or a tag, notebooks between each other or onto a space, sections among each other. Each of these also from a menu.
+- Several notes: Ctrl+press, Shift+press, Shift and the arrows, Ctrl+A (all of the list, also the rows not loaded). Move, tag, pin, trash, restore.
+- The list reaches every note: 200 rows, and 200 more near the end. A filter with the words of the search. Keys. Its edge drags from 280 to 400.
+- Move, rename, delete, order, tag, pin, trash, restore, duplicate, hide a section: each says what it did, with Undo. A duplicate that is taken back goes to the trash.
+- A press on a space shows all its notes. A row "Clips" when there are any.
+
+**Words, times, versions and old records.** Checked in quick tests (`order.test.ts`) and in the app (`places.mjs`, `lists.mjs`), on 508 notes brought in from a made-up old library, with old times, pen marks and pictures of the old page. After everything the two app tests do, only the one note they type into had another `doc`, `rev` and `updatedAt`, and one version more. Every other note was the same, every old version and every `legacy` row too, and no note's row was gone. What did change is what was asked for: `notebookId`, `pinnedAt`, `trashedAt`, the tags, names, places in the order, the mark on a removed notebook or space (and its own `updatedAt`), the search's copy of the tags, and `outbox`. A duplicate is a new note; the first is only read.
+
+**Decided, where the phase text left room or was not safe.**
+
+- "Delete tag" takes off that tag only. Tags inside it stay: deleting `polity` must not quietly take `polity/constitution` off hundreds of notes. Renaming takes them along, as the phase says.
+- `removeTagEverywhere`, `renameTag` and `tagNotes` answer what they changed (a `TagChange`), not only ids, so that Undo brings back exactly that.
+- No note can get into a removed notebook, also not a new one typed a moment later, or by an Undo: it goes to the Inbox. A notebook whose space is removed, by any way, stands without a space. Bringing old notes in again puts nothing into a removed space.
+- Order by keys: "Move up" and "Move down" for notebooks, spaces and sections.
+- "New note here" in a space makes the note in its first notebook.
+- In a window under 900 px the arrows only move the focus, since an open note hides the list; Enter opens.
+- After a save the window reads again only the first 200 rows (`freshen`). Reading all 2,000 at every save stalled typing for 100 ms.
+- A narrow list puts the actions for chosen notes behind ⋯, and under 420 px the sidebar is narrower (480 × 400 at 150 %).
+- Folding, the width, the sort and the filter have no Undo: the same press undoes them. A new notebook or space has none either: delete it.
+- No new migration and no new package.
+
+**Checks, with their real results.**
+
+- A clean clone on Linux, `npm run check` with the old page's letters set (`AVEN_OLD_FONTS`): types, lint, 182 quick tests and 1 skipped (needs `REAL_NOTES`), all eleven app parts. Format good.
+- Without those letters one check of `old-ink` is red on this kind of machine (403 of 412 drawn by hand); it is green with them, as on GitHub.
+- GitHub's Linux job green on the pushes, with the really full disk.
+- Made after that check: a held Delete key moves one note only. `lists.mjs` run again, all good.
+- 2,000 notes, 69 MB, Linux here: "Notes" opens in 65 to 84 ms; 318 jumps to the end without a gap; typing with all 2,000 rows loaded, the main process busy 19 ms at most and no long task in the window; moving all 2,000 0.6 s (main busy 0.14 s); tagging all 2,000 1.6 s (main busy 1.1 s).
+- Looked at: the new menus, bar, filter, rename field, toast and a drag in White, Paper and Dark at 1360 and 683; the bar and head at 480 × 400 and 150 %.
+- Windows: the run of this commit, not yet seen when this was written.
+
+**Not proven.**
+
+- Nothing on the owner's computer. No real old library.
+- Dragging by a hand with a real mouse on Windows; the tests drag with the browser's own events.
+- Typing Hindi with a Windows input method into the new fields (rename, filter, the menus). They wait while a sign is being composed; nobody has seen it.
+- Screens at 125 or 150 per cent on Windows.
+
+**Left open.**
+
+- Tagging some thousand notes at once blocks the main process longer than the 50 ms rule: the search has to write each note's entry again. Some hundred are quick.
+- "Bring in again" adds the old tags to a note whose words were changed in the old app since, also tags that were renamed or removed here.
+- After Undo of a rename that made two tags one, a list that was open on the tag stays on the joined name.
+- The keys of the list are not on Settings, Shortcuts.
+- Home's cards and the search box have no right press. The search box shows 20 results; the list and its filter reach all.
 
 ## Review of phase 03 (24 December 2026)
 
