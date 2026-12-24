@@ -43,7 +43,7 @@ Name of the place, number of notes, sort, new note here. A row: notebook (when t
 
 - **Trash** (Settings, Library and trash, "Open trash"). A list like any other, with no new note. A note in it is only read: a bar with Restore stands where the tools were. Restore also by the right button, or the menu key, on a row. "Move to trash" shows a toast with Undo for 6 seconds.
 - **History** (⋯ of a note). Older texts by day on the left, with why for special ones; the chosen one on the right with its number of words; "Bring this text back" brings text and title.
-- **Bring in your old notes** (at the first start if the old library is there, later from Settings, Import and export). What was found, two switches, "Bring them in"; a bar with Stop, and it goes on when the dialog is closed; then the report: every word checked or not, what came, "Worth a look" with Open for each note, "Copy report" (numbers only).
+- **Bring in your old notes** (at the first start if the old library is there, later from Settings, Import and export). What was found, two switches, "Bring them in"; a bar with Stop, and it goes on when the dialog is closed; then the report: every word checked or not, what came, "Worth a look" with Open for each note, "Copy report" (numbers only). After the notes the same bar goes through their old pen marks, and the report has a line for them. Marks that wait since an earlier version are placed at the start without a dialog; a toast says so.
 - **Safety copies** (Settings, "See copies"). Day, number of notes and size; "Copy now", "Open folder", and "Look inside": search its notes, read one, "Bring this note back".
 
 ## When something is wrong
@@ -73,7 +73,7 @@ Greeting and date. Recent notes (six cards), My tasks with a field to add, Quick
 | Library and trash | trash, safety copies, where the library is | 1 |
 | Drive copy | on or off, folder, state, bring back | 10 |
 | AI helper | key, model, language | 11 |
-| Import and export | the old Aven: from this computer, or without it from its Drive copy or export file; last report. *Files in, everything out (13)* | 2, 13 |
+| Import and export | the old Aven: from this computer, or without it from its Drive copy or export file; last report; place old pen marks again. *Files in, everything out (13)* | 2, 3, 13 |
 | Shortcuts | every key, made from the lists | starter |
 | About | version, licences | 14 |
 

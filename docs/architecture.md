@@ -19,14 +19,15 @@ The window shows and edits. It has no Node, no network and no file access; a str
 | `src/shared/pads.ts` | The scratch pads as a setting |
 | `src/shared/trouble.ts` | The words for each way something can fail, and for what a mending gave |
 | `src/shared/doc/` | `types.ts` the note as JSON, `read.ts` `readFacts(doc)`: words, links, files, what it has; `ids.ts` |
-| `src/shared/ink/` | `points.ts` packing, `match.ts` what a stroke means, `draw.ts` strokes to a picture |
+| `src/shared/ink/` | `points.ts` packing, `match.ts` what a stroke means, `draw.ts` strokes to a picture, `settle.ts` where the strokes of an old page belong and whether that is sure, `oldPage.ts` what main and the hidden page tell each other |
 | `src/shared/legacy/` | Reads the old app's Markdown and Drive files: `readBody`, `readInline`, `readNoteFile`; `check.ts` compares letter by letter, `strokes.ts` old pen strokes |
 | `src/shared/search/parse.ts` | Typed words to a `Query` |
 | `src/shared/text/` | `tidy.ts` mends pasted text, `keyName.ts` names a key press |
 | `src/main/` | `main.ts` start, `window.ts` the window and how it closes, `doors.ts` the two doors, checked |
-| `src/main/library/` | `schema.ts` tables, `base.ts` database, `places.ts` spaces, notebooks, tags, tasks, settings, `notes.ts` notes, versions, files, `library.ts` the `Library` itself, with all that takes in old records, `search.ts`, `safety.ts` safety copies, `trouble.ts` why something failed, `recover.ts` mending, `lend.ts` a list of tables for a file that lost its own, `whole.ts` files written whole or not at all |
+| `src/main/library/` | `schema.ts` tables, `base.ts` database, `places.ts` spaces, notebooks, tags, tasks, settings, `notes.ts` notes, versions, files, `ink.ts` old records and the pen marks made from them, `library.ts` the `Library` itself, with all that takes in old notes, `search.ts`, `safety.ts` safety copies, `trouble.ts` why something failed, `recover.ts` mending, `lend.ts` a list of tables for a file that lost its own, `whole.ts` files written whole or not at all |
 | `src/main/keeper/` | `keeper.ts` opens and checks the library, copies, mending, looking into a copy; `rescue.ts` words kept aside at closing |
-| `src/main/old/` | The old Aven's notes. `old.ts` answers the door; `profile.ts` (the old folder), `drive.ts`, `bundle.ts` read, all into the shape of `types.ts`; `turn.ts` one note, `files.ts` what stands beside it, `bring.ts` the run, `numbers.ts` its report |
+| `src/main/old/` | The old Aven's notes. `old.ts` answers the door; `profile.ts` (the old folder), `drive.ts`, `bundle.ts` read, all into the shape of `types.ts`; `turn.ts` one note, `files.ts` what stands beside it, `bring.ts` the run, `numbers.ts` its report; `ink.ts` places old pen marks, `oldPage.ts` opens the hidden page for it |
+| `src/old-page/` | That hidden page (`aven://old-page/`, built into `dist/old-page`): `sheet.css` the old app's three layouts, `sheet.ts` a note laid out in them, `main.ts` finds the words under the strokes and draws the page |
 | `src/editor/schema/` | `noteSchema()`: every mark and block a note can hold |
 | `src/editor/commands/` | `registry.ts` all writing commands, `table.ts`, `wrap.ts` |
 | `src/editor/plugins/` | `fitTable.ts`, `folding.ts`, `pictureView.ts`, `undoSteps.ts` |
@@ -68,7 +69,7 @@ Rules that keep this safe:
 
 ## Recipes
 
-**A new thing the window can ask for.** Write the method in `Library` or `Places` (a new file with `class Safety extends Places` if one grows past 400 lines; put it into the chain `Library extends Notes extends Places extends Base`). Add its name to `LIBRARY_CALLS`. Test it in `test/library.test.ts`. Now `library.name(...)` works in the window, typed.
+**A new thing the window can ask for.** Write the method in `Library` or `Places` (a new file with `class Safety extends Places` if one grows past 400 lines; put it into the chain `Library extends OldInk extends Notes extends Places extends Base`). Add its name to `LIBRARY_CALLS`. Test it in `test/library.test.ts`. Now `library.name(...)` works in the window, typed.
 
 **Something that is not the library** (old notes, Drive, AI, printing). The second door. A folder in `src/main/` with one class; one line per call in `AppApi` and `APP_CALLS` in `src/shared/api.ts`, named like `'old.find'`; give it its answer in the list in `main.ts`, which the types insist on. In the window: `ask('old.find')`. What main has to tell by itself goes out as `News` (`{ about: 'trouble', text }`, more kinds as needed), heard with `onNews`.
 
@@ -92,6 +93,7 @@ Rules that keep this safe:
 | `quickNote` | what is typed in the quick note and not saved yet | starter |
 | `scratchPads` | `[{ id, title, text }]` | 2 |
 | `broughtIn` | the last report of the import (`BroughtIn`): numbers, ids of notes worth a look, names of documents | 2 |
+| `oldInk` | what became of the pen marks of each old note (`OldInkReport`): ids and numbers | 3 |
 | `oldAsked` | the old library was offered at the start and put off | 2 |
 | `sections` | `{ order: string[], hidden: string[] }` of the sidebar | 4 |
 | `writing` | `{ size, width, paper, font, tidy }` for new notes | 5 |
@@ -110,6 +112,14 @@ Rules that keep this safe:
 ## Bringing in old notes
 
 `old.look` copies the old folder to `OldWork/<time>`, opens the copy in a hidden page at the old address, and counts. `old.bring` then goes on in small steps: a safety copy (only if there is something to write), places, files, notes, the rest. Each note comes in one transaction with its old record, and is read again and compared. A step that is known (`knowsOld`) is passed over, which is how a second run, a stop and a power cut are all the same thing. `News { about: 'old' }` moves the bar.
+
+## Old pen marks
+
+They come as `pageInk` records in `legacy` and wait there. The window asks for them (`ink.place`) after bringing notes in, at the start if some wait, and from Settings. For each note main sends the text, the title and the strokes to the hidden page. It lays the note out in three ages, and `settle.ts` looks for the one, and the small shifts, with which the strokes lie on words best. Sure: the page answers with the note and its marks. Not sure, or changed here since: with pictures of the old page, which go into a hidden answer with the `bid` `old-page`.
+
+`Library.bringInk` writes it: only marks may differ (`sameButMarks`), the text before becomes a version, `updatedAt` stays, `rev` goes up in the note and in its `legacy` rows alike, so the note still counts as not changed here. A `pageInk` row is done when its `newId` is the note and its `rev` is not behind that of the `note` row. Placing again starts from the version before.
+
+The numbers that decide "sure" are `RULES` in `settle.ts`, with how they were found. After a change there run `test/settle.test.ts` and `test/app/old-ink.mjs`, and look at the lines with "strokes on their words".
 
 ## Speed that must stay
 

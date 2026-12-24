@@ -32,7 +32,7 @@ A stroke is `{ tool: 'pen' | 'highlighter', size: 1 | 2 | 3, pts }`. `pts` is pa
 | `table`, `tableRow`, `tableHeader`, `tableCell` | `bid`; cells `colspan`, `rowspan`, `colwidth`, `fill` | blocks |
 | `horizontalRule` | | |
 
-`bid` is a short id that a link can point at and a merge can match. `colwidth` numbers are weights: the table is always as wide as the page or less.
+`bid` is a short id that a link can point at and a merge can match. A `details` with the `bid` `old-page` holds the pictures of an old page with its pen marks (phase 03). `colwidth` numbers are weights: the table is always as wide as the page or less.
 
 ## In a line of words
 

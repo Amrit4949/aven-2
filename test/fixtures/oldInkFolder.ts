@@ -9,6 +9,7 @@ import { Library } from '../../src/main/library/library';
 import { bringIn } from '../../src/main/old/bring';
 import { openDrive } from '../../src/main/old/drive';
 import type { NoteDoc } from '../../src/shared/doc/types';
+import { packPoints } from '../../src/shared/ink/points';
 import { readBody } from '../../src/shared/legacy/markdown';
 import { colourOf, type OldStroke } from '../../src/shared/legacy/strokes';
 import type { Truth } from './oldInk';
@@ -39,6 +40,17 @@ export function picture(width: number, height: number): Buffer {
     part('IEND', Buffer.alloc(0)),
   ]);
 }
+
+/** One blue pen stroke through these places. */
+export const strokeAt = (places: [number, number][]): OldStroke => ({
+  tool: 'pen',
+  colour: 'blue',
+  size: 2,
+  pts: packPoints(
+    places.map(([x, y]) => ({ x, y, p: 0.5 })),
+    10,
+  ),
+});
 
 export interface OldCase {
   id: string;

@@ -222,6 +222,8 @@ describe('old pen marks', () => {
     const all = everything();
     const doc: NoteDoc = { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Other' }] }] };
     expect(await place(() => ({ sure: true, doc }))).toMatchObject({ failed: 1 });
+    expect(await place(() => Promise.reject(new Error('gone')))).toMatchObject({ failed: 1 });
+    expect(copies).toEqual([]);
     expect(everything()).toBe(all);
     expect(lib.waitingInk(false)).toEqual([id(1)]);
   });
@@ -247,6 +249,12 @@ describe('old pen marks', () => {
     expect(opened).toBe(2);
     expect([1, 2, 3].map(lines)).toEqual([1, 0, 1]);
     expect(lib.waitingInk(false)).toEqual([id(2)]);
+  });
+  it('of the note that is open come last', async () => {
+    const notes = [1, 2, 3].map((n) => oldNote(n, { body: `Words ${n}` }));
+    await bring({ notes, files: [1, 2, 3].map((n) => inkOf(n)) });
+    await place(sure, { last: id(1) });
+    expect(jobs.map((j) => /Words \d/.exec(JSON.stringify(j.doc))![0])).toEqual(['Words 2', 'Words 3', 'Words 1']);
   });
   it('go on where they were stopped', async () => {
     const notes = [1, 2, 3].map((n) => oldNote(n, { body: `Words ${n}` }));

@@ -8,7 +8,7 @@ import { clean, scratch, startApp, until } from './app.mjs';
 import { ask, content, differs } from './library.mjs';
 import { oldFonts } from './oldFonts.mjs';
 
-const { AGE_GAPS, asPhase02, drawOn, judge, madeNotes, otherGaps, readBody, writeFolder } = await tsImport(
+const { AGE_GAPS, asPhase02, drawOn, judge, madeNotes, otherGaps, readBody, strokeAt, writeFolder } = await tsImport(
   '../fixtures/oldInkFolder.ts',
   import.meta.url,
 );
@@ -53,6 +53,14 @@ for (const note of madeNotes(Object.keys(pictures)))
       const many = known ? { questions: 90, mixed: 45, hindi: 35 }[note.name] : 30;
       cases.push({ ...note, id: id(n + 1), age, known, ...drawOn(words, many, n + 1) });
     }
+// One on a wide sheet, with a stroke drawn on its first picture.
+const wide = madeNotes(Object.keys(pictures))[1];
+const laid = await page({ doc: readBody(wide.body), title: wide.title, width: 1280, a4: false, font: null, size: null, strokes: [], sizes }, 'classic', ''); // prettier-ignore
+const onWide = { ...wide, id: id(500), width: 1280, ...drawOn(laid.words, 40, 500) };
+const [box] = laid.pictures;
+const onPicture = strokeAt(
+  [0.3, 0.4, 0.5, 0.6].map((x) => [box.left + (box.right - box.left) * x, box.top + 60 + 90 * x]),
+);
 await maker.app.close();
 const folder = path.join(root, 'Aven Notes');
 writeFolder(folder, cases, pictures);
@@ -199,11 +207,11 @@ await run.app.close();
 // ---- the whole way through the window, and a picture that is gone ---------------------------------
 const second = path.join(root, 'two');
 run = await startApp(second);
-const some = cases.filter((c) => c.known && c.name === 'mixed');
+const some = [...cases.filter((c) => c.known && c.name === 'mixed'), onWide];
 const note = (c) => ({ id: c.id, title: c.title, body: c.body, createdAt: 1, updatedAt: 2, notebookId: 'nb-inbox', boxes: [], tags: [], kind: 'note' }); // prettier-ignore
 const file = path.join(root, 'aven-export.json');
 const facts = Object.entries(sizes).map(([k, s]) => ({ id: k, mime: 'image/png', ...s })); // no bytes: they are gone
-const inks = some.map((c) => ({ id: `ink:${c.id}`, kind: 'pageInk', noteId: c.id, version: 1, width: 760, height: 1000, strokes: c.strokes })); // prettier-ignore
+const inks = some.map((c) => ({ id: `ink:${c.id}`, kind: 'pageInk', noteId: c.id, version: 1, width: c.width ?? 760, height: 1000, strokes: c === onWide ? [...c.strokes, onPicture] : c.strokes })); // prettier-ignore
 writeFileSync(file, JSON.stringify({ format: 1, notes: some.map(note), notebooks: [], tasks: [], meta: {}, attachments: [...facts, ...inks] })); // prettier-ignore
 await run.app.evaluate(({ dialog: d }, f) => {
   d.showOpenDialog = async () => ({ canceled: false, filePaths: [f] });
@@ -216,7 +224,7 @@ await again.locator('.bring-good').waitFor({ timeout: 60_000 });
 const report = await again.innerText();
 check(
   'after bringing notes in, their marks are placed by themselves',
-  report.includes('3 notes with pen marks: '),
+  report.includes('4 notes with pen marks: '),
   report,
 );
 const placed = some.map((c) => {
@@ -226,6 +234,14 @@ const placed = some.map((c) => {
 const right = placed.reduce((n, p) => n + p.right, 0);
 const all = placed.reduce((n, p) => n + p.all, 0);
 check('also below pictures that are gone, whose size is known', right >= all * 0.98, `${right} of ${all}`);
+check('and on a wide sheet', placed.at(-1).right >= placed.at(-1).all * 0.95, JSON.stringify(placed.at(-1)));
+const drawnOn = [];
+const see = (n) => {
+  if (n.type === 'picture') drawnOn.push(n.attrs.ink?.map((s) => s.color).join() ?? '');
+  n.content?.forEach(see);
+};
+see(JSON.parse(ask(second, 'SELECT doc FROM notes WHERE id = ?', onWide.id)[0].doc));
+check('a stroke on a picture stays on that picture', drawnOn.join('|') === 'blue|', drawnOn.join('|'));
 await run.app.close();
 
 // ---- closed in the middle ------------------------------------------------------------------------

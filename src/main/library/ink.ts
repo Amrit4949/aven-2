@@ -121,6 +121,9 @@ export class OldInk extends Notes {
     const here = inks.findLast((r) => r.newId === old.newId && (r.rev ?? -1) >= from);
     return { ink, old, noteId: old.newId, touched: now.rev !== from, here: Boolean(here), done: here === ink };
   }
+  noteOfInk(oldId: string): string | null {
+    return this.inkState(oldId)?.noteId ?? null;
+  }
   oldInk(): OldInkReport {
     const there = this.settings().oldInk as OldInkReport | undefined;
     return there && typeof there.notes === 'object' ? there : { at: 0, notes: {} };

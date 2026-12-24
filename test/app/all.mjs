@@ -15,9 +15,7 @@ await app.close();
 clean(profile);
 
 // The longest first, so that the short ones fill the gaps.
-const parts = ['oldStop', 'old-ink', 'old', 'held', 'safety', 'run', 'keys', 'quiet'];
-// Only on a computer that has real notes: it prints numbers and nothing else.
-if (process.env.REAL_NOTES) parts.unshift('realInk');
+const parts = ['oldStop', 'old', 'held', 'safety', 'run', 'keys', 'quiet'];
 let bad = 0;
 const runPart = (part) =>
   new Promise((done) => {
@@ -37,6 +35,11 @@ const runPart = (part) =>
    another window opens or goes, the system tells the window below where the real mouse stands: the toast
    then sees the pointer leave, and is right to go. So it runs while nothing else does. */
 await runPart('trash');
+/* Lays out and draws hundreds of pages. Beside it, on a machine with two processors, `held` once waited more than
+   its five seconds for the window. */
+await runPart('old-ink');
+// Only on a computer that has real notes: it prints numbers and nothing else.
+if (process.env.REAL_NOTES) await runPart('realInk');
 const lane = async () => {
   for (let part = parts.shift(); part; part = parts.shift()) await runPart(part);
 };

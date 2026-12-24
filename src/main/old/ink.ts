@@ -38,10 +38,12 @@ export async function placeInk(run: InkRun): Promise<InkDone> {
   const out: InkDone = { done: 0, failed: 0, stopped: false };
   if (!ids.length) return out;
   if (run.last) {
-    const own = ids.filter((id) => id === run.last || library.inkCase(id)?.noteId === run.last);
-    ids.sort((a, b) => Number(own.includes(a)) - Number(own.includes(b)));
+    const own = new Set(ids.filter((id) => library.noteOfInk(id) === run.last));
+    ids.sort((a, b) => Number(own.has(a)) - Number(own.has(b)));
   }
-  await library.copyBefore('pen-marks');
+  // Before the first thing is written, and only then: a note that fails at every start must not leave a copy each time.
+  let copied: Promise<string> | null = null;
+  const copyFirst = () => (copied ??= library.copyBefore('pen-marks'));
   let page: PageOfOld | null = null;
   try {
     tell(0, ids.length);
@@ -52,7 +54,7 @@ export async function placeInk(run: InkRun): Promise<InkDone> {
       }
       try {
         page ??= await run.open();
-        await oneNote(library, page, id);
+        await oneNote(library, page, id, copyFirst);
       } catch (e) {
         // No room, or the file is held: nothing further can work now. Any other fault belongs to this note, and
         // its page may be broken, so the next one gets a new page.
@@ -71,12 +73,13 @@ export async function placeInk(run: InkRun): Promise<InkDone> {
   return out;
 }
 
-async function oneNote(library: Library, page: PageOfOld, id: string): Promise<void> {
+async function oneNote(library: Library, page: PageOfOld, id: string, copyFirst: () => Promise<string>): Promise<void> {
   // If someone writes in the note while it is looked at, it is looked at once more, as one that was changed.
   for (let tries = 0; tries < 3; tries += 1) {
     const c = library.inkCase(id);
     if (!c) return;
     const { doc, result, pictures } = await find(library, page, c);
+    await copyFirst();
     const next = pictures.length ? withOldPage(library, doc ?? library.readNote(c.noteId).doc, pictures) : doc;
     if (library.bringInk(c, next, result)) return;
   }

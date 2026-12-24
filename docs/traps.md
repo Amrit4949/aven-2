@@ -23,6 +23,7 @@ Each of these cost time once. Read the part that belongs to your phase.
 
 ## TipTap and ProseMirror
 
+- `UniqueID` gives a note its ids a moment after the editor was made, also with no plugins in the state. Where a note must come out as it went in, `onCreate` is switched off (`src/old-page/sheet.ts`).
 - `setContent` puts the change into the undo history: one undo would bring the previous note back. Use `openDoc`.
 - An id added while someone types Hindi with an input method doubles the first letter. Blocks get their ids in `openDoc`; plugins must not touch the document while `view.composing`.
 - `editor.commands.focus()` waits a frame; the next key may be lost. Use `editor.view.focus()`.
@@ -51,6 +52,7 @@ Each of these cost time once. Read the part that belongs to your phase.
 - A hidden window counts: while one is open, closing the main window does not end the app. `main.ts` quits by itself then.
 - `session.fromPath` keeps what it once opened by its path. The reader of old notes takes a new folder each time.
 - Chromium opens a database whose newest `.log` file is missing, or cut off at its end, as if it were whole. `profile.ts` refuses the first; the second cannot be seen.
+- `capturePage` of a hidden window may answer with the picture before the last change, and no bigger than the screen. A window with `offscreen` and `Page.captureScreenshot` draws first, at any size. On a window that is only hidden that call never answers.
 - `app.setPath('userData', …)` must run before the app is ready.
 - An unpackaged app has the name of `package.json`, a packaged one that of the installer. The data folder is therefore set by hand.
 - The installer's folder comes from `name` in `package.json`, on Windows without regard to capitals. The old app has `Aven`; this one must never be called `aven`.

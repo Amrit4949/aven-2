@@ -4,7 +4,7 @@ Newest first. One entry per session: what works now, what was decided, what is o
 
 ## Next
 
-Phase 03: `docs/phases/03-old-pen-marks.md`. Phase 02 is reviewed and in `main`. Before or beside it the owner does "On the owner's computer" (below, in the review of phase 02) and sends the report; what it names as not known belongs into `docs/old-aven.md` first.
+The review of phase 03 with `docs/review.md`. After it: phase 04, `docs/phases/04-places-and-lists.md`. The owner's real library has not been brought in yet; "On the owner's computer" below does it for phases 02 and 03 together.
 
 ## Open points
 
@@ -13,6 +13,67 @@ Phase 03: `docs/phases/03-old-pen-marks.md`. Phase 02 is reviewed and in `main`.
 - Home at 480 px and app size 150 % is cut off and gets a sideways scroll bar. At 683 and 100 % it is good. For phase 08.
 - Not built yet, though the plan speaks of it: printing, finding inside a note, comments, the drawing box, the Drive copy, the AI helper, recording, words in pictures.
 - `Details` is set to `persist: true`, so opening a hidden answer changes the note, and so does folding a heading. Phase 05 puts that right.
+
+## Phase 03: old pen marks (24 December 2026)
+
+**Works now.**
+
+- Each old note with pen marks is laid out once more on a hidden page, in the three layouts of the old app. Lines under, over, through and round words become real formatting on those words. Ticks and the like stay drawings on the nearest word, or on the picture they lie on.
+- If it is not sure which words the marks belong to, no word is marked. The note gets a hidden answer at its end, "The old page with its pen marks", with pictures of that page. The report names the note under "Worth a look". The same for a note that was changed here since it came.
+- It runs by itself after notes are brought in, with a line in the report, and at the start for marks that wait since the phase 02 installer. Settings, Import and export: "Place old pen marks again".
+- The text before is in History, the time of the note stays, the strokes stay in `legacy` as they came. Nothing comes twice: not after a second run, bringing in again, or closing Aven in the middle.
+- A stroke on words written as code finds no place there; it is shown on a picture of the old page, beside the marks that did.
+- "Copy report" has one line of numbers for each note with marks.
+
+**How sure is found.** Scores and path are as in the phase text, with these changes. The reasons and numbers stand in `RULES` (`src/shared/ink/settle.ts`), chosen on some 6,000 made-up pages.
+
+- A line begins and ends where words do. That counts in the score, and tells one line of text from the next far better than the height.
+- If one small shift fits the whole page, it was laid out just so. Then: mean 0.8, 9 of 10 placed, every other placing 0.12 worse for each stroke that would lie on other words and 1.2 worse in all. (0.08 as in the phase text would also have held.)
+- If the strokes had to be bent to the page: mean 0.88, 0.25 worse for each, 0.5 in all, at least 8 lines or loops.
+- "Every other placing" is more than all groups moved by a line: also one group alone with what follows it, and the other ages.
+- Few strokes (under about 8) are often not sure, even when they would be right.
+
+**Decided, where the phase text left room.**
+
+- The pictures show the strokes where they lay, not where they might belong. If the layout is not the old one they stand visibly beside their words.
+- Pictures are at most 1,400 dots high, all pieces of a page of one height, PNG.
+- A second colour over the same words stays a drawing: words carry one underline colour.
+- A safety copy (`before-pen-marks-…`) is made before each run that has something to do.
+- A note that was written in since it came is never given marks, and one that has its marks and was written in since is left alone.
+- The old font and text size of a note are tried beside the usual ones; whether the old page followed them is not known.
+- A hidden answer had no arrow to be seen at all. It has one now (`note.css`); the rest of it is phase 05.
+- `reference/old-page.css` is now `src/old-page/sheet.css`.
+
+**Checks, with their real results.**
+
+(The results of the last run follow.)
+
+**Not proven.**
+
+- **No real pen mark has been placed.** The test draws its strokes on the same sheet that Aven then lays out. It proves that marks are found again, not that the sheet is the old app's page. What the sheet does not say was guessed: gaps round pictures, to-do lists, code, a note's own font and size.
+- Real notes: `test/app/realInk.mjs` is ready. Tried on made-up notes only.
+- Screens at 125 or 150 per cent. The hidden page takes the scale of the first screen, as the old app did.
+
+**Left open.**
+
+- Opening the hidden answer changes the note (phase 05 mends it). Until then such a note counts as written in, and "Place again" leaves it alone.
+- A picture that is missing and whose size is not known (the Drive copy does not say it) is given a guessed size; marks below it are then most likely "not sure".
+- A tick that stood after the last word of an old line may lie over the next word, where the new line goes on.
+- Marks the old app drew over a picture are on the picture in the note, but not in the pictures of the old page.
+- A note without pictures of its own shows the old page as its small picture in the list.
+- `lend.test.ts` took 5.07 s of its 5 s on Windows in run 51559099815, because the new tests kept the disk busy at the same time. The new ones make fewer copies now. Its limit was not changed.
+
+**Real marks without real notes in the project.** `REAL_NOTES=<folder> node test/app/realInk.mjs` after `npm run build` (on Linux `scripts/app-test.sh` in front, and `AVEN_OLD_FONTS`, see `check.yml`). The folder is the Drive copy or a part of it: `.md` notes, in it or in `notes/`, `ink/<id>.json`, perhaps `attachments/`. It is only read. For each note it prints numbers, no title, word, id or path: the age, sure or not, the scores, lines made real, kept as drawings, pictured, lost, pictures missing.
+
+**On the owner's computer, after the review.** In plain words:
+
+1. Do the steps "On the owner's computer" in the review of phase 02 below, but with the newest Aven-Setup, from the newest green run marked `[windows]`. If the notes are in Aven 2 already, only install the new one over it. Nothing has to be brought in again.
+2. After the notes, Aven goes on by itself with "Placing your old pen marks". If the notes were there already, this happens at the first start; a small line at the bottom says when it is done.
+3. Open Settings, "Import and export", "See report". Look at the line "… notes with pen marks: …". Press "Copy report" and paste it into the chat. It holds only numbers.
+4. Open each note with pen marks, and the same note in the old Aven beside it. For each: are the lines, highlights, rings and ticks on the right words? Write down only: right, partly wrong (how many marks), or shown as pictures.
+5. For a note under "Worth a look" go to its end and press the little arrow before "The old page with its pen marks". Can you see there what you had marked?
+6. If marks are on wrong words: press the three dots of that note, "History", choose the text "Before the old pen marks were placed", and "Bring this text back". No word was lost, and the strokes are still kept.
+7. Send the numbers and your list from step 4. No titles, no notes, no pictures of them. Keep the old Aven.
 
 ## Review of phase 02 (24 December 2026)
 
