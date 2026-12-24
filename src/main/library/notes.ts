@@ -99,12 +99,21 @@ export interface StoredNote {
   trashedAt: number | null;
   rev: number;
 }
+/** Where a note was before it was moved, or when it was pinned before that changed: enough to take it back. */
+export interface MovedFrom {
+  id: string;
+  notebookId: string;
+}
+export interface PinnedBefore {
+  id: string;
+  pinnedAt: number | null;
+}
 export type SaveResult =
   { ok: true; rev: number; updatedAt: number } | { ok: false; reason: 'newer-copy'; rev: number };
 
 /** Everything a list row needs, and no more: the note's content itself is never read for a list. */
-const HEAD =
-  'n.id, n.notebookId, n.title, substr(n.text, 1, 600) AS text, n.cover, n.kind, n.pinnedAt, n.createdAt, n.updatedAt, n.trashedAt, n.rev';
+const HEAD = `n.id, n.notebookId, n.title, substr(n.text, 1, 600) AS text, n.cover, n.kind, n.pinnedAt, n.createdAt,
+  n.updatedAt, n.trashedAt, n.rev, (SELECT group_concat(tag, char(31)) FROM note_tags WHERE noteId = n.id) AS tags`;
 const VERSION_GAP = 10 * 60_000;
 const EXT: Record<string, string> = {
   'image/png': 'png',
@@ -128,7 +137,8 @@ export class Notes extends Places {
         `INSERT INTO notes (id, notebookId, title, doc, kind, source, page, pinnedAt, createdAt, updatedAt, trashedAt)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         id,
-        from.notebookId ?? INBOX,
+        // A notebook removed a moment ago takes no new note: it would be in a place nobody can see.
+        from.notebookId && this.isHome(from.notebookId) ? from.notebookId : INBOX,
         from.title ?? '',
         JSON.stringify(doc),
         from.kind ?? 'note',
@@ -215,10 +225,30 @@ export class Notes extends Places {
       updatedAt: Number(r.updatedAt),
       trashedAt: r.trashedAt as number | null,
       rev: Number(r.rev),
-      tags: this.all<{ tag: string }>('SELECT tag FROM note_tags WHERE noteId = ? ORDER BY tag', String(r.id)).map(
-        (x) => x.tag,
-      ),
+      // Lists bring the tags along; a note read by itself asks for them.
+      tags:
+        r.tags !== undefined
+          ? String(r.tags ?? '')
+              .split('\u001f')
+              .filter(Boolean)
+              .sort()
+          : this.tagsOf(String(r.id)),
     };
+  }
+
+  protected tagsOf(noteId: string): string[] {
+    return this.all<{ tag: string }>('SELECT tag FROM note_tags WHERE noteId = ? ORDER BY tag', noteId).map(
+      (x) => x.tag,
+    );
+  }
+
+  /** What the search knows of a note beside its title and words: its tags and the words in its pictures. */
+  protected extraWords(noteId: string): string {
+    const seen = this.all<{ words: string }>(
+      'SELECT words FROM files JOIN note_files ON fileId = files.id WHERE noteId = ?',
+      noteId,
+    ).map((x) => x.words);
+    return `${this.tagsOf(noteId).join(' ')}\n${seen.join('\n')}`.normalize('NFC');
   }
 
   /** Search words, links and files of one note, always rebuilt from the note itself. */
@@ -229,18 +259,15 @@ export class Notes extends Places {
     for (const to of f.noteLinks) if (to !== id) this.run('INSERT OR IGNORE INTO links VALUES (?, ?)', id, to);
     this.run('DELETE FROM note_files WHERE noteId = ?', id);
     for (const file of f.files) this.run('INSERT OR IGNORE INTO note_files VALUES (?, ?)', id, file);
-    const tags = this.all<{ tag: string }>('SELECT tag FROM note_tags WHERE noteId = ?', id).map((x) => x.tag);
-    const seen = this.all<{ words: string }>(
-      'SELECT words FROM files JOIN note_files ON fileId = files.id WHERE noteId = ?',
-      id,
-    ).map((x) => x.words);
-    const words = [title, f.text, `${tags.join(' ')}\n${seen.join('\n')}`].map((s) => s.normalize('NFC')) as [
-      string,
-      string,
-      string,
-    ];
+    const extra = this.extraWords(id);
     this.run('DELETE FROM find WHERE noteId = ?', id);
-    this.run('INSERT INTO find (noteId, title, body, extra) VALUES (?, ?, ?, ?)', id, ...words);
+    this.run(
+      'INSERT INTO find (noteId, title, body, extra) VALUES (?, ?, ?, ?)',
+      id,
+      title.normalize('NFC'),
+      f.text.normalize('NFC'),
+      extra,
+    );
     this.changed('note', id);
   }
 
@@ -266,18 +293,32 @@ export class Notes extends Places {
   }
 
   // Moving, pinning and trashing do not change a note's words, so they do not change its revision either:
-  // words typed a moment before are still saved a moment after.
-  move(ids: string[], notebookId: string): void {
-    this.mark(ids, 'notebookId', notebookId);
+  // words typed a moment before are still saved a moment after. Each answers what it really changed, so that
+  // exactly that can be taken back.
+  move(ids: string[], notebookId: string): MovedFrom[] {
+    const home = this.isHome(notebookId) ? notebookId : INBOX;
+    return this.mark(ids, 'notebookId', home, (old) => old !== home).map((m) => ({
+      id: m.id,
+      notebookId: String(m.old),
+    }));
   }
-  pin(ids: string[], on: boolean): void {
-    this.mark(ids, 'pinnedAt', on ? this.now() : null);
+  pin(ids: string[], on: boolean): PinnedBefore[] {
+    return this.mark(ids, 'pinnedAt', on ? this.now() : null, (old) => (old === null) === on).map((m) => ({
+      id: m.id,
+      pinnedAt: m.old as number | null,
+    }));
   }
-  trash(ids: string[]): void {
-    this.mark(ids, 'trashedAt', this.now());
+  /** Puts each pin back as it was, with the time it had. */
+  setPins(rows: PinnedBefore[]): void {
+    this.tx(() => {
+      for (const r of rows) this.mark([r.id], 'pinnedAt', r.pinnedAt, (old) => old !== r.pinnedAt);
+    });
   }
-  restore(ids: string[]): void {
-    this.mark(ids, 'trashedAt', null);
+  trash(ids: string[]): string[] {
+    return this.mark(ids, 'trashedAt', this.now(), (old) => old === null).map((m) => m.id);
+  }
+  restore(ids: string[]): string[] {
+    return this.mark(ids, 'trashedAt', null, (old) => old !== null).map((m) => m.id);
   }
   /** A new note left with no title, words, picture or tag goes to the trash. Looked at and marked in
       one transaction, so words that arrive in between are never marked away. */
@@ -295,12 +336,22 @@ export class Notes extends Places {
       return true;
     });
   }
-  private mark(ids: string[], column: 'notebookId' | 'pinnedAt' | 'trashedAt', value: SQLInputValue): void {
-    this.tx(() => {
+  private mark(
+    ids: string[],
+    column: 'notebookId' | 'pinnedAt' | 'trashedAt',
+    value: SQLInputValue,
+    differs: (old: SQLInputValue) => boolean,
+  ): { id: string; old: SQLInputValue }[] {
+    return this.tx(() => {
+      const done: { id: string; old: SQLInputValue }[] = [];
       for (const id of ids) {
+        const row = this.one<{ old: SQLInputValue }>(`SELECT ${column} AS old FROM notes WHERE id = ?`, id);
+        if (!row || !differs(row.old)) continue;
         this.run(`UPDATE notes SET ${column} = ? WHERE id = ?`, value, id);
         this.changed('note', id);
+        done.push({ id, old: row.old });
       }
+      return done;
     });
   }
 
@@ -402,27 +453,43 @@ export class Notes extends Places {
   // ---- lists and search ----------------------------------------------------------------------
 
   list(where: Where = {}, sort: Sort = 'updated', limit = 200, offset = 0): { notes: NoteHead[]; total: number } {
+    const q = this.found(where, sort);
+    const rows = this.all<Row>(
+      `SELECT ${HEAD} FROM ${q.from} WHERE ${q.cond} ORDER BY ${q.order} LIMIT ? OFFSET ?`,
+      ...q.values,
+      limit,
+      offset,
+    );
+    return { notes: rows.map((r) => this.head(r)), total: q.total };
+  }
+
+  /** Every note of a list, also those not shown yet: what "choose all" chooses. */
+  listIds(where: Where = {}, sort: Sort = 'updated'): string[] {
+    const q = this.found(where, sort);
+    return this.all<{ id: string }>(`SELECT n.id FROM ${q.from} WHERE ${q.cond} ORDER BY ${q.order}`, ...q.values).map(
+      (r) => r.id,
+    );
+  }
+
+  /** The one question behind a list: from where, with what, in which order, and how many there are. */
+  private found(where: Where, sort: Sort) {
     const q = question(where, sort, this.now());
-    const get = (from: string, first: SQLInputValue[], and: string[], values: SQLInputValue[], order: string) => {
-      const rows = this.all<Row>(
-        `SELECT ${HEAD}, count(*) OVER () AS total FROM ${from} WHERE ${and.join(' AND ')} ORDER BY ${order} LIMIT ? OFFSET ?`,
-        ...first,
-        ...values,
-        limit,
-        offset,
-      );
-      return { notes: rows.map((r) => this.head(r)), total: Number(rows[0]?.total ?? 0) };
+    const listed = where.byTimeOnly ? q.order : `n.pinnedAt IS NULL, ${q.order}`;
+    const ask = (from: string, and: string[], values: SQLInputValue[], order: string) => {
+      const cond = and.join(' AND ');
+      // Counted by itself: counted beside the rows, every row's words were read, only to be left out again.
+      const total = this.one<{ n: number }>(`SELECT count(*) AS n FROM ${from} WHERE ${cond}`, ...values)?.n ?? 0;
+      return { from, cond, values, order, total };
     };
-    if (!q.match)
-      return get('notes n', [], q.and, q.values, where.byTimeOnly ? q.order : `n.pinnedAt IS NULL, ${q.order}`);
+    if (!q.match) return ask('notes n', q.and, q.values, listed);
     const best =
       '(SELECT noteId, bm25(find, 0, 8, 1, 0.5) AS score FROM find WHERE find MATCH ?) f JOIN notes n ON n.id = f.noteId';
-    const found = get(best, [q.match], q.and, q.values, 'f.score, n.updatedAt DESC');
+    const found = ask(best, q.and, [q.match, ...q.values], where.keepOrder ? listed : 'f.score, n.updatedAt DESC');
     if (found.total) return found;
     // Nothing begins with these words: look inside words too ("stitution" finds "constitution").
     const inside = q.insideWords.map(() => "(n.text LIKE ? ESCAPE '\\' OR n.title LIKE ? ESCAPE '\\')");
     const likes = q.insideWords.flatMap((w) => [likeInside(w), likeInside(w)]);
-    return get('notes n', [], [...q.and, ...inside], [...q.values, ...likes], q.order);
+    return ask('notes n', [...q.and, ...inside], [...q.values, ...likes], where.keepOrder ? listed : q.order);
   }
 
   // ---- files ---------------------------------------------------------------------------------

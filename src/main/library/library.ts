@@ -8,12 +8,13 @@ import path from 'node:path';
 import type { DocNode, NoteDoc } from '../../shared/doc/types';
 import { PAD, type Pad } from '../../shared/pads';
 import { INBOX } from './base';
-import { OldInk } from './ink';
+import { Order } from './order';
 import type { NewFile, NewNote } from './notes';
 import { copyAs } from './safety';
 
 export * from './notes';
 export type { InkCase, OldRow } from './ink';
+export type { TagChange } from './order';
 
 export interface OldText {
   /** The old record, word for word. */
@@ -38,7 +39,7 @@ export interface OldTaskRow {
   doneAt: number | null;
   createdAt: number | null;
 }
-export class Library extends OldInk {
+export class Library extends Order {
   /** A picture, recording or document of the old app, with its record. `file` is null when it is missing. */
   bringFile(oldId: string, record: string, file: { bytes: Uint8Array; info: NewFile } | null): string | null {
     return this.tx(() => {
@@ -202,6 +203,8 @@ export class Library extends OldInk {
           made.spaces += 1;
         }
         this.keepOld('space', s.id, s.record, id);
+        // A space removed here stays removed, and nothing is put into it.
+        if (!this.spaces().some((x) => x.id === id)) continue;
         for (const old of s.notebookIds) {
           const home = homes.get(old);
           // Only a notebook that came just now is put into a space: the others stand where they were put here.

@@ -47,11 +47,18 @@ export class Places extends Base {
     return this.all('SELECT id, name FROM spaces WHERE deletedAt IS NULL ORDER BY position, name');
   }
 
+  /** A notebook whose space was removed stands in no space: it must never be out of sight. */
   notebooks(): Notebook[] {
     return this.all(
-      `SELECT b.id, b.name, b.spaceId, (SELECT count(*) FROM notes n WHERE n.notebookId = b.id AND n.trashedAt IS NULL) AS count
-       FROM notebooks b WHERE b.deletedAt IS NULL ORDER BY b.position, b.name`,
+      `SELECT b.id, b.name, s.id AS spaceId, (SELECT count(*) FROM notes n WHERE n.notebookId = b.id AND n.trashedAt IS NULL) AS count
+       FROM notebooks b LEFT JOIN spaces s ON s.id = b.spaceId AND s.deletedAt IS NULL
+       WHERE b.deletedAt IS NULL ORDER BY b.position, b.name`,
     );
+  }
+
+  /** Whether notes can be put there: a notebook that is here and not removed. */
+  protected isHome(notebookId: string): boolean {
+    return Boolean(this.one('SELECT 1 FROM notebooks WHERE id = ? AND deletedAt IS NULL', notebookId));
   }
 
   /** Makes a space, or renames one. */
@@ -87,18 +94,77 @@ export class Places extends Base {
         t,
         t,
       );
-      if (from.spaceId !== undefined) this.run('UPDATE notebooks SET spaceId = ? WHERE id = ?', from.spaceId, id);
+      if (from.spaceId !== undefined)
+        this.run('UPDATE notebooks SET spaceId = ?, updatedAt = ? WHERE id = ?', from.spaceId, t, id);
       this.changed('places');
     });
     return this.notebooks().find((b) => b.id === id) as Notebook;
   }
 
-  removeNotebook(id: string): void {
-    if (id === INBOX) return;
-    this.tx(() => {
+  /** The notebook is marked as removed and its notes go to the Inbox. Answers which notes those were, also
+      the ones in the trash, so that the notebook can be brought back as it was. */
+  removeNotebook(id: string): string[] {
+    if (id === INBOX) return [];
+    return this.tx(() => {
+      const ids = this.all<{ id: string }>('SELECT id FROM notes WHERE notebookId = ?', id).map((n) => n.id);
       this.run("INSERT OR REPLACE INTO outbox SELECT 'note', id, ? FROM notes WHERE notebookId = ?", this.now(), id);
       this.run('UPDATE notes SET notebookId = ? WHERE notebookId = ?', INBOX, id);
-      this.run('UPDATE notebooks SET deletedAt = ? WHERE id = ?', this.now(), id);
+      this.run('UPDATE notebooks SET deletedAt = ?, updatedAt = ? WHERE id = ?', this.now(), this.now(), id);
+      this.changed('places');
+      return ids;
+    });
+  }
+
+  /** Takes a removal back. A note that was put somewhere else since stays where it was put. */
+  bringNotebookBack(id: string, noteIds: string[]): void {
+    this.tx(() => {
+      this.run('UPDATE notebooks SET deletedAt = NULL, updatedAt = ? WHERE id = ?', this.now(), id);
+      for (const noteId of noteIds) {
+        const moved = this.run('UPDATE notes SET notebookId = ? WHERE id = ? AND notebookId = ?', id, noteId, INBOX);
+        if (moved.changes) this.changed('note', noteId);
+      }
+      this.changed('places');
+    });
+  }
+
+  /** The space is marked as removed. Its notebooks stay, without a space; answers which they were. */
+  removeSpace(id: string): string[] {
+    return this.tx(() => {
+      const ids = this.all<{ id: string }>('SELECT id FROM notebooks WHERE spaceId = ?', id).map((b) => b.id);
+      this.run('UPDATE notebooks SET spaceId = NULL, updatedAt = ? WHERE spaceId = ?', this.now(), id);
+      this.run('UPDATE spaces SET deletedAt = ?, updatedAt = ? WHERE id = ?', this.now(), this.now(), id);
+      this.changed('places');
+      return ids;
+    });
+  }
+
+  bringSpaceBack(id: string, notebookIds: string[]): void {
+    this.tx(() => {
+      this.run('UPDATE spaces SET deletedAt = NULL, updatedAt = ? WHERE id = ?', this.now(), id);
+      for (const book of notebookIds)
+        this.run(
+          'UPDATE notebooks SET spaceId = ?, updatedAt = ? WHERE id = ? AND spaceId IS NULL',
+          id,
+          this.now(),
+          book,
+        );
+      this.changed('places');
+    });
+  }
+
+  /** Puts spaces, notebooks or tags in this order. The Inbox always stands first. */
+  order(what: 'spaces' | 'notebooks' | 'tags', ids: string[]): void {
+    this.tx(() => {
+      ids.forEach((id, i) => {
+        if (what === 'tags') this.run('UPDATE tags SET position = ? WHERE path = ?', i + 1, id);
+        else if (id !== INBOX)
+          this.run(
+            `UPDATE ${what === 'spaces' ? 'spaces' : 'notebooks'} SET position = ?, updatedAt = ? WHERE id = ?`,
+            i + 1,
+            this.now(),
+            id,
+          );
+      });
       this.changed('places');
     });
   }
@@ -106,7 +172,8 @@ export class Places extends Base {
   tags(): Tag[] {
     return this.all(
       `SELECT t.path, count(n.id) AS count FROM tags t LEFT JOIN note_tags x ON x.tag = t.path
-       LEFT JOIN notes n ON n.id = x.noteId AND n.trashedAt IS NULL GROUP BY t.path ORDER BY t.position, t.path`,
+       LEFT JOIN notes n ON n.id = x.noteId AND n.trashedAt IS NULL
+       GROUP BY t.path ORDER BY t.position = 0, t.position, t.path`,
     );
   }
 

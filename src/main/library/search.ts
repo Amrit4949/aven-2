@@ -5,12 +5,18 @@ import { parseQuery } from '../../shared/search/parse';
 
 export interface Where {
   notebookId?: string;
+  /** Every note of every notebook in this space. */
+  spaceId?: string;
+  /** Only what was clipped from elsewhere. */
+  clips?: boolean;
   tag?: string;
   trashed?: boolean;
   pinned?: boolean;
   /** Pinned notes stand on top of a list, unless it is about time only. */
   byTimeOnly?: boolean;
   query?: string;
+  /** Found words keep the order of the list, and are not sorted by how well they match. */
+  keepOrder?: boolean;
 }
 export type Sort = 'updated' | 'created' | 'title';
 export interface Question {
@@ -41,6 +47,9 @@ export function question(where: Where, sort: Sort, now: number): Question {
   };
 
   if (where.notebookId) need('n.notebookId = ?', where.notebookId);
+  if (where.spaceId)
+    need('n.notebookId IN (SELECT id FROM notebooks WHERE spaceId = ? AND deletedAt IS NULL)', where.spaceId);
+  if (where.clips) need("n.kind = 'clip'");
   if (where.tag)
     need("n.id IN (SELECT noteId FROM note_tags WHERE tag = ? OR tag LIKE ? || '/%')", where.tag, where.tag);
   if (where.pinned || q.is.includes('pinned')) need('n.pinnedAt IS NOT NULL');
