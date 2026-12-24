@@ -97,7 +97,8 @@ check('no second copy was made', ask("SELECT 1 FROM notes WHERE title LIKE '%sec
 // ---- a note that cannot be read just now ------------------------------------------------------
 await notesList();
 await page.keyboard.press('Control+n');
-await until(async () => (await page.locator('.note-title').inputValue()) === '');
+// A new note puts the caret on its page. Before that, words meant for the title could land there.
+await until(() => page.evaluate(() => document.activeElement?.classList.contains('note') === true));
 await page.locator('.note-title').fill('Made just now');
 await until(() => ask("SELECT 1 FROM notes WHERE title = 'Made just now'").length === 1);
 await open(NOTE);

@@ -4,7 +4,7 @@ Newest first. One entry per session: what works now, what was decided, what is o
 
 ## Next
 
-Phase 01 is built (branch `phase-01`) and not yet checked. **Review phase 01 with `docs/review.md`.**
+Phase 01 is reviewed and in `main`. **Phase 02: `docs/phases/02-old-notes.md`.**
 
 ## Open points
 
@@ -13,6 +13,48 @@ Phase 01 is built (branch `phase-01`) and not yet checked. **Review phase 01 wit
 - Home at 480 px and app size 150 % is cut off and gets a sideways scroll bar. At 683 and 100 % it is good. For phase 08.
 - Not built yet, though the plan speaks of it: printing, finding inside a note, comments, the drawing box, the Drive copy, the AI helper, recording, words in pictures.
 - `Details` is set to `persist: true`, so opening a hidden answer changes the note, and so does folding a heading. Phase 05 puts that right.
+
+## Review of phase 01 (24 December 2026)
+
+**It holds.** Every line of "Done when" was seen to work, by the tests and by a walk through the app in White and Dark at 1360 and 683. The review found more ways to lose words or room. They are mended.
+
+**Mended, those that could lose words first.** Each has a check, most of them seen red on the code before (`aside.test.ts`, `saver.test.ts`, `savers.test.ts`, `library.test.ts`, `held.mjs`, `disk.mjs`).
+
+- On a nearly full disk a rescue file could be cut off and still be called "kept aside". Half files, also of a safety copy, stayed and took the room the notes needed: in the test the words typed before closing were lost. Now a file is there whole or not at all (`whole.ts`).
+- Words typed while a second try was succeeding were not saved until the next key or the closing.
+- Words kept aside in two runs for the same note: only the newest came back, the others went to `done` unseen. Now each comes back. A rescue file that could not be put away made one more note at every start; now one only.
+- Closing with several unsaved notes on a held file tried each for a second first. "Close anyway" in that time lost them. Now they are kept aside first.
+- The question at closing could say "kept aside" when nothing had been. The window now answers `saved`, `kept` or `lost`.
+- If a change could not be taken back, the next saves would have looked saved and never been written (`tx`).
+- A save refused because the note was changed elsewhere: the next one went over the newer text, sometimes without a version. Now a version is always kept.
+- A new note, gone back to while it could not be read, was shown as a new empty one. Now it says so. "Move to trash" also said nothing then.
+- A look folder that could not be removed kept Aven from starting, or the library from closing.
+- Quick note: words typed while it was being saved were wiped.
+- Tasks, places and settings were written in two steps outside a `tx`.
+- A double press on "Bring this text back" went back twice. A copy that may not be written said "cannot be reached".
+
+**What was imitated, now real.**
+
+- A full disk (`disk.mjs`, 60 MB in memory, on GitHub's Linux machine, every push): the bar "The disk is full. Your last words are only in this window until there is room."; closing: "They could not be kept aside either. If you close now they are lost."; Copy now: "That could not be done: the disk is full." With room again every word was saved. Aven also starts on a full disk. By hand: mending a damaged library with too little room moves nothing, or goes on by itself once there is room; 301 of 301 notes.
+- A folder without write rights (`icacls`, Windows): while Aven is open words are still saved, because it holds the file. Copy now says why not. The next start: "Aven cannot open its library just now", the reason, "Try again", which works once the rights are back.
+
+**The points under "Decided", judged for the notes.** All stay.
+
+- `busy_timeout` 1 s: right. While a save waits, the whole window stands still, typing too: 1.0 s measured on both machines, with 4 it would be 4. A second program held the file ten times, 0.1 to 3.5 s, while words were typed: all there, in order, on Linux and Windows. What is not tried again by itself (a task, a pin) says that it failed. Opening the library now waits 3 s.
+- The recover page only on a sign of damage: right. A file that is there and may not be opened now says so instead of "cannot be reached".
+- "Not one note, where a copy has notes" is damage: right, rows are never removed.
+- The lent list of tables: safe, the damaged file is only read. It fits only while the copy and the damaged file have the same version. **The phase that adds migration 2 must look at this again.**
+- Copies `kept-`, pads kept aside, the two extra calls, "made in this visit": right.
+
+**Checks, with their real results.**
+
+- Clean copy of the phase before the changes, Linux: `npm run check` and format good (93 quick tests, 1 skipped).
+- Run 51525609518 (commit 28be932): Linux, Windows and report green. 107 quick tests and 1 skipped, the six app parts, the full disk, the write rights, installer and installed app.
+- 2,000 notes of about 20 KB, 130 MB: start 0.4 s, safety copy 0.6 s, look inside 0.1 s. Hindi, emoji and very long titles in History, trash and copies: whole.
+
+**The first start on GitHub's Linux machine** took more than five seconds in three runs (one before this review), for every part that was starting then, so they were red. `all.mjs` now makes one start alone first and writes down its time (1.5 s in the green run), and starts no more parts at once than the machine carries. Each part still has five seconds. Why it is slow now and then is not known.
+
+**Not proven.** Anything on the owner's computer. A real power cut or a really broken disk. A real virus scanner or backup program holding the file (a second program stood in for it). Windows being shut down while words are unsaved. A full disk on Windows. "Open folder" pressed for real. Typing Hindi with a Windows input method, screens at 125 or 150 per cent.
 
 ## Phase 01: a library that looks after itself (24 December 2026)
 

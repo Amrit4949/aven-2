@@ -22,7 +22,7 @@ The window shows and edits. It has no Node, no network and no file access; a str
 | `src/shared/search/parse.ts` | Typed words to a `Query` |
 | `src/shared/text/` | `tidy.ts` mends pasted text, `keyName.ts` names a key press |
 | `src/main/` | `main.ts` start, `window.ts` the window and how it closes, `doors.ts` the two doors, checked |
-| `src/main/library/` | `schema.ts` tables, `base.ts` database, `places.ts` spaces, notebooks, tags, tasks, settings, `library.ts` notes, versions, files, `search.ts`, `safety.ts` safety copies, `trouble.ts` why something failed, `recover.ts` mending |
+| `src/main/library/` | `schema.ts` tables, `base.ts` database, `places.ts` spaces, notebooks, tags, tasks, settings, `library.ts` notes, versions, files, `search.ts`, `safety.ts` safety copies, `trouble.ts` why something failed, `recover.ts` mending, `whole.ts` files written whole or not at all |
 | `src/main/keeper/` | `keeper.ts` opens and checks the library, copies, mending, looking into a copy; `rescue.ts` words kept aside at closing |
 | `src/editor/schema/` | `noteSchema()`: every mark and block a note can hold |
 | `src/editor/commands/` | `registry.ts` all writing commands, `table.ts`, `wrap.ts` |
@@ -54,7 +54,7 @@ The window shows and edits. It has no Node, no network and no file access; a str
 
 ## How a letter is saved
 
-Typing makes a ProseMirror transaction. `useOpenNote` hears `update` and tells the `Saver`. 400 ms after the last key, and never later than 2 s, the saver reads the document and calls `saveNote(id, { doc }, rev)`. In one transaction the library keeps an older version if it is time, writes the note, and makes its words, links and files again. `rev` goes up by one. If `rev` is not the one the change started from, nothing is written and the words go into a second copy. A save that fails is tried again every 3 s, and the footer says so. Closing waits up to 4 s for the last save.
+Typing makes a ProseMirror transaction. `useOpenNote` hears `update` and tells the `Saver`. 400 ms after the last key, and never later than 2 s, the saver reads the document and calls `saveNote(id, { doc }, rev)`. In one transaction the library keeps an older version if it is time, writes the note, and makes its words, links and files again. `rev` goes up by one. If `rev` is not the one the change started from, the change is not written: the text that is there becomes a version, and the words go into a second copy. A save that fails is tried again every 3 s, and the footer says so. Closing waits up to 4 s for the last save.
 
 Rules that keep this safe:
 
@@ -98,7 +98,7 @@ Rules that keep this safe:
 ## When something goes wrong
 
 - An error leaves a door as `[full] …`, `[locked] …` and so on (`trouble.ts`). In the window it is a `Trouble` with `why`.
-- A save that fails stays in its `Saver` and is tried again every 3 s. `savers.ts` knows every saver that still holds words; the bar over the window shows why. Closing asks, after writing the words to `Library/rescue/`, and the next start makes a note of them.
+- A save that fails stays in its `Saver` and is tried again every 3 s. `savers.ts` knows every saver that still holds words; the bar over the window shows why. Closing asks, after writing the words to `Library/rescue/`, and the next start makes a note of them. The window answers `saved`, `kept` or `lost` (`Flushed`), and the question says which.
 - `Library/open` is there while Aven runs. If it is there at a start, the file is looked through (`quick_check`). A library that is damaged, gone, empty, or without any note where a safety copy has some, is never opened: the recover screen offers a copy, renames the old files to `damaged-<time>.db`, and fetches from them what is newer (`recover.ts`). `Library/recovering` makes a mending that was cut off go on at the next start.
 - A wait for a held file is 1 s (`busy_timeout`), because the whole app stands still meanwhile.
 

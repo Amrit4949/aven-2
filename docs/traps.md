@@ -53,6 +53,8 @@ Each of these cost time once. Read the part that belongs to your phase.
 ## SQLite
 
 - `node:sqlite` works at once and blocks. A question that takes 100 ms stops the whole app for 100 ms.
+- `writeSync` on a disk that is nearly full writes a part and reports no error. Files are written with `writeWhole` (`whole.ts`), and what could not be finished is removed: it takes the room the next save needs.
+- While a save waits for a held file the whole window stands still, typing too. So `busy_timeout` stays at 1 s.
 - One `BEGIN` inside another fails. Use `tx`, which joins an open one.
 - A file copied while the database is open may be broken. Use `backup()` or `VACUUM INTO`.
 - FTS5 forgets Hindi vowel signs unless `categories` names them (`schema.ts`). After a change there, make `find` new from all notes.
@@ -75,4 +77,6 @@ Each of these cost time once. Read the part that belongs to your phase.
 - A green build proves little. Start the app and press the thing.
 - Give the app 60 ms after a key before looking; 400 ms and more before looking into the library.
 - Tests use made-up notes and a folder of their own. If a test needs `Aven 2` or `Aven` in `%APPDATA%`, it is wrong. The one exception is `test/app/installed.mjs`: it has to prove what happens in the true folders, so it runs only on GitHub's Windows machine and stops if one of them is there already.
+- A new note puts the caret on its page. A test that types a title must wait for that first, or the title lands in the note.
+- A program started from Git's bash on Windows may pass over the rights of files. Tests with `icacls` start from PowerShell.
 - `setZoomFactor` in a test lasts only until the app sets its own size again (choosing a theme does). For pictures at 150 % press the app's size buttons.
