@@ -8,9 +8,11 @@ import { ALL, CLIPS, HOME, inNotebook, inSpace, samePlace, useApp, withTag, type
 import { Button, IconButton, Kbd } from '../ui/controls';
 import { Icon } from '../ui/Icon';
 import { menuAt, Popover, type Anchor } from '../ui/layers';
+import { dragged } from '../ui/drag';
 import { PlaceMenu, type Target } from './placeMenu';
 import { RenameRow, Row } from './SideRow';
 import { readSections, SECTIONS, type SectionId } from './sections';
+import { notebookDrag, sectionDrag, spaceDrop, tagDrop } from './sideDrag';
 
 type Open = { at: Anchor; target: Target | { kind: 'note'; id: string } } | null;
 
@@ -32,7 +34,7 @@ function Section({
   const open = !folded.includes(id);
   return (
     <section className="side-section">
-      <div className="side-head" onContextMenu={(e) => onMenu(menuAt(e))}>
+      <div className="side-head" onContextMenu={(e) => onMenu(menuAt(e))} {...sectionDrag(id)}>
         <button
           type="button"
           className="side-title"
@@ -91,6 +93,7 @@ export function Sidebar() {
           on={at(inNotebook(b))}
           onClick={() => go(inNotebook(b))}
           onMenu={open({ kind: 'notebook', book: b })}
+          drag={notebookDrag(b)}
         />
       ),
     );
@@ -107,6 +110,7 @@ export function Sidebar() {
               on={spot.noteId === n.id}
               onClick={() => app.openNote(n.id)}
               onMenu={open({ kind: 'note', id: n.id })}
+              drag={dragged('aven/notes', { ids: [n.id], books: [n.notebookId] })}
             />
           ))}
         </Section>
@@ -138,6 +142,7 @@ export function Sidebar() {
                 on={at(inSpace(s))}
                 onClick={() => go(inSpace(s))}
                 onMenu={open({ kind: 'space', space: s })}
+                drag={spaceDrop(s)}
               />
             )}
             {books(
@@ -173,6 +178,7 @@ export function Sidebar() {
                 on={at(withTag(t.path))}
                 onClick={() => go(withTag(t.path))}
                 onMenu={open({ kind: 'tag', path: t.path, count: t.count })}
+                drag={tagDrop(t.path)}
               />
             ),
           )}

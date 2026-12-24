@@ -20,7 +20,7 @@ interface Props {
   /** Keeps its place for the focus to come back to after renaming. */
   id?: string;
   /** Dragging and being dragged onto. */
-  drag?: HTMLAttributes<HTMLDivElement> & { 'data-drop'?: string };
+  drag?: HTMLAttributes<HTMLDivElement>;
 }
 
 export function Row({ icon, label, count, on, onClick, inner, onMenu, id, drag }: Props) {

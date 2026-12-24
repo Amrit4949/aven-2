@@ -227,6 +227,42 @@ body,
 .side-space > .side-item:first-child > .side-row {
   font-weight: 500;
 }
+/* Where what is dragged would go: a tint where it goes in, a 2 px line where it goes between. */
+[data-drop='on'] > .side-row,
+.side-head[data-drop] {
+  background: var(--select-tint);
+}
+[data-drop='before']::before,
+[data-drop='after']::after {
+  content: '';
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  height: 2px;
+  background: var(--select);
+  pointer-events: none;
+}
+[data-drop='before']::before {
+  top: -1px;
+}
+[data-drop='after']::after {
+  bottom: -1px;
+}
+.side-head {
+  position: relative;
+  border-radius: var(--r-sm);
+}
+.drag-chip {
+  position: fixed;
+  top: 0;
+  left: -400px;
+  padding: 6px 10px;
+  border-radius: var(--r-sm);
+  background: var(--text);
+  color: var(--panel);
+  font-size: 12px;
+  font-weight: 600;
+}
 .side-foot {
   border-top: 1px solid var(--border);
   padding: 6px 0 0;
