@@ -1,6 +1,6 @@
 /* Screens that are drawn but not connected yet. They use the app's own parts, so a phase
    can move one into src/app and connect it. `npm run mockups`, then ?screen=settings
-   and &group=writing for one group of Settings. */
+   and &group=ai for one group of Settings. */
 
 import { createRoot } from 'react-dom/client';
 import '../src/app/styles/tokens.css';
@@ -23,34 +23,6 @@ const { Button, Segmented, Stepper, Switch } = await import('../src/app/ui/contr
 const { Icon } = await import('../src/app/ui/Icon');
 type Group = (typeof GROUPS)[number];
 
-const Writing = () => (
-  <>
-    <h3>New notes</h3>
-    <SettingRow name="Usual text size" note="Every note without a size of its own follows this.">
-      <Stepper value={16} label="Usual text size" />
-    </SettingRow>
-    <SettingRow name="Page width">
-      <Segmented
-        label="Page width"
-        value="standard"
-        options={[
-          { id: 'standard', label: 'Standard' },
-          { id: 'wide', label: 'Wide' },
-        ]}
-      />
-    </SettingRow>
-    <h3>While writing</h3>
-    <SettingRow
-      name="Tidy up text pasted from a PDF"
-      note="Joins broken lines and makes real bullets. One undo brings the raw text back."
-    >
-      <Switch on label="Tidy up text pasted from a PDF" />
-    </SettingRow>
-    <SettingRow name="Smart lines" note="A pen line under words becomes a real underline, a loop becomes a ring.">
-      <Switch on label="Smart lines" />
-    </SettingRow>
-  </>
-);
 const Drive = () => (
   <>
     <h3>Copy to Google Drive</h3>
@@ -83,12 +55,10 @@ const more = (id: string, name: string, icon: Group['icon'], body: Group['body']
   body,
 });
 const ALL: Group[] = [
-  GROUPS[0] as Group,
-  more('writing', 'Writing', 'pen', Writing),
+  ...GROUPS.slice(0, 2), // Appearance and Writing
   more('drive', 'Drive copy', 'cloudOk', Drive),
   more('ai', 'AI helper', 'sparkle'),
-  GROUPS[2] as Group,
-  GROUPS[3] as Group,
+  ...GROUPS.slice(2),
   more('about', 'About Aven', 'info'),
 ];
 
@@ -96,6 +66,6 @@ const q = new URLSearchParams(location.search);
 document.documentElement.dataset.theme = q.get('theme') ?? 'light';
 createRoot(document.getElementById('root') as HTMLElement).render(
   <div className="window">
-    <Settings groups={ALL} first={q.get('group') ?? 'writing'} />
+    <Settings groups={ALL} first={q.get('group') ?? 'drive'} />
   </div>,
 );

@@ -8,6 +8,7 @@ import { penKey } from '../../editor/pen/penLayer';
 import type { Note } from '../../main/library/library';
 import { keyName } from '../../shared/text/keyName';
 import { useApp } from '../state/app';
+import { usualSize } from '../state/writing';
 import { library } from '../state/library';
 import { restoreNotes } from '../state/actions';
 import { Button } from '../ui/controls';
@@ -20,6 +21,7 @@ import { FindBar } from './FindBar';
 import { LinkBox } from './LinkBox';
 import { LinkedFrom } from './LinkedFrom';
 import { LinkPicker } from './LinkPicker';
+import { Outline } from './Outline';
 import { Lit } from './Lit';
 import { PenBar } from './PenBar';
 import { SelectionBar } from './SelectionBar';
@@ -29,6 +31,7 @@ import { nextNoteSize, TopBar } from './TopBar';
 import { useArrive } from './useArrive';
 import { useNoteLinks } from './useNoteLinks';
 import { useOpenNote } from './useOpenNote';
+import { WordCount } from './WordCount';
 
 export function NoteView() {
   const editor = useNoteEditor();
@@ -64,7 +67,7 @@ export function NoteView() {
       const by = e.key === '=' || e.key === '+' ? 1 : e.key === '-' ? -1 : e.key === '0' ? 0 : null;
       if (by === null) return;
       e.preventDefault();
-      change({ page: { ...note.page, size: by ? nextNoteSize(note.page.size ?? 16, by) : 16 } });
+      change({ page: { ...note.page, size: by ? nextNoteSize(note.page.size ?? 16, by) : usualSize() } });
     };
     window.addEventListener('keydown', keys);
     return () => window.removeEventListener('keydown', keys);
@@ -129,9 +132,10 @@ export function NoteView() {
           {note && <LinkedFrom key={note.id} id={note.id} />}
         </div>
       </div>
-      {note && <Footer note={note} reload={reload} write={write} />}
+      {note && <Footer editor={editor} note={note} reload={reload} write={write} />}
       {note && <Comments key={note.id} editor={editor} noteId={note.id} readOnly={trashed} />}
       {note && dialog === 'comments' && <CommentList editor={editor} noteId={note.id} readOnly={trashed} />}
+      {note && dialog === 'outline' && <Outline editor={editor} />}
       <Lit editor={editor} />
       {!trashed && (
         <>
@@ -162,7 +166,13 @@ function toEnd(e: React.MouseEvent, editor: Editor): void {
   editor.view.focus();
 }
 
-function Footer({ note, reload, write }: { note: Note; reload: () => Promise<void>; write: () => Promise<void> }) {
+interface FootProps {
+  editor: Editor;
+  note: Note;
+  reload: () => Promise<void>;
+  write: () => Promise<void>;
+}
+function Footer({ editor, note, reload, write }: FootProps) {
   const saving = useApp((s) => s.saving);
   const add = useMenu();
   if (note.trashedAt !== null)
@@ -173,6 +183,8 @@ function Footer({ note, reload, write }: { note: Note; reload: () => Promise<voi
             #{t}
           </span>
         ))}
+        <span className="grow" />
+        <WordCount editor={editor} noteId={note.id} />
       </footer>
     );
   return (
@@ -206,6 +218,7 @@ function Footer({ note, reload, write }: { note: Note; reload: () => Promise<voi
         </Popover>
       )}
       <span className="grow" />
+      <WordCount editor={editor} noteId={note.id} />
       <span className={`save-state is-${saving}`} role="status">
         {saving === 'saved' ? (
           <>

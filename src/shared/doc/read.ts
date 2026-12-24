@@ -17,6 +17,9 @@ export interface NoteFacts {
 
 const BLOCKS = new Set(['paragraph', 'heading', 'codeBlock', 'detailsSummary']);
 
+/** A word is a letter or a figure with what hangs on it, also the vowel signs of Hindi. */
+export const countWords = (text: string): number => (text.match(/[\p{L}\p{N}][\p{L}\p{M}\p{N}'’-]*/gu) ?? []).length;
+
 export function readFacts(doc: DocNode): NoteFacts {
   const lines: string[] = [];
   const noteLinks = new Set<string>();
@@ -87,6 +90,6 @@ export function readFacts(doc: DocNode): NoteFacts {
     cover,
     todos,
     has: [...has],
-    words: (text.match(/[\p{L}\p{N}][\p{L}\p{M}\p{N}'’-]*/gu) ?? []).length,
+    words: countWords(text),
   };
 }

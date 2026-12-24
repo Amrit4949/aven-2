@@ -15,6 +15,7 @@ import { loadFolds, useKeptFolds } from './folds';
 import { Saver } from '../state/saver';
 import { holder, noted } from '../state/savers';
 import { asTrouble, noSuchNote } from '../state/trouble';
+import { writingPage } from '../state/writing';
 import { PLAIN } from '../../shared/trouble';
 
 /** A new note is only written to the library when the first word is typed, so no empty notes are left behind. */
@@ -33,7 +34,7 @@ const blank = (id: string, notebookId: string): Note => ({
   rev: 0,
   tags: [],
   doc: emptyDoc(),
-  page: {},
+  page: writingPage(),
   source: null,
 });
 
@@ -48,7 +49,7 @@ function saverFor(note: Note): Saver {
         void app.freshen(note.id);
         return r;
       }
-      const made = await library.createNote({ id: note.id, notebookId: note.notebookId, ...change });
+      const made = await library.createNote({ id: note.id, notebookId: note.notebookId, page: note.page, ...change });
       void app.refresh();
       return { ok: true, rev: made.rev, updatedAt: made.updatedAt };
     },

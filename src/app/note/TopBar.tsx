@@ -9,6 +9,7 @@ import { NOTE_SIZES } from '../../shared/doc/look';
 import { ALL, inNotebook, useApp } from '../state/app';
 import { duplicateNote, moveNotes, pinNotes, restoreNotes } from '../state/actions';
 import { moveToTrash } from '../state/trash';
+import { usualSize } from '../state/writing';
 import { Button, IconButton, Segmented, Stepper } from '../ui/controls';
 import { Menu, type MenuRow } from '../ui/Menu';
 import { MovePicker } from '../ui/pickers';
@@ -136,6 +137,14 @@ function NoteMenu({ editor, note, change, reload, write, find, close }: Props & 
       find();
     },
   };
+  const outline: MenuRow = {
+    icon: 'heading',
+    label: 'Outline',
+    onPick: () => {
+      close();
+      set({ dialog: 'outline' });
+    },
+  };
   const comments: MenuRow = {
     icon: 'comment',
     label: 'Comments',
@@ -184,7 +193,7 @@ function NoteMenu({ editor, note, change, reload, write, find, close }: Props & 
             trashed
               ? [
                   { rows: [{ icon: 'back', label: 'Restore', onPick: act(() => restoreNotes([note.id])) }] },
-                  { rows: [finding, comments, ...folding] },
+                  { rows: [finding, outline, comments, ...folding] },
                 ]
               : [
                   {
@@ -203,6 +212,7 @@ function NoteMenu({ editor, note, change, reload, write, find, close }: Props & 
                         },
                       },
                       finding,
+                      outline,
                       comments,
                       {
                         icon: 'link',
@@ -278,11 +288,11 @@ function NoteMenu({ editor, note, change, reload, write, find, close }: Props & 
               onPick={(font) => change({ page: { ...page, font } })}
             />
           </div>
-          {size !== 16 && (
+          {size !== usualSize() && (
             <Button
               kind="quiet"
               label="Back to the usual text size"
-              onClick={() => change({ page: { ...page, size: 16 } })}
+              onClick={() => change({ page: { ...page, size: usualSize() } })}
             />
           )}
         </div>

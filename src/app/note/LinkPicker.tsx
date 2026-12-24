@@ -12,6 +12,7 @@ import { namesKey, type NowNamed } from '../../editor/plugins/noteLinks';
 import type { LinkChoice, Note } from '../../main/library/library';
 import { useApp } from '../state/app';
 import { library } from '../state/library';
+import { writingPage } from '../state/writing';
 import { Icon } from '../ui/Icon';
 import { Popover } from '../ui/layers';
 
@@ -81,7 +82,7 @@ export function LinkPicker({ editor, note, write }: { editor: Editor; note: Note
   const make = async (at: Typing) => {
     const title = at.query.trim();
     await write();
-    const made = await library.createNote({ notebookId: note.notebookId, title });
+    const made = await library.createNote({ notebookId: note.notebookId, title, page: writingPage() });
     void useApp.getState().refresh();
     // Gone to another note meanwhile: this list belongs to the one that was left, and no link goes into the next.
     if (useApp.getState().spot.noteId !== note.id || !put(editor, at, { id: made.id, name: title }))

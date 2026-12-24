@@ -36,7 +36,7 @@ const SHOWN: CommandId[] = [
   'draw',
 ];
 const BLOCKS: CommandId[] = ['text', 'heading1', 'heading2', 'heading3', 'quote', 'callout', 'codeBlock'];
-const INSERT: CommandId[] = ['table', 'toggle', 'callout', 'todo', 'codeBlock', 'divider', 'link'];
+const INSERT: CommandId[] = ['table', 'toggle', 'callout', 'todo', 'codeBlock', 'divider', 'link', 'date'];
 export const HL_NAMES: Record<string, string> = {
   yellow: 'Yellow',
   green: 'Green',

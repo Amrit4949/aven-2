@@ -42,7 +42,12 @@ function usePenKeys(editor: Editor): void {
 export function PenBar({ editor }: { editor: Editor }) {
   const pen = useEditorState({ editor, selector: ({ editor: e }) => penKey.getState(e.state) as PenState });
   const setLook = useApp((s) => s.setLook);
+  const smartLines = useApp((s) => s.look.penSmart);
   const set = (next: Partial<PenState>) => editor.commands.setPen(next);
+  // The choice kept for this computer, here and in Settings, is the pen's from its first stroke.
+  useEffect(() => {
+    editor.commands.setPen({ smart: smartLines });
+  }, [editor, smartLines]);
   useLayer(() => set({ on: false }));
   usePenKeys(editor);
   const marker = pen.tool === 'highlighter';

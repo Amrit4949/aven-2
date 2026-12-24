@@ -39,9 +39,11 @@ Name of the place, number of notes, filter, sort, new note here. A row: notebook
 | Top | list on or off, full screen, notebook (press to move the note), name, pinned, ⋯ |
 | Tools | Insert, undo, redo, kind of text, letter size, B I U S, highlight and its colours, key term, x² x₂, bullets, numbers, to-do, link, hidden answer, quote, code; what does not fit is in More; Draw stands at the end |
 | Page | title, then the note |
-| Foot | tags, add tag, whether it is saved |
+| Foot | tags, add tag, how many words ("132 of 1,240 words" while some are chosen), whether it is saved |
 
-- **⋯ Actions**: pin, duplicate, find in this note, copy a link, fold all, open all, history, comments, answer tables, move to trash; *export and print (13)*. **Appearance**: text size, width, paper, font, of this note.
+- **⋯ Actions**: pin, duplicate, find in this note, copy a link, fold all, open all, history, outline, comments, answer tables, move to trash; *export and print (13)*. **Appearance**: text size, width, paper, font, of this note.
+- **Outline** (⋯): the headings as a list; a press goes there and opens its folds for this visit.
+- **Date** (Insert): today as words, "22 December 2026".
 - **Folding** (the arrow left of a heading, `Ctrl+.`, "Fold all headings", "Open all headings") is remembered, apart from the note: it changes neither its words nor its time.
 - **Hidden answers**: all are closed when a note opens, a new one is open. The arrow opens and closes one; "Show or hide all answers" (`Ctrl+Shift+A`, the eye beside Hidden answer, lit while all are shown) all of them. None of this changes the note. ⋯ offers "Turn answer tables into hidden answers (n)" while there are tables of one cell that begin with Answer, Ans, Explanation or उत्तर: the line before becomes the visible line if it ends with a question mark or is an option line, else "Answer"; one undo.
 - **Find** (`Ctrl+F`, or ⋯): a bar over the top right of the page. "3 of 12", Enter and Shift+Enter go on and back, "Aa" minds capitals, Escape closes and leaves the caret at the hit. `Ctrl+H` or its arrow adds "Replace with": Replace, or All (one undo). A fold or a hidden answer that hides a hit opens until the note is left; the note is not changed by it. A note in the trash is searched and not written.
@@ -49,7 +51,7 @@ Name of the place, number of notes, filter, sort, new note here. A row: notebook
 - **Comments** (`Ctrl+Shift+M`, or the button over chosen words): a small box beside them; Enter or Save. The words get a dotted line; a press shows the comment with Edit and Done. A done one has no line. What was typed is kept however the box goes (a press elsewhere, another note, closing Aven); only Escape throws it away. ⋯, Comments lists all of the note, also done ones and those whose words are gone, with the words as they were, and "Go to words". In the trash they are only read.
 - **Linked from**: under the note, folded with its number: each note that points here, with the words round the link. Nothing when there are none.
 - **Over chosen words**: B I U S, highlight, key term, size, x² x₂, link; comment; *make a task (8), ask the helper (11)*.
-- **Insert**: table, hidden answer, callout, to-do, code block, divider, link; *picture and file (6), drawing (7), recording (12), date (5)*.
+- **Insert**: table, hidden answer, callout, to-do, code block, divider, link; date; *picture and file (6), drawing (7), recording (12)*.
 - **Table**: a + between any two rows or columns; the grips open a menu: insert, move, colour, fit to words, same widths, header, merge, delete. Drag a line to change widths. It never gets wider than the page.
 - **Picture**: drag its corner; *press twice to see it large, menu with sizes, caption, copy, save, words in it (6, 9)*.
 - **Draw**: pen, highlighter, eraser, colours, three thicknesses, smart lines, undo, redo, Done. A line under words becomes an underline; through them, strikes them; the highlighter marks; a loop becomes a ring. Anything else stays as drawn, on the nearest word or on the picture under it.
@@ -85,7 +87,7 @@ Greeting and date. Recent notes (six cards), My tasks with a field to add, Quick
 | Group | What is in it | Phase |
 | --- | --- | --- |
 | Appearance | theme, app text size | starter |
-| Writing | usual size, width, paper, font; smart lines; tidy after paste (6); words in pictures (9) | 5 |
+| Writing | usual size, width, paper, font of new notes; smart lines (also on the pen's bar); tidy after paste (6); words in pictures (9) | 5 |
 | Library and trash | trash, safety copies, where the library is | 1 |
 | Drive copy | on or off, folder, state, bring back | 10 |
 | AI helper | key, model, language | 11 |
@@ -95,4 +97,4 @@ Greeting and date. Recent notes (six cards), My tasks with a field to add, Quick
 
 ## Dialogs drawn already (`npm run mockups`)
 
-`?group=drive | writing`. The numbers in them are made up.
+`?group=drive`. The numbers in them are made up.

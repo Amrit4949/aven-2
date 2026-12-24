@@ -4,6 +4,7 @@ import { useState, type ReactNode } from 'react';
 import { ImportGroup } from './ImportGroup';
 import { LibraryGroup } from './LibraryGroup';
 import { SettingRow } from './SettingRow';
+import { WritingGroup } from './WritingGroup';
 import { useDialog } from '../ui/useDialog';
 import { APP_KEYS, NOTE_KEYS, WRITING_KEYS } from '../keys';
 import { useApp } from '../state/app';
@@ -88,6 +89,7 @@ function Shortcuts() {
 
 export const GROUPS: Group[] = [
   { id: 'appearance', name: 'Appearance', icon: 'appearance', body: Appearance },
+  { id: 'writing', name: 'Writing', icon: 'pen', body: WritingGroup },
   { id: 'library', name: 'Library and trash', icon: 'folder', body: LibraryGroup },
   { id: 'import', name: 'Import and export', icon: 'bringIn', body: ImportGroup },
   { id: 'shortcuts', name: 'Shortcuts', icon: 'keyboard', body: Shortcuts },

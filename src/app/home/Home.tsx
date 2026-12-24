@@ -11,6 +11,7 @@ import { Icon } from '../ui/Icon';
 import { useNow } from '../ui/useNow';
 import { ScratchPads } from './ScratchPads';
 import { useKept } from './useKept';
+import { writingPage } from '../state/writing';
 
 export function greeting(hour: number): string {
   return hour < 5 ? 'Good night' : hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
@@ -120,7 +121,7 @@ function QuickNote() {
   const { refresh, set, settings, setSetting } = useApp();
   const [text, setText, latest] = useKept(String(settings.quickNote ?? ''), (v) => setSetting('quickNote', v));
   const save = () =>
-    void library.createNote({ doc: textDoc(text.trim()) }).then(async () => {
+    void library.createNote({ doc: textDoc(text.trim()), page: writingPage() }).then(async () => {
       // Whatever was typed while it was being saved stays.
       const now = latest();
       setText(now.startsWith(text) ? now.slice(text.length).trimStart() : now);

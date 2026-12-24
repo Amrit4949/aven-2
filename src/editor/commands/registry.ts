@@ -5,6 +5,7 @@
    Keys: never Ctrl+Alt. On Indian keyboards that is AltGr, which types ₹ and Hindi signs. */
 
 import { Extension, type Editor } from '@tiptap/core';
+import { closeHistory } from '@tiptap/pm/history';
 import { TextSelection } from '@tiptap/pm/state';
 import type { IconName } from '../../app/ui/icons';
 import { penKey } from '../pen/penLayer';
@@ -46,6 +47,7 @@ export type CommandId =
   | 'fold'
   | 'link'
   | 'comment'
+  | 'date'
   | 'draw';
 
 export interface Command {
@@ -107,6 +109,9 @@ export type Ask = 'link' | 'comment';
 const ask = (e: Editor, what: Ask) => {
   e.view.dom.dispatchEvent(new CustomEvent<Ask>('note-ask', { bubbles: true, detail: what }));
 };
+/** As it is written in the notes: "22 December 2026". */
+export const today = (at = new Date()): string =>
+  at.toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
 /** A comment is put on chosen words, and words in code take none. */
 const commentable = (e: Editor) => {
   const { selection } = e.state;
@@ -339,6 +344,16 @@ export const COMMANDS: Record<CommandId, Command> = Object.fromEntries(
         run: (e) => {
           e.view.focus();
           e.commands.insertTable({ rows: 3, cols: 3, withHeaderRow: true });
+        },
+      },
+      {
+        id: 'date',
+        label: 'Date',
+        icon: 'calendar',
+        can: (e) => e.state.selection instanceof TextSelection,
+        run: (e) => {
+          e.view.focus();
+          e.view.dispatch(closeHistory(e.state.tr).insertText(today()).scrollIntoView());
         },
       },
       {
