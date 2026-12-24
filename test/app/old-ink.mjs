@@ -150,6 +150,7 @@ check(
     text.includes(`${shown.length} notes shown as pictures.`),
   text,
 );
+await run.app.evaluate(({ clipboard }) => clipboard.clear()); // shared with the other parts
 await dialog.getByRole('button', { name: 'Copy report' }).click();
 const copied = () => run.app.evaluate(({ clipboard }) => clipboard.readText());
 await until(async () => (await copied()).includes('pen marks, note by note'));

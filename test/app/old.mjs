@@ -33,6 +33,8 @@ const good = await dialog().innerText();
 check('the report says that every word was checked', good.includes('308 of 308 notes, every word checked'), good);
 check('and that the old Aven is as it was', good.includes('The old Aven is as it was.'));
 check('and what is worth a look', good.includes('1 picture or file is not on this computer'), good);
+// The parts share one clipboard: what another one left there must not be taken for this report.
+await app.evaluate(({ clipboard }) => clipboard.clear());
 await button('Copy report').click();
 const copied = () => app.evaluate(({ clipboard }) => clipboard.readText());
 await until(async () => (await copied()).startsWith('Aven: report'));

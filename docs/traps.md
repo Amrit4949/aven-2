@@ -86,6 +86,7 @@ Each of these cost time once. Read the part that belongs to your phase.
 
 - On Windows Playwright starts the app through a shell: `app.process().kill()` ends the shell, and Aven goes on. Ask the app for `process.pid`, kill that, and see that it is gone.
 - All app tests share one screen. When any window opens or closes, the window below gets a real mouse event, and what `hover()` held is let go. A test that rests the pointer somewhere runs alone (`trash` in `all.mjs`).
+- The clipboard is one for the whole machine. A test that reads it empties it first, or it finds what another part left.
 - A green build proves little. Start the app and press the thing.
 - Give the app 60 ms after a key before looking; 400 ms and more before looking into the library.
 - Tests use made-up notes and a folder of their own. If a test needs `Aven 2` or `Aven` in `%APPDATA%`, it is wrong. The one exception is `test/app/installed.mjs`: it has to prove what happens in the true folders, so it runs only on GitHub's Windows machine and stops if one of them is there already.
