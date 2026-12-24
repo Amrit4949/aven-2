@@ -12,6 +12,12 @@ Write into `docs/progress.md`: what holds, and each fault with how to see it (wh
 
 A phase is finished when every line of "Done when" was seen to work, not when the code looks right.
 
+## The installer of the last run
+
+A Windows run keeps its installer for 1 day only, because GitHub's free storage is small. The one the owner downloads must stay 5 days. So the commit that starts the review's last Windows run has both marks in its message: `[windows] [keep]`. A run started by hand ("Run workflow") keeps it 5 days too.
+
+Wait until that run is green before the next push to the same branch: a new push stops a run that is still going. If the review changed nothing, it still needs this run. Make it with a commit of the progress entry, not with an empty commit. Give the owner the address of this run and the day until which "Aven-Setup" is there.
+
 ## Then bring it into `main`
 
 The next session starts from `main`, so a phase that is not there does not exist for it.

@@ -116,7 +116,9 @@ jobs:
         with:
           name: Aven-Setup
           path: installer/Aven-Setup-*.exe
-          retention-days: 5
+          # An installer is 113 MB and the free storage is small. It stays 5 days only where the owner
+          # downloads it: a run started by hand, and the last run of a review (docs/review.md). Else 1.
+          retention-days: ${{ (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[keep]')) && 5 || 1 }}
           compression-level: 0
           if-no-files-found: error
 
