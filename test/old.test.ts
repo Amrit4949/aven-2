@@ -393,7 +393,7 @@ describe('the other two sources', () => {
     const body = `- a ==b==\n\n![|14%](attachments/${id(9)}.png)`;
     writeFileSync(
       path.join(drive, 'notes', 'Rivers--00000000.md'),
-      `---\naven: 1\nid: "${id(1)}"\ntitle: "Rivers"\nnotebook: "Geography"\ntags: ["#geo"]\npinned: true\ndeleted: false\ncreated: "2026-10-01T00:00:00.123Z"\nupdated: "2026-10-02T00:00:00.456Z"\nbodyLength: ${body.length}\n---\n${body}\n\n<!-- AVEN_MULTIMODAL_IMAGE_START id="${id(9)}" -->\n> Brahmaputra\n<!-- AVEN_MULTIMODAL_IMAGE_END -->\n\n<!-- AVEN_CONTAINER_START id="b" title="Side" x="1" y="2" width="3" -->\nA side note\n<!-- AVEN_CONTAINER_END -->\n`,
+      `---\naven: 1\nid: "${id(1)}"\ntitle: "Rivers"\nnotebook: "Geography"\ntags: ["#geo"]\npinned: true\ndeleted: false\npageSize: "wide"\npageStyle: "ruled"\nfontStyle: "serif"\ncreated: "2026-10-01T00:00:00.123Z"\nupdated: "2026-10-02T00:00:00.456Z"\nbodyLength: ${body.length}\n---\n${body}\n\n<!-- AVEN_MULTIMODAL_IMAGE_START id="${id(9)}" -->\n> Brahmaputra\n<!-- AVEN_MULTIMODAL_IMAGE_END -->\n\n<!-- AVEN_CONTAINER_START id="b" title="Side" x="1" y="2" width="3" -->\nA side note\n<!-- AVEN_CONTAINER_END -->\n`,
     );
     writeFileSync(
       path.join(drive, 'notes', 'Cut--00000001.md'),
@@ -417,6 +417,7 @@ describe('the other two sources', () => {
       tags: ['geo'],
       createdAt: Date.UTC(2026, 9, 1) + 123,
       updatedAt: Date.UTC(2026, 9, 2) + 456,
+      page: { width: 'wide', paper: 'ruled', font: 'serif' },
     });
     expect(nodes(lib.readNote(id(1)).doc, 'callout')).toHaveLength(1);
     expect(lib.list({ query: 'Brahmaputra' }).total).toBe(1);

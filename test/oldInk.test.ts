@@ -108,7 +108,7 @@ describe('old pen marks', () => {
     const [version] = lib.versions(id(1));
     expect(version!.why).toBe('before the old pen marks');
     expect(lib.readVersion(id(1), version!.at)).toEqual(was.doc);
-    expect(sumOfInk(lib.oldInk())).toEqual({ notes: 1, lines: 2, kept: 0, shown: [], unread: 0 });
+    expect(sumOfInk(lib.oldInk())).toEqual({ notes: 1, lines: 2, kept: 0, doubtful: 0, shown: [], unread: 0 });
     expect(lib.db.prepare("SELECT 1 FROM outbox WHERE kind = 'note' AND id = ?").get(id(1))).toBeTruthy();
     expect(jobs[0]).toMatchObject({ title: 'Bodies', width: 760, a4: false, font: null, size: null });
   });

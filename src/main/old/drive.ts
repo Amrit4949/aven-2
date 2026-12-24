@@ -46,6 +46,9 @@ async function json(file: string): Promise<OldRecord> {
   }
 }
 
+/** Named in the head of a file as in the old library. */
+const LOOK = ['pageSize', 'pageStyle', 'fontStyle', 'textSize'] as const;
+
 export async function openDrive(folder: string): Promise<OldLibrary> {
   const dir = path.join(folder, 'notes');
   const names = existsSync(dir) ? (await readdir(dir)).filter((n) => /\.md$/i.test(n)).sort() : [];
@@ -102,6 +105,8 @@ export async function openDrive(folder: string): Promise<OldLibrary> {
       deleted: meta.deleted === true,
       createdAt: time(meta.created) ?? changed,
       updatedAt: changed,
+      // The page a note had, where its file says so. Its pen marks need the letters it was written in.
+      ...Object.fromEntries(LOOK.filter((k) => meta[k] !== undefined).map((k) => [k, meta[k]])),
     });
   }
 

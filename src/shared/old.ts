@@ -142,6 +142,8 @@ export interface InkSum {
   notes: number;
   lines: number;
   kept: number;
+  /** Marks of the other notes that are shown on a picture, because it is not sure where they belong. */
+  doubtful: number;
   /** Notes that show their marks as pictures only. */
   shown: string[];
   unread: number;
@@ -154,6 +156,7 @@ export function sumOfInk(r: OldInkReport | null | undefined): InkSum {
     lines: add('lines'),
     kept: add('kept'),
     unread: add('unread'),
+    doubtful: all.reduce((sum, n) => sum + (n.how === 'real' ? n.pictured : 0), 0),
     shown: all.filter((n) => n.how === 'shown').map((n) => n.noteId),
   };
 }

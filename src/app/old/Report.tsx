@@ -32,18 +32,19 @@ const WHY: Record<WorthALook['why'], (n: number) => string> = {
   trashed: () => 'It was changed in the old Aven, and is in the trash here.',
 };
 
-/** "13 notes: 214 pen lines made real, 96 marks kept on their words. 2 notes shown as pictures." */
+/** "13 notes with pen marks: 214 pen lines made real, 96 marks kept on their words, 30 shown on a picture. 2 notes shown as pictures." */
 export function inkLine(ink: OldInkReport | null): string | null {
-  const { notes, lines, kept, shown } = sumOfInk(ink);
+  const { notes, lines, kept, doubtful, shown } = sumOfInk(ink);
   if (!notes) return null;
   const made = [
     lines && many(lines, 'pen line made real', 'pen lines made real'),
     kept && `${many(kept, 'mark', 'marks')} kept on ${kept === 1 ? 'its word' : 'their words'}`,
+    doubtful && `${num(doubtful)} shown on a picture`,
   ].filter(Boolean);
   const pictures = shown.length && `${many(shown.length, 'note', 'notes')} shown as pictures`;
   return `${many(notes, 'note', 'notes')} with pen marks: ${[made.join(', '), pictures].filter(Boolean).join('. ')}.`;
 }
-const ANSWER = 'They stand at its end, under "The old page with its pen marks".';
+const ANSWER = 'Look at its end, under "The old page with its pen marks".';
 const inkRow = (n: InkResult): Row | null => {
   const text =
     n.how === 'shown'
@@ -51,7 +52,7 @@ const inkRow = (n: InkResult): Row | null => {
         ? `You changed this note here, so its old pen marks are shown as pictures. ${ANSWER}`
         : `It is not sure which words its old pen marks belong to, so they are shown as pictures. ${ANSWER}`
       : n.pictured
-        ? `${many(n.pictured, 'old pen mark has', 'old pen marks have')} no place on the words. ${ANSWER}`
+        ? `It is not sure where ${many(n.pictured, 'old pen mark belongs', 'old pen marks belong')}, so ${n.pictured === 1 ? 'it is shown on a picture' : 'they are shown on pictures'}. ${ANSWER}`
         : n.unread
           ? `${many(n.unread, 'old pen mark', 'old pen marks')} could not be read.`
           : null;
