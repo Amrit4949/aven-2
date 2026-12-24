@@ -73,8 +73,9 @@ export function BringIn() {
   if (at === 'looking')
     body = <p role="status">Aven is copying your old library and looking into the copy. This can take a minute.</p>;
   if (phase.at === 'no') {
-    const gb = phase.need ? ` Aven needs ${(phase.need / 1e9).toFixed(1)} GB for this.` : '';
-    body = <p role="alert">{WHY[phase.why] + gb}</p>;
+    const size = (n: number) => (n < 1e9 ? `${Math.ceil(n / 1e6)} MB` : `${(n / 1e9).toFixed(1)} GB`);
+    const room = phase.need ? ` Aven needs ${size(phase.need)} for this.` : '';
+    body = <p role="alert">{WHY[phase.why] + room}</p>;
     foot = (
       <>
         <Button kind="quiet" label="Not now" onClick={close} />
