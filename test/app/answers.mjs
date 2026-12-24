@@ -134,6 +134,20 @@ await wait(200);
 check('the arrow keys go past a closed one', !(await caret()).includes('Council of States'), await caret());
 check('which stays closed', !(await seen('The Council of States')));
 
+// An undo that writes into a closed answer opens it.
+await arrow(0).click();
+await page.locator('.note p', { hasText: 'The Council of States' }).click();
+await page.keyboard.press('End');
+await page.keyboard.type(' Always.');
+await wait(800);
+await arrow(0).click();
+await until(async () => !(await seen('The Council of States')));
+await page.keyboard.press('Control+z');
+check('an undo that writes into a closed answer opens it', await until(() => seen('The Council of States')));
+check('and the words are as before', !(await boxes().nth(0).textContent()).includes('Always'));
+await arrow(0).click();
+await wait(800);
+
 // Another note and back: closed again.
 await pick('Old answer tables');
 await pick('Quiz on the Houses');
@@ -194,6 +208,23 @@ check(
   (await page.locator('.note-menu [role="menuitem"]', { hasText: 'answer tables' }).count()) === 0,
 );
 await page.keyboard.press('Escape');
+
+// A note that ends in an answer and a table: opening it adds an empty line that must never be saved.
+const ending = await make('Ends in an answer', [
+  p(t('Before.')),
+  table('A table'),
+  answer('Last of all?', false, p(t('Yes.'))),
+]);
+await pick('Ends in an answer');
+const ended = snapshot();
+await arrow(0).click();
+await page.keyboard.press('Control+Shift+A');
+await page.keyboard.press('Control+Shift+A');
+await page.locator('.note p', { hasText: 'Before.' }).click();
+await arrow(0).click();
+await wait(2000);
+check('a note that ends in one is not written by any of this', snapshot() === ended);
+await pick('Quiz on the Houses');
 
 // ---- old notes: opening and closing changes none -----------------------------------------------------
 const withBoxes = sql(
@@ -278,4 +309,4 @@ for (const note of headed) {
 await wait(2500);
 check('old notes fold without a change', snapshot() === unfolded && headed.length > 0, String(headed.length));
 
-await kit.end([], [quiz, old, parts]);
+await kit.end([], [quiz, old, parts, ending]);

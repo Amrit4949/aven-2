@@ -82,6 +82,12 @@ function hiding(state: EditorState, pos: number): { from: number; lineEnd: numbe
   return null;
 }
 
+/** Words never change out of sight: an undo, say, that writes into a closed answer opens it. */
+function openWritten(state: EditorState): Transaction | null {
+  const open = closedAround(state, state.selection.head);
+  return open.length ? state.tr.setMeta(answersKey, { open } satisfies AnswerAsk).setMeta('addToHistory', false) : null;
+}
+
 /** The caret is never left, or moved, where it cannot be seen. Coming from above it goes on past the answer;
     else it stands at the end of the visible line. */
 function outOfHiding(state: EditorState, was: EditorState): Transaction | null {
@@ -121,8 +127,10 @@ const plugin = () =>
         return draw(tr.doc, open, known);
       },
     },
-    appendTransaction: (trs, was, state) =>
-      trs.some((t) => t.selectionSet || t.getMeta(answersKey)) ? outOfHiding(state, was) : null,
+    appendTransaction: (trs, was, state) => {
+      if (trs.some((t) => t.docChanged)) return openWritten(state);
+      return trs.some((t) => t.selectionSet || t.getMeta(answersKey)) ? outOfHiding(state, was) : null;
+    },
     props: { decorations: (s) => answersKey.getState(s)?.set },
   });
 
