@@ -58,7 +58,7 @@ function saverFor(note: Note): Saver {
         title: `${change.title ?? now.title} (second copy)`,
         doc: change.doc ?? now.doc,
       });
-      app.set({ toast: 'This note was changed in another place too. Your words are kept in a second copy.' });
+      app.set({ toast: { text: 'This note was changed in another place too. Your words are kept in a second copy.' } });
       return now.rev;
     },
   });
@@ -78,6 +78,7 @@ async function read(noteId: string, notebookId: string | undefined): Promise<Not
 
 export function useOpenNote(editor: Editor) {
   const noteId = useApp((s) => s.spot.noteId);
+  const opened = useApp((s) => s.opened);
   const notebookId = useApp((s) => s.spot.draft?.notebookId);
   const [note, setNote] = useState<Note | null>(null);
   const saver = useRef<Saver | null>(null);
@@ -91,9 +92,12 @@ export function useOpenNote(editor: Editor) {
         if (left) return;
         void saver.current?.flush();
         saver.current = null;
+        // A note in the trash is only read. Set before it is put in, so that no part of it is made writable.
+        editor.setEditable(next.trashedAt === null, false);
         const readDoc = openDoc(editor, next.doc);
-        // A note that still holds unsaved words goes on with the saver that holds them.
-        saver.current = holder(next.id)?.saver ?? saverFor(next);
+        // A note that still holds unsaved words goes on with the saver that holds them. A note in the
+        // trash has none, so nothing done while reading it (a fold, a tick) is ever written.
+        if (next.trashedAt === null) saver.current = holder(next.id)?.saver ?? saverFor(next);
         readWords.current = readDoc;
         setNote(next);
       },
@@ -106,7 +110,7 @@ export function useOpenNote(editor: Editor) {
     return () => {
       left = true;
     };
-  }, [editor, noteId, notebookId]);
+  }, [editor, noteId, notebookId, opened]);
 
   useEffect(() => {
     const typed = () => saver.current?.change({ doc: readWords.current });
@@ -118,8 +122,9 @@ export function useOpenNote(editor: Editor) {
   }, [editor]);
 
   const change = useCallback((part: { title?: string; page?: PageLook }) => {
+    if (!saver.current) return;
     setNote((n) => n && { ...n, ...part });
-    saver.current?.change(part);
+    saver.current.change(part);
   }, []);
   /** Tags, notebook and pin are kept beside the words; this shows their new state. */
   const reload = useCallback(async () => {

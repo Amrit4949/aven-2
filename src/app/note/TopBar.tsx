@@ -3,8 +3,9 @@
 import type { Editor } from '@tiptap/core';
 import { useState } from 'react';
 import type { Note, PageLook } from '../../main/library/library';
-import { inNotebook, useApp } from '../state/app';
+import { ALL, inNotebook, useApp } from '../state/app';
 import { library } from '../state/library';
+import { moveToTrash, restore } from '../state/trash';
 import { Button, IconButton, Menu, Segmented, Stepper, type MenuRow } from '../ui/controls';
 import { Icon } from '../ui/Icon';
 import { Popover, useMenu } from '../ui/layers';
@@ -49,7 +50,13 @@ export function TopBar({ editor, note, change, reload }: Props) {
           onClick={() => set({ full: !full })}
         />
       )}
-      <button type="button" className="crumb" onClick={move.toggle} data-tip="Move to another notebook">
+      <button
+        type="button"
+        className="crumb"
+        onClick={move.toggle}
+        disabled={note.trashedAt !== null}
+        data-tip={note.trashedAt === null ? 'Move to another notebook' : 'Restore the note to move it'}
+      >
         <Icon name="notebook" size={16} />
         <span>{notebook?.name ?? 'Inbox'}</span>
         <Icon name="down" size={14} />
@@ -108,7 +115,7 @@ function MoveMenu({ note, done }: { note: Note; done: () => Promise<void> }) {
 
 function NoteMenu({ editor, note, change, reload, close }: Props & { close: () => void }) {
   const [tab, setTab] = useState<'actions' | 'look'>('actions');
-  const { go, notebooks } = useApp();
+  const { notebooks } = useApp();
   const page = note.page;
   const size = page.size ?? 16;
   const act =
@@ -118,51 +125,51 @@ function NoteMenu({ editor, note, change, reload, close }: Props & { close: () =
       close();
     };
   const trash = async () => {
-    await library.trash([note.id]);
     const home = notebooks.find((b) => b.id === note.notebookId);
-    if (home) go(inNotebook(home));
+    await moveToTrash(note.id, home ? inNotebook(home) : ALL);
   };
+  const trashed = note.trashedAt !== null;
+  const folding: MenuRow[] = [
+    { icon: 'toggle', label: 'Fold all headings', onPick: act(() => void editor.commands.foldAll(true)) },
+    { icon: 'toggle', label: 'Open all headings', onPick: act(() => void editor.commands.foldAll(false)) },
+  ];
   return (
     <div className="box note-menu">
-      <Segmented
-        label="Note options"
-        value={tab}
-        options={[
-          { id: 'actions', label: 'Actions' },
-          { id: 'look', label: 'Appearance' },
-        ]}
-        onPick={setTab}
-      />
+      {!trashed && (
+        <Segmented
+          label="Note options"
+          value={tab}
+          options={[
+            { id: 'actions', label: 'Actions' },
+            { id: 'look', label: 'Appearance' },
+          ]}
+          onPick={setTab}
+        />
+      )}
       {tab === 'actions' ? (
         <Menu
           label="Actions"
           className="menu-flat"
-          sections={[
-            {
-              rows: [
-                {
-                  icon: 'pin',
-                  label: note.pinnedAt ? 'Unpin' : 'Pin to the sidebar',
-                  onPick: act(() => library.pin([note.id], !note.pinnedAt)),
-                },
-                {
-                  icon: 'toggle',
-                  label: 'Fold all headings',
-                  onPick: act(() => {
-                    editor.commands.foldAll(true);
-                  }),
-                },
-                {
-                  icon: 'toggle',
-                  label: 'Open all headings',
-                  onPick: act(() => {
-                    editor.commands.foldAll(false);
-                  }),
-                },
-              ],
-            },
-            { rows: [{ icon: 'trash', label: 'Move to trash', danger: true, onPick: act(trash) }] },
-          ]}
+          sections={
+            trashed
+              ? [
+                  { rows: [{ icon: 'back', label: 'Restore', onPick: act(() => restore([note.id])) }] },
+                  { rows: folding },
+                ]
+              : [
+                  {
+                    rows: [
+                      {
+                        icon: 'pin',
+                        label: note.pinnedAt ? 'Unpin' : 'Pin to the sidebar',
+                        onPick: act(() => library.pin([note.id], !note.pinnedAt)),
+                      },
+                      ...folding,
+                    ],
+                  },
+                  { rows: [{ icon: 'trash', label: 'Move to trash', danger: true, onPick: act(trash) }] },
+                ]
+          }
         />
       ) : (
         <div className="settings-rows">

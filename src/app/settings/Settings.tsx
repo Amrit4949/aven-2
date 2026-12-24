@@ -1,6 +1,9 @@
 /* Settings: groups on the left, the chosen group on the right. A new group is one more entry in GROUPS. */
 
 import { useState, type ReactNode } from 'react';
+import { LibraryGroup } from './LibraryGroup';
+import { SettingRow } from './SettingRow';
+import { useDialog } from '../ui/useDialog';
 import { APP_KEYS, NOTE_KEYS, WRITING_KEYS } from '../keys';
 import { useApp } from '../state/app';
 import { IconButton, Kbd, Stepper } from '../ui/controls';
@@ -21,18 +24,6 @@ const THEMES: { id: Theme; name: string }[] = [
   { id: 'dark', name: 'Dark' },
 ];
 const SCALES = [0.9, 1, 1.1, 1.25, 1.4, 1.5];
-
-export function SettingRow({ name, note, children }: { name: string; note?: string; children: ReactNode }) {
-  return (
-    <div className="set-row">
-      <div>
-        <b>{name}</b>
-        {note && <p>{note}</p>}
-      </div>
-      <div className="set-control">{children}</div>
-    </div>
-  );
-}
 
 function Appearance() {
   const { look, setLook } = useApp();
@@ -96,6 +87,7 @@ function Shortcuts() {
 
 export const GROUPS: Group[] = [
   { id: 'appearance', name: 'Appearance', icon: 'appearance', body: Appearance },
+  { id: 'library', name: 'Library and trash', icon: 'folder', body: LibraryGroup },
   { id: 'shortcuts', name: 'Shortcuts', icon: 'keyboard', body: Shortcuts },
 ];
 
@@ -104,6 +96,7 @@ export function Settings({ groups = GROUPS, first = 'appearance' }: { groups?: G
   const [open, setOpen] = useState(first);
   const close = () => set({ dialog: null });
   useLayer(close);
+  const box = useDialog();
   const group = groups.find((g) => g.id === open) ?? (groups[0] as Group);
   const Body = group.body;
   return (
@@ -113,7 +106,7 @@ export function Settings({ groups = GROUPS, first = 'appearance' }: { groups?: G
         if (e.target === e.currentTarget) close();
       }}
     >
-      <section className="dialog settings" role="dialog" aria-modal="true" aria-label="Settings">
+      <section ref={box} className="dialog settings" role="dialog" aria-modal="true" aria-label="Settings">
         <nav className="set-groups" aria-label="Settings groups">
           <h2>Settings</h2>
           {groups.map((g) => (
@@ -122,6 +115,7 @@ export function Settings({ groups = GROUPS, first = 'appearance' }: { groups?: G
               key={g.id}
               className={`side-row${g === group ? ' is-on' : ''}`}
               aria-current={g === group ? 'page' : undefined}
+              data-first={g === group ? '' : undefined}
               onClick={() => setOpen(g.id)}
             >
               <Icon name={g.icon} size={16} />

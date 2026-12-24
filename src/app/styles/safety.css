@@ -35,3 +35,34 @@
   gap: 8px;
   margin-top: 24px;
 }
+
+/* a note in the trash: this stands where the tools would */
+.trash-bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 16px;
+  border-bottom: 1px solid var(--border);
+  background: var(--sunken);
+}
+.trash-bar span {
+  flex: 1;
+}
+.toast-act {
+  font: inherit;
+  font-weight: 600;
+  color: inherit; /* the toast's own ground is dark, so the word stays light on it */
+  text-decoration: underline;
+  background: none;
+  border: 0;
+  border-radius: var(--r-sm);
+  padding: 4px 8px;
+  cursor: pointer;
+}
+.toast-act:focus-visible {
+  outline: 2px solid var(--select);
+}
+.crumb:disabled {
+  opacity: 0.5;
+}

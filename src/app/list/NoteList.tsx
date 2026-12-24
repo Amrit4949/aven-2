@@ -2,7 +2,9 @@
 
 import type { NoteHead } from '../../main/library/library';
 import type { Sort } from '../../main/library/search';
-import { useApp } from '../state/app';
+import { useState } from 'react';
+import { inTrash, useApp } from '../state/app';
+import { restore } from '../state/trash';
 import { fileUrl } from '../note/editor';
 import { IconButton, Menu } from '../ui/controls';
 import { Icon } from '../ui/Icon';
@@ -31,11 +33,13 @@ export function when(at: number, now: number): string {
 }
 
 export function NoteList() {
-  const { spot, list, sort, notebooks, openNote, newNote, setSort } = useApp();
+  const { spot, list, sort, notebooks, openNote, newNote, setSort, go } = useApp();
   const menu = useMenu();
+  const [row, setRow] = useState<{ at: Element; id: string } | null>(null);
   const now = useNow();
   if (spot.place.view !== 'notes') return null;
   const { place } = spot;
+  const trash = inTrash(place);
   const named = place.where.notebookId ? null : new Map(notebooks.map((b) => [b.id, b.name]));
   return (
     <section className="note-list" aria-label={place.name}>
@@ -44,7 +48,7 @@ export function NoteList() {
         <span className="list-count tnum">{list.total}</span>
         <span className="grow" />
         <IconButton icon="sort" label="Sort" small onClick={menu.toggle} />
-        <IconButton icon="plus" label="New note here" small onClick={newNote} />
+        {!trash && <IconButton icon="plus" label="New note here" small onClick={newNote} />}
       </header>
       {menu.anchor && (
         <Popover at={menu.anchor} onClose={menu.close} placement="bottom-end">
@@ -75,11 +79,34 @@ export function NoteList() {
             now={now}
             on={n.id === spot.noteId}
             notebook={named?.get(n.notebookId)}
-            onOpen={() => openNote(n.id)}
+            onOpen={() => (trash ? go(place, n.id) : openNote(n.id))}
+            onMenu={trash ? (at) => setRow({ at, id: n.id }) : undefined}
           />
         ))}
-        {!list.notes.length && <p className="list-empty">No notes here yet.</p>}
+        {!list.notes.length && <p className="list-empty">{trash ? 'Nothing in the trash.' : 'No notes here yet.'}</p>}
       </div>
+      {row && (
+        <Popover at={row.at} onClose={() => setRow(null)} placement="bottom-end">
+          <Menu
+            label="This note"
+            className="menu-small"
+            sections={[
+              {
+                rows: [
+                  {
+                    icon: 'back',
+                    label: 'Restore',
+                    onPick: () => {
+                      setRow(null);
+                      void restore([row.id]);
+                    },
+                  },
+                ],
+              },
+            ]}
+          />
+        </Popover>
+      )}
     </section>
   );
 }
@@ -90,15 +117,31 @@ function ListRow({
   now,
   notebook,
   onOpen,
+  onMenu,
 }: {
   note: NoteHead;
   on: boolean;
   now: number;
   notebook: string | undefined;
   onOpen: () => void;
+  onMenu: ((at: Element) => void) | undefined;
 }) {
   return (
-    <button type="button" role="option" aria-selected={on} className="list-row" onClick={onOpen}>
+    <button
+      type="button"
+      role="option"
+      aria-selected={on}
+      className="list-row"
+      onClick={onOpen}
+      // The right button, and the menu key or Shift+F10 on a row that has the focus.
+      onContextMenu={
+        onMenu &&
+        ((e) => {
+          e.preventDefault();
+          onMenu(e.currentTarget);
+        })
+      }
+    >
       <span className="list-meta">
         {note.pinnedAt && <Icon name="pin" size={14} />}
         {notebook && (

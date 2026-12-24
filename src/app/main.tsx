@@ -37,11 +37,8 @@ else {
     ...(waiting ? ['Words that were not saved are still kept aside. Aven tries again at the next start.'] : []),
   ];
   if (news.length) useApp.getState().set({ news: news.join(' ') });
-  if (back)
-    useApp.getState().set({
-      toast:
-        back === 1
-          ? 'Words that were not saved are back, in a note marked (rescued).'
-          : `Words that were not saved are back, in ${back} notes marked (rescued).`,
-    });
+  if (back) {
+    const where = back === 1 ? 'a note' : `${back} notes`;
+    useApp.getState().set({ toast: { text: `Words that were not saved are back, in ${where} marked (rescued).` } });
+  }
 }

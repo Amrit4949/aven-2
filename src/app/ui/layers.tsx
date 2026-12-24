@@ -66,6 +66,20 @@ export function Popover({ at, onClose, children, placement = 'bottom-start', kee
     watch.observe(el);
     return () => watch.disconnect();
   }, [at, placement]);
+  // Opened with the keyboard, the menu takes the focus, and gives it back when it goes.
+  useEffect(() => {
+    if (!(at instanceof HTMLElement) || !at.matches(':focus-visible')) return undefined;
+    const el = box.current as HTMLDivElement;
+    const first = ['input', '[role^="menuitem"]:not(:disabled)', 'button'];
+    first
+      .map((s) => el.querySelector<HTMLElement>(s))
+      .find(Boolean)
+      ?.focus();
+    return () => {
+      if (at.isConnected && (el.contains(document.activeElement) || document.activeElement === document.body))
+        at.focus();
+    };
+  }, [at]);
   useEffect(() => {
     const outside = (e: PointerEvent) => {
       const target = e.target as Element;

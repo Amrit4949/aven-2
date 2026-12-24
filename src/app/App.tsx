@@ -6,16 +6,17 @@ import { NoteView } from './note/NoteView';
 import { SearchDialog } from './search/SearchDialog';
 import { Settings } from './settings/Settings';
 import { Sidebar } from './shell/Sidebar';
+import { Toast } from './shell/Toast';
 import { TroubleBar } from './shell/TroubleBar';
 import { TitleBar } from './shell/TitleBar';
-import { useApp } from './state/app';
-import { Button, IconButton } from './ui/controls';
+import { inTrash, useApp } from './state/app';
+import { Button } from './ui/controls';
 import { Icon } from './ui/Icon';
 import { Tips } from './ui/Tips';
 import { useWindowSize } from './ui/useWindowSize';
 
 export function App() {
-  const { spot, look, full, dialog, toast, set, newNote } = useApp();
+  const { spot, look, full, dialog, newNote } = useApp();
   useEffect(listenForKeys, []);
   const notes = spot.place.view === 'notes';
   const size = useWindowSize();
@@ -33,23 +34,24 @@ export function App() {
           {spot.place.view === 'home' && <Home />}
           {spot.place.view === 'tasks' && <TasksPage />}
           {notes && spot.noteId && <NoteView />}
-          {notes && !spot.noteId && (
+          {notes && !spot.noteId && !inTrash(spot.place) && (
             <div className="nothing">
               <Icon name="notes" size={20} />
               <p>Choose a note from the list, or start a new one.</p>
               <Button kind="primary" icon="plus" label="New note" onClick={newNote} />
             </div>
           )}
+          {notes && !spot.noteId && inTrash(spot.place) && (
+            <div className="nothing">
+              <Icon name="trash" size={20} />
+              <p>Notes moved to the trash wait here. Choose one to read it or bring it back.</p>
+            </div>
+          )}
         </main>
       </div>
       {dialog === 'search' && <SearchDialog />}
       {dialog === 'settings' && <Settings />}
-      {toast && (
-        <div className="toast" role="status">
-          <span>{toast}</span>
-          <IconButton icon="close" label="Close" small onClick={() => set({ toast: null })} />
-        </div>
-      )}
+      <Toast />
       <Tips />
     </div>
   );

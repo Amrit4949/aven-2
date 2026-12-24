@@ -149,7 +149,7 @@ function QuickNote() {
     void library.createNote({ doc: textDoc(text.trim()) }).then(async () => {
       setText('');
       await refresh();
-      set({ toast: 'Saved to the Inbox' });
+      set({ toast: { text: 'Saved to the Inbox' } });
     });
   return (
     <section className="widget" aria-label="Quick note">

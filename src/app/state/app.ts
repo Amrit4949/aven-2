@@ -26,6 +26,12 @@ export const HOME: Place = { view: 'home' };
 export const ALL: Place = { view: 'notes', name: 'Notes', where: {} };
 export const inNotebook = (b: Notebook): Place => ({ view: 'notes', name: b.name, where: { notebookId: b.id } });
 export const withTag = (tag: string): Place => ({ view: 'notes', name: `#${tag}`, where: { tag } });
+export const TRASH: Place = { view: 'notes', name: 'Trash', where: { trashed: true } };
+export const inTrash = (p: Place): boolean => p.view === 'notes' && p.where.trashed === true;
+export interface Toast {
+  text: string;
+  action?: { label: string; run: () => void | Promise<void> };
+}
 export const samePlace = (a: Place, b: Place) => JSON.stringify(a) === JSON.stringify(b);
 
 interface App {
@@ -49,7 +55,10 @@ interface App {
   why: Why | null;
   /** Something else that went wrong, said until it is closed. */
   news: string | null;
-  toast: string | null;
+  toast: Toast | null;
+  /** Counts up to have the open note read from the library again. */
+  opened: number;
+  reopen: () => void;
 
   start: () => Promise<void>;
   go: (place: Place, noteId?: string | null) => void;
@@ -106,6 +115,8 @@ export const useApp = create<App>((set, get) => {
     why: null,
     news: null,
     toast: null,
+    opened: 0,
+    reopen: () => set({ opened: get().opened + 1 }),
 
     start: async () => {
       applyLook(get().look);
@@ -125,11 +136,11 @@ export const useApp = create<App>((set, get) => {
     go: (place, noteId = null) => visit({ place, noteId }),
     openNote: (id) => {
       const { place } = get().spot;
-      visit({ place: place.view === 'notes' ? place : ALL, noteId: id });
+      visit({ place: place.view === 'notes' && !inTrash(place) ? place : ALL, noteId: id });
     },
     newNote: () => {
       const { place } = get().spot;
-      const here = place.view === 'notes' ? place : ALL;
+      const here = place.view === 'notes' && !inTrash(place) ? place : ALL;
       visit({ place: here, noteId: crypto.randomUUID(), draft: { notebookId: here.where.notebookId ?? 'inbox' } });
     },
     back: () => step('past', 'next'),

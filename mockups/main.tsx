@@ -1,6 +1,6 @@
 /* Screens that are drawn but not connected yet. They use the app's own parts, so a phase
    can move one into src/app and connect it. `npm run mockups`, then ?screen=settings
-   or ?screen=bring-in or ?screen=report, and &group=library for one group of Settings. */
+   or ?screen=bring-in or ?screen=report, and &group=writing for one group of Settings. */
 
 import { createRoot } from 'react-dom/client';
 import type { ReactNode } from 'react';
@@ -19,7 +19,8 @@ window.aven = {
   setScale: () => undefined,
   platform: 'win32',
 };
-const { GROUPS, Settings, SettingRow } = await import('../src/app/settings/Settings');
+const { GROUPS, Settings } = await import('../src/app/settings/Settings');
+const { SettingRow } = await import('../src/app/settings/SettingRow');
 const { Button, Segmented, Stepper, Switch, IconButton } = await import('../src/app/ui/controls');
 const { Icon } = await import('../src/app/ui/Icon');
 type Group = (typeof GROUPS)[number];
@@ -49,28 +50,6 @@ const Writing = () => (
     </SettingRow>
     <SettingRow name="Smart lines" note="A pen line under words becomes a real underline, a loop becomes a ring.">
       <Switch on label="Smart lines" />
-    </SettingRow>
-  </>
-);
-const LibraryGroup = () => (
-  <>
-    <h3>Trash</h3>
-    <SettingRow name="14 notes in the trash" note="Aven never empties the trash by itself.">
-      <Button label="Open trash" />
-    </SettingRow>
-    <h3>Safety</h3>
-    <SettingRow name="Safety copies" note="Last copy: today, 9:12 am. Opened and checked.">
-      <Button label="See copies" />
-    </SettingRow>
-    <SettingRow name="Older versions" note="Open a note, then Note options, History.">
-      <span className="set-ok">
-        <Icon name="check" size={16} />
-        On
-      </span>
-    </SettingRow>
-    <h3>Where your library is</h3>
-    <SettingRow name="On this computer" note="412 notes, 236 files, 128 MB">
-      <Button label="Open folder" />
     </SettingRow>
   </>
 );
@@ -108,11 +87,10 @@ const more = (id: string, name: string, icon: Group['icon'], body: Group['body']
 const ALL: Group[] = [
   GROUPS[0] as Group,
   more('writing', 'Writing', 'pen', Writing),
-  more('library', 'Library and trash', 'folder', LibraryGroup),
   more('drive', 'Drive copy', 'cloudOk', Drive),
   more('ai', 'AI helper', 'sparkle'),
   more('import', 'Import and export', 'bringIn'),
-  GROUPS[1] as Group,
+  GROUPS[2] as Group,
   more('about', 'About Aven', 'info'),
 ];
 
@@ -201,7 +179,7 @@ const screen = q.get('screen') ?? 'settings';
 createRoot(document.getElementById('root') as HTMLElement).render(
   <div className="window">
     {screen === 'settings' ? (
-      <Settings groups={ALL} first={q.get('group') ?? 'library'} />
+      <Settings groups={ALL} first={q.get('group') ?? 'writing'} />
     ) : screen === 'report' ? (
       <Report />
     ) : (

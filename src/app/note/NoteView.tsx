@@ -8,6 +8,8 @@ import { penKey } from '../../editor/pen/penLayer';
 import type { Note } from '../../main/library/library';
 import { useApp } from '../state/app';
 import { library } from '../state/library';
+import { restore } from '../state/trash';
+import { Button } from '../ui/controls';
 import { Icon } from '../ui/Icon';
 import { Popover, useMenu } from '../ui/layers';
 import { useNoteEditor } from './editor';
@@ -30,6 +32,7 @@ export function NoteView() {
   }, [id]);
 
   const page = note?.page ?? {};
+  const trashed = note !== null && note.trashedAt !== null;
   useEffect(() => {
     // Ctrl+= and Ctrl+- change this note's letters, never the zoom of the page: the lines always fit the window.
     const keys = (e: KeyboardEvent) => {
@@ -46,7 +49,17 @@ export function NoteView() {
   return (
     <section className="note-view" aria-label="Note" data-empty={note ? undefined : ''}>
       {note && <TopBar editor={editor} note={note} change={change} reload={reload} />}
-      {drawing ? <PenBar editor={editor} /> : <Toolbar editor={editor} />}
+      {trashed ? (
+        <div className="trash-bar" role="status">
+          <Icon name="trash" size={16} />
+          <span>This note is in the trash</span>
+          <Button kind="secondary" label="Restore" onClick={() => void restore([note.id])} />
+        </div>
+      ) : drawing ? (
+        <PenBar editor={editor} />
+      ) : (
+        <Toolbar editor={editor} />
+      )}
       <div className="note-scroll" ref={scroll}>
         <div
           className="page"
@@ -62,6 +75,7 @@ export function NoteView() {
             placeholder="Title"
             aria-label="Title"
             value={note?.title ?? ''}
+            readOnly={trashed}
             onChange={(e) => change({ title: e.target.value.replace(/\n/g, ' ') })}
             onKeyDown={(e) => intoPage(e, editor)}
           />
@@ -69,9 +83,13 @@ export function NoteView() {
         </div>
       </div>
       {note && <Footer note={note} reload={reload} />}
-      <SelectionBar editor={editor} />
-      <LinkBox editor={editor} />
-      <TableMenu editor={editor} />
+      {!trashed && (
+        <>
+          <SelectionBar editor={editor} />
+          <LinkBox editor={editor} />
+          <TableMenu editor={editor} />
+        </>
+      )}
     </section>
   );
 }
@@ -96,6 +114,16 @@ function toEnd(e: React.MouseEvent, editor: Editor): void {
 function Footer({ note, reload }: { note: Note; reload: () => Promise<void> }) {
   const saving = useApp((s) => s.saving);
   const add = useMenu();
+  if (note.trashedAt !== null)
+    return (
+      <footer className="note-foot">
+        {note.tags.map((t) => (
+          <span className="chip" key={t}>
+            #{t}
+          </span>
+        ))}
+      </footer>
+    );
   return (
     <footer className="note-foot">
       {note.tags.map((t) => (

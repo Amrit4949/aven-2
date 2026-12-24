@@ -66,4 +66,4 @@ Greeting and date. Recent notes (six cards), My tasks with a field to add, Quick
 
 ## Dialogs drawn already (`npm run mockups`)
 
-`?screen=bring-in`, `?screen=report`, `?screen=settings&group=library | drive | writing`. The numbers in them are made up.
+`?screen=bring-in`, `?screen=report`, `?screen=settings&group=drive | writing`. The numbers in them are made up.
