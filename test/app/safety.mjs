@@ -2,7 +2,7 @@
    The held file is real: a second program holds it. A full disk and a file that may not be written
    cannot be made on every machine, so inside the app SQLite is made to answer as it would then. */
 import { randomBytes } from 'node:crypto';
-import { closeSync, openSync, readdirSync, statSync, writeFileSync, writeSync } from 'node:fs';
+import { closeSync, mkdirSync, openSync, readdirSync, rmSync, statSync, writeFileSync, writeSync } from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { clean, fill, scratch, startApp, until } from './app.mjs';
@@ -145,6 +145,9 @@ const answerWith = (button) =>
 const asked = () => app.evaluate(() => globalThis.asked);
 const closeWindow = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].close());
 
+// The window's own place cannot be written either, as on a full disk: that must not close it early.
+rmSync(path.join(profile, 'window.json'), { force: true });
+mkdirSync(path.join(profile, 'window.json'));
 const held = new DatabaseSync(file);
 held.exec('BEGIN EXCLUSIVE');
 await answerWith('Keep Aven open');

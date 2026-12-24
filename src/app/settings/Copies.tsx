@@ -85,6 +85,7 @@ export function Copies() {
                     <p>
                       {c.notes === null ? 'This copy cannot be opened' : `${many(c.notes)}, ${size(c.bytes)}`}
                       {c.name.startsWith('before-update') && ', made before an update'}
+                      {c.name.startsWith('kept') && ', kept because it has more notes than a later one'}
                     </p>
                   </div>
                   <Button
@@ -114,6 +115,7 @@ function LookInside({ copy, onWrong }: { copy: Copy; onWrong: (words: string) =>
   const [notes, setNotes] = useState<NoteHead[] | null>(null);
   const [id, setId] = useState('');
   const [note, setNote] = useState<Note | null>(null);
+  const [bringing, setBringing] = useState(false);
   useEffect(() => {
     let left = false;
     void ask('copy.list', copy.name, query).then(
@@ -141,6 +143,7 @@ function LookInside({ copy, onWrong }: { copy: Copy; onWrong: (words: string) =>
   }, [copy.name, id, onWrong]);
 
   const bring = async () => {
+    setBringing(true); // a second press must not bring it twice
     const made = await ask('copy.take', copy.name, id);
     await refresh();
     openNote(made);
@@ -193,7 +196,12 @@ function LookInside({ copy, onWrong }: { copy: Copy; onWrong: (words: string) =>
         )}
         <footer className="browse-foot">
           <span />
-          <Button kind="primary" label="Bring this note back" disabled={!note} onClick={() => void bring()} />
+          <Button
+            kind="primary"
+            label="Bring this note back"
+            disabled={!note || bringing}
+            onClick={() => void bring()}
+          />
         </footer>
       </div>
     </div>

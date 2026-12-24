@@ -87,18 +87,26 @@ export function openWindow(closing: Closing): BrowserWindow {
   let ready = false;
   let asking = false;
   win.on('close', (e) => {
-    writeFileSync(statePath(), JSON.stringify({ ...win.getNormalBounds(), full: win.isMaximized(), theme: now }));
+    try {
+      writeFileSync(statePath(), JSON.stringify({ ...win.getNormalBounds(), full: win.isMaximized(), theme: now }));
+    } catch {
+      // Where the window stood is not worth a word. On a full disk this must not stop the question below.
+    }
     if (ready) return;
     e.preventDefault();
     if (asking) return;
     asking = true;
     closing.begin();
-    void mayClose(win, closing.keptAside).then((yes) => {
-      asking = false;
-      if (!yes) return;
-      ready = true;
-      win.close();
-    });
+    void mayClose(win, closing.keptAside)
+      .then((yes) => {
+        if (!yes) return;
+        ready = true;
+        win.close();
+      })
+      // A question that could not be put leaves the window open, and it can be asked again.
+      .finally(() => {
+        asking = false;
+      });
   });
   return win;
 }

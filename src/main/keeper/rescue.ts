@@ -66,9 +66,17 @@ export class Rescue {
 
   /** Told after every write: what reached the library after all need not come back. */
   wrote(call: LibraryCall, args: unknown[], result: unknown): void {
-    if (call === 'saveNote' && (result as SaveResult).ok) this.saved(args[0] as string);
-    if (call === 'createNote') this.saved((args[0] as { id?: string } | undefined)?.id ?? '');
-    if (call === 'saveSetting') this.saved(args[0] as string);
+    let id: string | undefined;
+    if (call === 'saveNote' && (result as SaveResult).ok) id = args[0] as string;
+    if (call === 'createNote') id = (args[0] as { id?: string } | undefined)?.id;
+    if (call === 'saveSetting') id = args[0] as string;
+    if (!id) return;
+    try {
+      this.saved(id);
+    } catch {
+      // The words are saved. A file that could not be put away is looked at again at the next start,
+      // where it makes a second note at worst. The save itself must not be called a failure.
+    }
   }
 
   private saved(noteId: string): void {

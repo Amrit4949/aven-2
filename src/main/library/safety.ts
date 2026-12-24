@@ -31,6 +31,18 @@ export function copyIsSound(file: string): boolean {
   }
 }
 
+function notesIn(file: string): number {
+  let copy: DatabaseSync | undefined;
+  try {
+    copy = openCopy(file);
+    return (copy.prepare('SELECT count(*) AS n FROM notes').get() as { n: number }).n;
+  } catch {
+    return 0;
+  } finally {
+    copy?.close();
+  }
+}
+
 /** Makes today's copy. It counts only after it has been opened and checked. Returns its path. */
 export async function makeCopy(db: DatabaseSync, folder: string, at: number): Promise<string> {
   const target = path.join(folder, copyName(at));
@@ -38,6 +50,9 @@ export async function makeCopy(db: DatabaseSync, folder: string, at: number): Pr
   if (existsSync(part)) unlinkSync(part);
   await backup(db, part);
   if (!copyIsSound(part)) throw new Error('The safety copy could not be checked');
+  // No note's row is ever removed. So a copy of today that has more notes than this one holds
+  // something that has since been lost: it is kept under a name of its own, and never thinned out.
+  if (existsSync(target) && notesIn(target) > notesIn(part)) renameSync(target, path.join(folder, `kept-${at}.db`));
   renameSync(part, target);
   const names = readdirSync(folder).filter((n) => /^library-\d{4}-\d\d-\d\d\.db$/.test(n));
   for (const old of tooMany(names)) unlinkSync(path.join(folder, old));

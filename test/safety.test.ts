@@ -376,6 +376,19 @@ describe('safety copies', () => {
     expect(readdirSync(inLibrary('backups'))).toEqual([copy!.name]);
   });
 
+  it("is not replaced by a copy of the same day that has fewer notes: today's is kept too", async () => {
+    await studied();
+    const day = '2026-12-22';
+    const k = keeper();
+    k.state();
+    await k.copyNow();
+    // As after going back to an older copy: fewer notes than today's copy holds.
+    k.use().db.exec("PRAGMA foreign_keys = OFF; DELETE FROM notes WHERE id LIKE 'new%'");
+    await k.copyNow();
+    const found = k.copies().filter((c) => c.day === day);
+    expect(found.map((c) => c.notes).sort()).toEqual([300, 302]);
+  });
+
   it('gives a note back under its own id when that note is gone', async () => {
     const other = new Library(path.join(dir, 'other'), { now });
     other.createNote({ id: 'gone', title: 'Lost one', doc: textDoc('kept in a copy'), tags: ['history'] });
@@ -410,6 +423,15 @@ describe('words kept aside', () => {
     expect(readdirSync(inLibrary('rescue', 'done'))).toHaveLength(2);
     next.close();
     expect(keeper().state()).toMatchObject({ ok: true, back: 0 });
+  });
+
+  it('that cannot be put away never make a save look failed', () => {
+    const k = keeper();
+    k.state();
+    k.use().createNote({ id: 'a', title: 'A' });
+    k.rescue.keep('a', 'inbox', { title: 'A' });
+    writeFileSync(inLibrary('rescue', 'done'), 'a file where the folder should be');
+    expect(() => k.rescue.wrote('saveNote', ['a'], { ok: true })).not.toThrow();
   });
 
   it('do not come back when they were saved after all', () => {

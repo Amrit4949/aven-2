@@ -28,7 +28,8 @@ import { MIGRATIONS, NewerLibrary } from '../library/schema';
 import { why } from '../library/trouble';
 import { Rescue } from './rescue';
 
-const COPY = /^(?:library-(\d{4}-\d\d-\d\d)|before-update-\d+-\d+)\.db$/;
+/** A day's copy is named after its day, the others after the moment they were made. */
+const COPY = /^(?:library-(\d{4}-\d\d-\d\d)|before-update-\d+-(\d+)|kept-(\d+))\.db$/;
 /** Written while a mending is under way, so that one that was cut off is finished at the next start. */
 interface Mending {
   damaged: string;
@@ -199,7 +200,8 @@ export class Keeper {
     } catch {
       /* it stays null: the list says that this copy cannot be opened */
     }
-    return { name, day: COPY.exec(name)?.[1] ?? dayOf(at.mtimeMs), bytes: at.size, notes };
+    const [, day, before, kept] = COPY.exec(name) ?? [];
+    return { name, day: day ?? dayOf(Number(before ?? kept)), bytes: at.size, notes };
   }
   /** Newest first. */
   copies(): Copy[] {
