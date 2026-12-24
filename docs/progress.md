@@ -50,7 +50,7 @@ Review phase 04 with `docs/review.md`. It is built, on the branch `phase-04`, an
 - Made after that check: a held Delete key moves one note only. `lists.mjs` run again, all good.
 - 2,000 notes, 69 MB, Linux here: "Notes" opens in 65 to 84 ms; 318 jumps to the end without a gap; typing with all 2,000 rows loaded, the main process busy 19 ms at most and no long task in the window; moving all 2,000 0.6 s (main busy 0.14 s); tagging all 2,000 1.6 s (main busy 1.1 s).
 - Looked at: the new menus, bar, filter, rename field, toast and a drag in White, Paper and Dark at 1360 and 683; the bar and head at 480 × 400 and 150 %.
-- Windows: the run of this commit, not yet seen when this was written.
+- Run 51590533343 (commit 4e49b0a, the last with code): Linux, Windows and report green. 182 quick tests and 1 skipped, all app parts (`places` and `lists` among them), installer, installed app. Of its pictures the list and a note were looked at, White and Dark, 1360 and 683.
 
 **Not proven.**
 
