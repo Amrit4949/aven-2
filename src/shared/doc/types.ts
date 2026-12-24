@@ -38,3 +38,8 @@ export const emptyDoc = (): NoteDoc => ({ type: 'doc', content: [{ type: 'paragr
 
 export type CalloutKind = 'note' | 'tip' | 'warning' | 'question';
 export type HighlightColour = 'yellow' | 'green' | 'blue' | 'pink' | 'orange';
+/** Plain typed text as a note: one paragraph for each line. */
+export const textDoc = (text: string): NoteDoc => ({
+  type: 'doc',
+  content: text.split('\n').map((t) => ({ type: 'paragraph', ...(t ? { content: [{ type: 'text', text: t }] } : {}) })),
+});

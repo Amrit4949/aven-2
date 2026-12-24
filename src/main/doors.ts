@@ -13,7 +13,13 @@ export type AppAnswers = {
 };
 type Anything = (...args: unknown[]) => unknown;
 
-export function openDoors(win: () => BrowserWindow | null, library: () => Library, answers: Partial<AppAnswers>): void {
+export function openDoors(
+  win: () => BrowserWindow | null,
+  library: () => Library,
+  answers: Partial<AppAnswers>,
+  /** Told after a write of the first door has worked. */
+  wrote: (name: LibraryCall, args: unknown[], result: unknown) => void,
+): void {
   const check = (event: IpcMainInvokeEvent, known: boolean, args: unknown) => {
     if (event.senderFrame !== win()?.webContents.mainFrame || !known || !Array.isArray(args))
       throw new Error('Not allowed');
@@ -23,7 +29,9 @@ export function openDoors(win: () => BrowserWindow | null, library: () => Librar
     check(event, LIBRARY_CALLS.includes(name), args);
     try {
       const open = library();
-      return await (open[name] as Anything).apply(open, args);
+      const result = await (open[name] as Anything).apply(open, args);
+      wrote(name, args, result);
+      return result;
     } catch (e) {
       throw tagged(e);
     }

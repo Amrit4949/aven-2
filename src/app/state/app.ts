@@ -9,7 +9,7 @@ import type { Why } from '../../shared/api';
 import { library } from './library';
 import { applyLook, readLook, type Look } from './look';
 import type { SaveState } from './saver';
-import { flushAll, keepSetting, onSaving, unkeptSettings } from './savers';
+import { flushAll, keepAside, keepSetting, onSaving, unkeptSettings } from './savers';
 
 export type Place = { view: 'home' } | { view: 'tasks' } | { view: 'notes'; name: string; where: Where };
 /** Where one is: a place, and the note open there. `draft` is a new note that is not in the library yet. */
@@ -111,7 +111,9 @@ export const useApp = create<App>((set, get) => {
       window.aven.onNews((news) => set({ news: news.text }));
       window.aven.onFlush(async () => {
         for (const save of beforeClosing) save();
-        return openNoteSaver.flush();
+        if (await openNoteSaver.flush()) return true;
+        await keepAside();
+        return false;
       });
       await get().refresh();
     },

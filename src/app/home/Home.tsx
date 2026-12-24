@@ -1,7 +1,7 @@
 /* The first page: what was open last, what is to be done, and a place to write at once. */
 
 import { useEffect, useRef, useState } from 'react';
-import type { NoteDoc } from '../../shared/doc/types';
+import { textDoc } from '../../shared/doc/types';
 import { fileUrl } from '../note/editor';
 import { when } from '../list/NoteList';
 import { ALL, beforeClosing, useApp } from '../state/app';
@@ -13,11 +13,6 @@ import { useNow } from '../ui/useNow';
 export function greeting(hour: number): string {
   return hour < 5 ? 'Good night' : hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
 }
-const asDoc = (text: string): NoteDoc => ({
-  type: 'doc',
-  content: text.split('\n').map((t) => ({ type: 'paragraph', ...(t ? { content: [{ type: 'text', text: t }] } : {}) })),
-});
-
 export function Home() {
   const { recent, openNote, go } = useApp();
   const time = useNow();
@@ -151,7 +146,7 @@ function QuickNote() {
   const { refresh, set } = useApp();
   const [text, setText] = useKept('quickNote');
   const save = () =>
-    void library.createNote({ doc: asDoc(text.trim()) }).then(async () => {
+    void library.createNote({ doc: textDoc(text.trim()) }).then(async () => {
       setText('');
       await refresh();
       set({ toast: 'Saved to the Inbox' });

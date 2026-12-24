@@ -3,6 +3,8 @@
    when all of it is, and closing asks all of it. */
 
 import type { Why } from '../../shared/api';
+import { textDoc } from '../../shared/doc/types';
+import { ask } from './ask';
 import { library } from './library';
 import type { Saver, SaveState } from './saver';
 import { asTrouble } from './trouble';
@@ -15,6 +17,9 @@ export interface Held {
 const holding = new Map<string, Held>();
 /** Settings that could not be written: the value that is still wanted, and why it failed. */
 const unkept = new Map<string, { value: unknown; why: Why }>();
+/** The newest write of each setting: only that one may say what is still waiting. */
+const latest = new Map<string, number>();
+let writes = 0;
 let writing: Promise<unknown> = Promise.resolve();
 let again: ReturnType<typeof setTimeout> | undefined;
 let tell: (saving: SaveState, why: Why | null) => void = () => undefined;
@@ -42,12 +47,13 @@ export const heldNotes = (): [string, Held][] => [...holding];
 
 /** Writes a setting. If it cannot be written it is kept here and tried again. */
 export function keepSetting(key: string, value: unknown): Promise<void> {
+  const mine = (writes += 1);
+  latest.set(key, mine);
+  unkept.delete(key); // this value takes the place of any that was still waiting
   const done = library.saveSetting(key, value).then(
-    () => {
-      unkept.delete(key);
-      say();
-    },
+    () => say(),
     (e: unknown) => {
+      if (latest.get(key) !== mine) return;
       unkept.set(key, { value, why: asTrouble(e).why });
       say();
       clearTimeout(again);
@@ -69,4 +75,17 @@ export async function flushAll(): Promise<boolean> {
   retrySettings();
   await writing;
   return notes.every(Boolean) && unkept.size === 0;
+}
+
+/** What a setting is called when its words have to be kept aside. */
+const PADS: Record<string, string> = { scratchPad: 'Scratch pad', quickNote: 'Quick note' };
+
+/** Writes what could not be saved into small files beside the library, for the next start. */
+export async function keepAside(): Promise<void> {
+  const notes = [...holding].map(([id, h]) => ask('note.rescue', id, h.notebookId, h.saver.unsaved()));
+  const pads = [...unkept]
+    .filter(([key]) => PADS[key])
+    .map(([key, { value }]) => ask('note.rescue', key, 'inbox', { title: PADS[key], doc: textDoc(String(value)) }));
+  // One that fails must not stop the others; the main process remembers it and says so in its question.
+  await Promise.allSettled([...notes, ...pads]);
 }

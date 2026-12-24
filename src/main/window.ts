@@ -1,6 +1,6 @@
 /* The one window: how it looks, where it may go, and how it closes. */
 
-import { app, BrowserWindow, ipcMain, nativeTheme, shell } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, nativeTheme, shell } from 'electron';
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
@@ -21,7 +21,13 @@ function windowState(): { width: number; height: number; x?: number; y?: number;
   }
 }
 
-export function openWindow(): BrowserWindow {
+/** What the closing question needs to know about words kept aside. */
+export interface Closing {
+  begin: () => void;
+  keptAside: () => boolean;
+}
+
+export function openWindow(closing: Closing): BrowserWindow {
   const { theme, full, ...place } = windowState();
   let now: Theme = theme;
   const win = new BrowserWindow({
@@ -69,22 +75,62 @@ export function openWindow(): BrowserWindow {
   ipcMain.removeAllListeners('theme');
   ipcMain.on('theme', onTheme);
 
-  // Closing waits for the last words to be saved, but never longer than four seconds.
+  // Closing waits for the last words. Aven closes by itself only when the window says all are saved.
   let ready = false;
+  let asking = false;
   win.on('close', (e) => {
     writeFileSync(statePath(), JSON.stringify({ ...win.getNormalBounds(), full: win.isMaximized(), theme: now }));
     if (ready) return;
     e.preventDefault();
-    const go = () => {
+    if (asking) return;
+    asking = true;
+    closing.begin();
+    void mayClose(win, closing.keptAside).then((yes) => {
+      asking = false;
+      if (!yes) return;
       ready = true;
       win.close();
-    };
-    const late = setTimeout(go, 4000);
-    ipcMain.once('flushed', () => {
-      clearTimeout(late);
-      go();
     });
-    win.webContents.send('flush');
   });
   return win;
+}
+
+/** Asks the window to save, and the person when it could not. True: the window may go. */
+async function mayClose(win: BrowserWindow, keptAside: () => boolean): Promise<boolean> {
+  ipcMain.removeAllListeners('flushed');
+  const answer = new Promise<boolean>((done) => {
+    ipcMain.once('flushed', (_event, clean: unknown) => done(clean === true));
+  });
+  win.webContents.send('flush');
+  for (;;) {
+    let late: NodeJS.Timeout | undefined;
+    const silence = new Promise<null>((done) => {
+      late = setTimeout(done, 4000, null);
+    });
+    const clean = await Promise.race([answer, silence]);
+    clearTimeout(late);
+    if (clean === true) return true;
+    if (clean === false) {
+      const detail = keptAside()
+        ? 'They have been kept aside. If you close now, they come back as a note when Aven next starts.'
+        : 'They could not be kept aside either. If you close now they are lost. Keep Aven open and copy them to another place.';
+      return secondChosen(win, 'Your last words are not saved yet.', detail, 'Keep Aven open');
+    }
+    const hung = 'If you close now, words typed in the last moments may be lost.';
+    if (await secondChosen(win, 'Aven does not answer.', hung, 'Wait')) return true;
+  }
+}
+
+/** A question whose safe answer comes first, and is what Escape means. True: "Close anyway". */
+async function secondChosen(win: BrowserWindow, message: string, detail: string, safe: string): Promise<boolean> {
+  const { response } = await dialog.showMessageBox(win, {
+    type: 'warning',
+    message,
+    detail,
+    buttons: [safe, 'Close anyway'],
+    defaultId: 0,
+    cancelId: 0,
+    noLink: true,
+  });
+  return response === 1;
 }

@@ -6,6 +6,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { News } from '../shared/api';
 import { openDoors } from './doors';
+import { Rescue } from './keeper/rescue';
 import { Library } from './library/library';
 import { why } from './library/trouble';
 import { openWindow } from './window';
@@ -79,15 +80,29 @@ else {
     session.defaultSession.setPermissionRequestHandler((_w, what, answer) =>
       answer(what === 'media' || what === 'clipboard-sanitized-write'),
     );
+    const rescue = new Rescue(library.folder);
+    let back = rescue.bringBack(library).back;
     openDoors(
       () => win,
       () => library,
       {
+        'library.state': () => {
+          const state = { ok: true as const, back };
+          back = 0; // said once
+          return state;
+        },
         'library.openFolder': () => void shell.openPath(library.folder),
+        'note.rescue': (noteId, notebookId, change) => rescue.keep(noteId, notebookId, change),
       },
+      (call, args, result) => rescue.wrote(call, args, result),
     );
     const show = () => {
-      win = openWindow();
+      win = openWindow({
+        begin: () => {
+          rescue.failed = false;
+        },
+        keptAside: () => !rescue.failed,
+      });
       win.on('closed', () => {
         win = null;
       });

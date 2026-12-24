@@ -1,6 +1,7 @@
 /* npm run test:app, fourth part: what goes wrong, and whether Aven says so and keeps the words.
    The held file is real: a second program holds it. A full disk and a file that may not be written
    cannot be made on every machine, so inside the app SQLite is made to answer as it would then. */
+import { readdirSync } from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { clean, fill, scratch, startApp, until } from './app.mjs';
@@ -126,6 +127,95 @@ for (const [what, code, message, says] of [
   check(`${what}: and the bar goes by itself`, await barGone());
 }
 
+// ---- closing while words cannot be saved ------------------------------------------------------
+/** Answers Aven's questions for the person, and remembers what was asked. */
+const answerWith = (button) =>
+  app.evaluate(({ dialog }, label) => {
+    globalThis.asked = [];
+    dialog.showMessageBox = async (_window, box) => {
+      globalThis.asked.push({ message: box.message, detail: box.detail, buttons: box.buttons });
+      return { response: box.buttons.indexOf(label) };
+    };
+  }, button);
+const asked = () => app.evaluate(() => globalThis.asked);
+const closeWindow = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].close());
+
+const held = new DatabaseSync(file);
+held.exec('BEGIN EXCLUSIVE');
+await answerWith('Keep Aven open');
+await writeAtEnd(' typed-before-closing');
+await closeWindow();
+check(
+  'closing with words that cannot be saved asks first',
+  await until(async () => (await asked()).length === 1, 9000),
+);
+let [question] = await asked();
+check(
+  'in plain words, with Keep Aven open first',
+  question?.message === 'Your last words are not saved yet.' &&
+    question.buttons.join() === 'Keep Aven open,Close anyway',
+  JSON.stringify(question),
+);
+check('the words have been kept aside', question?.detail.startsWith('They have been kept aside'), question?.detail);
+await page.waitForTimeout(500);
+check(
+  '"Keep Aven open" keeps it open, with the words',
+  (await page.locator('.note').textContent()).includes('typed-before-closing'),
+);
+
+await answerWith('Close anyway');
+const gone = app.waitForEvent('close');
+await closeWindow();
+await gone;
+const rescued = () => readdirSync(path.join(profile, 'Library', 'rescue')).filter((n) => n.endsWith('.json'));
+check('"Close anyway" closes and leaves the words in a rescue file', rescued().length > 0);
+check('they are not in the library', !textOf(NOTE).includes('typed-before-closing'));
+held.exec('ROLLBACK');
+held.close();
+const count = () => ask('SELECT count(*) AS n FROM notes')[0].n;
+const before = count();
+const textBefore = textOf(NOTE);
+
+await start();
+check(
+  'the next start says they are back',
+  await until(async () => (await page.locator('.toast').textContent()).includes('(rescued)')),
+);
+check(
+  'as one new note beside the old one',
+  count() === before + 1 && textOf(`${NOTE} (rescued)`).includes('typed-before-closing'),
+);
+check('the note they were typed in is as it was', textOf(NOTE) === textBefore);
+check(
+  'the rescue file is put away, not removed',
+  rescued().length === 0 && readdirSync(path.join(profile, 'Library', 'rescue', 'done')).length > 0,
+);
+
+// A window that does not answer: Aven asks after four seconds, and waits when told to.
+await app.evaluate(({ dialog, ipcMain }) => {
+  globalThis.asked = [];
+  const answers = ['Wait', 'Close anyway'];
+  dialog.showMessageBox = async (_window, box) => {
+    globalThis.asked.push({ message: box.message, detail: box.detail, buttons: box.buttons });
+    return { response: box.buttons.indexOf(answers.shift()) };
+  };
+  const once = ipcMain.once.bind(ipcMain);
+  ipcMain.once = (name, hear) => (name === 'flushed' ? ipcMain : once(name, hear));
+});
+const started = Date.now();
+const over = app.waitForEvent('close', { timeout: 20_000 });
+await closeWindow();
+await until(async () => (await asked()).length === 1, 9000);
+[question] = await asked();
+check(
+  'a window that does not answer: asked after four seconds',
+  question?.message === 'Aven does not answer.' && question.buttons.join() === 'Wait,Close anyway',
+  JSON.stringify(question),
+);
+await over;
+check('after "Wait" it waited four seconds more', Date.now() - started >= 7900, `${Date.now() - started} ms`);
+
+await start();
 await app.close();
 clean(profile);
 process.stdout.write(bad ? `${bad} BAD\n` : 'all good\n');
