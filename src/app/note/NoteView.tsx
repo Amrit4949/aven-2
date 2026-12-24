@@ -16,6 +16,7 @@ import { Popover, useMenu } from '../ui/layers';
 import { useNoteEditor } from './editor';
 import { FindBar } from './FindBar';
 import { LinkBox } from './LinkBox';
+import { LinkedFrom } from './LinkedFrom';
 import { LinkPicker } from './LinkPicker';
 import { Lit } from './Lit';
 import { PenBar } from './PenBar';
@@ -109,6 +110,7 @@ export function NoteView() {
             onKeyDown={(e) => intoPage(e, editor)}
           />
           <EditorContent editor={editor} className="note-holder" />
+          {note && <LinkedFrom key={note.id} id={note.id} />}
         </div>
       </div>
       {note && <Footer note={note} reload={reload} write={write} />}

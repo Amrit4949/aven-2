@@ -38,6 +38,8 @@ await runPart('trash');
 /* When another window takes the focus, the browser ends the word that is being composed, in any field of any
    page, and the signs sent after it begin a new one. So nothing else may open a window meanwhile. */
 await runPart('hindi');
+/* Copies a link and pastes it: the clipboard is one for the whole machine. */
+await runPart('links');
 /* Lays out and draws hundreds of pages. Beside it, on a machine with two processors, `held` once waited more than
    its five seconds for the window. */
 await runPart('old-ink');

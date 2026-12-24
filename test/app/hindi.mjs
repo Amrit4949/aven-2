@@ -188,6 +188,94 @@ check(
 );
 await page.keyboard.press('Escape');
 
+// ---- "[[" in the note, and typing there while words are lit ------------------------------------------
+const make = (title, text) =>
+  page.evaluate(
+    ([title, text]) =>
+      window.aven
+        .call('createNote', [
+          {
+            title,
+            doc: { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text }] }] },
+          },
+        ])
+        .then((n) => n.id),
+    [title, text],
+  );
+const preamble = await make('संविधान की प्रस्तावना', 'हम भारत के लोग');
+const writer = await make('Hindi links', 'पढ़ें');
+await side('Home').click();
+await side('Notes').click();
+await page.locator('.list-row', { hasText: 'Hindi links' }).click();
+await wait(400);
+const line = () => page.locator('.note > p').first().textContent();
+const chips = () => page.locator('.note [data-chip="noteLink"]');
+const SAMVIDHAN = ['स', 'सं', 'संव', 'संवि', 'संविध', 'संविधा', 'संविधान'];
+/** The same in the note itself, where there is no field with a value to read. */
+async function writeInNote(word, steps) {
+  const acted = [];
+  const had = await line();
+  for (const step of steps) {
+    await compose(step);
+    for (const key of KEYS) {
+      const { taken, left } = await imeKey(key);
+      if (taken || left) acted.push(key);
+    }
+    if ((await line()) !== had + step) acted.push(`“${await line()}”`);
+  }
+  await commit(word);
+  await wait(200);
+  return acted;
+}
+await page.locator('.note > p').first().click();
+await page.keyboard.press('End');
+await page.keyboard.type(' [[');
+await page.locator('.link-menu').waitFor();
+quiet('link list', await writeInNote('संविधान', SAMVIDHAN));
+check('the words arrive whole after “[[”', (await line()) === 'पढ़ें [[संविधान', await line());
+check('no link was put in by the keys of the input method', (await chips().count()) === 0);
+check(
+  'the list offers the note by the whole word',
+  await until(async () =>
+    (await page.locator('.link-menu .menu-label').allTextContents()).includes('संविधान की प्रस्तावना'),
+  ),
+);
+await page.keyboard.press('Enter');
+check('Enter afterwards puts the link in', await until(async () => (await chips().count()) === 1), await line());
+check('to the note meant', await until(() => stored2().includes(preamble)));
+function stored2() {
+  return one('SELECT doc FROM notes WHERE id = ?', writer).doc;
+}
+
+await page.keyboard.press('Control+f');
+await page.locator('.find-bar [aria-label="Find"]').fill('पढ़ें');
+await page
+  .locator('.note > p')
+  .first()
+  .click({ position: { x: 4, y: 8 } });
+await page.keyboard.press('End');
+await page.keyboard.type(' ');
+quiet('typing with the find bar open', await writeInNote('राज्य सभा', RAJYA));
+check('the words arrive whole', (await line()).endsWith(' राज्य सभा'), await line());
+check('and the found word is still lit', (await page.locator('.note .find-hit').count()) >= 1);
+await page.keyboard.press('Escape');
+
+await page.keyboard.press('Control+k');
+await page.locator('.palette input').fill('पढ़ें');
+await page.locator('.palette-row', { hasText: 'Hindi links' }).click();
+await wait(400);
+check('the searched word is lit', (await page.locator('.note .find-hit').count()) === 1);
+await page
+  .locator('.note > p')
+  .first()
+  .click({ position: { x: 4, y: 8 } });
+await page.keyboard.press('End');
+await page.keyboard.type(' ');
+quiet('typing while words are lit', await writeInNote('नीति', NITI));
+check('the words arrive whole', (await line()).endsWith(' नीति'), await line());
+check('and then the lights go out', await until(async () => (await page.locator('.note .find-hit').count()) === 0));
+await wait(1500);
+
 const heard = await page.evaluate(() => window.composed);
 check(
   'the browser did compose these words',
@@ -196,4 +284,4 @@ check(
     heard.includes('compositionend नीति'),
   heard.join(' | '),
 );
-await kit.end([], [mine]);
+await kit.end([], [mine, preamble, writer]);

@@ -299,6 +299,65 @@
 .note-holder {
   position: relative;
 }
+/* the notes that point at this one */
+.linked-from {
+  margin-top: 32px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+.linked-head {
+  height: 30px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px 0 4px;
+  border-radius: var(--r-sm);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-2);
+}
+.linked-head:hover {
+  background: var(--hover);
+}
+.linked-from ul {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+}
+.linked-from li button {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  padding: 6px 8px;
+  border-radius: var(--r-sm);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.linked-from li button:hover {
+  background: var(--hover);
+}
+.linked-from li b {
+  font-weight: 600;
+}
+.linked-from li span {
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+/* the list that "[[" opens */
+.link-menu {
+  width: 320px;
+}
+.menu-side {
+  flex: none;
+  max-width: 110px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--text-3);
+}
+
 .note-foot {
   min-height: 40px;
   flex: none;
@@ -426,6 +485,7 @@ button.chip:hover {
   .note-top,
   .toolbar,
   .find-place,
+  .linked-from,
   .note-foot {
     display: none !important;
   }
