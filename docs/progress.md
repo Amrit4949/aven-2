@@ -56,6 +56,9 @@ Phase 05, `docs/phases/05-find-links-answers.md`, is built on the branch `phase-
 - Hindi composed by the browser in the comment box and in editing a comment (`hindi.mjs`). No other field came with these steps.
 - Looked at: the box, the shown comment, the list, the outline, the menus and Settings, Writing in White, Paper and Dark at 1360 and 683; box, list, outline and menus at 480 px and app size 150 %.
 
+- **Run 51633440049 (commit 884834e): red on both, and what each was.** Windows did not build: `Comments.tsx` and `comments.ts` are one name there. The second is `commentRows.ts` now, and `test/names.test.ts` is red on Linux for such a pair. Linux: one check of `comments.mjs` counted the list before its rows had come; the list also said "No comments yet" for that moment, and shows nothing now.
+- **In the same run a test of phase 02 passed its time on Windows:** `oldAgain.test.ts`, "stopped after any step", 28 s of its 5; in the two green runs before 1.2 s. Every other test file took about what it did then, here it takes 0.2 s on `main` and on this branch, and this phase changed no code it runs. The cause is not found: the log does not say which step waited. The test now names every step that takes more than a second. The `EPERM` after it came of the test still running when its folder was removed.
+
 **Not proven.**
 
 - Nothing on the owner's computer, and no real old library.

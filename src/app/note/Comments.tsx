@@ -9,7 +9,7 @@ import { penKey } from '../../editor/pen/penLayer';
 import type { NoteComment } from '../../main/library/library';
 import { Button } from '../ui/controls';
 import { Popover, type Anchor } from '../ui/layers';
-import { addComment, finish, onDay, useComments, wordsAt, write } from './comments';
+import { addComment, finish, onDay, useComments, wordsAt, write } from './commentRows';
 import { TypedField, useTyped } from './typed';
 
 type Box =
@@ -23,7 +23,7 @@ const anchorAt = (editor: Editor, { from, to }: { from: number; to: number }): A
 });
 
 export function Comments({ editor, noteId, readOnly }: { editor: Editor; noteId: string; readOnly: boolean }) {
-  const rows = useComments(noteId);
+  const rows = useComments(noteId) ?? [];
   const [box, setBox] = useState<Box | null>(null);
   const close = () => setBox(null);
 

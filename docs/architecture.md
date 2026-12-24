@@ -35,7 +35,7 @@ The window shows and edits. It has no Node, no network and no file access; a str
 | `src/app/state/` | `writing.ts` the look of new notes, `actions.ts` all that is done from menus, keys and dragging, each with its Undo, `app.ts` the one store, `saver.ts`, `savers.ts` all words not yet on disk, `library.ts` and `ask.ts` the doors, `trouble.ts`, `look.ts` |
 | `src/app/old/` | The dialog and the report; `run.ts` keeps the state while the dialog is closed |
 | `src/app/recover/` | The screen shown when the library cannot be opened |
-| `src/app/note/` | The open note: `NoteView.tsx`, `useOpenNote.ts`, `FindBar.tsx`, `Lit.tsx` words lit after a search, `LinkPicker.tsx`, `LinkedFrom.tsx`, `Outline.tsx`, `WordCount.tsx`, `folds.ts` what is kept of folds, `Comments.tsx` the box beside the words, `CommentList.tsx` all of a note, `typed.tsx` a field whose words are kept, `comments.ts`, `useNoteLinks.ts`, `useArrive.ts` what is done once a note is open, tools and menus |
+| `src/app/note/` | The open note: `NoteView.tsx`, `useOpenNote.ts`, `FindBar.tsx`, `Lit.tsx` words lit after a search, `LinkPicker.tsx`, `LinkedFrom.tsx`, `Outline.tsx`, `WordCount.tsx`, `folds.ts` what is kept of folds, `Comments.tsx` the box beside the words, `CommentList.tsx` all of a note, `typed.tsx` a field whose words are kept, `commentRows.ts`, `useNoteLinks.ts`, `useArrive.ts` what is done once a note is open, tools and menus |
 | `src/app/{home,search,settings}/` | The other screens |
 | `src/app/list/` | `NoteList.tsx`, `ListRow.tsx`, `useRows.ts` what pointer and keys do, `NoteMenu.tsx`, `SeveralBar.tsx`, `Resizer.tsx` |
 | `src/app/shell/` | `Sidebar.tsx`, `SideRow.tsx` a row and its renaming, `placeMenu.tsx` what a right press offers, `sideDrag.ts`, `sections.ts` |

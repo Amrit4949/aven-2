@@ -101,6 +101,8 @@ Each of these cost time once. Read the part that belongs to your phase.
 - Strokes that a program draws are too good. A bar chosen with them was sure of pages with 10 of 100 wrong once the strokes were as uneven as a hand's (`oldHand.ts`).
 - The clipboard is one for the whole machine. A test that reads it empties it first, or it finds what another part left.
 - A green build proves little. Start the app and press the thing.
+- On Windows `Comments.tsx` and `comments.ts` are one name for an import: the build fails there although Linux is green (`test/names.test.ts`).
+- A list read from the library arrives a moment after its box opens. Until then show nothing, not "none yet", and a test waits for the rows.
 - Give the app 60 ms after a key before looking; 400 ms and more before looking into the library.
 - Tests use made-up notes and a folder of their own. If a test needs `Aven 2` or `Aven` in `%APPDATA%`, it is wrong. The one exception is `test/app/installed.mjs`: it has to prove what happens in the true folders, so it runs only on GitHub's Windows machine and stops if one of them is there already.
 - A new note puts the caret on its page. A test that types a title must wait for that first, or the title lands in the note.

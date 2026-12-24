@@ -9,13 +9,14 @@ import { useApp } from '../state/app';
 import { Button, IconButton } from '../ui/controls';
 import { useLayer } from '../ui/layers';
 import { useDialog } from '../ui/useDialog';
-import { commented, finish, onDay, useComments, write } from './comments';
+import { commented, finish, onDay, useComments, write } from './commentRows';
 import { intoSight } from './intoSight';
 import { TypedField, useTyped } from './typed';
 
 export function CommentList({ editor, noteId, readOnly }: { editor: Editor; noteId: string; readOnly: boolean }) {
   const set = useApp((s) => s.set);
-  const rows = useComments(noteId);
+  const loaded = useComments(noteId);
+  const rows = loaded ?? [];
   const [editing, setEditing] = useState<string | null>(null);
   const close = () => set({ dialog: null });
   useLayer(close);
@@ -47,7 +48,7 @@ export function CommentList({ editor, noteId, readOnly }: { editor: Editor; note
           <h2>Comments</h2>
           <IconButton icon="close" label="Close" keys="Esc" onClick={close} />
         </header>
-        {!rows.length ? (
+        {!loaded ? null : !rows.length ? (
           <p className="browse-empty">No comments yet. Choose words and press Ctrl+Shift+M.</p>
         ) : (
           <ul className="comment-list">

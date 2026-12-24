@@ -195,7 +195,11 @@ const listOpen = async () => {
 const items = kit.page.locator('.comment-list li');
 const still = snapshot();
 await listOpen();
-check('“Comments” lists all of the note', (await items.count()) === 4, String(await items.count()));
+check(
+  '“Comments” lists all of the note',
+  await until(async () => (await items.count()) === 4),
+  String(await items.count()),
+);
 const gone = items.filter({ hasText: 'A third retire' });
 check(
   'one whose words are gone is listed with its words as they were',

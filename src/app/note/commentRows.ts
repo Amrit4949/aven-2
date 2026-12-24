@@ -11,10 +11,10 @@ import { library } from '../state/library';
 import { keepComment } from '../state/savers';
 import { asTrouble } from '../state/trouble';
 
-/** The comments of one note, read again when something beside the words changed. */
-export function useComments(noteId: string): NoteComment[] {
+/** The comments of one note, read again when something beside the words changed; null until they are here. */
+export function useComments(noteId: string): NoteComment[] | null {
   const touched = useApp((s) => s.touched);
-  const [rows, setRows] = useState<{ id: string; list: NoteComment[] }>({ id: noteId, list: [] });
+  const [rows, setRows] = useState<{ id: string; list: NoteComment[] } | null>(null);
   useEffect(() => {
     let old = false;
     void library.comments(noteId).then(
@@ -27,7 +27,7 @@ export function useComments(noteId: string): NoteComment[] {
       old = true;
     };
   }, [noteId, touched]);
-  return rows.id === noteId ? rows.list : [];
+  return rows?.id === noteId ? rows.list : null;
 }
 
 /** Where the words of each comment stand now, and how they read. A comment whose words are gone has none. */
