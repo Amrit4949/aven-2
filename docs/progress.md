@@ -4,7 +4,7 @@ Newest first. One entry per session: what works now, what was decided, what is o
 
 ## Next
 
-The review of phase 04 is being finished on the branch `phase-04`: it waits for the Windows run.
+Phase 05, `docs/phases/05-find-links-answers.md`. Phase 04 is reviewed and in `main`. The owner's real library has not been brought in yet: "On the owner's computer" in the review of phase 03 does it for phases 02 and 03 together.
 
 ## Open points
 
@@ -46,7 +46,9 @@ The review of phase 04 is being finished on the branch `phase-04`: it waits for 
 **Checks, with their real results.**
 
 - Clean copy of f892e47, as it was built, with the old page's letters: types, lint, format, 182 quick tests and 1 skipped, all app parts good.
-- The runs of the mended state: written here when they are done.
+- Clean copy of 7f5254c, which has the app as it is now, the same way: all good, 193 quick tests and 1 skipped, all thirteen app parts. After it only tests and texts changed.
+- Four Windows runs were needed, and each fault was in a test, not in Aven. The first (51597270191) was red because 450 old notes, brought in for a test, took longer on that disk than the 5 s a test may; they come without waiting for the disk now. On Linux the same run was red in `hindi`: the window of another part took the focus, and then the browser ends a word that is being composed, in a plain field outside Aven too. So `hindi` runs by itself, like `trash`. The second (51598355482) was red because the new test that kills a program held up the disk for two older tests beside it; it is lighter now, and still red if a write is not whole. The third (51599263055) was green in all but `several`: it had killed only the shell that starts Aven on Windows, and the next start met the one still running. It kills Aven itself now. No time limit and no check was loosened.
+- Run 51600932072 (commit c9af71a, the last with code or tests): Linux, Windows and report green. 193 quick tests and 1 skipped, all thirteen app parts, installer, installed app; on Linux also the really full disk. Of its pictures the list was looked at, White at 1360 and Dark at 683.
 - 2,000 notes of about 8 KB, Linux here: "Notes" opens in 76 to 82 ms; 222 jumps to the end without a gap; all 2,000 to the trash in 0.4 s, back with Ctrl+Z in 0.5 s.
 
 **Not proven.**
