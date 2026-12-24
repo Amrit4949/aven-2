@@ -25,12 +25,17 @@ const many = (n: number) =>
       updatedAt: START - (i + 1) * DAY + 5,
     }),
   );
-const old = () =>
-  bring({
+/* Each old note comes in a write of its own and waits for the disk. On a slow one 450 of them take longer than
+   a test may, and what is asked here is not how they come: so only while they come, nobody waits for it. */
+const old = async () => {
+  lib.db.exec('PRAGMA synchronous = OFF');
+  await bring({
     notes: many(450),
     notebooks: [{ id: 'nb-polity', name: 'Polity', createdAt: 77 }],
     meta: { spaces: { v: 1, items: [{ id: 's1', name: 'Prelims', notebookIds: ['nb-polity'] }] } },
   });
+  lib.db.exec('PRAGMA synchronous = FULL');
+};
 
 /** All that moving, ordering, tagging, renaming and hiding must leave as it was. */
 const untouched = () => ({

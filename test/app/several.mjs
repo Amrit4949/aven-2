@@ -143,6 +143,17 @@ check('those that went together can be chosen together', (await chosen()) === `$
 await bar('Restore').click();
 check('and come back without the older ones', await until(() => same(state(), begin)), `${live()} ${binned()}`);
 
+// ---- a choice that comes too late --------------------------------------------------------------------
+await side('Notes').click();
+await (await first()).focus();
+await page().evaluate(() => {
+  const at = document.activeElement;
+  at.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', ctrlKey: true, bubbles: true, cancelable: true }));
+  [...document.querySelectorAll('.side-row')].find((el) => el.textContent.startsWith('Polity')).click();
+});
+await wait(800);
+check('Ctrl+A and at once another place: nothing is chosen there', (await chosen()) === '', await chosen());
+
 // ---- closed and killed in the middle -----------------------------------------------------------------
 const wholeOr = (now, a, b) => same(now, a) || b(now);
 let whole = true;
