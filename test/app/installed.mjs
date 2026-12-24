@@ -1,11 +1,11 @@
 /* What the owner will really get, on the Windows machine of the checks: installs Aven 2 beside a made-up old
-   Aven, keeps a note with it over a restart and over a second install, and removes it again. After each step
+   Aven, brings its notes in, keeps a note with it over a restart and over a second install, and removes it again. After each step
    the old Aven must be exactly as it was, and after the last one the library must still be there.
    It uses the true folders of Windows, because that is what it has to prove. So it never runs on a person's
    computer, and it stops if any of those folders is there already. */
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { startApp } from './app.mjs';
@@ -35,7 +35,7 @@ const check = (name, ok, more = '') => {
   process.stdout.write(`${ok ? 'ok  ' : 'BAD '} ${name}${ok ? '' : `  ${more}`}\n`);
 };
 
-// The old Aven, made up: the folders of docs/old-aven.md, with a few files that only look like it.
+// The old Aven, made up.
 const make = (dir, files) => {
   for (const [name, words] of Object.entries(files)) {
     const file = path.join(dir, name);
@@ -43,15 +43,9 @@ const make = (dir, files) => {
     writeFileSync(file, words);
   }
 };
-make(oldData, {
-  'IndexedDB/app_aven_0.indexeddb.leveldb/CURRENT': 'MANIFEST-000001\n',
-  'IndexedDB/app_aven_0.indexeddb.leveldb/MANIFEST-000001': 'made up',
-  'IndexedDB/app_aven_0.indexeddb.leveldb/000003.log': 'a made-up old note: भारत का संविधान '.repeat(4000),
-  'IndexedDB/app_aven_0.indexeddb.leveldb/LOCK': '',
-  'IndexedDB/app_aven_0.indexeddb.blob/1/00/1': Buffer.alloc(100_000, 7),
-  'Local Storage/leveldb/000003.log': 'aven.theme paper',
-  Preferences: '{}',
-});
+// Its library is a whole one with made-up notes, written by Chromium, so that the installed app can bring it in.
+const { oldFolder, records } = await import('./standIn.mjs');
+cpSync(oldFolder, oldData, { recursive: true, preserveTimestamps: true });
 make(oldProgram, {
   'Aven.exe': 'a made-up program',
   'Uninstall Aven.exe': 'a made-up remover',
@@ -138,6 +132,18 @@ check(
 );
 
 await session(async (page) => {
+  // It finds the old library in the true folder by itself.
+  const dialog = page.locator('.dialog.bring');
+  await dialog.getByRole('button', { name: 'Bring them in' }).click({ timeout: 60_000 });
+  await dialog.locator('.bring-good').waitFor({ timeout: 120_000 });
+  const all = records.notes.length - 1; // one is empty
+  const told = await dialog.innerText();
+  check(
+    'the installed app brings the old notes in, every word checked',
+    told.includes(`${all} of ${all} notes, every word checked`) && told.includes('The old Aven is as it was.'),
+    told,
+  );
+  await dialog.getByRole('button', { name: 'Start writing' }).click();
   await page.keyboard.press('Control+n');
   await page.locator('.note-view .note').waitFor();
   await page.keyboard.insertText(words);

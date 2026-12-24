@@ -1,7 +1,7 @@
 /* npm run test:app: bringing in old notes when it is stopped, cut off by the power, put off, met by an old
    Aven that is open, and from the copy in Drive. */
 import { spawn } from 'node:child_process';
-import { cpSync, existsSync, readdirSync } from 'node:fs';
+import { cpSync, existsSync, readdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import electronPath from 'electron';
@@ -139,6 +139,29 @@ if (process.platform === 'win32') {
   await button('Bring them in').waitFor({ timeout: 30_000 });
   check('and once it is closed it goes on', true);
 }
+await shut();
+
+// ---- an old library that is damaged ---------------------------------------------------------------
+const broken = path.join(root, 'broken');
+cpSync(oldFolder, broken, { recursive: true });
+const database = path.join(broken, 'IndexedDB', 'app_aven_0.indexeddb.leveldb');
+for (const name of readdirSync(database))
+  if (name !== 'LOCK') writeFileSync(path.join(database, name), 'rubbish '.repeat(50));
+const damaged = print(broken);
+process.env.AVEN_OLD = broken;
+const six = path.join(root, 'six');
+await start(six);
+await dialog().getByText('could not be read').waitFor({ timeout: 30_000 });
+await button('Not now').click();
+await page.waitForTimeout(600);
+await shut();
+check(
+  'an old library that cannot be read is said to be so, and is left as it is',
+  print(broken).join() === damaged.join(),
+);
+await start(six);
+await page.waitForTimeout(800);
+check('and does not stand in the way at the next start', (await dialog().count()) === 0);
 await shut();
 
 // ---- a folder of the Drive copy, when there is no old library ------------------------------------

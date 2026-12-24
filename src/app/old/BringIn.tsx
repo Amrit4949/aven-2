@@ -40,8 +40,9 @@ export function BringIn() {
   const box = useDialog();
   useEffect(() => leave, [leave]);
   const close = () => {
-    // Asked once at the start, and not again.
-    if (phase.at === 'found' && from === 'here' && !settings.oldAsked && !lastReport(settings)) {
+    // Asked once at the start, and not again. One that only has to be closed first is asked for the next time.
+    const answered = phase.at === 'found' || (phase.at === 'no' && phase.why !== 'open');
+    if (answered && from === 'here' && !settings.oldAsked && !lastReport(settings)) {
       setSetting('oldAsked', true);
       set({ toast: { text: 'You can bring them in later: Settings, Import and export.' } });
     }
