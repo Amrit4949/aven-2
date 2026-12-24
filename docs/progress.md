@@ -66,8 +66,20 @@ For whoever reads the report: compare `in the old library` with the old app's ow
 
 **Checks, with their real results.**
 
-- Linux, this session: types, lint and format clean, quick tests and app tests all good.
-- Windows: the run of this commit was not finished when this was written.
+- Run 51536915652 (commit e7599cd): Linux, Windows and report green. 141 quick tests and 1 skipped (needs `REAL_NOTES`), the eight app parts, installer (112.6 MB), installed app. On Linux also the two tests on a really full disk.
+- The stand-in: 309 old notes, 308 came (one is empty), 308 the same letter by letter; every record, title and time held against what Chromium had written. Pictures, a recording, a document and a drawing with all their bytes.
+- The old folder the same after every step, names, times and contents, on both machines. On Windows also in the true `%APPDATA%\Aven`, 104 things, with the installed app: brought in, started again, installed over, removed.
+- A second run changed nothing. Stopped, Aven killed, the window closed in the middle, the disk full in the middle: it went on and ended the same as in one go.
+- An old Aven that is open is noticed (tried on Windows only; Linux cannot tell).
+- 2,000 made-up old notes with 200 pictures, by a script here: 15 s, the main process never busy for more than 49 ms; a second look 0.14 s (it was 6 s before a query was mended).
+- Pictures looked at: found, going, report, Home and Settings in White, Paper and Dark at 1360 and 683, White at 480; the report with every line and very long titles; from Windows the dialog, the report and the desktop.
+
+**Four Windows runs were red before that one.**
+
+- The report did not come: it waited until Windows let go of the copied files. A fault of the app, mended: nobody waits for tidying up now.
+- "It can be cut off" was green on Windows without proving anything: the kill had ended only the shell that started Aven. The test now sees that Aven is gone.
+- "It waits while the pointer is on it" (`trash.mjs`, phase 01): windows of other parts, opening on the same screen, moved the pointer away. Made to happen on purpose here, two times of two. That part now runs alone; its check is unchanged.
+- The made-up notes had dates up to 2029 and pushed today's note out of the list.
 
 **Not proven.**
 
