@@ -2,7 +2,7 @@
    into the library file itself to see what was really saved. */
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { clean, fill, scratch, startApp } from './app.mjs';
+import { clean, fill, scratch, startApp, until } from './app.mjs';
 
 const profile = scratch();
 fill(profile);
@@ -18,16 +18,6 @@ let bad = 0;
 const check = (name, ok, more = '') => {
   if (!ok) bad += 1;
   process.stdout.write(`${ok ? 'ok  ' : 'BAD '} ${name}${ok ? '' : `  ${more}`}\n`);
-};
-const until = async (fn, ms = 4000) => {
-  const end = Date.now() + ms;
-  while (Date.now() < end) {
-    if (await fn()) return true;
-    await new Promise((r) => {
-      setTimeout(r, 50);
-    });
-  }
-  return false;
 };
 const same = (a, b, except = []) =>
   Object.keys(a).filter(

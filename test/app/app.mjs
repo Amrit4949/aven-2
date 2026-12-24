@@ -5,10 +5,24 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import electronPath from 'electron';
 import { _electron } from 'playwright-core';
+import { sayWhy, watch } from './why.mjs';
 
 export const scratch = () => mkdtempSync(path.join(process.env.SCRATCH ?? tmpdir(), 'aven-'));
 // Windows holds on to a file for a moment after its program has closed, so removing is tried again.
 export const clean = (dir) => rmSync(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 });
+
+/** Asks until the answer is yes. If it never is, says why that may be, and answers no. */
+export async function until(fn, ms = 4000) {
+  const end = Date.now() + ms;
+  while (Date.now() < end) {
+    if (await fn()) return true;
+    await new Promise((r) => {
+      setTimeout(r, 50);
+    });
+  }
+  await sayWhy(`asked for ${ms} ms and was never answered with yes`);
+  return false;
+}
 
 /** Puts the made-up study notes into a scratch folder. */
 export function fill(profile) {
@@ -36,6 +50,7 @@ export async function startApp(profile, { size = [1360, 860], scale = 1, args: m
     env,
   });
   const page = await app.firstWindow();
+  watch(app, page);
   page.setDefaultTimeout(5000);
   const trouble = [];
   page.on('pageerror', (e) => trouble.push(`error: ${e.message}`));
