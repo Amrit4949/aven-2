@@ -45,6 +45,7 @@ Phase 05, `docs/phases/05-find-links-answers.md`, is half done on the branch `ph
 
 - Clean copy of 33261c6 on Linux, with the old Electron and the old page's letters as on GitHub: format, types, lint, 210 quick tests and 1 skipped (needs `REAL_NOTES`), all app parts.
 - A letter typed in the find bar, in a note of 60 KB: 19 to 21 ms at worst here, 27 to 35 on two processors.
+- **Run 51624206272 (commit 6736517; the last change of code or tests in it is 33261c6): Linux, Windows and report green.** 210 quick tests and 1 skipped, all app parts, installer, installed app; on Linux also the really full disk. On Windows a letter in the find bar took 18 ms at worst, and `held.mjs` stood still 950 ms at most. Its installer is there for 1 day only, as the new rule says; the one of run 51600932072 is untouched until 29 December.
 - The list of `[[` with 2,000 notes of about 31 KB: 9 ms (45 ms before it stopped reading the words of titled notes).
 - Hindi composed by the browser, sign by sign, in "Find", "Replace with", after `[[`, and in the note while words are lit: no key acted, every word arrived whole (`hindi.mjs`).
 - Looked at: the bar, the list of `[[`, "Linked from", lit words and the menu in White, Paper and Dark at 1360 and 683; the bar and the list at 480 px and app size 150 %.
