@@ -81,7 +81,7 @@ For whoever reads the report: compare `in the old library` with the old app's ow
 - A comment whose words are gone is kept in the library but cannot be seen anywhere yet; the report counts them. Comments have no place in the window so far.
 - A document that no note mentions is kept and named in the report, but cannot be opened from there.
 - If the marks over a picture change in the old app and the note does not, the picture here keeps the earlier ones. The strokes are in `legacy`.
-- The copy of the old library (`OldWork`) is removed at the end. If Windows still holds it, it goes at the next start.
+- The copy of the old library (`OldWork`) is removed at the end, without anyone waiting for it. If Windows holds it for longer than half a minute, it goes at the next start.
 
 ## Review of phase 01 (24 December 2026)
 

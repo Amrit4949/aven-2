@@ -11,15 +11,16 @@ let trouble;
 let dialog;
 let button;
 let settings;
+let comes;
 const start = async (profile) => {
-  ({ app, page, trouble, dialog, button, settings } = await open(profile));
+  ({ app, page, trouble, dialog, button, settings, comes } = await open(profile));
 };
 const shut = () => app.close();
 
 // ---- the first start -----------------------------------------------------------------------------
 const one = path.join(root, 'one');
 await start(one);
-await button('Bring them in').waitFor({ timeout: 30_000 });
+await comes(button('Bring them in'), 30_000);
 const counts = await dialog().locator('.bring-count b').allTextContents();
 check(
   'the first start finds the old library and says what is in it',
@@ -27,7 +28,7 @@ check(
   counts.join(' '),
 );
 await button('Bring them in').click();
-await dialog().locator('.bring-good').waitFor({ timeout: 60_000 });
+await comes(dialog().locator('.bring-good'), 60_000);
 const good = await dialog().innerText();
 check('the report says that every word was checked', good.includes('308 of 308 notes, every word checked'), good);
 check('and that the old Aven is as it was', good.includes('The old Aven is as it was.'));
@@ -190,13 +191,13 @@ check(
 const had = content(one);
 await settings();
 await page.getByRole('button', { name: 'Bring in again' }).click();
-await button('Bring them in').waitFor({ timeout: 30_000 });
+await comes(button('Bring them in'), 30_000);
 check(
   'it knows what is here already',
   (await dialog().innerText()).includes(`${records.notes.length} notes are here already`),
 );
 await button('Bring them in').click();
-await dialog().getByText('Nothing new').waitFor({ timeout: 60_000 });
+await comes(dialog().getByText('Nothing new'), 60_000);
 check(
   'a second run adds nothing and changes nothing',
   content(one).join('\n') === had.join('\n'),

@@ -13,6 +13,7 @@ import { createHash } from 'node:crypto';
 import { createReadStream, existsSync } from 'node:fs';
 import { copyFile, mkdir, open, readdir, rm, stat, statfs } from 'node:fs/promises';
 import path from 'node:path';
+import { setTimeout as pause } from 'node:timers/promises';
 import { CannotRead, type OldFile, type OldLibrary } from './types';
 
 const NAME = 'app_aven_0.indexeddb';
@@ -130,6 +131,19 @@ async function readOne(id: string) {
   return { facts, bytes: read };
 }
 
+/** Removes the work folder. Windows holds the files of the copy for a while after its page has gone, so this
+    goes on by itself and nobody waits for it. What it cannot remove goes at the next start. */
+async function drop(work: string): Promise<void> {
+  for (let i = 0; i < 60; i += 1) {
+    try {
+      await rm(work, { recursive: true, force: true });
+      return;
+    } catch {
+      await pause(500, undefined, { ref: false });
+    }
+  }
+}
+
 /** Opens the old library in `folder`. `work` is a folder that may be filled, and is removed at the end. */
 export async function openProfile(folder: string, work: string): Promise<OldLibrary> {
   if (!hasOldLibrary(folder)) throw new CannotRead('none');
@@ -138,7 +152,6 @@ export async function openProfile(folder: string, work: string): Promise<OldLibr
 
   const size = (await filesIn(folder)).reduce((sum, f) => sum + f.size, 0);
   await mkdir(work, { recursive: true });
-  const drop = () => rm(work, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 });
   let win: BrowserWindow | null = null;
   try {
     const { bavail, bsize } = await statfs(work);
@@ -183,15 +196,16 @@ export async function openProfile(folder: string, work: string): Promise<OldLibr
       attachments: all.attachments,
       one: async (id) => (await run(readOne, id)) as OldFile | null,
       unchanged: async () => (await fingerprint(folder)) === before,
-      close: async () => {
+      close: () => {
         page.destroy();
-        await own.clearStorageData().catch(() => undefined); // lets go of the copy's files
-        await drop();
+        void own.clearStorageData().catch(() => undefined); // lets go of the copy's files
+        void drop(work);
+        return Promise.resolve();
       },
     };
   } catch (e) {
     win?.destroy();
-    await drop().catch(() => undefined);
+    void drop(work);
     throw e;
   }
 }

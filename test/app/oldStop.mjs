@@ -13,20 +13,21 @@ let page;
 let dialog;
 let button;
 let settings;
+let comes;
 const start = async (profile) => {
-  ({ app, page, dialog, button, settings } = await open(profile));
+  ({ app, page, dialog, button, settings, comes } = await open(profile));
 };
 const shut = () => app.close();
 
 // ---- stopped, and cut off, half-way --------------------------------------------------------------
 const two = path.join(root, 'two');
 await start(two);
-await button('Bring them in').waitFor({ timeout: 30_000 });
+await comes(button('Bring them in'), 30_000);
 await button('Bring them in').click();
 const share = async () => Number(await dialog().locator('.bring-bar').getAttribute('aria-valuenow'));
 await until(async () => (await share()) >= 15, 20_000);
 await button('Stop').click();
-await button('Go on').waitFor({ timeout: 20_000 });
+await comes(button('Go on'), 20_000);
 const half = ask(two, 'SELECT count(*) AS n FROM notes')[0].n;
 check(
   'it can be stopped half-way',
@@ -34,7 +35,7 @@ check(
   String(half),
 );
 await button('Go on').click();
-await button('Bring them in').waitFor({ timeout: 30_000 });
+await comes(button('Bring them in'), 30_000);
 await button('Bring them in').click();
 await until(async () => (await share()) >= 60, 20_000);
 app.process().kill('SIGKILL'); // the power goes
@@ -44,17 +45,17 @@ await new Promise((done) => {
 const cutOff = ask(two, 'SELECT count(*) AS n FROM notes')[0].n;
 check('it can be cut off', cutOff >= half && cutOff < 309, String(cutOff));
 await start(two);
-await button('Bring them in').waitFor({ timeout: 30_000 });
+await comes(button('Bring them in'), 30_000);
 await button('Bring them in').click();
-await dialog().locator('.bring-good').waitFor({ timeout: 60_000 });
+await comes(dialog().locator('.bring-good'), 60_000);
 const resumed = content(two);
 await shut();
 // The same in one go, to compare with.
 const one = path.join(root, 'one');
 await start(one);
-await button('Bring them in').waitFor({ timeout: 30_000 });
+await comes(button('Bring them in'), 30_000);
 await button('Bring them in').click();
-await dialog().locator('.bring-good').waitFor({ timeout: 60_000 });
+await comes(dialog().locator('.bring-good'), 60_000);
 check(
   'offered again, it goes on where it was, and ends the same as in one go',
   resumed.join('\n') === content(one).join('\n'),
@@ -65,7 +66,7 @@ await shut();
 // ---- the window is closed in the middle ----------------------------------------------------------
 const five = path.join(root, 'five');
 await start(five);
-await button('Bring them in').waitFor({ timeout: 30_000 });
+await comes(button('Bring them in'), 30_000);
 await button('Bring them in').click();
 await until(async () => (await share()) >= 20, 20_000);
 const gone = app.waitForEvent('close', { timeout: 10_000 }).then(
@@ -90,7 +91,7 @@ left.close();
 // ---- not now, with the keyboard alone ------------------------------------------------------------
 const three = path.join(root, 'three');
 await start(three);
-await button('Bring them in').waitFor({ timeout: 30_000 });
+await comes(button('Bring them in'), 30_000);
 check(
   'the button that goes on has the focus',
   await until(() => page.evaluate(() => document.activeElement?.textContent === 'Bring them in')),
@@ -125,7 +126,7 @@ if (process.platform === 'win32') {
     held.stdout.on('data', (d) => String(d).includes('held') && done());
   });
   await page.getByRole('button', { name: 'Bring in', exact: true }).click();
-  await dialog().getByText('Close the old Aven').waitFor({ timeout: 10_000 });
+  await comes(dialog().getByText('Close the old Aven'), 10_000);
   check(
     'while the old Aven is open it says so, and reads nothing',
     !existsSync(path.join(three, 'OldWork')) || !readdirSync(path.join(three, 'OldWork')).length,
@@ -136,7 +137,7 @@ if (process.platform === 'win32') {
   });
   await page.waitForTimeout(500);
   await button('Try again').click();
-  await button('Bring them in').waitFor({ timeout: 30_000 });
+  await comes(button('Bring them in'), 30_000);
   check('and once it is closed it goes on', true);
 }
 await shut();
@@ -151,7 +152,7 @@ const damaged = print(broken);
 process.env.AVEN_OLD = broken;
 const six = path.join(root, 'six');
 await start(six);
-await dialog().getByText('could not be read').waitFor({ timeout: 30_000 });
+await comes(dialog().getByText('could not be read'), 30_000);
 await button('Not now').click();
 await page.waitForTimeout(600);
 await shut();
@@ -177,13 +178,13 @@ await app.evaluate(({ dialog: d }, folder) => {
 }, drive);
 await settings();
 await page.getByRole('button', { name: 'Choose folder' }).click();
-await button('Bring them in').waitFor({ timeout: 10_000 });
+await comes(button('Bring them in'), 10_000);
 check(
   'it says that the copy in Drive may lack something',
   (await dialog().innerText()).includes('may be missing there'),
 );
 await button('Bring them in').click();
-await dialog().locator('.bring-good').waitFor({ timeout: 10_000 });
+await comes(dialog().locator('.bring-good'), 10_000);
 check(
   'the notes of the Drive copy come in',
   ask(four, 'SELECT title FROM notes ORDER BY title')

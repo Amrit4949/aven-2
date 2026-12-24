@@ -79,6 +79,19 @@ export async function open(profile) {
     trouble,
     dialog,
     button: (name) => dialog().getByRole('button', { name, exact: true }),
+    /** Waits for something in the dialog. If it never comes, tells what stands there instead. */
+    comes: async (what, timeout) => {
+      try {
+        await what.waitFor({ timeout });
+      } catch (e) {
+        process.stdout.write(
+          `the dialog shows: ${await dialog()
+            .innerText({ timeout: 2000 })
+            .catch(() => 'nothing')}\n`,
+        );
+        throw e;
+      }
+    },
     settings: async () => {
       await page.keyboard.press('Control+,');
       await page.locator('.set-groups .side-row', { hasText: 'Import and export' }).click();

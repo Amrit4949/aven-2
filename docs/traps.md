@@ -47,6 +47,7 @@ Each of these cost time once. Read the part that belongs to your phase.
 
 - `protocol.registerSchemesAsPrivileged` counts once. All schemes (`aven`, and `app` for the old library's reader) go into the one call in `main.ts`; a second call takes the first away.
 - Chromium fetches a spelling list as soon as a session exists. `session-created` in `main.ts` stops it for every session. Leave it there.
+- Windows holds the files of a session for a while after its page has gone. `rm` with many retries then takes half a minute or more: never let a person wait for tidying up.
 - A hidden window counts: while one is open, closing the main window does not end the app. `main.ts` quits by itself then.
 - `session.fromPath` keeps what it once opened by its path. The reader of old notes takes a new folder each time.
 - `app.setPath('userData', …)` must run before the app is ready.
