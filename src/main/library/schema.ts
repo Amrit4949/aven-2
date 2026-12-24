@@ -41,17 +41,20 @@ export const MIGRATIONS: string[] = [
   -- Hindi vowel signs (Mn, Mc) count as letters here; without them "संविधान" would also find "सावधान".
   CREATE VIRTUAL TABLE find USING fts5(noteId UNINDEXED, title, body, extra, tokenize = "unicode61 remove_diacritics 2 categories 'L* N* Co Mn Mc'", prefix = '2 3');
   `,
+  /* 2: the `rev` of the new note when it was brought, which tells whether it was changed here since. */ `
+  ALTER TABLE legacy ADD COLUMN rev INTEGER;
+  `,
 ];
 
 /** The library was made by a later Aven than this one. Nothing in it may be touched. */
 export class NewerLibrary extends Error {}
 
-/** Brings a database up to date. Each step runs whole or not at all. */
-export function migrate(db: DatabaseSync, backup?: (from: number) => void): void {
+/** Brings a database up to date, or to the version asked for. Each step runs whole or not at all. */
+export function migrate(db: DatabaseSync, backup?: (from: number) => void, to = MIGRATIONS.length): void {
   const now = (db.prepare('PRAGMA user_version').get() as { user_version: number }).user_version;
   if (now > MIGRATIONS.length) throw new NewerLibrary('This library was made by a newer Aven. Update Aven to open it.');
-  if (now && now < MIGRATIONS.length) backup?.(now);
-  for (let v = now; v < MIGRATIONS.length; v += 1) {
+  if (now && now < to) backup?.(now);
+  for (let v = now; v < to; v += 1) {
     db.exec('BEGIN IMMEDIATE');
     try {
       db.exec(MIGRATIONS[v] as string);

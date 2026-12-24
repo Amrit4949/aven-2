@@ -1,11 +1,11 @@
 /* Mending: after a safety copy has taken the place of a damaged library, whatever the damaged
    file can still give is fetched back. That file is only ever read. */
 
-import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import path from 'node:path';
+import { existsSync, rmSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import type { Recovered } from '../../shared/api';
 import type { Row } from './base';
+import { lend, listsItsTables } from './lend';
 import type { Library, StoredNote } from './library';
 import { ADOPTED, type Adopted } from './places';
 import { why } from './trouble';
@@ -23,59 +23,12 @@ const IDS = [
   'SELECT noteId FROM find',
 ];
 
-/** The pages that hold a database's list of its tables. Page 1 is its root. */
-export function schemaPages(file: Buffer): number[] {
-  const size = file.readUInt16BE(16) === 1 ? 65536 : file.readUInt16BE(16);
-  const pages: number[] = [];
-  const walk = (page: number) => {
-    if (pages.includes(page) || page * size > file.length) return;
-    pages.push(page);
-    const start = (page - 1) * size;
-    const head = start + (page === 1 ? 100 : 0);
-    if (file[head] !== 5) return; // 5: a page that only points to further pages
-    for (let i = 0; i < file.readUInt16BE(head + 3); i += 1)
-      walk(file.readUInt32BE(start + file.readUInt16BE(head + 12 + 2 * i)));
-    walk(file.readUInt32BE(head + 8));
-  };
-  walk(1);
-  return pages;
-}
-
-/** Damage that takes the list of tables makes every note unreadable, though the notes are there.
-    A safety copy is made page for page, so its list fits: it is lent to a duplicate of the damaged
-    file, in a folder of its own. Answers where that duplicate is. */
-function lend(damaged: string, copy: string, folder: string): string {
-  const good = readFileSync(copy);
-  const bad = readFileSync(damaged);
-  const size = good.readUInt16BE(16) === 1 ? 65536 : good.readUInt16BE(16);
-  for (const page of schemaPages(good))
-    if (page * size <= bad.length) good.copy(bad, (page - 1) * size, (page - 1) * size, page * size);
-  // The copy's first page also says how many pages there are; the damaged file may have grown since.
-  bad.writeUInt32BE(Math.floor(bad.length / size), 28);
-  mkdirSync(folder, { recursive: true });
-  const target = path.join(folder, 'library.db');
-  writeFileSync(target, bad);
-  if (existsSync(`${damaged}-wal`)) copyFileSync(`${damaged}-wal`, `${target}-wal`);
-  return target;
-}
-
-/** Whether a file can still say what tables it has, the notes among them. */
-function listsItsTables(db: DatabaseSync): boolean {
-  try {
-    db.prepare('SELECT count(*) FROM sqlite_master').get();
-    db.prepare('SELECT id FROM notes LIMIT 0').all();
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-/** `borrow`: the safety copy that was put in place, and a folder that may be filled and removed again. */
+/** `borrow`: the safety copies, the one that was put in place first, and a folder that may be filled and removed again. */
 export function mend(
   library: Library,
   damaged: string,
   day: string | null,
-  borrow?: { copy: string; folder: string },
+  borrow?: { copies: string[]; folder: string },
 ): Recovered {
   const report: Recovered = { day, fromCopy: 0, newer: 0, lost: 0, asInCopy: 0, read: 'all' };
   report.fromCopy = library.list({}, 'updated', 1).total + library.list({ trashed: true }, 'updated', 1).total;
@@ -93,7 +46,8 @@ export function mend(
   if (borrow && !listsItsTables(from)) {
     from.close();
     try {
-      from = new DatabaseSync(lend(damaged, borrow.copy, borrow.folder), { readOnly: true });
+      const duplicate = lend(damaged, borrow.copies, borrow.folder);
+      from = new DatabaseSync(duplicate ?? damaged, { readOnly: true });
     } catch (e) {
       giveBack(); // on a full disk the duplicate must not keep the room
       throw e;

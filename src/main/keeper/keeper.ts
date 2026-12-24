@@ -152,8 +152,11 @@ export class Keeper {
   private finishMending(library: Library): void {
     const mark = this.pending();
     if (!mark) return;
-    const copy = mark.copy && this.copyNames().includes(mark.copy) ? this.copyPath(mark.copy) : null;
-    const borrow = copy ? { copy, folder: this.mendFolder } : undefined;
+    // The copy that was put in place first, then the others from the newest on.
+    const names = this.copyNames().sort(
+      (a, b) => Number(b === mark.copy) - Number(a === mark.copy) || b.localeCompare(a),
+    );
+    const borrow = { copies: names.map((n) => this.copyPath(n)), folder: this.mendFolder };
     this.mended = mend(library, path.join(this.folder, mark.damaged), mark.day, borrow);
     unlinkSync(this.mark('recovering'));
   }

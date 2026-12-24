@@ -20,7 +20,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { Keeper } from '../src/main/keeper/keeper';
 import { Library } from '../src/main/library/library';
-import { schemaPages } from '../src/main/library/recover';
+import { schemaPages } from '../src/main/library/lend';
 import { MIGRATIONS } from '../src/main/library/schema';
 import { tagged, why } from '../src/main/library/trouble';
 import { textDoc } from '../src/shared/doc/types';
