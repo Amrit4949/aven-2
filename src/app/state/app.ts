@@ -20,7 +20,7 @@ export interface Spot {
   noteId: string | null;
   draft?: { notebookId: string };
 }
-export type Dialog = 'search' | 'settings' | 'history' | 'copies' | 'bring' | null;
+export type Dialog = 'search' | 'settings' | 'history' | 'comments' | 'copies' | 'bring' | null;
 /** What to do once a note is open: light the words of a search, or go to a heading. */
 export interface Arrive {
   id: string;

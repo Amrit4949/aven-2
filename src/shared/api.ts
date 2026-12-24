@@ -49,6 +49,9 @@ export const LIBRARY_CALLS = [
   'linkChoices',
   'titles',
   'linksTo',
+  'comments',
+  'saveComment',
+  'commentDone',
 ] as const;
 export type LibraryCall = (typeof LIBRARY_CALLS)[number];
 /** The same functions the Library has, each answering later. */

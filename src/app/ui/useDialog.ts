@@ -16,7 +16,8 @@ export function useDialog<T extends HTMLElement = HTMLElement>() {
       );
     (el.querySelector<HTMLElement>('[data-first]') ?? items()[0])?.focus();
     const tab = (e: KeyboardEvent) => {
-      if (e.key !== 'Tab') return;
+      // While a sign is composed Tab belongs to the input method.
+      if (e.key !== 'Tab' || e.isComposing) return;
       const all = items();
       const at = all.indexOf(document.activeElement as HTMLElement);
       const next = e.shiftKey ? (at <= 0 ? all.length - 1 : at - 1) : at < 0 || at === all.length - 1 ? 0 : at + 1;

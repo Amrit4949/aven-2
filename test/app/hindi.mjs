@@ -247,6 +247,30 @@ function stored2() {
   return one('SELECT doc FROM notes WHERE id = ?', writer).doc;
 }
 
+// ---- a comment ---------------------------------------------------------------------------------------
+await page.locator('.note > p').first().click({ clickCount: 3 });
+await page.keyboard.press('Control+Shift+M');
+const remark = page.locator('.comment-box textarea');
+await remark.waitFor();
+quiet('comment', await write('राज्य सभा', RAJYA));
+check('the comment field holds the whole word', (await value()) === 'राज्य सभा', await value());
+await compose('अ');
+await imeKey('Escape');
+await imeKey('Enter');
+check('Escape and Enter meanwhile leave the box where it is', (await remark.count()) === 1);
+await commit('');
+await page.keyboard.press('Enter');
+const remarks = () => sql('SELECT text FROM comments WHERE noteId = ?', writer).map((c) => c.text);
+check('and the comment arrives whole', await until(() => remarks().join() === 'राज्य सभा'), remarks().join());
+await page.locator('[aria-label="Note options"]').click();
+await menuRow('Comments').click();
+await page.locator('.comment-list li button', { hasText: 'Edit' }).click();
+await page.keyboard.type(' ');
+quiet('editing a comment', await write('नीति', NITI));
+await page.keyboard.press('Enter');
+check('and is edited whole', await until(() => remarks().join() === 'राज्य सभा नीति'), remarks().join());
+await page.keyboard.press('Escape');
+
 await page.keyboard.press('Control+f');
 await page.locator('.find-bar [aria-label="Find"]').fill('पढ़ें');
 await page

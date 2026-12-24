@@ -213,8 +213,11 @@
   line-height: 0;
 }
 .note .has-comment {
-  background: color-mix(in srgb, var(--select) 10%, transparent);
-  border-bottom: 1.5px solid var(--select);
+  border-bottom: 2px dotted var(--select);
+}
+/* In the open note a line says there is something to read: only words with a comment still open have one. */
+.note-view .note .has-comment {
+  border-bottom-color: transparent;
 }
 .note [data-chip='noteLink'] {
   color: var(--select);

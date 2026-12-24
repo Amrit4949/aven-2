@@ -13,6 +13,8 @@ import { restoreNotes } from '../state/actions';
 import { Button } from '../ui/controls';
 import { Icon } from '../ui/Icon';
 import { Popover, useMenu } from '../ui/layers';
+import { CommentList } from './CommentList';
+import { Comments } from './Comments';
 import { useNoteEditor } from './editor';
 import { FindBar } from './FindBar';
 import { LinkBox } from './LinkBox';
@@ -44,6 +46,7 @@ export function NoteView() {
   // The find bar belongs to the note it was opened in.
   const [finding, setFinding] = useState<{ id: string; replace: boolean } | null>(null);
   const page = note?.page ?? {};
+  const dialog = useApp((s) => s.dialog);
   const trashed = note !== null && note.trashedAt !== null;
   useEffect(() => {
     const keys = (e: KeyboardEvent) => {
@@ -127,6 +130,8 @@ export function NoteView() {
         </div>
       </div>
       {note && <Footer note={note} reload={reload} write={write} />}
+      {note && <Comments key={note.id} editor={editor} noteId={note.id} readOnly={trashed} />}
+      {note && dialog === 'comments' && <CommentList editor={editor} noteId={note.id} readOnly={trashed} />}
       <Lit editor={editor} />
       {!trashed && (
         <>

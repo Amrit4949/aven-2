@@ -51,6 +51,7 @@ export class Rescue {
     if (call === 'saveNote' && (result as SaveResult).ok) id = args[0] as string;
     if (call === 'createNote') id = (args[0] as { id?: string } | undefined)?.id;
     if (call === 'saveSetting') id = args[0] as string;
+    if (call === 'saveComment') id = `comment-${(args[1] as { id?: string }).id}`;
     const name = this.written.get(id ?? '');
     if (!id || !name) return;
     this.putAway(name);

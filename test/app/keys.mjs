@@ -107,6 +107,20 @@ const special = {
     await page.keyboard.press('Escape');
     return ok;
   },
+  Comment: async (keys) => {
+    await word();
+    const b = await words();
+    await press(keys);
+    await wait();
+    const open = await seen('.comment-box');
+    await page.keyboard.type('Asked in the Mains');
+    await page.keyboard.press('Enter');
+    await wait(300);
+    const marked = (await words()) !== b;
+    await page.keyboard.press('Control+z');
+    await wait();
+    return open && marked && (await words()) === b;
+  },
   Draw: async (keys) => {
     await word();
     await press(keys);

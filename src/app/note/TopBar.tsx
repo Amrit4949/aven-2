@@ -134,6 +134,14 @@ function NoteMenu({ editor, note, change, reload, write, find, close }: Props & 
       find();
     },
   };
+  const comments: MenuRow = {
+    icon: 'comment',
+    label: 'Comments',
+    onPick: () => {
+      close();
+      set({ dialog: 'comments' });
+    },
+  };
   const folding: MenuRow[] = [
     { icon: 'toggle', label: 'Fold all headings', onPick: act(() => void editor.commands.foldAll(true)) },
     { icon: 'toggle', label: 'Open all headings', onPick: act(() => void editor.commands.foldAll(false)) },
@@ -159,7 +167,7 @@ function NoteMenu({ editor, note, change, reload, write, find, close }: Props & 
             trashed
               ? [
                   { rows: [{ icon: 'back', label: 'Restore', onPick: act(() => restoreNotes([note.id])) }] },
-                  { rows: [finding, ...folding] },
+                  { rows: [finding, comments, ...folding] },
                 ]
               : [
                   {
@@ -178,6 +186,7 @@ function NoteMenu({ editor, note, change, reload, write, find, close }: Props & 
                         },
                       },
                       finding,
+                      comments,
                       {
                         icon: 'link',
                         label: 'Copy a link',

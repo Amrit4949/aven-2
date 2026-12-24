@@ -82,7 +82,16 @@ function Bar({ editor, from, to }: { editor: Editor; from: number; to: number })
         {tool('superscript')}
         {tool('subscript')}
       </div>
-      <div className="tool-group">{tool('link')}</div>
+      <div className="tool-group">
+        {tool('link')}
+        <Tool
+          editor={editor}
+          id="comment"
+          on={tools.comment as boolean}
+          disabled={!COMMANDS.comment.can(editor)}
+          why="Code takes no comment"
+        />
+      </div>
     </div>
   );
 }

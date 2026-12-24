@@ -33,6 +33,7 @@ export const ADOPTED = {
   notebooks: { key: ['id'], newest: true, tell: 'places' },
   tags: { key: ['path'], newest: false, tell: 'places' },
   tasks: { key: ['id'], newest: true, tell: 'tasks' },
+  // A comment is taken as it is in the damaged file: that one is the later, and may hold newer words.
   comments: { key: ['id'], newest: false, tell: null },
   files: { key: ['id'], newest: false, tell: null },
   settings: { key: ['key'], newest: false, tell: 'settings' },
@@ -221,6 +222,9 @@ export class Places extends Base {
       if (table === 'settings') {
         JSON.parse(String(row.value)); // one that cannot be read is left as the copy has it
         this.run(`INSERT OR REPLACE INTO settings ${list}`, ...values);
+      } else if (table === 'comments' && typeof row.text === 'string' && row.text) {
+        // Edited or finished since the copy was made. A row with no words never takes the place of one with them.
+        this.run(`INSERT OR REPLACE INTO comments ${list}`, ...values);
       } else {
         const added = this.run(`INSERT OR IGNORE INTO ${table} ${list}`, ...values).changes;
         if (!added && rule.newest) {

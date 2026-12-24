@@ -41,11 +41,12 @@ Name of the place, number of notes, filter, sort, new note here. A row: notebook
 | Page | title, then the note |
 | Foot | tags, add tag, whether it is saved |
 
-- **⋯ Actions**: pin, duplicate, find in this note, copy a link, fold all, open all, history, move to trash; *comments (5), export and print (13)*. **Appearance**: text size, width, paper, font, of this note.
+- **⋯ Actions**: pin, duplicate, find in this note, copy a link, fold all, open all, history, comments, move to trash; *export and print (13)*. **Appearance**: text size, width, paper, font, of this note.
 - **Find** (`Ctrl+F`, or ⋯): a bar over the top right of the page. "3 of 12", Enter and Shift+Enter go on and back, "Aa" minds capitals, Escape closes and leaves the caret at the hit. `Ctrl+H` or its arrow adds "Replace with": Replace, or All (one undo). A fold or a hidden answer that hides a hit opens until the note is left; the note is not changed by it. A note in the trash is searched and not written.
 - **Links**: `[[` offers eight notes by what is typed, then "New note “…”"; Enter or Tab puts the link in. A whole title and `]]` does too. A link shows the note's name of today; in the trash it is grey and says so. A press opens it, at its heading if it names one.
+- **Comments** (`Ctrl+Shift+M`, or the button over chosen words): a small box beside them; Enter or Save. The words get a dotted line; a press shows the comment with Edit and Done. A done one has no line. What was typed is kept however the box goes (a press elsewhere, another note, closing Aven); only Escape throws it away. ⋯, Comments lists all of the note, also done ones and those whose words are gone, with the words as they were, and "Go to words". In the trash they are only read.
 - **Linked from**: under the note, folded with its number: each note that points here, with the words round the link. Nothing when there are none.
-- **Over chosen words**: B I U S, highlight, key term, size, x² x₂, link; *comment (5), make a task (8), ask the helper (11)*.
+- **Over chosen words**: B I U S, highlight, key term, size, x² x₂, link; comment; *make a task (8), ask the helper (11)*.
 - **Insert**: table, hidden answer, callout, to-do, code block, divider, link; *picture and file (6), drawing (7), recording (12), date (5)*.
 - **Table**: a + between any two rows or columns; the grips open a menu: insert, move, colour, fit to words, same widths, header, merge, delete. Drag a line to change widths. It never gets wider than the page.
 - **Picture**: drag its corner; *press twice to see it large, menu with sizes, caption, copy, save, words in it (6, 9)*.

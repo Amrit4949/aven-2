@@ -5,6 +5,7 @@
    Keys: never Ctrl+Alt. On Indian keyboards that is AltGr, which types ₹ and Hindi signs. */
 
 import { Extension, type Editor } from '@tiptap/core';
+import { TextSelection } from '@tiptap/pm/state';
 import type { IconName } from '../../app/ui/icons';
 import { penKey } from '../pen/penLayer';
 
@@ -40,6 +41,7 @@ export type CommandId =
   | 'smaller'
   | 'fold'
   | 'link'
+  | 'comment'
   | 'draw';
 
 export interface Command {
@@ -96,10 +98,15 @@ const heading = (level: 1 | 2 | 3) => ({
     e.commands.toggleHeading({ level });
   },
 });
-/** Some commands need an answer first (a link's address). The note view listens and shows the box. */
-export type Ask = 'link';
+/** Some commands need an answer first (a link's address, a comment's words). The note view listens and shows the box. */
+export type Ask = 'link' | 'comment';
 const ask = (e: Editor, what: Ask) => {
   e.view.dom.dispatchEvent(new CustomEvent<Ask>('note-ask', { bubbles: true, detail: what }));
+};
+/** A comment is put on chosen words, and words in code take none. */
+const commentable = (e: Editor) => {
+  const { selection } = e.state;
+  return selection instanceof TextSelection && !selection.empty && e.can().setMark('comment', { id: '' });
 };
 const inList = (e: Editor) => (e.isActive('taskItem') ? 'taskItem' : 'listItem');
 
@@ -354,6 +361,15 @@ export const COMMANDS: Record<CommandId, Command> = Object.fromEntries(
         on: (e) => e.isActive('link'),
         can: () => true,
         run: (e) => ask(e, 'link'),
+      },
+      {
+        id: 'comment',
+        label: 'Comment',
+        icon: 'comment',
+        keys: 'Ctrl+Shift+M',
+        on: (e) => e.isActive('comment'),
+        can: commentable,
+        run: (e) => ask(e, 'comment'),
       },
       {
         id: 'draw',

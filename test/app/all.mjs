@@ -43,6 +43,8 @@ await runPart('hindi');
 await runPart('find');
 /* Copies a link and pastes it: the clipboard is one for the whole machine. */
 await runPart('links');
+/* Chooses words and presses keys in notes it makes, and closes Aven while a comment is typed. */
+await runPart('comments');
 /* Lays out and draws hundreds of pages. Beside it, on a machine with two processors, `held` once waited more than
    its five seconds for the window. */
 await runPart('old-ink');

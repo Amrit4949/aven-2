@@ -31,6 +31,7 @@ const SHOWN: CommandId[] = [
   'heading2',
   'heading3',
   'link',
+  'comment',
   'draw',
 ];
 const BLOCKS: CommandId[] = ['text', 'heading1', 'heading2', 'heading3', 'quote', 'callout', 'codeBlock'];
@@ -66,11 +67,14 @@ export function Tool({
   id,
   on,
   disabled,
+  why,
 }: {
   editor: Editor;
   id: CommandId;
   on?: boolean | undefined;
   disabled?: boolean;
+  /** What the tip says while the tool cannot act. */
+  why?: string;
 }) {
   const c = COMMANDS[id];
   return (
@@ -80,6 +84,7 @@ export function Tool({
       {...(c.keys ? { keys: c.keys } : {})}
       {...(on === undefined ? {} : { on })}
       disabled={disabled}
+      {...(disabled && why ? { 'data-tip': why } : {})}
       onClick={() => c.run(editor)}
     />
   );

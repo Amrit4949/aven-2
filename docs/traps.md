@@ -41,6 +41,7 @@ Each of these cost time once. Read the part that belongs to your phase.
 ## React and the window
 
 - A `querySelector` with two selectors answers the first in the page, not the first named: ask twice.
+- Anything that hears keys must pass over `isComposing`: a dialog's own Tab (`useDialog`) once took the caret out of a field while a Hindi word was being composed.
 
 - A field inside something with `visibility: hidden` cannot take the caret. Use `opacity: 0`.
 - A menu that takes the focus loses the chosen words. `Popover` prevents it; do not build another.

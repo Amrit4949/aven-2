@@ -49,11 +49,20 @@ interface PopoverProps {
   children: ReactNode;
   placement?: Placement;
   keepSelection?: boolean;
+  /** Where Escape means something else than a press outside. */
+  onEscape?: () => void;
 }
 
-export function Popover({ at, onClose, children, placement = 'bottom-start', keepSelection = true }: PopoverProps) {
+export function Popover({
+  at,
+  onClose,
+  children,
+  placement = 'bottom-start',
+  keepSelection = true,
+  onEscape,
+}: PopoverProps) {
   const box = useRef<HTMLDivElement>(null);
-  useLayer(onClose);
+  useLayer(onEscape ?? onClose);
   useLayoutEffect(() => {
     const el = box.current as HTMLDivElement;
     const limit = size({
