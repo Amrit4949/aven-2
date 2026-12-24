@@ -6,7 +6,9 @@ import { PluginKey } from '@tiptap/pm/state';
 import type { EditorState } from '@tiptap/pm/state';
 import { Suggestion } from '@tiptap/suggestion';
 
-export const pickerKey = new PluginKey<{ active: boolean }>('linkPicker');
+export const pickerKey = new PluginKey<{ active: boolean; query: string | null; range: { from: number; to: number } }>(
+  'linkPicker',
+);
 export interface Typing {
   from: number;
   to: number;
@@ -57,7 +59,13 @@ export const LinkPicker = Extension.create<object, { view: PickerView | null }>(
         char: '[[',
         allowSpaces: true,
         allowedPrefixes: null,
-        allow: ({ state, range }) => range.to - range.from <= LONGEST && roomForLink(state, range.from),
+        allow: ({ state, range }) => {
+          if (range.to - range.from > LONGEST) return false;
+          // What is typed after "]]" is no longer inside the brackets.
+          const closed = state.doc.textBetween(range.from, range.to).indexOf(']]');
+          if (closed >= 0 && closed < range.to - range.from - 2) return false;
+          return roomForLink(state, range.from);
+        },
         // Typing opens the list: not a paste, and not the caret moving into old brackets.
         shouldShow: ({ transaction }) =>
           Boolean(pickerKey.getState(editor.state)?.active) ||

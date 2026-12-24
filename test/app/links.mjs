@@ -67,9 +67,10 @@ await page.keyboard.press('Backspace');
 await page.keyboard.press('Backspace');
 await page.keyboard.press('Backspace');
 for (let i = 0; i < 6; i += 1) await page.keyboard.press('Backspace');
-await page.keyboard.type('rivers of');
-await until(async () => (await rows())[0] === 'Rivers of the Deccan');
-await page.keyboard.press('Enter');
+await page.keyboard.type('rivers o');
+// Enter at once, before the list can have caught up with the last letter.
+await Promise.all([page.keyboard.type('f'), page.keyboard.press('Enter')]);
+await wait(500);
 check('Enter puts the link in', (await chipWords()).join() === 'Rivers of the Deccan' && (await menu.count()) === 0);
 check('and no new line', (await page.locator('.note > p').count()) === 2);
 check('the library knows of it', await until(() => linksOf(dams).join() === river));
@@ -103,10 +104,9 @@ check(
 check('and no list hangs about', (await menu.count()) === 0);
 
 await page.keyboard.press('Enter');
-await page.keyboard.type('[[Tank irrigation');
-await menu.waitFor();
-await until(async () => (await rows()).includes('New note “Tank irrigation”'));
-await page.keyboard.press('Enter');
+await page.keyboard.type('[[Tank irrigatio');
+// Enter at once here too: what is made has the whole name.
+await Promise.all([page.keyboard.type('n'), page.keyboard.press('Enter')]);
 check(
   '“New note” makes the note and links it',
   await until(async () => (await chipWords()).includes('Tank irrigation')),
