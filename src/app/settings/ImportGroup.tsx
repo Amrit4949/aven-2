@@ -1,0 +1,68 @@
+/* Settings, Import and export. Files in and everything out come with phase 13. */
+
+import { useEffect, useState } from 'react';
+import { lastReport, openBringIn, useRun } from '../old/run';
+import { useApp } from '../state/app';
+import { ask } from '../state/ask';
+import { Button } from '../ui/controls';
+import { SettingRow } from './SettingRow';
+
+export function ImportGroup() {
+  const { settings, set } = useApp();
+  const phase = useRun((s) => s.phase);
+  const report = useRun((s) => s.report);
+  const [here, setHere] = useState<boolean | null>(null);
+  useEffect(() => {
+    void ask('old.find').then((f) => setHere(f.here));
+  }, []);
+  const last = lastReport(settings);
+  const going = phase.at === 'going';
+  const day = last && new Date(last.at).toLocaleDateString('en-IN', { day: 'numeric', month: 'long' });
+  const instead = here ? 'Not needed: the old library on this computer holds more.' : undefined;
+  return (
+    <>
+      <h3>The old Aven</h3>
+      {going && (
+        <SettingRow
+          name="Bringing in your old notes"
+          note={`${phase.done.toLocaleString('en-IN')} of ${phase.total.toLocaleString('en-IN')}`}
+        >
+          <Button label="Show" onClick={() => set({ dialog: 'bring' })} />
+        </SettingRow>
+      )}
+      <SettingRow
+        name="From this computer"
+        note={
+          here === false
+            ? 'There is no old library on this computer.'
+            : last
+              ? 'Adds what is new there since the last time. What you changed here stays.'
+              : 'Your notes from the old Aven. It stays exactly as it is.'
+        }
+      >
+        <Button
+          label={last ? 'Bring in again' : 'Bring in'}
+          disabled={!here || going}
+          onClick={() => openBringIn('here')}
+        />
+      </SettingRow>
+      <SettingRow
+        name="From its copy in Google Drive"
+        note={instead ?? 'The folder "Aven Notes". Some pictures and recordings may be missing there.'}
+      >
+        <Button label="Choose folder" disabled={here !== false || going} onClick={() => openBringIn('drive')} />
+      </SettingRow>
+      <SettingRow name="From its export file" note={instead ?? 'The file aven-export.json.'}>
+        <Button label="Choose file" disabled={here !== false || going} onClick={() => openBringIn('file')} />
+      </SettingRow>
+      {last && (
+        <SettingRow
+          name="Last report"
+          note={`${day}: ${(last.notes.added + last.notes.renewed + last.notes.beside).toLocaleString('en-IN')} notes came in.`}
+        >
+          <Button label="See report" disabled={going} onClick={report} />
+        </SettingRow>
+      )}
+    </>
+  );
+}

@@ -1,11 +1,19 @@
 /* Makes a stand-in for the old Aven's folder (%APPDATA%\Aven), with one made-up record of every kind.
-     npx electron reference/make-old-profile.cjs <folder> [number of extra notes]
+     npx electron reference/make-old-profile.cjs <folder> [number of extra notes] [file for the records]
+     The records are also written as JSON into that file, so that a test can compare. With `hold` in
+     place of a number, an existing folder is opened and held, as the old app does while it runs.
    The shapes are the old app's own; the words are invented. Tests use it. Never point it at a real folder. */
 const { app, BrowserWindow, protocol } = require('electron');
+const { writeFileSync } = require('node:fs');
 const path = require('node:path');
 
 const args = process.argv.slice(process.argv.findIndex((a) => a.endsWith('make-old-profile.cjs')) + 1);
 app.setPath('userData', path.resolve(args[0]));
+// Chromium would fetch a spelling list, and a test has no business on the internet.
+app.on('session-created', (made) => {
+  made.setSpellCheckerLanguages([]);
+  made.setSpellCheckerEnabled(false);
+});
 protocol.registerSchemesAsPrivileged([
   { scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true } },
 ]);
@@ -194,17 +202,42 @@ async function fill(extra) {
   localStorage.setItem('aven.theme', 'paper');
   localStorage.setItem('aven.note.zoom', '110');
   localStorage.setItem('aven_gemini_config', JSON.stringify({ apiKey: 'made-up-key', model: 'made-up-model' }));
+  // Everything as it stands in the database, without the bytes.
+  const all = {};
+  for (const store of ['notes', 'notebooks', 'tasks', 'meta', 'attachments'])
+    all[store] = await new Promise((done, fail) => {
+      const q = db.transaction(store).objectStore(store).getAll();
+      q.onsuccess = () => done(q.result.map((r) => ({ ...r, bytes: undefined })));
+      q.onerror = () => fail(q.error);
+    });
   db.close();
-  return notes.length + extra;
+  return all;
 }
 
+/** Runs inside the page: opens the database and does not let go of it. */
+async function hold() {
+  globalThis.held = await new Promise((done, fail) => {
+    const q = indexedDB.open('aven');
+    q.onsuccess = () => done(q.result);
+    q.onerror = () => fail(q.error);
+  });
+}
+
+const holding = args[1] === 'hold';
+if (holding) app.requestSingleInstanceLock(); // as the old app did: it makes the file `lockfile`
 void app.whenReady().then(async () => {
   const page = { headers: { 'content-type': 'text/html' } };
   protocol.handle('app', () => new Response('<!doctype html><title>old</title>', page));
   const win = new BrowserWindow({ show: false, webPreferences: { sandbox: true, contextIsolation: true } });
   await win.loadURL('app://aven/index.html');
-  const made = await win.webContents.executeJavaScript(`(${fill})(${Number(args[1] ?? 0)})`);
-  process.stdout.write(`${made} notes, written by Chromium ${process.versions.chrome}\n`);
+  if (holding) {
+    await win.webContents.executeJavaScript(`(${hold})()`);
+    process.stdout.write('held\n');
+    return;
+  }
+  const all = await win.webContents.executeJavaScript(`(${fill})(${Number(args[1] ?? 0)})`);
+  if (args[2]) writeFileSync(path.resolve(args[2]), JSON.stringify(all));
+  process.stdout.write(`${all.notes.length} notes, written by Chromium ${process.versions.chrome}\n`);
   win.destroy();
   setTimeout(() => app.quit(), 800); // time for the database to reach the disk
 });

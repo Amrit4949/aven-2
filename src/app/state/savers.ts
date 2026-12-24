@@ -4,6 +4,7 @@
 
 import type { Why } from '../../shared/api';
 import { textDoc } from '../../shared/doc/types';
+import type { Pad } from '../../shared/pads';
 import { ask } from './ask';
 import { library } from './library';
 import type { Saver, SaveState } from './saver';
@@ -85,7 +86,10 @@ export async function flushAll(): Promise<boolean> {
 export const allSaved = (): boolean => holding.size === 0 && unkept.size === 0;
 
 /** What a setting is called when its words have to be kept aside. */
-const PADS: Record<string, string> = { scratchPad: 'Scratch pad', quickNote: 'Quick note' };
+const PADS: Record<string, string> = { scratchPads: 'Scratch pads', quickNote: 'Quick note' };
+
+const wordsOf = (value: unknown): string =>
+  Array.isArray(value) ? (value as Pad[]).map((p) => `${p.title}\n${p.text}`).join('\n\n') : String(value);
 
 /** Writes what could not be saved into small files beside the library, for the next start.
     Answers whether every word is in one. */
@@ -93,7 +97,7 @@ export async function keepAside(): Promise<boolean> {
   const notes = [...holding].map(async ([id, h]) => ask('note.rescue', id, h.notebookId, h.saver.unsaved()));
   const pads = [...unkept]
     .filter(([key]) => PADS[key])
-    .map(([key, { value }]) => ask('note.rescue', key, 'inbox', { title: PADS[key], doc: textDoc(String(value)) }));
+    .map(([key, { value }]) => ask('note.rescue', key, 'inbox', { title: PADS[key], doc: textDoc(wordsOf(value)) }));
   // One that fails must not stop the others.
   const done = await Promise.allSettled([...notes, ...pads]);
   return done.every((d) => d.status === 'fulfilled');

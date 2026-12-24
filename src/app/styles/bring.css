@@ -1,0 +1,143 @@
+/* Bringing in the notes of the old Aven */
+.bring {
+  width: min(620px, 92vw);
+}
+.bring p {
+  margin: 0 0 14px;
+  color: var(--text-2);
+  max-width: 60ch;
+}
+.bring h3 {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-2);
+  margin: 20px 0 0;
+}
+.bring .set-row p {
+  margin: 2px 0 0;
+}
+.bring .set-row:last-child {
+  border-bottom: 0;
+}
+.bring-counts {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin: 4px 0 10px;
+}
+.bring-count {
+  display: grid;
+  gap: 2px;
+  padding: 12px;
+  border-radius: var(--r-md);
+  background: var(--ground);
+  font-size: 12px;
+  color: var(--text-2);
+  align-content: start;
+}
+.bring-count b {
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--text);
+}
+.bring-good {
+  display: flex;
+  gap: 12px;
+  padding: 14px;
+  border-radius: var(--r-md);
+  background: var(--fill-green);
+  margin-bottom: 14px;
+}
+.bring-good p {
+  margin: 2px 0 0;
+  color: var(--text);
+}
+.bring-good .icon {
+  color: var(--pen-green);
+}
+.bring-good.is-mixed {
+  background: var(--fill-yellow);
+}
+.bring-good.is-mixed .icon {
+  color: var(--text-2);
+}
+.bring-lines {
+  margin: 0;
+  padding: 0 0 0 20px;
+  color: var(--text-2);
+}
+.bring-lines li {
+  margin: 4px 0;
+}
+.bring .set-row b {
+  overflow-wrap: anywhere;
+}
+.bring-bar {
+  height: 8px;
+  border-radius: var(--r-full);
+  background: var(--sunken);
+  overflow: hidden;
+  margin-bottom: 8px;
+}
+.bring-bar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--select);
+  transition: width var(--fast) linear;
+}
+@media (width < 600px) {
+  .bring-counts {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* several scratch pads: small tabs over the words */
+.pad-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 8px 8px 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.pad-tab {
+  flex: none;
+  max-width: 140px;
+  height: 28px;
+  padding: 0 8px;
+  font-size: 13px;
+  color: var(--text-2);
+  border-radius: var(--r-sm);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pad-tab:hover {
+  background: var(--hover);
+}
+.pad-tab.is-on {
+  color: var(--text);
+  font-weight: 500;
+  background: var(--pressed);
+}
+input.pad-tab {
+  width: 120px;
+  border: 0;
+  background: var(--raised);
+  outline: 2px solid var(--select);
+  outline-offset: -2px;
+}
+.widget h2.pad-head {
+  align-items: center;
+  height: 20px; /* its buttons are higher than the words, and must not push the card down */
+}
+.pad-head > span:last-child {
+  display: flex;
+}
+.scratch.has-tabs {
+  display: flex;
+  flex-direction: column;
+}
+.scratch.has-tabs textarea {
+  min-height: 0;
+}

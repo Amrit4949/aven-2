@@ -1,0 +1,206 @@
+/* npm run test:app: brings in a stand-in for the old Aven's folder, and holds what is here afterwards
+   against the records, one by one. Then once more, which must change nothing. */
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import path from 'node:path';
+import { until } from './app.mjs';
+import { ask, before, check, content, differs, end, oldFolder, open, print, records, root } from './standIn.mjs';
+
+let app;
+let page;
+let trouble;
+let dialog;
+let button;
+let settings;
+const start = async (profile) => {
+  ({ app, page, trouble, dialog, button, settings } = await open(profile));
+};
+const shut = () => app.close();
+
+// ---- the first start -----------------------------------------------------------------------------
+const one = path.join(root, 'one');
+await start(one);
+await button('Bring them in').waitFor({ timeout: 30_000 });
+const counts = await dialog().locator('.bring-count b').allTextContents();
+check(
+  'the first start finds the old library and says what is in it',
+  counts.join(' ') === `${records.notes.length} 3 5 1`,
+  counts.join(' '),
+);
+await button('Bring them in').click();
+await dialog().locator('.bring-good').waitFor({ timeout: 60_000 });
+const good = await dialog().innerText();
+check('the report says that every word was checked', good.includes('308 of 308 notes, every word checked'), good);
+check('and that the old Aven is as it was', good.includes('The old Aven is as it was.'));
+check('and what is worth a look', good.includes('1 picture or file is not on this computer'), good);
+await button('Copy report').click();
+const copied = () => app.evaluate(({ clipboard }) => clipboard.readText());
+await until(async () => (await copied()).startsWith('Aven: report'));
+const sent = await copied();
+const titles = records.notes.map((n) => n.title).filter((x) => x.length > 3);
+check(
+  'the report that can be sent holds numbers, and no title, id or key',
+  sent.includes('checked 308') &&
+    ![...titles, ...records.notes.map((n) => n.id), 'made-up'].some((w) => sent.includes(w)),
+  sent,
+);
+await button('Start writing').click();
+
+const letters = (s) => (s.normalize('NFC').match(/[\p{L}\p{M}\p{N}]/gu) ?? []).join('');
+
+// ---- every record against the library ------------------------------------------------------------
+const rows = new Map(ask(one, 'SELECT * FROM notes').map((n) => [n.id, n]));
+const kept = new Map(
+  ask(one, 'SELECT kind, oldId, record FROM legacy').map((r) => [`${r.kind} ${r.oldId}`, JSON.parse(r.record)]),
+);
+const words = (n) =>
+  n.type === 'text'
+    ? n.text
+    : n.type === 'picture'
+      ? (n.attrs.caption ?? '')
+      : n.type === 'noteLink'
+        ? `${n.attrs.title}${n.attrs.anchor ?? ''}${n.attrs.label ?? ''}`
+        : (n.attrs?.name ?? '') + (n.content ?? []).map(words).join('');
+const wrong = [];
+for (const n of records.notes) {
+  if (JSON.stringify(kept.get(`note ${n.id}`)) !== JSON.stringify(n)) wrong.push(`${n.id} record`);
+  const now = rows.get(n.id);
+  const empty = !n.title && !n.body;
+  if (empty !== !now) wrong.push(`${n.id} there or not`);
+  if (!now) continue;
+  const same =
+    now.title === n.title && now.createdAt === n.createdAt && now.updatedAt === n.updatedAt && now.kind === n.kind;
+  if (!same) wrong.push(`${n.id} title, time or kind`);
+  const inTrash = n.deleted || n.id === 'n-welcome';
+  if (Boolean(now.trashedAt) !== inTrash) wrong.push(`${n.id} trash`);
+  // The extra notes have no picture, address or sign that means something, so nothing needs to be taken out.
+  if (n.title.startsWith('Extra') && letters(words(JSON.parse(now.doc))) !== letters(n.body))
+    wrong.push(`${n.id} words`);
+}
+check(
+  `${records.notes.length} old notes: record, title, times and words are the same`,
+  !wrong.length,
+  wrong.slice(0, 5),
+);
+const first = rows.get(records.notes.find((n) => n.title === 'Parliament').id);
+const doc = JSON.stringify(JSON.parse(first.doc));
+check(
+  'a note keeps its look, pin, comment, link and picture',
+  first.page === '{"width":"wide","paper":"ruled","font":"serif"}' &&
+    first.pinnedAt === first.updatedAt &&
+    /"type":"comment"/.test(doc) &&
+    /"type":"noteLink","attrs":\{"id":"00000000-0000-4000-8000-000000000002"/.test(doc) &&
+    /"type":"picture","attrs":\{"id":"[0-9a-f]{32}","width":45/.test(doc),
+  doc,
+);
+const files = ask(one, 'SELECT id, mime, size, name FROM files');
+check(
+  'every picture, recording, document and drawing is there with all its bytes',
+  files.length === 5 &&
+    files.every((f) => {
+      const folder = path.join(one, 'Library', 'files', f.id.slice(0, 2));
+      const name = readdirSync(folder).find((x) => x.startsWith(f.id));
+      return name && statSync(path.join(folder, name)).size === f.size;
+    }) &&
+    [24000, 5000].every((s) => files.some((f) => f.size === s)),
+  JSON.stringify(files),
+);
+const of = (sql) => ask(one, sql).map((r) => Object.values(r).join('|'));
+const beside = [
+  of('SELECT name FROM notebooks ORDER BY position').join(),
+  of('SELECT s.name AS space, b.name FROM notebooks b JOIN spaces s ON s.id = b.spaceId').join(),
+  of('SELECT text, dueOn FROM tasks').join(),
+  of('SELECT query FROM searches').length,
+  of('SELECT why FROM versions').join(),
+].join('; ');
+check(
+  'notebooks in their order, the space, the task, the searches, the older text',
+  beside === 'Inbox,Polity,Ethics; Prelims|Polity; Revise Polity|2026-12-24; 2; from the old Aven',
+  beside,
+);
+check(
+  'pen marks wait in legacy for phase 03',
+  [...kept.keys()].some((k) => k.startsWith('pageInk ')) && good.includes('1 note has pen marks'),
+);
+const everyFile = readdirSync(one, { recursive: true, withFileTypes: true }).filter((e) => e.isFile());
+const holdsKey = everyFile.filter((e) => {
+  try {
+    return readFileSync(path.join(e.parentPath, e.name)).includes('made-up-key');
+  } catch {
+    return false; // Chromium's own files are held while it runs; Aven writes nothing there
+  }
+});
+check('the key of the old app is nowhere', !holdsKey.length, holdsKey.map((e) => e.name).join());
+check(
+  'a safety copy was made first',
+  readdirSync(path.join(one, 'Library', 'backups')).some((n) => /^before-bringing-in-\d+\.db$/.test(n)),
+);
+
+// ---- the notes in the window ---------------------------------------------------------------------
+check('two pads stand on Home as tabs', (await page.locator('.pad-tab').allTextContents()).join() === 'Today,Ideas');
+await page.locator('.pad-tab', { hasText: 'Ideas' }).click();
+check('and hold their words', (await page.locator('.scratch textarea').inputValue()) === 'Essay on water');
+await page.locator('.scratch textarea').fill('Essay on water and rivers');
+await page.locator('.pad-tab', { hasText: 'Today' }).click();
+await page.getByRole('button', { name: 'New scratch pad' }).click();
+await page.locator('.scratch textarea').fill('Third');
+await page.locator('.pad-tab', { hasText: 'Pad 3' }).dblclick();
+await page.keyboard.type('Maps');
+await page.keyboard.press('Enter');
+const pads = () => JSON.parse(ask(one, "SELECT value FROM settings WHERE key = 'scratchPads'")[0].value);
+check(
+  'a pad can be added, written in and renamed, and the others keep their words',
+  await until(
+    () =>
+      pads()
+        .map((p) => `${p.title}: ${p.text}`)
+        .join('; ') === 'Today: Buy a pen; Ideas: Essay on water and rivers; Maps: Third',
+  ),
+  JSON.stringify(pads()),
+);
+await page.locator('.side-label', { hasText: /^Notes$/ }).click();
+await page.locator('.list-row', { hasText: 'Parliament' }).first().click();
+await page.locator('.note .pic img').waitFor();
+check(
+  'an old note opens with its picture and its comment',
+  (await page.locator('.note .pic img').evaluate((i) => i.naturalWidth)) === 320 &&
+    (await page.locator('.note [data-comment]').innerText()).includes('Council of States'),
+);
+check('nothing complained', !trouble.length, trouble.join('\n'));
+
+// ---- again ---------------------------------------------------------------------------------------
+const had = content(one);
+await settings();
+await page.getByRole('button', { name: 'Bring in again' }).click();
+await button('Bring them in').waitFor({ timeout: 30_000 });
+check(
+  'it knows what is here already',
+  (await dialog().innerText()).includes(`${records.notes.length} notes are here already`),
+);
+await button('Bring them in').click();
+await dialog().getByText('Nothing new').waitFor({ timeout: 60_000 });
+check(
+  'a second run adds nothing and changes nothing',
+  content(one).join('\n') === had.join('\n'),
+  differs(had, content(one)),
+);
+check(
+  'nor makes one more safety copy',
+  readdirSync(path.join(one, 'Library', 'backups')).filter((n) => n.startsWith('before-bringing')).length === 1,
+);
+await page.keyboard.press('Escape');
+await shut();
+await start(one);
+await page.waitForTimeout(800);
+check('it is not offered again at the next start', (await dialog().count()) === 0);
+check(
+  'and the work folder is gone',
+  !existsSync(path.join(one, 'OldWork')) || !readdirSync(path.join(one, 'OldWork')).length,
+);
+await shut();
+
+check(
+  'the old folder is the same to the last byte',
+  print(oldFolder).join('\n') === before.join('\n'),
+  differs(before, print(oldFolder)),
+);
+end();

@@ -20,7 +20,7 @@ export interface Spot {
   noteId: string | null;
   draft?: { notebookId: string };
 }
-export type Dialog = 'search' | 'settings' | 'history' | 'copies' | null;
+export type Dialog = 'search' | 'settings' | 'history' | 'copies' | 'bring' | null;
 
 export const HOME: Place = { view: 'home' };
 export const ALL: Place = { view: 'notes', name: 'Notes', where: {} };

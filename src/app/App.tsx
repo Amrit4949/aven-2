@@ -4,6 +4,7 @@ import { listenForKeys } from './keys';
 import { NoteList } from './list/NoteList';
 import { History } from './note/History';
 import { NoteView } from './note/NoteView';
+import { BringIn } from './old/BringIn';
 import { SearchDialog } from './search/SearchDialog';
 import { Copies } from './settings/Copies';
 import { Settings } from './settings/Settings';
@@ -55,6 +56,7 @@ export function App() {
       {dialog === 'settings' && <Settings />}
       {dialog === 'history' && spot.noteId && <History noteId={spot.noteId} />}
       {dialog === 'copies' && <Copies />}
+      {dialog === 'bring' && <BringIn />}
       <Toast />
       <Tips />
     </div>

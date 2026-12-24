@@ -6,8 +6,10 @@ import './styles/note.css';
 import './styles/note-view.css';
 import './styles/home.css';
 import './styles/safety.css';
+import './styles/bring.css';
 import { mendedLines } from '../shared/trouble';
 import { App } from './App';
+import { offerOld } from './old/run';
 import { Recover } from './recover/Recover';
 import { useApp } from './state/app';
 import { ask } from './state/ask';
@@ -31,6 +33,7 @@ if (!state.ok) root.render(<Recover first={state} />);
 else {
   await useApp.getState().start();
   root.render(<App />);
+  void offerOld();
   const { back, waiting, mended } = state;
   const news = [
     ...(mended ? ['The mending of your library is finished.', ...mendedLines(mended)] : []),

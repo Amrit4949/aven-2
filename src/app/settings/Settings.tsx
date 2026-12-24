@@ -1,6 +1,7 @@
 /* Settings: groups on the left, the chosen group on the right. A new group is one more entry in GROUPS. */
 
 import { useState, type ReactNode } from 'react';
+import { ImportGroup } from './ImportGroup';
 import { LibraryGroup } from './LibraryGroup';
 import { SettingRow } from './SettingRow';
 import { useDialog } from '../ui/useDialog';
@@ -88,6 +89,7 @@ function Shortcuts() {
 export const GROUPS: Group[] = [
   { id: 'appearance', name: 'Appearance', icon: 'appearance', body: Appearance },
   { id: 'library', name: 'Library and trash', icon: 'folder', body: LibraryGroup },
+  { id: 'import', name: 'Import and export', icon: 'bringIn', body: ImportGroup },
   { id: 'shortcuts', name: 'Shortcuts', icon: 'keyboard', body: Shortcuts },
 ];
 

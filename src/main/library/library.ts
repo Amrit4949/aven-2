@@ -6,6 +6,7 @@
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import type { DocNode, NoteDoc } from '../../shared/doc/types';
+import { PAD, type Pad } from '../../shared/pads';
 import { INBOX } from './base';
 import { Notes, type NewFile, type NewNote } from './notes';
 import { copyAs } from './safety';
@@ -42,12 +43,6 @@ export interface OldTaskRow {
   doneAt: number | null;
   createdAt: number | null;
 }
-export interface Pad {
-  id: string;
-  title: string;
-  text: string;
-}
-
 export class Library extends Notes {
   /** What is known of one old record: the first time it came, and each later time, the newest last. */
   oldRows(kind: string, oldId: string): OldRow[] {
@@ -361,7 +356,7 @@ export class Library extends Notes {
       const there: Pad[] = Array.isArray(now.scratchPads)
         ? [...(now.scratchPads as Pad[])]
         : typeof now.scratchPad === 'string' && now.scratchPad.trim()
-          ? [{ id: 'first', title: 'Scratch pad', text: now.scratchPad }]
+          ? [{ id: 'first', title: PAD, text: now.scratchPad }]
           : [];
       let added = 0;
       for (const { record, ...pad } of pads) {
@@ -374,7 +369,7 @@ export class Library extends Notes {
           this.keepOld('scratchpad', pad.id, record, mine.id);
           continue;
         }
-        const title = pad.title || 'Scratch pad';
+        const title = pad.title || PAD;
         const id = there.some((p) => p.id === pad.id) ? randomUUID() : pad.id;
         there.push({ id, title: mine ? `${title} (from the old Aven)` : title, text: pad.text });
         this.keepOld('scratchpad', pad.id, record, id);
@@ -382,6 +377,18 @@ export class Library extends Notes {
       }
       if (pads.length && there.length) this.saveSetting('scratchPads', there);
       return added;
+    });
+  }
+
+  /** The window writes all pads at once, and may not know yet of one that came in a moment ago. So a pad
+      with words in it is never dropped: only an empty one can be removed. */
+  override saveSetting(key: string, value: unknown): void {
+    this.tx(() => {
+      const there = this.settings().scratchPads;
+      if (key !== 'scratchPads' || !Array.isArray(there) || !Array.isArray(value)) return super.saveSetting(key, value);
+      const pads = value as Pad[];
+      const lost = (there as Pad[]).filter((p) => p.text.trim() && !pads.some((x) => x.id === p.id));
+      super.saveSetting(key, [...pads, ...lost]);
     });
   }
 

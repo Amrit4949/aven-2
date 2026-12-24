@@ -1,14 +1,16 @@
 /* The first page: what was open last, what is to be done, and a place to write at once. */
 
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { textDoc } from '../../shared/doc/types';
 import { fileUrl } from '../note/pictures';
 import { when } from '../list/NoteList';
-import { ALL, beforeClosing, useApp } from '../state/app';
+import { ALL, useApp } from '../state/app';
 import { library } from '../state/library';
 import { Button, Tick } from '../ui/controls';
 import { Icon } from '../ui/Icon';
 import { useNow } from '../ui/useNow';
+import { ScratchPads } from './ScratchPads';
+import { useKept } from './useKept';
 
 export function greeting(hour: number): string {
   return hour < 5 ? 'Good night' : hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
@@ -44,7 +46,7 @@ export function Home() {
       <div className="widgets">
         <Tasks most={7} />
         <QuickNote />
-        <ScratchPad />
+        <ScratchPads />
       </div>
     </div>
   );
@@ -114,39 +116,9 @@ function Tasks({ most = Infinity }: { most?: number }) {
   );
 }
 
-/** What is typed on Home is kept as a setting while it is typed, so leaving the page or closing Aven loses nothing. */
-function useKept(key: string): [string, (value: string) => void, () => string] {
-  const { settings, setSetting } = useApp();
-  const [text, setText] = useState(String(settings[key] ?? ''));
-  const latest = useRef(text);
-  const unsaved = useRef<string>(undefined);
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const save = useRef(() => {
-    clearTimeout(timer.current);
-    if (unsaved.current !== undefined) setSetting(key, unsaved.current);
-    unsaved.current = undefined;
-  });
-  useEffect(() => {
-    const now = save.current;
-    beforeClosing.add(now);
-    return () => {
-      beforeClosing.delete(now);
-      now();
-    };
-  }, []);
-  const type = (value: string) => {
-    setText(value);
-    latest.current = value;
-    unsaved.current = value;
-    clearTimeout(timer.current);
-    timer.current = setTimeout(save.current, 400);
-  };
-  return [text, type, () => latest.current];
-}
-
 function QuickNote() {
-  const { refresh, set } = useApp();
-  const [text, setText, latest] = useKept('quickNote');
+  const { refresh, set, settings, setSetting } = useApp();
+  const [text, setText, latest] = useKept(String(settings.quickNote ?? ''), (v) => setSetting('quickNote', v));
   const save = () =>
     void library.createNote({ doc: textDoc(text.trim()) }).then(async () => {
       // Whatever was typed while it was being saved stays.
@@ -169,23 +141,6 @@ function QuickNote() {
           <span>Goes to the Inbox</span>
           <Button kind="secondary" label="Save" disabled={!text.trim()} onClick={save} />
         </div>
-      </div>
-    </section>
-  );
-}
-
-function ScratchPad() {
-  const [text, setText] = useKept('scratchPad');
-  return (
-    <section className="widget" aria-label="Scratch pad">
-      <h2>Scratch pad</h2>
-      <div className="card scratch">
-        <textarea
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          placeholder="Always here, on every visit"
-          aria-label="Scratch pad"
-        />
       </div>
     </section>
   );
