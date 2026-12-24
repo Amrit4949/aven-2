@@ -109,7 +109,13 @@ async function fill(extra) {
   for (let i = 0; i < extra; i += 1)
     await put(
       'notes',
-      note(1000 + i, { title: `Extra ${i}`, body: `- ==**Term ${i}**==: ${'words '.repeat(i % 200)}` }),
+      note(1000 + i, {
+        title: `Extra ${i}`,
+        body: `- ==**Term ${i}**==: ${'words '.repeat(i % 200)}`,
+        // An hour apart: a day each would reach years into the future, before every note written today.
+        createdAt: start + i * 3_600_000,
+        updatedAt: start + i * 3_600_000 + 5000,
+      }),
     );
 
   await put('notebooks', { id: 'nb-inbox', name: 'Inbox', createdAt: start });

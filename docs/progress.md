@@ -57,7 +57,8 @@ Phase 02 is built on the branch `phase-02` and **not reviewed yet**: "Review pha
 4. Look at the number of notes it names. Leave both switches on. Press "Bring them in" and wait for the report.
 5. Press "Copy report" and paste it into the chat. It holds only numbers and names of fields: no title, no word of a note. Send nothing else: no notes, no titles, no files.
 6. If there is something under "Worth a look", open it and compare it with the old Aven. Say only how many were right and how many were not.
-7. Open the old Aven once and see that everything is still there. Then close it. Do not remove it: it stays until the new one is better.
+7. The list "Notes" shows only the newest 200 for now, although the number at its top counts all. An older note is there all the same: look in its notebook, or search with Ctrl+K.
+8. Open the old Aven once and see that everything is still there. Then close it. Do not remove it: it stays until the new one is better.
 
 If it says "The old Aven is open": close it, "Try again". If there is too little room: free some, "Try again". If it stops for another reason: send the sentence it shows. What came until then is safe, and it goes on from there.
 
@@ -78,6 +79,7 @@ For whoever reads the report: compare `in the old library` with the old app's ow
 
 **Left open.**
 
+- **The list shows only the newest 200 notes of a place** (it did before this phase; "Long lists" in phase 04 mends it). The number at its top counts all. After the import older notes are found by their notebook, by sorting, or by search. The owner should know this, or it looks as if notes were missing.
 - A comment whose words are gone is kept in the library but cannot be seen anywhere yet; the report counts them. Comments have no place in the window so far.
 - A document that no note mentions is kept and named in the report, but cannot be opened from there.
 - If the marks over a picture change in the old app and the note does not, the picture here keeps the earlier ones. The strokes are in `legacy`.
