@@ -26,7 +26,7 @@ The window shows and edits. It has no Node, no network and no file access; a str
 | `src/main/` | `main.ts` start, `window.ts` the window and how it closes, `doors.ts` the two doors, checked |
 | `src/main/library/` | `schema.ts` tables, `base.ts` database, `places.ts` spaces, notebooks, tags, tasks, settings, `notes.ts` notes, versions, files, `library.ts` the `Library` itself, with all that takes in old records, `search.ts`, `safety.ts` safety copies, `trouble.ts` why something failed, `recover.ts` mending, `lend.ts` a list of tables for a file that lost its own, `whole.ts` files written whole or not at all |
 | `src/main/keeper/` | `keeper.ts` opens and checks the library, copies, mending, looking into a copy; `rescue.ts` words kept aside at closing |
-| `src/main/old/` | The old Aven's notes. `old.ts` answers the door; `profile.ts` (the old folder), `drive.ts`, `bundle.ts` read, all into the shape of `types.ts`; `turn.ts` one note, `files.ts` what stands beside it, `bring.ts` the run and its report |
+| `src/main/old/` | The old Aven's notes. `old.ts` answers the door; `profile.ts` (the old folder), `drive.ts`, `bundle.ts` read, all into the shape of `types.ts`; `turn.ts` one note, `files.ts` what stands beside it, `bring.ts` the run, `numbers.ts` its report |
 | `src/editor/schema/` | `noteSchema()`: every mark and block a note can hold |
 | `src/editor/commands/` | `registry.ts` all writing commands, `table.ts`, `wrap.ts` |
 | `src/editor/plugins/` | `fitTable.ts`, `folding.ts`, `pictureView.ts`, `undoSteps.ts` |

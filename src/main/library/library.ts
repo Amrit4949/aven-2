@@ -168,6 +168,7 @@ export class Library extends Notes {
         // Only something beside the words is new: comments and older texts can be added without harm.
         this.addComments(from, here.id);
         this.addVersions(from, here.id);
+        this.changed('note', here.id);
         return came('here', here.id, last.rev);
       }
       if (last.rev !== here.rev)

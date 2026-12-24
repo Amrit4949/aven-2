@@ -79,6 +79,7 @@ export function BringIn() {
   const report = lastReport(settings);
   if (at === 'report' && report) {
     if (report.stopped) title = 'Stopped half-way';
+    else if (report.notes.failed) title = 'Not every note came';
     else
       title = report.notes.added + report.notes.renewed + report.notes.beside ? 'Your notes are here' : 'Nothing new';
     return (

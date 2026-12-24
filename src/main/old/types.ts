@@ -47,7 +47,7 @@ export const strings = (v: unknown): string[] =>
 /** A moment in whole milliseconds, or null. The old app wrote numbers, its Drive files wrote dates. */
 export function time(v: unknown): number | null {
   const n = typeof v === 'number' ? v : typeof v === 'string' ? Date.parse(v) : v instanceof Date ? v.getTime() : NaN;
-  return Number.isFinite(n) ? Math.round(n) : null;
+  return Math.abs(n) <= 8.64e15 ? Math.round(n) : null; // beyond that there are no dates
 }
 /** A day as this computer's clock shows it, from "2026-12-24", a date with a time, or a number. */
 export function day(v: unknown): string | null {

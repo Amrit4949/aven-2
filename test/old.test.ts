@@ -352,6 +352,17 @@ describe('when something goes wrong', () => {
     expect(await run(old)).toMatchObject({ notes: { added: 1 }, files: { unread: 0 } });
     expect(lib.broughtFiles().size).toBe(3);
   });
+  it('one record that cannot be kept does not hold up the others', async () => {
+    const r = await bring({
+      notes: [oldNote(1, { title: 'A', updatedAt: 1e300 }), oldNote(2, { title: 'B' })],
+      files: [
+        { id: id(3), mime: 'image/png', width: 1e300, bytes: png(1) },
+        { id: id(4), mime: 'image/png', bytes: png(2) },
+      ],
+      tasks: [{ id: 't', text: 'Revise', done: true, doneAt: 1e300 }],
+    });
+    expect(r).toMatchObject({ notes: { added: 2, failed: 0 }, files: { added: 1, unread: 1 }, tasks: 1 });
+  });
   it('a record with strange fields still comes, and only their names are told', async () => {
     const strange = {
       ...oldNote(1, {

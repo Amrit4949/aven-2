@@ -38,7 +38,7 @@ export function ImportGroup() {
           here === false
             ? 'There is no old library on this computer.'
             : notHere
-              ? 'It could not be brought in from here. Bring in tells why.'
+              ? 'It could not be read the last time. Press the button to see why.'
               : last
                 ? 'Adds what is new there since the last time. What you changed here stays.'
                 : 'Your notes from the old Aven. It stays exactly as it is.'

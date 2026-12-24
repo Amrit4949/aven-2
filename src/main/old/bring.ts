@@ -6,7 +6,9 @@ import type { BroughtIn, LeaveOut, OldFrom, OldLook, WorthALook } from '../../sh
 import { sameLetters } from '../../shared/legacy/check';
 import { overPicture } from '../../shared/legacy/strokes';
 import type { Library, OldText } from '../library/library';
+import { CopyNotWhole } from '../library/safety';
 import { why } from '../library/trouble';
+import { addUp, newReport } from './numbers';
 import { fileFrom, kindOf, pictureUnder, strokesOf } from './files';
 import { sourceOf, titles, turnBody, turnLook, turnNote, type TurnHelp } from './turn';
 import {
@@ -48,6 +50,11 @@ const notThatOne = (e: unknown): null => {
   if (e instanceof CannotRead) throw e;
   return null;
 };
+/** No room, or the file is held: nothing further can work now. Any other fault belongs to one record, and
+    must not keep the others from coming. */
+const onlyThisOne = (e: unknown): void => {
+  if (e instanceof CopyNotWhole || why(e) !== 'other') throw e;
+};
 /** The old texts of each note that would be empty without them. */
 async function pastOf(old: OldLibrary, n: OldNote, ink: Set<string>): Promise<OldRecord[]> {
   const id = `${REVISIONS}${n.id}`;
@@ -78,54 +85,6 @@ export async function lookAt(old: OldLibrary, from: OldFrom, library: Library): 
     here,
   };
 }
-
-const newReport = (at: number, from: OldFrom): BroughtIn => ({
-  at,
-  from,
-  seconds: 0,
-  stopped: false,
-  old: {
-    notes: 0,
-    inTrash: 0,
-    notebooks: 0,
-    spaces: 0,
-    tasks: 0,
-    searches: 0,
-    pads: 0,
-    pictures: 0,
-    recordings: 0,
-    documents: 0,
-    drawings: 0,
-    withInk: 0,
-    comments: 0,
-    versions: 0,
-  },
-  notes: {
-    added: 0,
-    renewed: 0,
-    beside: 0,
-    here: 0,
-    empty: 0,
-    samples: 0,
-    samplesTrashed: 0,
-    checked: 0,
-    differ: 0,
-    failed: 0,
-  },
-  files: { added: 0, missing: 0, unread: 0 },
-  comments: { added: 0, unplaced: 0 },
-  versions: 0,
-  notebooks: 0,
-  spaces: 0,
-  tasks: 0,
-  searches: 0,
-  pads: 0,
-  documents: [],
-  loose: 0,
-  unknown: [],
-  look: [],
-  unchanged: false,
-});
 
 interface Going {
   leave: LeaveOut;
@@ -256,28 +215,32 @@ class Bringing {
       const passed = known !== null && kindOf(known) !== 'drawing';
       const file = passed ? { facts: known, bytes: null } : await old.one(id).catch(notThatOne);
       if (!file) report.files.unread += 1;
-      else {
-        const { facts } = file;
-        const kind = kindOf(facts);
-        const record = JSON.stringify(facts);
-        this.count(kind, facts, key);
-        if (kind === 'pageInk' || kind === 'revisions') {
-          const noteId = text(facts.noteId) || id.slice(id.indexOf(':') + 1);
-          if (!library.knowsOld(kind, noteId, record, true)) {
-            await this.copyFirst();
-            library.keepOld(kind, noteId, record);
+      else
+        try {
+          const { facts } = file;
+          const kind = kindOf(facts);
+          const record = JSON.stringify(facts);
+          this.count(kind, facts, key);
+          if (kind === 'pageInk' || kind === 'revisions') {
+            const noteId = text(facts.noteId) || id.slice(id.indexOf(':') + 1);
+            if (!library.knowsOld(kind, noteId, record, true)) {
+              await this.copyFirst();
+              library.keepOld(kind, noteId, record);
+            }
+          } else {
+            const under = kind === 'drawing' ? pictureUnder(facts, (x) => x !== key && ids.has(x)) : null;
+            const strokes = strokesOf(facts);
+            const width = Number(facts.width);
+            if (strokes.length && width > 0 && (under || kind === 'picture')) {
+              const on = under ?? key;
+              this.over.set(on, [...(this.over.get(on) ?? []), ...overPicture(strokes, width)]);
+            }
+            if (!passed && !library.knowsOld('file', key, record, false)) await this.keepFile(key, record, file);
           }
-        } else {
-          const under = kind === 'drawing' ? pictureUnder(facts, (x) => x !== key && ids.has(x)) : null;
-          const strokes = strokesOf(facts);
-          const width = Number(facts.width);
-          if (strokes.length && width > 0 && (under || kind === 'picture')) {
-            const on = under ?? key;
-            this.over.set(on, [...(this.over.get(on) ?? []), ...overPicture(strokes, width)]);
-          }
-          if (!passed && !library.knowsOld('file', key, record, false)) await this.keepFile(key, record, file);
+        } catch (e) {
+          onlyThisOne(e);
+          report.files.unread += 1;
         }
-      }
       if (!(await this.step())) return false;
     }
     return true;
@@ -368,11 +331,16 @@ class Bringing {
         const revisions = past.has(`${REVISIONS}${n.id}`)
           ? revisionsOf((await old.one(`${REVISIONS}${n.id}`))?.facts)
           : [];
-        await this.one(n, record, help, revisions, {
-          home: homes.get(text(n.notebookId)) ?? 'inbox',
-          pinned: n.pinned === true || pinned.has(n.id),
-          trashed: Boolean(n.deleted) || (sample && going.leave.samples),
-        });
+        try {
+          await this.one(n, record, help, revisions, {
+            home: homes.get(text(n.notebookId)) ?? 'inbox',
+            pinned: n.pinned === true || pinned.has(n.id),
+            trashed: Boolean(n.deleted) || (sample && going.leave.samples),
+          });
+        } catch (e) {
+          onlyThisOne(e);
+          report.notes.failed += 1;
+        }
       }
       if (!(await this.step())) return false;
     }
@@ -398,36 +366,28 @@ class Bringing {
       await breathe(); // a long history must not hold up the window
     }
     const title = text(n.title);
-    let came;
-    try {
-      came = library.bringNote(
-        {
-          record,
-          note: {
-            id: n.id,
-            notebookId: where.home,
-            title,
-            doc: turned.doc,
-            tags: strings(n.tags),
-            kind: n.kind === 'clip' ? 'clip' : 'note',
-            source: sourceOf(n) ?? undefined,
-            page: turnLook(n),
-            createdAt: time(n.createdAt) ?? updatedAt,
-            updatedAt,
-            pinnedAt: where.pinned ? updatedAt : null,
-            trashedAt: where.trashed ? updatedAt : null,
-          },
-          comments: turned.comments,
-          versions,
+    const came = library.bringNote(
+      {
+        record,
+        note: {
+          id: n.id,
+          notebookId: where.home,
+          title,
+          doc: turned.doc,
+          tags: strings(n.tags),
+          kind: n.kind === 'clip' ? 'clip' : 'note',
+          source: sourceOf(n) ?? undefined,
+          page: turnLook(n),
+          createdAt: time(n.createdAt) ?? updatedAt,
+          updatedAt,
+          pinnedAt: where.pinned ? updatedAt : null,
+          trashedAt: where.trashed ? updatedAt : null,
         },
-        (a, b) => wordsOf(a) === wordsOf(b),
-      );
-    } catch (e) {
-      // No room, or the file is held: nothing further can work now. Any other fault is this note's own.
-      if (why(e) !== 'other') throw e;
-      report.notes.failed += 1;
-      return;
-    }
+        comments: turned.comments,
+        versions,
+      },
+      (a, b) => wordsOf(a) === wordsOf(b),
+    );
     report.notes[came.how] += 1;
     if (came.how !== 'here') {
       report.comments.added += turned.comments.length;
@@ -491,14 +451,4 @@ class Bringing {
       for (const [key, value] of others) library.keepOld('meta', key, JSON.stringify(value));
     });
   }
-}
-
-/** The numbers of a run that was stopped, added to those of the one that went on. */
-function addUp(now: BroughtIn, before: BroughtIn): void {
-  for (const k of ['added', 'renewed', 'beside', 'checked', 'differ'] as const) now.notes[k] += before.notes[k];
-  now.notes.here = Math.max(0, now.notes.here - before.notes.added - before.notes.renewed - before.notes.beside);
-  now.files.added += before.files.added;
-  now.comments.added += before.comments.added;
-  now.comments.unplaced += before.comments.unplaced;
-  for (const k of ['versions', 'notebooks', 'spaces', 'tasks', 'searches', 'pads'] as const) now[k] += before[k];
 }
