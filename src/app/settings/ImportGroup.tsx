@@ -71,11 +71,8 @@ export function ImportGroup() {
         </SettingRow>
       )}
       {marks && (
-        <SettingRow
-          name="Old pen marks"
-          note={`${marks} Placing them again leaves alone every note you have written in since.`}
-        >
-          <Button label="Place old pen marks again" disabled={going} onClick={() => void place(true)} />
+        <SettingRow name="Place old pen marks again" note={`${marks} A note you have written in since is left alone.`}>
+          <Button label="Place again" disabled={going} onClick={() => void place(true)} />
         </SettingRow>
       )}
     </>

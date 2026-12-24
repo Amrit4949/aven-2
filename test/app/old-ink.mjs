@@ -174,7 +174,7 @@ const settings = async () => {
 const notes = () => content(profile).filter((l) => !l.includes('"key":'));
 const had = notes();
 await settings();
-await run.page.getByRole('button', { name: 'Place old pen marks again' }).click();
+await run.page.getByRole('button', { name: 'Place again' }).click();
 check('they can be placed again', await until(async () => (await toast().count()) === 1, 240_000));
 check('which gives the same notes, and nothing twice', notes().join('\n') === had.join('\n'), differs(had, notes()));
 
@@ -189,6 +189,10 @@ await bring.waitFor({ timeout: 20_000 });
 await bring.click();
 await dialog.getByText('Nothing new').waitFor({ timeout: 60_000 });
 check('bringing the same notes in again changes nothing', notes().join('\n') === had.join('\n'), differs(had, notes()));
+await run.page.keyboard.press('Escape');
+await open(shown[0]);
+await answer.locator('button').first().click(); // the arrow before the line: it must be there to be pressed
+check('one press on its arrow shows the pictures', await until(() => answer.locator('.pic img').first().isVisible()));
 check('nothing complained', !run.trouble.length, run.trouble.join('\n'));
 await run.app.close();
 
@@ -222,6 +226,41 @@ const placed = some.map((c) => {
 const right = placed.reduce((n, p) => n + p.right, 0);
 const all = placed.reduce((n, p) => n + p.all, 0);
 check('also below pictures that are gone, whose size is known', right >= all * 0.98, `${right} of ${all}`);
+await run.app.close();
+
+// ---- closed in the middle ------------------------------------------------------------------------
+const third = path.join(root, 'three');
+const few = path.join(root, 'few');
+const part = cases.slice(0, 12);
+mkdirSync(third);
+writeFolder(few, part, pictures);
+await asPhase02(few, path.join(third, 'Library'));
+const count = () => {
+  const [row] = ask(third, "SELECT value FROM settings WHERE key = 'oldInk'");
+  return row ? Object.keys(JSON.parse(row.value).notes).length : 0;
+};
+run = await startApp(third);
+await until(() => count() >= 3, 30_000);
+const gone = run.app.waitForEvent('close');
+await run.app.evaluate(({ BrowserWindow }) =>
+  BrowserWindow.getAllWindows()
+    .find((w) => w.isVisible())
+    .close(),
+);
+await gone;
+const half = count();
+run = await startApp(third);
+const whole = await until(() => count() === part.length, 60_000);
+check(
+  'closed in the middle, it goes on at the next start',
+  half >= 3 && half < part.length && whole,
+  `${half}, ${count()}`,
+);
+await run.page.waitForTimeout(500);
+check(
+  'and places no note twice',
+  ask(third, "SELECT count(*) AS n FROM versions WHERE why = 'before the old pen marks'")[0].n === part.length,
+);
 await run.app.close();
 clean(root);
 process.stdout.write(bad ? `${bad} BAD\n` : 'all good\n');

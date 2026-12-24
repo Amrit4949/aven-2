@@ -101,8 +101,10 @@ const cut: OldPageCalls['cut'] = (all, height) => {
   const bottom = Math.ceil(reach(paper.offsetHeight, 'bottom'));
   root.style.transform = `translate(${-left}px, ${-top}px)`;
   const pieces: Piece[] = [];
-  for (let y = top; y < bottom; y += height) {
-    const end = Math.min(bottom, y + height);
+  // All of one height, so that none is a sliver.
+  const tall = Math.ceil((bottom - top) / Math.ceil((bottom - top) / height));
+  for (let y = top; y < bottom; y += tall) {
+    const end = Math.min(bottom, y + tall);
     // The line of a stroke is a little wider than its points.
     if (bounds.some((b) => b.bottom >= y - 2 && b.top <= end + 2))
       pieces.push({ x: 0, y: y - top, width, height: end - y });

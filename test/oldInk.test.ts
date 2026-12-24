@@ -52,6 +52,7 @@ const said: Omit<Placed, 'doc' | 'sure'> = {
 type Play = (job: OldPageJob) => { sure: boolean; doc?: NoteDoc; unplaced?: number } | Promise<never>;
 let jobs: OldPageJob[] = [];
 let opened = 0;
+let copies: string[] = [];
 const played = (play: Play): PageOfOld => ({
   place: async (job) => {
     jobs.push(job);
@@ -66,6 +67,9 @@ const unsure: Play = () => ({ sure: false });
 const place = (play: Play = sure, more: Partial<InkRun> = {}) => {
   jobs = [];
   opened = 0;
+  copies = [];
+  // The copy itself is tried in safety.test.ts. Here so many would only keep the disk busy.
+  lib.copyBefore = (what) => Promise.resolve(copies.push(what)).then(() => '');
   return placeInk({
     library: lib,
     open: () => {
@@ -97,6 +101,7 @@ describe('old pen marks', () => {
     const was = note();
     const record = legacy('pageInk', id(1));
     expect(await place()).toEqual({ done: 1, failed: 0, stopped: false });
+    expect(copies).toEqual(['pen-marks']);
     const now = note();
     expect(lines()).toBe(1);
     expect([now.updatedAt, now.rev]).toEqual([was.updatedAt, was.rev + 1]);
@@ -113,7 +118,7 @@ describe('old pen marks', () => {
     await place();
     const all = everything();
     expect(await place()).toEqual({ done: 0, failed: 0, stopped: false });
-    expect(opened).toBe(0);
+    expect([opened, copies]).toEqual([0, []]);
     const again = await bring(one);
     expect(again.notes).toMatchObject({ added: 0, renewed: 0, beside: 0, here: 1 });
     await place();

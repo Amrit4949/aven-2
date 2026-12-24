@@ -58,7 +58,7 @@ export interface Piece {
 /** What the page answers to, as `oldPage` in its window. */
 export interface OldPageCalls {
   place: (job: OldPageJob) => Promise<Placed>;
-  /** Draws the strokes on the page as they lay, and answers with the pieces, `height` px high, that have some.
+  /** Draws the strokes on the page as they lay, and answers with the pieces that have some, at most `height` px high.
       `all` is false when only strokes without a place are wanted. */
   cut: (all: boolean, height: number) => Piece[];
 }
