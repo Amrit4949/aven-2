@@ -99,9 +99,10 @@ export const useApp = create<App>((set, get) => {
 
     start: async () => {
       applyLook(get().look);
-      window.aven.onFlush(() => {
+      window.aven.onFlush(async () => {
         for (const save of beforeClosing) save();
-        return openNoteSaver.flush();
+        await openNoteSaver.flush();
+        return true;
       });
       await get().refresh();
     },

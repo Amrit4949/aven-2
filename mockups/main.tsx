@@ -12,6 +12,8 @@ import './mockups.css';
 
 window.aven = {
   call: async () => null,
+  ask: async () => null,
+  onNews: () => undefined,
   onFlush: () => undefined,
   setTheme: () => undefined,
   setScale: () => undefined,

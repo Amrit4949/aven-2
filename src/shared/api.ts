@@ -1,8 +1,9 @@
-/* The only door between the window and the main process. The window never touches a
+/* The only two doors between the window and the main process. The window never touches a
    file, the database or the network itself: it calls one of these names, and the main
-   process checks the name before it runs anything. */
+   process checks the name before it runs anything. The first door is the library; the
+   second is everything that is not one of its methods. */
 
-import type { Library } from '../main/library/library';
+import type { Library, Note, NoteChange, NoteHead } from '../main/library/library';
 
 export const LIBRARY_CALLS = [
   'list',
@@ -37,11 +38,71 @@ export type LibraryApi = {
   [K in LibraryCall]: (...args: Parameters<Library[K]>) => Promise<Awaited<ReturnType<Library[K]>>>;
 };
 
+/** Why something could not be done, in the few ways Aven can say something useful about. */
+export const WHYS = ['full', 'damaged', 'locked', 'missing', 'other'] as const;
+export type Why = (typeof WHYS)[number];
+
+/** One safety copy. `notes` is null when the copy cannot be opened. */
+export interface Copy {
+  name: string;
+  day: string;
+  bytes: number;
+  notes: number | null;
+}
+/** What came of mending a damaged library, in numbers of notes. */
+export interface Recovered {
+  /** The day of the safety copy that was used; null when there was none. */
+  day: string | null;
+  fromCopy: number;
+  /** Notes that were newer in the damaged library than in the copy, or only there. */
+  newer: number;
+  /** Known of, but in neither file in a way that could be read. */
+  lost: number;
+  /** Could not be read in the damaged file, so they are as they were in the copy. */
+  asInCopy: number;
+  /** 'all' could be read, only 'part' of the damaged file, or 'none' of it. */
+  read: 'all' | 'part' | 'none';
+}
+/** `back` counts the notes brought back from words that could not be saved before the last close. */
+export type LibraryState =
+  { ok: true; back: number; mended?: Recovered } | { ok: false; why: Why | 'newer'; copies: Copy[] };
+
+export interface AppApi {
+  'library.state': () => LibraryState;
+  'library.copies': () => Copy[];
+  'library.copyNow': () => Promise<Copy>;
+  'library.recover': (name: string) => Promise<Recovered>;
+  'library.openFolder': () => void;
+  'copy.list': (name: string, query: string) => NoteHead[];
+  'copy.read': (name: string, id: string) => Note;
+  'copy.take': (name: string, id: string) => string;
+  'copy.close': () => void;
+  'note.rescue': (noteId: string, notebookId: string, change: NoteChange) => void;
+}
+export const APP_CALLS = [
+  'library.state',
+  'library.copies',
+  'library.copyNow',
+  'library.recover',
+  'library.openFolder',
+  'copy.list',
+  'copy.read',
+  'copy.take',
+  'copy.close',
+  'note.rescue',
+] as const satisfies readonly (keyof AppApi)[];
+export type AppCall = keyof AppApi;
+
+/** What the main process has to tell by itself. */
+export type News = { about: 'trouble'; text: string };
+
 export type Theme = 'light' | 'paper' | 'dark';
 export interface AvenBridge {
   call: (name: LibraryCall, args: unknown[]) => Promise<unknown>;
-  /** The window is about to close: save now, then answer. */
-  onFlush: (save: () => Promise<void>) => void;
+  ask: (name: AppCall, args: unknown[]) => Promise<unknown>;
+  onNews: (hear: (news: News) => void) => void;
+  /** The window is about to close: save now, then answer whether nothing is left to save. */
+  onFlush: (save: () => Promise<boolean>) => void;
   setTheme: (theme: Theme) => void;
   /** The size of everything in the window: 1 is normal. */
   setScale: (scale: number) => void;
