@@ -1,6 +1,7 @@
-/* Pen strokes as a real hand drew them. The numbers were taken from 199 strokes on two real old notes
-   (test/app/realInk.mjs prints them): a line keeps its height well, but its ends miss the words by 10 px and
-   often by 30, it leans, it is gone over twice, and it has few points. */
+/* Pen strokes like those of a real hand. The numbers follow 199 strokes on two real old notes (`realInk.mjs` prints
+   them): a line keeps its height well, it leans, it is gone over twice, and it has few points. How far its ends miss
+   the words was measured while those notes were still laid out in the wrong letters: 10 px and often 30. On the one
+   note that is laid out right it is 1 to 14. So this hand is looser than that one, and the bar is safer for it. */
 import type { WordBox } from '../../src/shared/ink/match';
 import { packPoints, type Point } from '../../src/shared/ink/points';
 import type { OldStroke } from '../../src/shared/legacy/strokes';

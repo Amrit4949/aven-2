@@ -131,6 +131,11 @@ describe('where old pen marks belong', () => {
     expect(settle(marks, [{ ...classic, words: [] }]).sure).toBe(false);
     expect(settle([], [classic])).toMatchObject({ sure: false, shifts: [] });
   });
+  it('is not held up by a scribble with tens of thousands of points', () => {
+    const pts = Array.from({ length: 60_000 }, (_, i) => ({ x: (i * 7) % 700, y: (i * 13) % 2000, p: 1 }));
+    const { marks } = marksOf(classic, 20);
+    expect(settle([...marks, { tool: 'pen', pts }], [classic]).certain.at(-1)).toBe(false);
+  }, 5000);
   it('leaves strokes on a picture out of the count', () => {
     const { marks, truth } = marksOf(classic, 40);
     const picture = { left: 100, right: 600, top: 2400, bottom: 2700 };

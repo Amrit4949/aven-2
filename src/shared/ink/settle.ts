@@ -163,6 +163,11 @@ export class Trial {
   ) {
     const { em, words, pictures } = laid;
     const bounds = marks.map((m) => boundsOf(m.pts));
+    // A scribble may have tens of thousands of points. Its shape is read from all, its place from some hundreds.
+    const thin = marks.map(({ pts }) => {
+      const every = Math.ceil(pts.length / 300);
+      return every > 1 ? pts.filter((_, n) => n % every === 0 || n === pts.length - 1) : pts;
+    });
     this.shape = marks.map((m) => shapeOf(m.tool, m.pts, em));
     // Words by height, so that a stroke is held only against those near it.
     const band = 100;
@@ -187,7 +192,7 @@ export class Trial {
         over.push(pictures.some((p) => isOn(p, box)));
         if (over[over.length - 1]) return { score: 0.6, on: null };
         const close = near.filter((w) => w.bottom > box.top - em * 1.7 && w.top < box.bottom + em * 1.7);
-        const pts = m.pts.map((p) => ({ ...p, y: p.y + d }));
+        const pts = thin[i]!.map((p) => ({ ...p, y: p.y + d }));
         return lookAt(m.tool, pts, this.shape[i]!, close, em);
       });
       this.onPicture.push(over);

@@ -121,6 +121,20 @@ try {
         }
     tries.sort((a, b) => b.score - a.score);
     say(`  other layouts, the best with one shift: ${tries.slice(0, 6).map((t) => `${t.name} ${look.flatly(t)}`).join('; ')}`); // prettier-ignore
+    // Tables: the gap round them and in their cells is what the old sheet says least about.
+    if (!doc.content.some((b) => b.type === 'table')) continue;
+    const guesses = [];
+    for (const age of Object.keys(AGE_GAPS))
+      for (const round of [0, 6, 10, 14, 18, 24])
+        for (const cell of ['', 'padding: 8px 10px', 'padding: 4px 9px'])
+          for (const gap of [0.8, 1, 1.2]) {
+            const css = `${otherGaps(AGE_GAPS[age], 1, gap)} .old-sheet.old-sheet table.table, .old-sheet.old-sheet table { margin: 0 0 ${round}px; } .old-sheet.old-sheet :is(td, th) { ${cell} }`;
+            const page = await lay(job, age, css);
+            guesses.push({ name: `${age} round ${round} cell ${cell || 'as it is'} gap ${gap}, ${page.height} high`, ...look.guessed(ink.strokes, page) }); // prettier-ignore
+          }
+    const best = (by) => guesses.sort((a, b) => b[by] - a[by]).slice(0, 8).map((g) => `${g.name}: certain ${g.told}, bent ${g.bent.toFixed(2)}`).join('; '); // prettier-ignore
+    say(`  other tables, most certain: ${best('told')}`);
+    say(`  other tables, best bent: ${best('bent')}`);
   }
 } catch (e) {
   // The words of an error may name a file or a note.

@@ -83,6 +83,11 @@ function flat(marks: OldMark[], laid: Laid, reach: number, scale = 1, across = 0
 }
 export const flatly = (f: ReturnType<typeof flat>) => `${at(f.score, 2)} (${f.placed} on words, moved ${f.d})`;
 export const flatOn = (strokes: OldStroke[], laid: Laid) => flat(marksOf(strokes), laid, 8);
+/** How well a layout does that was only guessed: lines and loops that are certain on it, and its best bent page. */
+export function guessed(strokes: OldStroke[], laid: Laid): { told: number; bent: number } {
+  const marks = marksOf(strokes);
+  return { told: settle(marks, [laid]).told, bent: new Trial(laid, marks, heights, RULES).best / marks.length };
+}
 
 /** What the strokes are by themselves. */
 export function strokeNumbers(strokes: OldStroke[], em: number): string[] {
