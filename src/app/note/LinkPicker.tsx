@@ -76,7 +76,8 @@ export function LinkPicker({ editor, note, write }: { editor: Editor; note: Note
     await write();
     const made = await library.createNote({ notebookId: note.notebookId, title: name });
     void useApp.getState().refresh();
-    if (!put(editor, at, { id: made.id, name }))
+    // Gone to another note meanwhile: this list belongs to the one that was left, and no link goes into the next.
+    if (useApp.getState().spot.noteId !== note.id || !put(editor, at, { id: made.id, name }))
       useApp.getState().set({ toast: { text: `“${name}” was made, but the link was not put in` } });
   };
 

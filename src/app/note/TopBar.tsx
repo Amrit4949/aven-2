@@ -164,7 +164,6 @@ function NoteMenu({ editor, note, change, reload, write, find, close }: Props & 
               : [
                   {
                     rows: [
-                      finding,
                       {
                         icon: 'pin',
                         label: note.pinnedAt ? 'Unpin' : 'Pin to the sidebar',
@@ -178,6 +177,7 @@ function NoteMenu({ editor, note, change, reload, write, find, close }: Props & 
                           void write().then(() => duplicateNote(note.id));
                         },
                       },
+                      finding,
                       {
                         icon: 'link',
                         label: 'Copy a link',

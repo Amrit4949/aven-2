@@ -41,7 +41,7 @@ Name of the place, number of notes, filter, sort, new note here. A row: notebook
 | Page | title, then the note |
 | Foot | tags, add tag, whether it is saved |
 
-- **⋯ Actions**: find in this note, pin, duplicate, copy a link, fold all, open all, history, move to trash; *comments (5), export and print (13)*. **Appearance**: text size, width, paper, font, of this note.
+- **⋯ Actions**: pin, duplicate, find in this note, copy a link, fold all, open all, history, move to trash; *comments (5), export and print (13)*. **Appearance**: text size, width, paper, font, of this note.
 - **Find** (`Ctrl+F`, or ⋯): a bar over the top right of the page. "3 of 12", Enter and Shift+Enter go on and back, "Aa" minds capitals, Escape closes and leaves the caret at the hit. `Ctrl+H` or its arrow adds "Replace with": Replace, or All (one undo). A fold or a hidden answer that hides a hit opens until the note is left; the note is not changed by it. A note in the trash is searched and not written.
 - **Links**: `[[` offers eight notes by what is typed, then "New note “…”"; Enter or Tab puts the link in. A whole title and `]]` does too. A link shows the note's name of today; in the trash it is grey and says so. A press opens it, at its heading if it names one.
 - **Linked from**: under the note, folded with its number: each note that points here, with the words round the link. Nothing when there are none.

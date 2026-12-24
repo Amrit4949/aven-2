@@ -125,7 +125,8 @@ check(
   await until(async () => (await focused()).includes('Pin')),
   await focused(),
 );
-for (let i = 0; i < 6 && !(await focused()).includes('Move to trash'); i += 1) await page.keyboard.press('ArrowDown');
+// At most one press for each row above it.
+for (let i = 0; i < 9 && !(await focused()).includes('Move to trash'); i += 1) await page.keyboard.press('ArrowDown');
 await page.keyboard.press('Enter');
 check(
   'keys alone move a note to the trash',
