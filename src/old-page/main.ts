@@ -119,7 +119,7 @@ const words = async (next: OldPageJob, age: Age, css: string) => {
   style.textContent = css;
   page.root.append(style);
   await page.as(age);
-  return page.measure();
+  return { ...page.measure(), height: page.sheet.offsetHeight };
 };
 
 declare global {

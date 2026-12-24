@@ -83,7 +83,7 @@ interface Look {
 }
 
 /** How well one stroke lies on this page when it is moved to these points. */
-function lookAt(tool: OldMark['tool'], pts: Point[], shape: 'line' | 'loop' | null, near: WordBox[], em: number): Look {
+export function lookAt(tool: OldMark['tool'], pts: Point[], shape: 'line' | 'loop' | null, near: WordBox[], em: number): Look {
   const b = boundsOf(pts);
   const read = readStroke(tool, pts, near, em, shape);
   if (read) {
@@ -145,7 +145,7 @@ export function groupsOf(bounds: Bounds[], em: number, rules: Rules = RULES): nu
 }
 
 /** One layout with every stroke tried at every height. */
-class Trial {
+export class Trial {
   readonly looks: Look[][];
   readonly onPicture: boolean[][];
   readonly groups: number[][];
