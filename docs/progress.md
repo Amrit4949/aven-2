@@ -43,12 +43,14 @@ Phase 05, `docs/phases/05-find-links-answers.md`, is half done on the branch `ph
 
 **Checks, with their real results.**
 
-- Clean copy of b358716 on Linux, with the old Electron and the old page's letters as on GitHub: format, types, lint, 210 quick tests and 1 skipped (needs `REAL_NOTES`), all app parts. After it only `test/app/pictures.mjs` and texts changed.
-- A letter typed in the find bar, in a note of 60 KB: 21 ms at worst here.
+- Clean copy of 33261c6 on Linux, with the old Electron and the old page's letters as on GitHub: format, types, lint, 210 quick tests and 1 skipped (needs `REAL_NOTES`), all app parts.
+- A letter typed in the find bar, in a note of 60 KB: 19 to 21 ms at worst here, 27 to 35 on two processors.
 - The list of `[[` with 2,000 notes of about 31 KB: 9 ms (45 ms before it stopped reading the words of titled notes).
 - Hindi composed by the browser, sign by sign, in "Find", "Replace with", after `[[`, and in the note while words are lit: no key acted, every word arrived whole (`hindi.mjs`).
 - Looked at: the bar, the list of `[[`, "Linked from", lit words and the menu in White, Paper and Dark at 1360 and 683; the bar and the list at 480 px and app size 150 %.
-- One run on GitHub was red (51613823698): the formatting of two files, mended in the next commit.
+- Red runs on GitHub, and what each was. 51613823698: the formatting of two files. 51614938547: `trash.mjs`, after a new first row under ⋯ (see "Decided"). 51617098226, Windows: `safety.test.ts`, "counts right when the damaged file can still be read whole", ran 6.7 s of its 5; `links.test.ts` wrote note after note on the same disk, and no longer makes anyone wait for it. 51618248678: two real faults and one of chance, below.
+- **Found by GitHub's two processors, mended.** Enter pressed before the list of `[[` had caught up with the typing made a new line in place of the link, and a choice made for half a title could replace half the brackets. `links.mjs` presses Enter at once now: red before, green after. And the find bar took 85 ms for a letter while two other app tests ran beside it; its test runs by itself now, with the same limit.
+- **A test of phase 01 that can fail by chance.** 51618248678, Windows: `safety.test.ts`, "with its middle wiped out gives back every note", counted 1 note lost where 0 was expected. It writes random bytes into the library. Here it passed 60 times of 60 on `main` and on this branch, and this phase touched nothing it uses. Left as it is; if it comes again, the bytes that were written should be kept, so that the case can be seen.
 
 **Not proven.**
 
