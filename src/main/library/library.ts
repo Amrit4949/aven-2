@@ -1,7 +1,9 @@
 /* The library, with what is needed to take in the notes of the old Aven. Rules of this part:
      - a note comes in whole or not at all: its text, tags, comments, older texts and its old record
      - an old record is kept exactly as it was, and never written over: a later one stands beside it
-     - what was written here is never lost: if both sides changed, both are kept */
+     - what was written here is never lost: if both sides changed, both are kept
+     - where a note stands, whether it is pinned or in the trash, and its tags are decided here: a note that
+       is here already stays where it is, and only tags that are new in its old record are put on it */
 
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
@@ -9,7 +11,7 @@ import type { DocNode, NoteDoc } from '../../shared/doc/types';
 import { PAD, type Pad } from '../../shared/pads';
 import { INBOX } from './base';
 import { Order } from './order';
-import type { NewFile, NewNote } from './notes';
+import { bareTag, type NewFile, type NewNote } from './notes';
 import { copyAs } from './safety';
 
 export * from './notes';
@@ -39,6 +41,16 @@ export interface OldTaskRow {
   doneAt: number | null;
   createdAt: number | null;
 }
+/** The tags an old record names. */
+function tagsIn(record: string): string[] {
+  const { tags } = JSON.parse(record) as { tags?: unknown };
+  return Array.isArray(tags) ? tags.filter((t) => typeof t === 'string').map(bareTag) : [];
+}
+const tagged = (from: OldText, tags: string[], notebookId = from.note.notebookId): OldText => ({
+  ...from,
+  note: { ...from.note, tags, ...(notebookId === undefined ? {} : { notebookId }) },
+});
+
 export class Library extends Order {
   /** A picture, recording or document of the old app, with its record. `file` is null when it is missing. */
   bringFile(oldId: string, record: string, file: { bytes: Uint8Array; info: NewFile } | null): string | null {
@@ -93,25 +105,40 @@ export class Library extends Order {
             doc: string;
             updatedAt: number;
             trashedAt: number | null;
-          }>('SELECT id, rev, title, doc, updatedAt, trashedAt FROM notes WHERE id = ?', last.newId)
+            notebookId: string;
+          }>('SELECT id, rev, title, doc, updatedAt, trashedAt, notebookId FROM notes WHERE id = ?', last.newId)
         : undefined;
       const came = (how: Came['how'], id: string, rev: number | null): Came => {
         this.keepOld('note', note.id, record, id, rev);
         return { how, id, trashedHere: how !== 'added' && Boolean(here?.trashedAt) };
       };
+      // Tags that an earlier record had were put on then. If one is gone since, it was taken off here.
+      const had = new Set(rows.flatMap((r) => tagsIn(r.record)));
+      const fresh = (note.tags ?? [])
+        .map(bareTag)
+        .filter((t) => t && !had.has(t))
+        .flatMap((t) => this.tagNow(t) ?? []);
       if (!last || !here) {
         // An id that is taken belongs to a note that this library does not know to be the same one.
-        return came('added', this.insertOld(from, this.has(note.id) ? randomUUID() : note.id, note.title), 1);
+        return came(
+          'added',
+          this.insertOld(tagged(from, fresh), this.has(note.id) ? randomUUID() : note.id, note.title),
+          1,
+        );
       }
       if (sameWords(last.record, record)) {
-        // Only something beside the words is new: comments and older texts can be added without harm.
+        // Only something beside the words is new: tags, comments and older texts can be added without harm.
+        for (const tag of fresh) this.addTag(here.id, tag);
         this.addComments(from, here.id);
         this.addVersions(from, here.id);
         this.changed('note', here.id);
         return came('here', here.id, last.rev);
       }
-      if (last.rev !== here.rev)
-        return came('beside', this.insertOld(from, randomUUID(), `${note.title || 'Untitled'} (from the old Aven)`), 1);
+      if (last.rev !== here.rev) {
+        // Beside it means: in the notebook it stands in now, with the tags it has now.
+        const like = tagged(from, [...this.tagsOf(here.id), ...fresh], here.notebookId);
+        return came('beside', this.insertOld(like, randomUUID(), `${note.title || 'Untitled'} (from the old Aven)`), 1);
+      }
       this.keepVersion(here.id, here.updatedAt, here.title, here.doc, 'before a newer text from the old Aven');
       this.run(
         'UPDATE notes SET title = ?, doc = ?, page = ?, updatedAt = ?, rev = rev + 1 WHERE id = ?',
@@ -122,7 +149,7 @@ export class Library extends Order {
         here.id,
       );
       this.index(here.id, note.doc, note.title);
-      for (const tag of note.tags ?? []) this.addTag(here.id, tag);
+      for (const tag of fresh) this.addTag(here.id, tag);
       this.addComments(from, here.id);
       this.addVersions(from, here.id);
       return came('renewed', here.id, here.rev + 1);

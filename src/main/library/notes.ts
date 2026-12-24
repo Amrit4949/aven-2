@@ -114,6 +114,8 @@ export type SaveResult =
 /** Everything a list row needs, and no more: the note's content itself is never read for a list. */
 const HEAD = `n.id, n.notebookId, n.title, substr(n.text, 1, 600) AS text, n.cover, n.kind, n.pinnedAt, n.createdAt,
   n.updatedAt, n.trashedAt, n.rev, (SELECT group_concat(tag, char(31)) FROM note_tags WHERE noteId = n.id) AS tags`;
+/** A tag as it came, without its "#" and the space round it. */
+export const bareTag = (tag: string): string => tag.replace(/^#/, '').trim();
 const VERSION_GAP = 10 * 60_000;
 const EXT: Record<string, string> = {
   'image/png': 'png',
@@ -277,7 +279,7 @@ export class Notes extends Places {
   }
 
   addTag(noteId: string, tag: string): void {
-    const name = tag.replace(/^#/, '').trim();
+    const name = bareTag(tag);
     if (!name) return;
     this.tx(() => {
       this.run('INSERT OR IGNORE INTO tags (path) VALUES (?)', name);

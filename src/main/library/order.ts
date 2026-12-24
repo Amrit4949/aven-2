@@ -19,6 +19,10 @@ export interface TagChange {
   notes: number;
 }
 
+/** Setting: what became of tags that were renamed (their new name) or deleted (null) here. */
+const WENT = 'tagsWent';
+type Went = Record<string, string | null>;
+
 const nothing = (): TagChange => ({ off: [], on: [], gone: [], made: [], notes: 0 });
 const key = ([note, tag]: [string, string]) => `${note}\n${tag}`;
 
@@ -67,6 +71,7 @@ export class Order extends OldInk {
       change.made = change.gone
         .map((t) => ({ path: renamed(t.path), position: t.position }))
         .filter((t) => left.has(t.path) || !this.one('SELECT 1 FROM tags WHERE path = ?', t.path));
+      this.remember(change.gone.map((t) => [t.path, renamed(t.path)]));
       return this.applyTags(change);
     });
   }
@@ -80,6 +85,7 @@ export class Order extends OldInk {
         l.noteId,
         path,
       ]);
+      this.remember(change.gone.map((t) => [t.path, null]));
       return this.applyTags(change);
     });
   }
@@ -101,8 +107,42 @@ export class Order extends OldInk {
         this.run('INSERT OR IGNORE INTO tags (path) VALUES (?)', tag);
         this.run('INSERT OR IGNORE INTO note_tags (noteId, tag) VALUES (?, ?)', note, tag);
       }
+      this.remember(change.gone.map((t) => [t.path]));
       this.retag([...change.on, ...change.off].map(([note]) => note));
     });
+  }
+
+  private went(): Went {
+    const row = this.one<{ value: string }>('SELECT value FROM settings WHERE key = ?', WENT);
+    return row ? (JSON.parse(row.value) as Went) : {};
+  }
+  /** Writes down where tags went. One without a new name is here again, and is forgotten. */
+  private remember(tags: [path: string, to?: string | null][]): void {
+    if (!tags.length) return;
+    const went = new Map(Object.entries(this.went()));
+    for (const [path, to] of tags)
+      if (to === undefined) went.delete(path);
+      else went.set(path, to);
+    this.saveSetting(WENT, Object.fromEntries(went));
+  }
+  /** What a tag of an old record is called here now; null if it was deleted here. A tag that is here, also one
+      made again by hand, is that tag. One inside a renamed tag goes with it, as it would have then. */
+  protected tagNow(tag: string): string | null {
+    const went = new Map(Object.entries(this.went()));
+    const here = (path: string) => Boolean(this.one('SELECT 1 FROM tags WHERE path = ?', path));
+    let now = tag;
+    // Each step uses up one entry, so that a circle of names comes to an end.
+    while (!here(now)) {
+      const parts = now.split('/');
+      const paths = parts.map((_, i) => parts.slice(0, parts.length - i).join('/'));
+      const from = paths.find((p) => went.has(p) && (p === now || (went.get(p) !== null && !here(p))));
+      if (from === undefined) return now;
+      const to = went.get(from) ?? null;
+      if (to === null) return null;
+      went.delete(from);
+      now = to + now.slice(from.length);
+    }
+    return now;
   }
 
   private applyTags(change: TagChange): TagChange {
