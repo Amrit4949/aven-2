@@ -1,58 +1,107 @@
-/* The middle column: the notes of the place one is in. */
+/* The middle column: the notes of the place one is in. It shows 200 of them and loads 200 more as its end
+   comes near, so that every note of a long list can be reached. */
 
-import type { NoteHead } from '../../main/library/library';
+import { useRef } from 'react';
 import type { Sort } from '../../main/library/search';
-import { useState } from 'react';
-import { inTrash, useApp } from '../state/app';
-import { restore } from '../state/trash';
-import { fileUrl } from '../note/pictures';
+import { inTrash, placeName, useApp } from '../state/app';
 import { IconButton } from '../ui/controls';
-import { Menu } from '../ui/Menu';
 import { Icon } from '../ui/Icon';
 import { Popover, useMenu } from '../ui/layers';
+import { Menu } from '../ui/Menu';
 import { useNow } from '../ui/useNow';
+import { useWindowSize } from '../ui/useWindowSize';
+import { ListRow } from './ListRow';
+import { NoteMenu } from './NoteMenu';
+import { Resizer } from './Resizer';
+import { SeveralBar } from './SeveralBar';
+import { useRows } from './useRows';
+import { when } from './when';
 
 const SORTS: { id: Sort; label: string }[] = [
   { id: 'updated', label: 'Last changed' },
   { id: 'created', label: 'Date made' },
   { id: 'title', label: 'Title' },
 ];
-const MINUTE = 60_000;
-
-/** "Just now", "12 min ago", "9:40 am", "Yesterday", "14 Dec", "14 Dec 2025". */
-export function when(at: number, now: number): string {
-  const days = Math.round((new Date(now).setHours(0, 0, 0, 0) - new Date(at).setHours(0, 0, 0, 0)) / 86_400_000);
-  if (now - at < MINUTE) return 'Just now';
-  if (now - at < 60 * MINUTE) return `${Math.floor((now - at) / MINUTE)} min ago`;
-  if (days === 0) return new Date(at).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
-  if (days === 1) return 'Yesterday';
-  return new Date(at).toLocaleDateString('en-IN', {
-    day: 'numeric',
-    month: 'short',
-    ...(new Date(at).getFullYear() === new Date(now).getFullYear() ? {} : { year: 'numeric' }),
-  });
-}
+/** This near the end of what is loaded, in px, the next rows are fetched. */
+const NEAR = 2000;
 
 export function NoteList() {
-  const { spot, list, sort, notebooks, openNote, newNote, setSort, go } = useApp();
-  const menu = useMenu();
-  const [row, setRow] = useState<{ at: Element; id: string } | null>(null);
+  const place = useApp((s) => s.spot.place);
+  const noteId = useApp((s) => s.spot.noteId);
+  const list = useApp((s) => s.list);
+  const sort = useApp((s) => s.sort);
+  const notebooks = useApp((s) => s.notebooks);
+  const spaces = useApp((s) => s.spaces);
+  const chosen = useApp((s) => s.chosen);
+  const filter = useApp((s) => s.filter);
+  const { newNote, setSort, setFilter, loadMore, openNote } = useApp.getState();
+  const sorting = useMenu();
+  const filterButton = useRef<HTMLDivElement>(null);
+  const rows = useRows();
+  const size = useWindowSize();
   const now = useNow();
-  if (spot.place.view !== 'notes') return null;
-  const { place } = spot;
+  if (place.view !== 'notes') return null;
   const trash = inTrash(place);
+  const name = placeName(place, notebooks, spaces);
   const named = place.where.notebookId ? null : new Map(notebooks.map((b) => [b.id, b.name]));
+  const marked = new Set(chosen);
+  const tabStop = list.notes.some((n) => n.id === noteId) ? noteId : list.notes[0]?.id;
+  const { menu } = rows;
+  const inMenu = new Set(menu?.ids);
+  const closeFilter = () => {
+    setFilter(null);
+    filterButton.current?.querySelector('button')?.focus();
+  };
   return (
-    <section className="note-list" aria-label={place.name}>
-      <header className="list-head">
-        <h1>{place.name}</h1>
-        <span className="list-count tnum">{list.total}</span>
-        <span className="grow" />
-        <IconButton icon="sort" label="Sort" small onClick={menu.toggle} />
-        {!trash && <IconButton icon="plus" label="New note here" small onClick={newNote} />}
-      </header>
-      {menu.anchor && (
-        <Popover at={menu.anchor} onClose={menu.close} placement="bottom-end">
+    <section className="note-list" aria-label={name}>
+      {chosen.length ? (
+        <SeveralBar ids={chosen} notes={list.notes.filter((n) => marked.has(n.id))} trash={trash} />
+      ) : (
+        <header className="list-head">
+          <h1 className="cut" data-cut={name}>
+            {name}
+          </h1>
+          <span className="list-count tnum">{list.total.toLocaleString('en-IN')}</span>
+          <span className="grow" />
+          <div ref={filterButton}>
+            <IconButton
+              icon="filter"
+              label="Filter"
+              small
+              on={filter !== null}
+              onClick={() => (filter === null ? setFilter('') : closeFilter())}
+            />
+          </div>
+          <IconButton icon="sort" label="Sort" small onClick={sorting.toggle} />
+          {!trash && <IconButton icon="plus" label="New note here" small onClick={newNote} />}
+        </header>
+      )}
+      {filter !== null && (
+        <div className="field list-filter">
+          <Icon name="search" size={16} />
+          <input
+            ref={(el) => {
+              // Once, as it opens; not each time the list is drawn again.
+              if (el && !el.dataset.opened) {
+                el.dataset.opened = 'yes';
+                el.focus();
+              }
+            }}
+            value={filter}
+            placeholder="Words, #tag, in:notebook"
+            aria-label="Filter this list"
+            onChange={(e) => setFilter(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.nativeEvent.isComposing || e.key !== 'Escape') return;
+              e.preventDefault();
+              if (filter) setFilter('');
+              else closeFilter();
+            }}
+          />
+        </div>
+      )}
+      {sorting.anchor && (
+        <Popover at={sorting.anchor} onClose={sorting.close} placement="bottom-end">
           <Menu
             label="Sort by"
             className="menu-small"
@@ -64,7 +113,7 @@ export function NoteList() {
                   on: s.id === sort,
                   onPick: () => {
                     setSort(s.id);
-                    menu.close();
+                    sorting.close();
                   },
                 })),
               },
@@ -72,89 +121,50 @@ export function NoteList() {
           />
         </Popover>
       )}
-      <div className="list-rows" role="listbox" aria-label="Notes">
+      <div
+        // Another place starts from its top; the same place keeps where it was scrolled to.
+        key={JSON.stringify(place)}
+        className="list-rows"
+        role="listbox"
+        aria-label="Notes"
+        aria-multiselectable="true"
+        onKeyDown={rows.keys}
+        onScroll={(e) => {
+          const el = e.currentTarget;
+          if (el.scrollHeight - el.scrollTop - el.clientHeight < NEAR) void loadMore();
+        }}
+      >
         {list.notes.map((n) => (
           <ListRow
             key={n.id}
             note={n}
-            now={now}
-            on={n.id === spot.noteId}
+            open={n.id === noteId}
+            chosen={marked.has(n.id)}
+            choosing={chosen.length > 0}
+            tabStop={n.id === tabStop}
+            time={when(n.updatedAt, now)}
             notebook={named?.get(n.notebookId)}
-            onOpen={() => (trash ? go(place, n.id) : openNote(n.id))}
-            onMenu={trash ? (at) => setRow({ at, id: n.id }) : undefined}
+            draggable={!trash}
+            actions={rows.actions}
           />
         ))}
-        {!list.notes.length && <p className="list-empty">{trash ? 'Nothing in the trash.' : 'No notes here yet.'}</p>}
+        {!list.notes.length && (
+          <p className="list-empty">
+            {filter?.trim() ? 'Nothing here has these words.' : trash ? 'Nothing in the trash.' : 'No notes here yet.'}
+          </p>
+        )}
       </div>
-      {row && (
-        <Popover at={row.at} onClose={() => setRow(null)} placement="bottom-end">
-          <Menu
-            label="This note"
-            className="menu-small"
-            sections={[
-              {
-                rows: [
-                  {
-                    icon: 'back',
-                    label: 'Restore',
-                    onPick: () => {
-                      setRow(null);
-                      void restore([row.id]);
-                    },
-                  },
-                ],
-              },
-            ]}
+      {size === 'large' && <Resizer />}
+      {menu && (
+        <Popover at={menu.at} onClose={rows.closeMenu}>
+          <NoteMenu
+            ids={menu.ids}
+            notes={list.notes.filter((n) => inMenu.has(n.id))}
+            onOpen={menu.ids.length === 1 && !trash ? () => openNote(menu.ids[0]!) : undefined}
+            close={rows.closeMenu}
           />
         </Popover>
       )}
     </section>
-  );
-}
-
-function ListRow({
-  note,
-  on,
-  now,
-  notebook,
-  onOpen,
-  onMenu,
-}: {
-  note: NoteHead;
-  on: boolean;
-  now: number;
-  notebook: string | undefined;
-  onOpen: () => void;
-  onMenu: ((at: Element) => void) | undefined;
-}) {
-  return (
-    <button
-      type="button"
-      role="option"
-      aria-selected={on}
-      className="list-row"
-      onClick={onOpen}
-      // The right button, and the menu key or Shift+F10 on a row that has the focus.
-      onContextMenu={
-        onMenu &&
-        ((e) => {
-          e.preventDefault();
-          onMenu(e.currentTarget);
-        })
-      }
-    >
-      <span className="list-meta">
-        {note.pinnedAt && <Icon name="pin" size={14} />}
-        {notebook && (
-          <>
-            <span className="list-book">{notebook}</span> ·{' '}
-          </>
-        )}
-        {when(note.updatedAt, now)}
-      </span>
-      <span className="list-title">{note.title || note.firstLine || 'Untitled'}</span>
-      <span className="list-text">{note.snippet}</span>
-      {note.cover && <img className="list-cover" src={fileUrl(note.cover)} alt="" loading="lazy" />}
-    </button>
   );
 }

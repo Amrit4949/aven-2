@@ -15,7 +15,7 @@ await app.close();
 clean(profile);
 
 // The longest first, so that the short ones fill the gaps.
-const parts = ['oldStop', 'old', 'held', 'safety', 'run', 'keys', 'quiet'];
+const parts = ['oldStop', 'old', 'places', 'lists', 'held', 'safety', 'run', 'keys', 'quiet'];
 let bad = 0;
 const runPart = (part) =>
   new Promise((done) => {

@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { textDoc } from '../../shared/doc/types';
 import { fileUrl } from '../note/pictures';
-import { when } from '../list/NoteList';
+import { when } from '../list/when';
 import { ALL, useApp } from '../state/app';
 import { library } from '../state/library';
 import { Button, Tick } from '../ui/controls';

@@ -180,6 +180,8 @@ export function PlaceMenu({ target, close }: { target: Target; close: () => void
     const move = (to: Parameters<typeof moveNotebook>[1]) => pick(() => void moveNotebook(book, to));
     return (
       <Menu
+        // A menu of its own, not the first one with other rows: its field takes the keys as it opens.
+        key="space"
         label="Move to a space"
         search="Find or name a space"
         create={(name) => ({ id: 'new', icon: 'plus', label: `New space “${name}”`, onPick: move({ name }) })}

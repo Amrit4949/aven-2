@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import type { NoteHead } from '../../main/library/library';
 import { APP_KEYS } from '../keys';
-import { when } from '../list/NoteList';
+import { when } from '../list/when';
 import { inNotebook, useApp } from '../state/app';
 import { library } from '../state/library';
 import { Kbd } from '../ui/controls';
