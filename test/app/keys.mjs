@@ -236,6 +236,26 @@ const anywhere = {
     await page.keyboard.press('Escape');
     return ok;
   },
+  'Undo in the list and the sidebar': async (keys) => {
+    const first = page.locator('.list-row', { hasText: 'Repo rate' }).first();
+    await first.click();
+    await wait(200);
+    const pin = () => first.locator('.list-meta .icon').count();
+    const was = await pin();
+    await first.click({ button: 'right' });
+    await page.locator('.layer [role="menuitem"]', { hasText: /^(Pin|Unpin)$/ }).click();
+    await wait(300);
+    const done = (await pin()) !== was;
+    // In the note the same key is about the words, and leaves the list alone.
+    await page.locator('.note').click();
+    await press(keys);
+    await wait(300);
+    const alone = (await pin()) !== was;
+    await first.focus();
+    await press(keys);
+    await wait(300);
+    return done && alone && (await pin()) === was;
+  },
   Back: async (keys) => {
     await page.locator('.list-row', { hasText: 'Essay openings' }).first().click();
     await wait(200);

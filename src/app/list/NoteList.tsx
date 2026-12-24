@@ -113,7 +113,7 @@ export const NoteList = memo(function NoteList() {
               {
                 title: 'Sort by',
                 rows: SORTS.map((s) => ({
-                  label: s.label,
+                  label: trash && s.id === 'updated' ? 'Moved to trash' : s.label,
                   on: s.id === sort,
                   onPick: () => {
                     setSort(s.id);
@@ -146,7 +146,7 @@ export const NoteList = memo(function NoteList() {
             chosen={marked.has(n.id)}
             choosing={chosen.length > 0}
             tabStop={n.id === tabStop}
-            time={when(n.updatedAt, now)}
+            time={when(trash && sort === 'updated' ? (n.trashedAt ?? n.updatedAt) : n.updatedAt, now)}
             notebook={named?.get(n.notebookId)}
             draggable={!trash}
             actions={rows.actions}

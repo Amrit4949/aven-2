@@ -99,7 +99,8 @@ export function Popover({ at, onClose, children, placement = 'bottom-start', kee
     return () => window.removeEventListener('pointerdown', outside, true);
   }, [at, onClose]);
   const arrows = (e: React.KeyboardEvent) => {
-    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    // While a sign is composed the arrows belong to the input method.
+    if (e.nativeEvent.isComposing || (e.key !== 'ArrowDown' && e.key !== 'ArrowUp')) return;
     const rows = [
       ...(box.current?.querySelectorAll<HTMLElement>('[role^="menuitem"]:not(:disabled), [role="option"]') ?? []),
     ];

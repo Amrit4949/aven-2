@@ -1,5 +1,6 @@
 /* Everything that is done to notes, notebooks, spaces and tags from a menu, a key or by dragging. Each says
-   what happened in the toast and can be taken back there. None of it changes the words of a note or its time. */
+   what happened in the toast and can be taken back there, and also when the toast is gone: with Ctrl+Z in the
+   list or the sidebar, or from the sidebar's own menu. None of it changes the words of a note or its time. */
 
 import type { TagChange } from '../../main/library/library';
 import type { Notebook, Space } from '../../main/library/places';
@@ -21,21 +22,46 @@ async function show(): Promise<void> {
   await app().refresh();
 }
 
-/** Shows what happened, and offers to take it back. */
-async function done(text: string, undo: () => Promise<unknown>): Promise<void> {
+interface Step {
+  text: string;
+  undo: () => unknown;
+}
+/** What was done and can be taken back, the newest last. Always the newest goes first, so each finds things as
+    it left them. Kept until Aven closes. */
+const steps: Step[] = [];
+const MOST = 100;
+/** What an Undo would take back now. */
+export const lastStep = (): string | undefined => steps.at(-1)?.text;
+
+async function take(step: Step): Promise<void> {
+  const at = steps.indexOf(step);
+  if (at < 0) return; // taken back already
+  steps.splice(at, 1);
+  try {
+    await step.undo();
+  } catch (e) {
+    steps.splice(at, 0, step); // it could not be written: it can be tried again
+    throw e;
+  }
   await show();
-  app().set({
-    toast: {
-      text,
-      action: {
-        label: 'Undo',
-        run: async () => {
-          await undo();
-          await show();
-        },
-      },
-    },
-  });
+}
+/** Undo when the toast is gone. */
+export async function takeBack(): Promise<void> {
+  const step = steps.at(-1);
+  if (step) await take(step);
+  app().set({ toast: { text: step ? `Taken back: ${step.text}` : 'Nothing to take back' } });
+}
+
+function offer(text: string, undo: Step['undo'], short = text): void {
+  const step = { text: short, undo };
+  steps.push(step);
+  if (steps.length > MOST) steps.shift();
+  app().set({ toast: { text, action: { label: 'Undo', run: () => take(step) } } });
+}
+/** Shows what happened, and offers to take it back. `short` leaves out what is only true until then. */
+export async function done(text: string, undo: Step['undo'], short?: string): Promise<void> {
+  await show();
+  offer(text, undo, short);
 }
 
 // ---- notes --------------------------------------------------------------------------------------
@@ -49,11 +75,7 @@ export async function moveNotes(ids: string[], to: Destination): Promise<void> {
   await app().refresh();
   const name = app().notebooks.find((b) => b.id === id)?.name ?? 'Inbox';
   await done(said(moved.length, `moved to ${name}`), async () => {
-    for (const from of new Set(moved.map((m) => m.notebookId)))
-      await library.move(
-        moved.filter((m) => m.notebookId === from).map((m) => m.id),
-        from,
-      );
+    await library.moveBack(moved, id);
     if (made) await library.removeNotebook(made);
   });
 }
@@ -101,7 +123,7 @@ export async function restoreNotes(ids: string[]): Promise<void> {
   const back = await library.restore(ids);
   if (!back.length) return app().refresh();
   // An open note that comes back, or goes again, is told by `touch`: it can be written in again, or not.
-  await done(said(back.length, 'restored'), () => library.trash(back));
+  await done(said(back.length, 'restored'), () => library.trashAgain(back));
 }
 
 export async function duplicateNote(id: string): Promise<void> {
@@ -144,20 +166,22 @@ export async function deleteNotebook(book: Notebook): Promise<void> {
   const ids = await library.removeNotebook(book.id);
   app().movePlaces((p) => (isAt(p, 'notebookId', book.id) ? ALL : p));
   const moved = book.count ? `. Its ${book.count === 1 ? 'note is' : `${many(book.count)} are`} in the Inbox` : '';
-  await done(`“${book.name}” deleted${moved}`, async () => {
+  const undo = async () => {
     await library.bringNotebookBack(book.id, ids);
     if (here) app().go(inNotebook(book));
-  });
+  };
+  await done(`“${book.name}” deleted${moved}`, undo, `“${book.name}” deleted`);
 }
 
 export async function deleteSpace(space: Space): Promise<void> {
   const here = isAt(app().spot.place, 'spaceId', space.id);
   const ids = await library.removeSpace(space.id);
   app().movePlaces((p) => (isAt(p, 'spaceId', space.id) ? ALL : p));
-  await done(`“${space.name}” deleted. Its notebooks stay`, async () => {
+  const undo = async () => {
     await library.bringSpaceBack(space.id, ids);
     if (here) app().go(inSpace(space));
-  });
+  };
+  await done(`“${space.name}” deleted. Its notebooks stay`, undo, `“${space.name}” deleted`);
 }
 
 /** Puts a notebook into a space, into none, or into a new one of this name. */
@@ -236,7 +260,7 @@ export async function deleteTag(path: string): Promise<void> {
 export function setSections(next: unknown, text: string): void {
   const before = app().settings.sections ?? null;
   app().setSetting('sections', next);
-  app().set({ toast: { text, action: { label: 'Undo', run: () => app().setSetting('sections', before) } } });
+  offer(text, () => app().setSetting('sections', before));
 }
 
 /** Opens the section a new row will stand in, and starts typing its name. */

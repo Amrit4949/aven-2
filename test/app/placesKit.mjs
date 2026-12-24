@@ -39,6 +39,16 @@ export async function start() {
     await kit.app.close();
     await open();
   };
+  /** The same, but the program is killed, as when the power goes. */
+  kit.killed = async () => {
+    const child = kit.app.process();
+    const over = new Promise((done) => {
+      child.once('exit', done);
+    });
+    child.kill('SIGKILL');
+    await over;
+    await open();
+  };
 
   // ---- the old notes come in ----
   const dialog = kit.page.locator('.dialog.bring');

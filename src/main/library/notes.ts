@@ -108,6 +108,10 @@ export interface PinnedBefore {
   id: string;
   pinnedAt: number | null;
 }
+export interface TrashedBefore {
+  id: string;
+  trashedAt: number;
+}
 export type SaveResult =
   { ok: true; rev: number; updatedAt: number } | { ok: false; reason: 'newer-copy'; rev: number };
 
@@ -304,6 +308,16 @@ export class Notes extends Places {
       notebookId: String(m.old),
     }));
   }
+  /** Takes a move to the notebook `to` back, for all notes in one step. One that was put somewhere else since
+      stays where it was put; one whose old notebook is gone goes to the Inbox. */
+  moveBack(rows: MovedFrom[], to: string): void {
+    this.tx(() => {
+      for (const r of rows) {
+        const home = this.isHome(r.notebookId) ? r.notebookId : INBOX;
+        this.mark([r.id], 'notebookId', home, (old) => old === to && old !== home);
+      }
+    });
+  }
   pin(ids: string[], on: boolean): PinnedBefore[] {
     return this.mark(ids, 'pinnedAt', on ? this.now() : null, (old) => (old === null) === on).map((m) => ({
       id: m.id,
@@ -319,8 +333,17 @@ export class Notes extends Places {
   trash(ids: string[]): string[] {
     return this.mark(ids, 'trashedAt', this.now(), (old) => old === null).map((m) => m.id);
   }
-  restore(ids: string[]): string[] {
-    return this.mark(ids, 'trashedAt', null, (old) => old !== null).map((m) => m.id);
+  restore(ids: string[]): TrashedBefore[] {
+    return this.mark(ids, 'trashedAt', null, (old) => old !== null).map((m) => ({
+      id: m.id,
+      trashedAt: Number(m.old),
+    }));
+  }
+  /** Puts notes back into the trash as they lay in it, each with the time it had there. */
+  trashAgain(rows: TrashedBefore[]): void {
+    this.tx(() => {
+      for (const r of rows) this.mark([r.id], 'trashedAt', r.trashedAt, (old) => old === null);
+    });
   }
   /** A new note left with no title, words, picture or tag goes to the trash. Looked at and marked in
       one transaction, so words that arrive in between are never marked away. */
@@ -476,7 +499,7 @@ export class Notes extends Places {
   /** The one question behind a list: from where, with what, in which order, and how many there are. */
   private found(where: Where, sort: Sort) {
     const q = question(where, sort, this.now());
-    const listed = where.byTimeOnly ? q.order : `n.pinnedAt IS NULL, ${q.order}`;
+    const listed = where.byTimeOnly || where.trashed ? q.order : `n.pinnedAt IS NULL, ${q.order}`;
     const ask = (from: string, and: string[], values: SQLInputValue[], order: string) => {
       const cond = and.join(' AND ');
       // Counted by itself: counted beside the rows, every row's words were read, only to be left out again.

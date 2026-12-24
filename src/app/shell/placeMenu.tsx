@@ -9,11 +9,13 @@ import {
   deleteNotebook,
   deleteSpace,
   deleteTag,
+  lastStep,
   many,
   moveNotebook,
   newNotebook,
   newSpace,
   setSections,
+  takeBack,
 } from '../state/actions';
 import { inNotebook, useApp } from '../state/app';
 import { Menu, type MenuRow, type MenuSection } from '../ui/Menu';
@@ -91,7 +93,11 @@ export function PlaceMenu({ target, close }: { target: Target; close: () => void
   if (target.kind === 'notes')
     return <Menu label="Notes" sections={[{ rows: picked([{ icon: 'plus', label: 'New note', onPick: newNote }]) }]} />;
 
-  if (target.kind === 'sidebar') return <Menu label="Sidebar" sections={[{ rows: making }, shown]} />;
+  if (target.kind === 'sidebar') {
+    const last = lastStep();
+    const undo: MenuRow = { icon: 'undo', label: 'Undo', hint: last, onPick: pick(() => void takeBack()) };
+    return <Menu label="Sidebar" sections={[...(last ? [{ rows: [undo] }] : []), { rows: making }, shown]} />;
+  }
 
   if (target.kind === 'section') {
     const { id } = target;

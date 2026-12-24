@@ -72,5 +72,7 @@ export function question(where: Where, sort: Sort, now: number): Question {
   }
 
   const terms = [...q.words.map((w) => `${quote(w)}*`), ...q.phrases.map(quote)].filter(hasLetter);
-  return { and, values, order: ORDER[sort], match: terms.join(' AND '), insideWords: [...q.words, ...q.phrases] };
+  // In the trash the last time of a note is when it was put there: what went together stands together, on top.
+  const order = where.trashed && sort === 'updated' ? `n.trashedAt DESC, ${ORDER.updated}` : ORDER[sort];
+  return { and, values, order, match: terms.join(' AND '), insideWords: [...q.words, ...q.phrases] };
 }

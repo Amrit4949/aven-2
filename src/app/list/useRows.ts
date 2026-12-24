@@ -130,7 +130,11 @@ export function useRows() {
         e.preventDefault();
         if (spot.place.view !== 'notes') return;
         // All of this list, also the rows that are not loaded yet.
-        void library.listIds(listWhere(spot.place.where, filter), sort).then((ids) => app().set({ chosen: ids }));
+        const here = placeKey(spot.place);
+        void library.listIds(listWhere(spot.place.where, filter), sort).then((ids) => {
+          // Not if one went somewhere else before the answer came: these notes are not in sight there.
+          if (placeKey(app().spot.place) === here && app().filter === filter) app().set({ chosen: ids });
+        });
       } else if (step) {
         e.preventDefault();
         if (at + step >= list.notes.length - 1) void loadMore();

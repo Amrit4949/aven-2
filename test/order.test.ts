@@ -1,11 +1,16 @@
 /* Phase 04: ordering, tags, removing and bringing back, a second copy, and long lists. The notes come from a
    made-up old library where it matters, with old times and records, and no change here may touch them. */
+import { spawn } from 'node:child_process';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { Library } from '../src/main/library/library';
 import type { DocNode, NoteDoc } from '../src/shared/doc/types';
 import { textDoc } from '../src/shared/doc/types';
 import { WITH_ID } from '../src/shared/doc/ids';
 import { id, oldNote, png, START } from './fixtures/old';
-import { bring, lib } from './fixtures/oldRun';
+import { bring, dir, lib } from './fixtures/oldRun';
 
 const DAY = 86_400_000;
 const nodes = (d: DocNode): DocNode[] => [d, ...(d.content ?? []).flatMap(nodes)];
@@ -145,10 +150,83 @@ describe('many notes at once', () => {
     expect(untouched()).toEqual({ notes: start.notes, versions: start.versions, legacy: start.legacy });
     lib.restore(ids);
     lib.setPins(pins);
-    for (const m of moved) lib.move([m.id], m.notebookId);
+    lib.moveBack(moved, 'nb-polity');
     expect(places()).toEqual(pinned);
     expect(untouched()).toEqual({ notes: start.notes, versions: start.versions, legacy: start.legacy });
   });
+});
+
+describe('taking back', () => {
+  it('a move goes back as one step, but for notes that were put somewhere else since', async () => {
+    await old();
+    const other = lib.saveNotebook({ name: 'Other' }).id;
+    const third = lib.saveNotebook({ name: 'Third' }).id;
+    const before = places().notes;
+    const moved = lib.move(lib.listIds({}), other);
+    expect(moved).toHaveLength(450);
+    lib.move([id(3)], third);
+    lib.moveBack(moved, other);
+    expect(lib.readNote(id(3)).notebookId).toBe(third);
+    const rest = (notes: typeof before) => notes.filter((n) => n.id !== id(3));
+    expect(rest(places().notes)).toEqual(rest(before));
+    // Its old notebook was deleted meanwhile: it must not go where nobody can see it.
+    const again = lib.move([id(2)], other);
+    lib.removeNotebook('nb-polity');
+    lib.moveBack(again, other);
+    expect(lib.readNote(id(2)).notebookId).toBe('inbox');
+  });
+  it('notes restored go back into the trash as they lay, and what went together stands together on top', async () => {
+    await old();
+    lib.trash([id(9)]);
+    lib.trash([id(300), id(2), id(150)]);
+    const lay = lib.db.prepare('SELECT id, trashedAt FROM notes ORDER BY id').all();
+    const inTrash = () => lib.list({ trashed: true }).notes.map((n) => n.id);
+    expect(inTrash()).toEqual([id(2), id(150), id(300), id(9)]);
+    const back = lib.restore(lib.listIds({ trashed: true }));
+    expect(inTrash()).toEqual([]);
+    lib.trashAgain(back);
+    expect(lib.db.prepare('SELECT id, trashedAt FROM notes ORDER BY id').all()).toEqual(lay);
+  });
+  it('a program killed in the middle leaves no note half done, whatever it did to all of them', async () => {
+    const folder = mkdtempSync(path.join(dir, 'k-'));
+    const script = path.join(dir, 'many.mts');
+    writeFileSync(
+      script,
+      `import { Library } from ${JSON.stringify(pathToFileURL(path.resolve('src/main/library/library.ts')).href)};
+      const lib = new Library(${JSON.stringify(folder)});
+      if (!lib.list({}).total) lib.tx(() => { lib.saveNotebook({ id: 'b', name: 'B' });
+        for (let i = 0; i < 1500; i += 1) lib.createNote({ title: 'Note ' + i, tags: ['x'] }); });
+      const ids = [...lib.listIds({}), ...lib.listIds({ trashed: true })];
+      lib.restore(ids); lib.move(ids, 'inbox'); if (lib.list({ tag: 'all' }).total) lib.removeTagEverywhere('all');
+      process.stdout.write('go\\n');
+      for (;;) { const m = lib.move(ids, 'b'); const c = lib.tagNotes(ids, 'all'); lib.trash(ids);
+        lib.trashAgain(lib.restore(ids)); lib.restore(ids); lib.undoTags(c); lib.moveBack(m, 'b'); }`,
+    );
+    for (const ms of [30, 90, 170, 260, 400]) {
+      const child = spawn(process.execPath, ['--import', 'tsx', script], { stdio: ['ignore', 'pipe', 'ignore'] });
+      const over = new Promise((done) => {
+        child.on('exit', done);
+      });
+      await new Promise<void>((done) => {
+        child.stdout.once('data', () => done());
+      });
+      await new Promise((done) => {
+        setTimeout(done, ms);
+      });
+      child.kill('SIGKILL');
+      await over;
+      const after = new Library(folder);
+      const states = after.db
+        .prepare(
+          `SELECT DISTINCT notebookId, trashedAt IS NULL AS here, (SELECT group_concat(tag) FROM note_tags WHERE noteId = n.id) AS tags,
+           (SELECT extra FROM find WHERE noteId = n.id) AS words FROM notes n`,
+        )
+        .all();
+      expect(states).toHaveLength(1);
+      expect(String(states[0]!.words).trim()).toBe(String(states[0]!.tags).replace(',', ' '));
+      after.close();
+    }
+  }, 50_000);
 });
 
 describe('tags', () => {

@@ -75,7 +75,8 @@ export function RenameRow({
     if (over.current) return;
     over.current = true;
     useApp.getState().set({ editing: null });
-    if (keep) onKeep(typed);
+    // From the field itself: leaving it ends a word that is still composed, and that word counts.
+    if (keep) onKeep(field.current?.value ?? typed);
     // After a key the focus goes back to the row; after a click it stays where the click put it.
     if (byKey) setTimeout(() => document.querySelector<HTMLElement>(`[data-row="${CSS.escape(id)}"]`)?.focus());
   };

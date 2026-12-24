@@ -3,6 +3,7 @@
 
 import { COMMANDS } from '../editor/commands/registry';
 import { keyName } from '../shared/text/keyName';
+import { takeBack } from './state/actions';
 import { useApp } from './state/app';
 
 export interface AppKey {
@@ -10,8 +11,18 @@ export interface AppKey {
   label: string;
   keys: string;
   run: () => void;
+  /** Where the key means this. Elsewhere it is left alone. */
+  when?: () => boolean;
 }
 const app = () => useApp.getState();
+/** In the list or the sidebar, or nowhere while no note is open. In a field, in the note and while the pen is
+    on, Ctrl+Z takes back what was written or drawn. */
+function inLists(): boolean {
+  const at = document.activeElement ?? document.body;
+  if (app().dialog || document.querySelector('.pen-bar') || at.closest('input, textarea, [contenteditable="true"]'))
+    return false;
+  return Boolean(at.closest('.note-list, .sidebar')) || (at === document.body && app().spot.noteId === null);
+}
 
 export const APP_KEYS: AppKey[] = [
   {
@@ -30,6 +41,13 @@ export const APP_KEYS: AppKey[] = [
   { id: 'full', label: 'Full screen for the note', keys: 'Ctrl+Shift+F', run: () => app().set({ full: !app().full }) },
   { id: 'settings', label: 'Settings', keys: 'Ctrl+,', run: () => app().set({ dialog: 'settings' }) },
   { id: 'back', label: 'Back', keys: 'Alt+ArrowLeft', run: () => app().back() },
+  {
+    id: 'undo',
+    label: 'Undo in the list and the sidebar',
+    keys: 'Ctrl+Z',
+    run: () => void takeBack(),
+    when: inLists,
+  },
   { id: 'forward', label: 'Forward', keys: 'Alt+ArrowRight', run: () => app().forward() },
 ];
 /** Bigger and smaller letters are handled by the open note itself. */
@@ -45,7 +63,7 @@ export function listenForKeys(): () => void {
   const down = (e: KeyboardEvent) => {
     if (e.isComposing || e.repeat) return;
     const hit = byKeys.get(keyName(e));
-    if (!hit) return;
+    if (!hit || hit.when?.() === false) return;
     e.preventDefault();
     e.stopPropagation();
     hit.run();
