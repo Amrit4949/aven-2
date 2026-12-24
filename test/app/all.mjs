@@ -15,7 +15,7 @@ await app.close();
 clean(profile);
 
 // The longest first, so that the short ones fill the gaps.
-const parts = ['oldStop', 'old', 'places', 'lists', 'several', 'held', 'safety', 'writing', 'run', 'keys', 'quiet'];
+const parts = ['oldStop', 'old', 'held', 'safety', 'writing', 'run', 'keys', 'quiet'];
 let bad = 0;
 const runPart = (part) =>
   new Promise((done) => {
@@ -35,6 +35,12 @@ const runPart = (part) =>
    another window opens or goes, the system tells the window below where the real mouse stands: the toast
    then sees the pointer leave, and is right to go. So it runs while nothing else does. */
 await runPart('trash');
+/* These drag, hover and open menus. A window that opens beside them sends the same real mouse event: a note being
+   dragged is let go, and a tip or a menu goes. It was seen on GitHub's Windows, and on Linux also without the
+   code of phase 05. */
+await runPart('places');
+await runPart('lists');
+await runPart('several');
 /* When another window takes the focus, the browser ends the word that is being composed, in any field of any
    page, and the signs sent after it begin a new one. So nothing else may open a window meanwhile. */
 await runPart('hindi');
