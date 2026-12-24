@@ -16,11 +16,13 @@ import { Popover, useMenu } from '../ui/layers';
 import { useNoteEditor } from './editor';
 import { FindBar } from './FindBar';
 import { LinkBox } from './LinkBox';
+import { Lit } from './Lit';
 import { PenBar } from './PenBar';
 import { SelectionBar } from './SelectionBar';
 import { TableMenu } from './TableMenu';
 import { Toolbar } from './Toolbar';
 import { nextNoteSize, TopBar } from './TopBar';
+import { useArrive } from './useArrive';
 import { useOpenNote } from './useOpenNote';
 
 export function NoteView() {
@@ -32,6 +34,8 @@ export function NoteView() {
   useEffect(() => {
     scroll.current?.scrollTo(0, 0);
   }, [id]);
+  // After the line above, so that a note opened at a place stays there.
+  useArrive(editor, id);
 
   // The find bar belongs to the note it was opened in.
   const [finding, setFinding] = useState<{ id: string; replace: boolean } | null>(null);
@@ -105,6 +109,7 @@ export function NoteView() {
         </div>
       </div>
       {note && <Footer note={note} reload={reload} write={write} />}
+      <Lit editor={editor} />
       {!trashed && (
         <>
           <SelectionBar editor={editor} />

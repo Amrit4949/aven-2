@@ -21,6 +21,12 @@ export interface Spot {
   draft?: { notebookId: string };
 }
 export type Dialog = 'search' | 'settings' | 'history' | 'copies' | 'bring' | null;
+/** What to do once a note is open: light the words of a search, or go to a heading. */
+export interface Arrive {
+  id: string;
+  find?: string;
+  anchor?: string;
+}
 
 export const HOME: Place = { view: 'home' };
 export const ALL: Place = { view: 'notes', name: 'Notes', where: {} };
@@ -76,6 +82,8 @@ interface App {
   editing: string | null;
   /** Put the caret into this note as soon as it is open. */
   enter: string | null;
+  /** Waits for the note it names to be open. */
+  arrive: Arrive | null;
   /** Counts up when something beside the words of notes changed, so that the open note looks again. */
   touched: number;
   sort: Sort;
@@ -94,7 +102,7 @@ interface App {
 
   start: () => Promise<void>;
   go: (place: Place, noteId?: string | null) => void;
-  openNote: (id: string) => void;
+  openNote: (id: string, then?: Omit<Arrive, 'id'>) => void;
   newNote: () => void;
   back: () => void;
   forward: () => void;
@@ -111,7 +119,9 @@ interface App {
   movePlaces: (to: (place: Place) => Place) => void;
   setLook: (look: Partial<Look>) => void;
   setSetting: (key: string, value: unknown) => void;
-  set: (part: Partial<Pick<App, 'full' | 'dialog' | 'news' | 'toast' | 'chosen' | 'editing' | 'enter'>>) => void;
+  set: (
+    part: Partial<Pick<App, 'full' | 'dialog' | 'news' | 'toast' | 'chosen' | 'editing' | 'enter' | 'arrive'>>,
+  ) => void;
 }
 
 /** Saves every word that is waiting. Answers whether nothing is left to save. */
@@ -144,7 +154,7 @@ export const useApp = create<App>((set, get) => {
     const list = samePlace(spot.place, get().spot.place)
       ? {}
       : { limit: PAGE, filter: null, chosen: [], list: { notes: [], total: 0 } };
-    set({ spot, dialog: null, ...list, ...rest });
+    set({ spot, dialog: null, arrive: null, ...list, ...rest });
     // Places and counts are as they were while one stays in a list; whatever changes them asks itself.
     void (Object.keys(list).length ? get().refresh() : get().freshen(spot.noteId ?? undefined));
   };
@@ -178,6 +188,7 @@ export const useApp = create<App>((set, get) => {
     clips: 0,
     editing: null,
     enter: null,
+    arrive: null,
     touched: 0,
     sort: 'updated',
     look: readLook(),
@@ -212,9 +223,11 @@ export const useApp = create<App>((set, get) => {
         .catch((e: unknown) => set({ news: couldNot(asTrouble(e).why) }));
     },
     go: (place, noteId = null) => visit({ place, noteId }),
-    openNote: (id) => {
+    openNote: (id, then) => {
       const { place } = get().spot;
       visit({ place: place.view === 'notes' && !inTrash(place) ? place : ALL, noteId: id });
+      // The note may be the open one already; then nothing was gone to, and the dialog is still there.
+      if (then) set({ dialog: null, arrive: { id, ...then } });
     },
     newNote: () => {
       const { place } = get().spot;

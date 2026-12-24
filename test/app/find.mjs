@@ -47,6 +47,14 @@ const snapshot = () =>
     sql('SELECT id, title, doc, rev, updatedAt FROM notes ORDER BY id'),
     sql('SELECT noteId, at FROM versions ORDER BY noteId, at'),
   ]);
+const inSightLit = () =>
+  page.evaluate(() => {
+    const el = document.querySelector('.note .find-hit.is-at');
+    if (!el) return false;
+    const at = el.getBoundingClientRect();
+    const view = document.querySelector('.note-scroll').getBoundingClientRect();
+    return at.height > 0 && at.top >= view.top && at.bottom <= view.bottom;
+  });
 const open = async (title) => {
   await page.keyboard.press('Control+k');
   await page.locator('.palette input').fill(title);
@@ -155,6 +163,41 @@ check('and the bar is gone', (await bar.count()) === 0);
 await wait(1000);
 check('still no note changed', snapshot() === before);
 
+// ---- lit after a search of the library --------------------------------------------------------------
+const search = async (query, title) => {
+  await page.keyboard.press('Control+k');
+  await page.locator('.palette input').fill(query);
+  await page.locator('.palette-row', { hasText: title }).first().click();
+  await wait(500);
+};
+await open('Long reading');
+await search('reserve "appoints the"', 'Zebra offices');
+check('the words of a search are lit in the note that opens', (await hits()) === 2, String(await hits()));
+check('no bar comes with them', (await bar.count()) === 0);
+check('the first is shown, though its part was folded', await inSightLit());
+await page.locator('[aria-label="Note options"]').click();
+await page.keyboard.press('Escape');
+check('Escape closes a menu first', (await page.locator('.note-menu').count()) === 0 && (await hits()) === 2);
+await page.keyboard.press('Escape');
+check('then puts the words out', (await hits()) === 0);
+check('and leaves the note open', (await page.locator('.note-title').inputValue()) === 'Zebra offices');
+await search('reserve', 'Zebra offices');
+check('also when the note was open already', (await hits()) === 1, String(await hits()));
+await open('Long reading');
+await search('governor', 'Zebra offices');
+check('all four places of one word are lit', (await hits()) === 5, String(await hits()));
+await wait(1500);
+check('lighting words changed no note', snapshot() === before);
+const spare = await make('Lantern note', [p(t('A lantern by the gate.')), p(t('Another line.'))]);
+await search('lantern', 'Lantern note');
+check('lit again in another note', (await hits()) === 1, String(await hits()));
+await page.locator('.note p', { hasText: 'Another line' }).click();
+await page.keyboard.press('End');
+await page.keyboard.type('!');
+check('and out at the first change', (await hits()) === 0, String(await hits()));
+await wait(1200);
+await open('Zebra offices');
+
 // ---- replacing -------------------------------------------------------------------------------------
 const doc = () => one('SELECT doc FROM notes WHERE id = ?', main).doc;
 const words = () => one('SELECT text FROM notes WHERE id = ?', main).text;
@@ -186,7 +229,7 @@ check('one undo takes “all” back', await until(() => (words().match(/governo
 await page.keyboard.press('Control+z');
 check('and one more the single one, exactly', await until(() => doc() === was));
 const others = (rows) =>
-  JSON.stringify(rows.filter((n) => n.id !== main).map((n) => [n.id, n.doc, n.rev, n.updatedAt]));
+  JSON.stringify(rows.filter((n) => n.id !== main && n.id !== spare).map((n) => [n.id, n.doc, n.rev, n.updatedAt]));
 check(
   'no other note was written',
   others(sql('SELECT id, doc, rev, updatedAt FROM notes ORDER BY id')) === others(JSON.parse(before)[0]),
@@ -309,4 +352,4 @@ check(
     (await bar.locator('[aria-label="Replace"]').isDisabled()),
 );
 
-await kit.end([], [main, long]);
+await kit.end([], [main, long, spare]);

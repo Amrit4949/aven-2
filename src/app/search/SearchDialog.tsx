@@ -48,7 +48,8 @@ export function SearchDialog() {
     title: n.title || n.firstLine || 'Untitled',
     text: n.snippet,
     side: `${names.get(n.notebookId) ?? ''} · ${when(n.updatedAt, time)}`,
-    run: () => openNote(n.id),
+    // The words looked for are lit in the note that opens.
+    run: () => openNote(n.id, q ? { find: query } : undefined),
   }));
   const books: Hit[] = (q ? notebooks.filter((b) => b.name.toLowerCase().includes(q)) : []).slice(0, 4).map((b) => ({
     id: b.id,
