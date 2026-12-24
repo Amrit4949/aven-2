@@ -5,7 +5,7 @@ import type { Sort } from '../../main/library/search';
 import { useState } from 'react';
 import { inTrash, useApp } from '../state/app';
 import { restore } from '../state/trash';
-import { fileUrl } from '../note/editor';
+import { fileUrl } from '../note/pictures';
 import { IconButton, Menu } from '../ui/controls';
 import { Icon } from '../ui/Icon';
 import { Popover, useMenu } from '../ui/layers';

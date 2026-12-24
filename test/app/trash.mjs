@@ -155,6 +155,73 @@ check(
 check('no note was changed by any of this', !changed(before).length, changed(before).join(' '));
 check('the trash has not been emptied of anything', Object.keys(all()).length === Object.keys(before).length, id);
 
+// ---- history ----------------------------------------------------------------------------------
+const OLD = 'Integrity and probity';
+const writeAtEnd = async (words) => {
+  await page.locator('.note-view .note').click({ position: { x: 5, y: 5 } });
+  await page.keyboard.press('Control+End');
+  await page.keyboard.type(words);
+};
+await open(OLD);
+const first = note(ask('SELECT title FROM notes WHERE title LIKE ?', `${OLD}%`)[0].title);
+await page.locator('.note-title').fill('A new name');
+await writeAtEnd(' one two three');
+await until(() => note('A new name')?.text.includes('one two three'));
+const edited = all();
+
+await page.locator('.note-top [aria-label="Note options"]').focus();
+await page.keyboard.press('Enter');
+for (let i = 0; i < 8 && !(await focused()).includes('History'); i += 1) await page.keyboard.press('ArrowDown');
+await page.keyboard.press('Enter');
+const history = page.locator('[aria-label="History"][role="dialog"]');
+check('History opens from the keyboard', await until(() => history.isVisible()));
+check(
+  'under its day',
+  await until(async () => /\d|Today|Yesterday/.test(await history.locator('.browse-day').first().textContent())),
+);
+check(
+  'the focus stands on the newest text',
+  await until(async () => (await page.evaluate(() => document.activeElement?.getAttribute('role'))) === 'option'),
+);
+const preview = history.locator('.reading');
+check(
+  'which is shown as it was',
+  await until(
+    async () =>
+      (await preview.textContent()).includes(first.title) && !(await preview.textContent()).includes('one two three'),
+  ),
+);
+check(
+  'with how it compares',
+  await until(async () =>
+    (await history.locator('.browse-foot [role="status"]').textContent()).includes('3 fewer than now'),
+  ),
+  await history.locator('.browse-foot [role="status"]').textContent(),
+);
+await preview.locator('.note').click();
+await page.keyboard.type('cannot be typed here');
+check('and cannot be written in', !(await preview.textContent()).includes('cannot be typed'));
+check('looking at History changes no note', !changed(edited).length, changed(edited).join(' '));
+await page.keyboard.press('Escape');
+check('Escape closes it', !(await history.count()));
+check('looking and closing changes no note', !changed(edited).length, changed(edited).join(' '));
+
+await option('History');
+await history.locator('button', { hasText: 'Bring this text back' }).click();
+check('"Bring this text back" brings the text', await until(() => note(first.title)?.doc === first.doc));
+check('and the title', await until(async () => (await titleShown()) === first.title));
+check(
+  'and the screen shows it',
+  await until(async () => !(await page.locator('.note-view .note').textContent()).includes('one two three')),
+);
+await writeAtEnd(' after going back');
+check('one more edit is saved', await until(() => note(first.title)?.text.includes('after going back')));
+check('and no second copy was made', !ask("SELECT 1 FROM notes WHERE title LIKE '%(second copy)'").length);
+check(
+  'what was there before going back is in History',
+  ask('SELECT why FROM versions WHERE noteId = ?', first.id).some((v) => v.why === 'before going back'),
+);
+
 check('no error in the window', trouble.length === 0, trouble.join(' | '));
 await app.close();
 clean(profile);

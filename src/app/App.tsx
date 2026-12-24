@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { Home, TasksPage } from './home/Home';
 import { listenForKeys } from './keys';
 import { NoteList } from './list/NoteList';
+import { History } from './note/History';
 import { NoteView } from './note/NoteView';
 import { SearchDialog } from './search/SearchDialog';
 import { Settings } from './settings/Settings';
@@ -51,6 +52,7 @@ export function App() {
       </div>
       {dialog === 'search' && <SearchDialog />}
       {dialog === 'settings' && <Settings />}
+      {dialog === 'history' && spot.noteId && <History noteId={spot.noteId} />}
       <Toast />
       <Tips />
     </div>

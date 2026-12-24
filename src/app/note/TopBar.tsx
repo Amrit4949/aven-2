@@ -115,7 +115,7 @@ function MoveMenu({ note, done }: { note: Note; done: () => Promise<void> }) {
 
 function NoteMenu({ editor, note, change, reload, close }: Props & { close: () => void }) {
   const [tab, setTab] = useState<'actions' | 'look'>('actions');
-  const { notebooks } = useApp();
+  const { notebooks, set } = useApp();
   const page = note.page;
   const size = page.size ?? 16;
   const act =
@@ -165,6 +165,14 @@ function NoteMenu({ editor, note, change, reload, close }: Props & { close: () =
                         onPick: act(() => library.pin([note.id], !note.pinnedAt)),
                       },
                       ...folding,
+                      {
+                        icon: 'history',
+                        label: 'History',
+                        onPick: () => {
+                          close();
+                          set({ dialog: 'history' });
+                        },
+                      },
                     ],
                   },
                   { rows: [{ icon: 'trash', label: 'Move to trash', danger: true, onPick: act(trash) }] },

@@ -358,13 +358,19 @@ export class Library extends Places {
     if (!v) throw new Error('That version is not there');
     return JSON.parse(inflateRawSync(v.doc).toString()) as NoteDoc;
   }
-  /** Puts an old text back. What was there a moment ago becomes a version too, so this can be undone. */
+  /** Puts an old text and its title back. What was there a moment ago becomes a version too, so this
+      can be undone. */
   restoreVersion(noteId: string, at: number): SaveResult {
     return this.tx(() => {
       const now = this.readNote(noteId);
-      const old = this.readVersion(noteId, at);
+      const doc = this.readVersion(noteId, at);
+      const { title } = this.one<{ title: string }>(
+        'SELECT title FROM versions WHERE noteId = ? AND at = ?',
+        noteId,
+        at,
+      ) as { title: string };
       this.keepVersion(noteId, now.updatedAt, now.title, JSON.stringify(now.doc), 'before going back');
-      return this.saveNote(noteId, { doc: old }, now.rev);
+      return this.saveNote(noteId, { doc, title }, now.rev);
     });
   }
 

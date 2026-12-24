@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { textDoc } from '../../shared/doc/types';
-import { fileUrl } from '../note/editor';
+import { fileUrl } from '../note/pictures';
 import { when } from '../list/NoteList';
 import { ALL, beforeClosing, useApp } from '../state/app';
 import { library } from '../state/library';

@@ -36,7 +36,7 @@ export function noteSchema(): Extensions {
       underline: false,
       paragraph: false,
       codeBlock: false,
-      link: { openOnClick: false, autolink: true, protocols: ['mailto'], defaultProtocol: 'https' },
+      link: { openOnClick: false, autolink: true, defaultProtocol: 'https' },
       undoRedo: { depth: 500, newGroupDelay: 600 },
       dropcursor: { width: 2, class: 'drop-line' },
       trailingNode: { node: 'paragraph' },

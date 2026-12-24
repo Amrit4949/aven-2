@@ -68,6 +68,14 @@ describe('saving', () => {
       'fourth',
     );
   });
+  it('going back brings the title back with the text', () => {
+    const n = lib.createNote({ title: 'First name', doc: doc('first') });
+    tick(1000);
+    lib.saveNote(n.id, { title: 'Second name', doc: doc('second') }, n.rev);
+    lib.restoreVersion(n.id, lib.versions(n.id)[0]!.at);
+    expect(lib.readNote(n.id)).toMatchObject({ title: 'First name', doc: doc('first') });
+    expect(lib.versions(n.id)[0]).toMatchObject({ title: 'Second name', why: 'before going back' });
+  });
   it('keeps the text before a big cut, whatever the clock says', () => {
     const long = 'word '.repeat(200);
     const n = lib.createNote({ doc: doc('x') });
