@@ -10,7 +10,7 @@ import { couldNot } from '../../shared/trouble';
 import { library } from './library';
 import { applyLook, readLook, type Look } from './look';
 import type { SaveState } from './saver';
-import { flushAll, keepAside, keepSetting, onSaving, unkeptSettings } from './savers';
+import { allSaved, flushAll, keepAside, keepSetting, onSaving, unkeptSettings } from './savers';
 import { asTrouble } from './trouble';
 
 export type Place = { view: 'home' } | { view: 'tasks' } | { view: 'notes'; name: string; where: Where };
@@ -139,9 +139,13 @@ export const useApp = create<App>((set, get) => {
       window.aven.onNews((news) => set({ news: news.text }));
       window.aven.onFlush(async () => {
         for (const save of beforeClosing) save();
-        if (await leaveFresh()) return true;
-        await keepAside();
-        return false;
+        // Words that already failed to be saved are put aside before they are tried again. On a held
+        // file each try takes a second, and the person may not wait for all of them.
+        if (get().saving === 'trouble') await keepAside();
+        // An empty note that could not be put away is no reason to say that words are not saved.
+        if (await leaveFresh().catch(allSaved)) return 'saved';
+        const kept = await keepAside();
+        return allSaved() ? 'saved' : kept ? 'kept' : 'lost';
       });
       // A library that opens but cannot be read still gives a window, which says why.
       await get()

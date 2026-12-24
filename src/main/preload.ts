@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer, webFrame } from 'electron';
-import type { AvenBridge, News } from '../shared/api';
+import type { AvenBridge, Flushed, News } from '../shared/api';
 
 const bridge: AvenBridge = {
   call: (name, args) => ipcRenderer.invoke('library', name, args),
@@ -11,10 +11,10 @@ const bridge: AvenBridge = {
   onFlush: (save) => {
     ipcRenderer.removeAllListeners('flush');
     ipcRenderer.on('flush', () => {
-      // A save that went wrong in an unforeseen way counts as "not saved", never as saved.
+      // A save that went wrong in an unforeseen way counts as lost, never as saved or kept.
       void save()
-        .catch(() => false)
-        .then((clean) => ipcRenderer.send('flushed', clean));
+        .catch((): Flushed => 'lost')
+        .then((how) => ipcRenderer.send('flushed', how));
     });
   },
   setTheme: (theme) => ipcRenderer.send('theme', theme),

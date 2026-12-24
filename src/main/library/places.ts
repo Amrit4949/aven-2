@@ -59,14 +59,16 @@ export class Places extends Base {
     const id = from.id ?? randomUUID();
     const name = from.name.trim() || 'Untitled space';
     const t = this.now();
-    this.run(
-      `INSERT INTO spaces (id, name, position, updatedAt) VALUES (?, ?, (SELECT coalesce(max(position), 0) + 1 FROM spaces), ?)
-       ON CONFLICT (id) DO UPDATE SET name = excluded.name, updatedAt = excluded.updatedAt`,
-      id,
-      name,
-      t,
-    );
-    this.changed('places');
+    this.tx(() => {
+      this.run(
+        `INSERT INTO spaces (id, name, position, updatedAt) VALUES (?, ?, (SELECT coalesce(max(position), 0) + 1 FROM spaces), ?)
+         ON CONFLICT (id) DO UPDATE SET name = excluded.name, updatedAt = excluded.updatedAt`,
+        id,
+        name,
+        t,
+      );
+      this.changed('places');
+    });
     return { id, name };
   }
 
@@ -74,18 +76,20 @@ export class Places extends Base {
   saveNotebook(from: { id?: string; name: string; spaceId?: string | null }): Notebook {
     const id = from.id ?? randomUUID();
     const t = this.now();
-    this.run(
-      `INSERT INTO notebooks (id, name, spaceId, position, createdAt, updatedAt)
-       VALUES (?, ?, ?, (SELECT coalesce(max(position), 0) + 1 FROM notebooks), ?, ?)
-       ON CONFLICT (id) DO UPDATE SET name = excluded.name, updatedAt = excluded.updatedAt`,
-      id,
-      from.name.trim() || 'Untitled notebook',
-      from.spaceId ?? null,
-      t,
-      t,
-    );
-    if (from.spaceId !== undefined) this.run('UPDATE notebooks SET spaceId = ? WHERE id = ?', from.spaceId, id);
-    this.changed('places');
+    this.tx(() => {
+      this.run(
+        `INSERT INTO notebooks (id, name, spaceId, position, createdAt, updatedAt)
+         VALUES (?, ?, ?, (SELECT coalesce(max(position), 0) + 1 FROM notebooks), ?, ?)
+         ON CONFLICT (id) DO UPDATE SET name = excluded.name, updatedAt = excluded.updatedAt`,
+        id,
+        from.name.trim() || 'Untitled notebook',
+        from.spaceId ?? null,
+        t,
+        t,
+      );
+      if (from.spaceId !== undefined) this.run('UPDATE notebooks SET spaceId = ? WHERE id = ?', from.spaceId, id);
+      this.changed('places');
+    });
     return this.notebooks().find((b) => b.id === id) as Notebook;
   }
 
@@ -115,23 +119,27 @@ export class Places extends Base {
   addTask(text: string, dueOn: string | null = null, noteId: string | null = null): Task {
     const id = randomUUID();
     const t = this.now();
-    this.run(
-      `INSERT INTO tasks (id, noteId, text, dueOn, position, createdAt, updatedAt)
-       VALUES (?, ?, ?, ?, (SELECT coalesce(max(position), 0) + 1 FROM tasks), ?, ?)`,
-      id,
-      noteId,
-      text.trim(),
-      dueOn,
-      t,
-      t,
-    );
-    this.changed('tasks');
+    this.tx(() => {
+      this.run(
+        `INSERT INTO tasks (id, noteId, text, dueOn, position, createdAt, updatedAt)
+         VALUES (?, ?, ?, ?, (SELECT coalesce(max(position), 0) + 1 FROM tasks), ?, ?)`,
+        id,
+        noteId,
+        text.trim(),
+        dueOn,
+        t,
+        t,
+      );
+      this.changed('tasks');
+    });
     return { id, text: text.trim(), noteId, dueOn, doneAt: null };
   }
 
   tickTask(id: string, done: boolean): void {
-    this.run('UPDATE tasks SET doneAt = ?, updatedAt = ? WHERE id = ?', done ? this.now() : null, this.now(), id);
-    this.changed('tasks');
+    this.tx(() => {
+      this.run('UPDATE tasks SET doneAt = ?, updatedAt = ? WHERE id = ?', done ? this.now() : null, this.now(), id);
+      this.changed('tasks');
+    });
   }
 
   /** Takes in one row from another file of this library: added if missing, and for places and tasks
@@ -170,7 +178,9 @@ export class Places extends Base {
   }
 
   saveSetting(key: string, value: unknown): void {
-    this.run('INSERT OR REPLACE INTO settings VALUES (?, ?)', key, JSON.stringify(value ?? null));
-    this.changed('settings');
+    this.tx(() => {
+      this.run('INSERT OR REPLACE INTO settings VALUES (?, ?)', key, JSON.stringify(value ?? null));
+      this.changed('settings');
+    });
   }
 }

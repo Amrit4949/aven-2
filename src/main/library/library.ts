@@ -5,16 +5,18 @@
      - a change that started from an older copy is refused, never written over a newer one */
 
 import { createHash, randomUUID } from 'node:crypto';
-import { closeSync, existsSync, fsyncSync, mkdirSync, openSync, renameSync, statSync, writeSync } from 'node:fs';
+import { existsSync, statSync } from 'node:fs';
 import path from 'node:path';
 import type { SQLInputValue } from 'node:sqlite';
 import { deflateRawSync, inflateRawSync } from 'node:zlib';
 import { readFacts } from '../../shared/doc/read';
 import { emptyDoc, type NoteDoc } from '../../shared/doc/types';
+import { NO_NOTE } from '../../shared/trouble';
 import { INBOX, type Row } from './base';
 import { Places } from './places';
 import { copyName, makeCopy } from './safety';
 import { likeInside, question, type Sort, type Where } from './search';
+import { writeWhole } from './whole';
 
 /** How one note's page looks. `size` is the text size in px on the 16 px scale. */
 export interface PageLook {
@@ -118,7 +120,7 @@ export class Library extends Places {
   createNote(from: NewNote = {}): Note {
     const id = from.id ?? randomUUID();
     const t = this.now();
-    this.tx(() => {
+    return this.tx(() => {
       const doc = from.doc ?? emptyDoc();
       this.run(
         `INSERT INTO notes (id, notebookId, title, doc, kind, source, page, pinnedAt, createdAt, updatedAt, trashedAt)
@@ -137,19 +139,24 @@ export class Library extends Places {
       );
       for (const tag of from.tags ?? []) this.addTag(id, tag);
       this.index(id, doc, from.title ?? '');
+      // Read inside, so that a note is either made and answered, or not made: a second try can then make it.
+      return this.readNote(id);
     });
-    return this.readNote(id);
   }
 
-  /** `baseRev` is the revision the change was made on. If the note has moved on since, nothing is written. */
+  /** `baseRev` is the revision the change was made on. If the note has moved on since, the change is not
+      written. The window goes on from its own words then, so the text that is there becomes a version now. */
   saveNote(id: string, change: NoteChange, baseRev: number): SaveResult {
     return this.tx((): SaveResult => {
       const old = this.one<{ title: string; doc: string; text: string; page: string; rev: number; updatedAt: number }>(
         'SELECT title, doc, text, page, rev, updatedAt FROM notes WHERE id = ?',
         id,
       );
-      if (!old) throw new Error(`No note ${id}`);
-      if (old.rev !== baseRev) return { ok: false, reason: 'newer-copy', rev: old.rev };
+      if (!old) throw new Error(`${NO_NOTE} ${id}`);
+      if (old.rev !== baseRev) {
+        this.keepVersion(id, old.updatedAt, old.title, old.doc, 'changed in two places');
+        return { ok: false, reason: 'newer-copy', rev: old.rev };
+      }
       const t = Math.max(this.now(), old.updatedAt + 1);
       const doc = change.doc ? JSON.stringify(change.doc) : old.doc;
       const title = change.title ?? old.title;
@@ -180,7 +187,7 @@ export class Library extends Places {
       'SELECT * FROM notes WHERE id = ?',
       id,
     );
-    if (!r) throw new Error(`No note ${id}`);
+    if (!r) throw new Error(`${NO_NOTE} ${id}`);
     return {
       ...this.head(r),
       doc: JSON.parse(r.doc) as NoteDoc,
@@ -422,18 +429,8 @@ export class Library extends Places {
   addFile(bytes: Uint8Array, info: NewFile): FileInfo {
     const id = createHash('sha256').update(bytes).digest('hex').slice(0, 32);
     const target = this.filePath(id, info.mime);
-    if (!existsSync(target)) {
-      mkdirSync(path.dirname(target), { recursive: true });
-      const part = `${target}.${process.pid}.part`;
-      const fd = openSync(part, 'w');
-      try {
-        writeSync(fd, bytes);
-        fsyncSync(fd);
-      } finally {
-        closeSync(fd);
-      }
-      renameSync(part, target);
-    }
+    // One of another size is a file that was cut off: it is put right.
+    if (!existsSync(target) || statSync(target).size !== bytes.length) writeWhole(target, bytes);
     this.run(
       'INSERT OR IGNORE INTO files (id, kind, name, mime, size, width, height, seconds, data, createdAt) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
       id,

@@ -34,6 +34,12 @@ jobs:
       - run: npx prettier --check .
       - run: npm test
       - run: scripts/app-test.sh npm run test:app
+      # A small disk of its own, in memory, that the test may fill to the last byte.
+      - name: A disk that is really full
+        run: |
+          mkdir "$RUNNER_TEMP/small"
+          sudo mount -t tmpfs -o "size=60m,uid=$(id -u)" tmpfs "$RUNNER_TEMP/small"
+          AVEN_SMALL_DISK="$RUNNER_TEMP/small" scripts/app-test.sh node test/app/disk.mjs
 
   windows:
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[windows]')
@@ -57,6 +63,8 @@ jobs:
       - run: node node_modules/electron/install.js 2>&1 | tee -a look/log.txt
       - run: npm test 2>&1 | tee -a look/log.txt
       - run: npm run test:app 2>&1 | tee -a look/log.txt
+      - name: A library folder that may not be written to
+        run: node test/app/disk.mjs 2>&1 | tee -a look/log.txt
       - run: npm run installer 2>&1 | tee -a look/log.txt
       - run: node test/app/installed.mjs 2>&1 | tee -a look/log.txt
       # Pictures also after a failure, so the report shows what it looked like.

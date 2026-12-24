@@ -87,9 +87,17 @@ export function mend(
     return { ...report, read: 'none' };
   }
   let lent = false;
+  const giveBack = () => {
+    if (borrow) rmSync(borrow.folder, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 });
+  };
   if (borrow && !listsItsTables(from)) {
     from.close();
-    from = new DatabaseSync(lend(damaged, borrow.copy, borrow.folder), { readOnly: true });
+    try {
+      from = new DatabaseSync(lend(damaged, borrow.copy, borrow.folder), { readOnly: true });
+    } catch (e) {
+      giveBack(); // on a full disk the duplicate must not keep the room
+      throw e;
+    }
     lent = true;
   }
   const reader = new Reader(from);
@@ -129,7 +137,7 @@ export function mend(
     for (const table of ['tasks', 'comments', 'settings', 'versions', 'legacy', 'searches'] as const) rows(table);
   } finally {
     from.close();
-    if (borrow) rmSync(borrow.folder, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 });
+    giveBack();
   }
   report.read = !reader.answered ? 'none' : reader.broke ? 'part' : 'all';
   return report;

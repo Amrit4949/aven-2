@@ -115,9 +115,10 @@ function Tasks({ most = Infinity }: { most?: number }) {
 }
 
 /** What is typed on Home is kept as a setting while it is typed, so leaving the page or closing Aven loses nothing. */
-function useKept(key: string): [string, (value: string) => void] {
+function useKept(key: string): [string, (value: string) => void, () => string] {
   const { settings, setSetting } = useApp();
   const [text, setText] = useState(String(settings[key] ?? ''));
+  const latest = useRef(text);
   const unsaved = useRef<string>(undefined);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const save = useRef(() => {
@@ -135,19 +136,22 @@ function useKept(key: string): [string, (value: string) => void] {
   }, []);
   const type = (value: string) => {
     setText(value);
+    latest.current = value;
     unsaved.current = value;
     clearTimeout(timer.current);
     timer.current = setTimeout(save.current, 400);
   };
-  return [text, type];
+  return [text, type, () => latest.current];
 }
 
 function QuickNote() {
   const { refresh, set } = useApp();
-  const [text, setText] = useKept('quickNote');
+  const [text, setText, latest] = useKept('quickNote');
   const save = () =>
     void library.createNote({ doc: textDoc(text.trim()) }).then(async () => {
-      setText('');
+      // Whatever was typed while it was being saved stays.
+      const now = latest();
+      setText(now.startsWith(text) ? now.slice(text.length).trimStart() : now);
       await refresh();
       set({ toast: { text: 'Saved to the Inbox' } });
     });

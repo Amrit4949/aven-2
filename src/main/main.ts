@@ -108,12 +108,7 @@ else {
       },
     );
     const show = () => {
-      win = openWindow({
-        begin: () => {
-          rescue.failed = false;
-        },
-        keptAside: () => !rescue.failed,
-      });
+      win = openWindow();
       win.on('closed', () => {
         win = null;
       });
@@ -123,9 +118,10 @@ else {
     const copy = () => {
       const library = keeper.current;
       if (library && !library.hasBackupToday())
-        library
-          .backupNow()
-          .catch((e: unknown) => tell({ about: 'trouble', text: `The daily safety copy failed: ${PLAIN[why(e)]}.` }));
+        library.backupNow().catch((e: unknown) => {
+          keeper.failed(e);
+          tell({ about: 'trouble', text: `The daily safety copy failed: ${PLAIN[why(e)]}.` });
+        });
     };
     setTimeout(copy, 30_000);
     setInterval(copy, 3_600_000);

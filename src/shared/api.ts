@@ -95,6 +95,10 @@ export const APP_CALLS = [
 ] as const satisfies readonly (keyof AppApi)[];
 export type AppCall = keyof AppApi;
 
+/** What the window answers when it is about to close: every word is saved; some are not, but are kept
+    aside for the next start; or some are in the window only. */
+export type Flushed = 'saved' | 'kept' | 'lost';
+
 /** What the main process has to tell by itself. */
 export type News = { about: 'trouble'; text: string };
 
@@ -103,8 +107,8 @@ export interface AvenBridge {
   call: (name: LibraryCall, args: unknown[]) => Promise<unknown>;
   ask: (name: AppCall, args: unknown[]) => Promise<unknown>;
   onNews: (hear: (news: News) => void) => void;
-  /** The window is about to close: save now, then answer whether nothing is left to save. */
-  onFlush: (save: () => Promise<boolean>) => void;
+  /** The window is about to close: save now, then answer how that went. */
+  onFlush: (save: () => Promise<Flushed>) => void;
   setTheme: (theme: Theme) => void;
   /** The size of everything in the window: 1 is normal. */
   setScale: (scale: number) => void;

@@ -15,7 +15,7 @@ import { applyLook, readLook } from './state/look';
 import { asTrouble } from './state/trouble';
 
 applyLook(readLook());
-window.aven.onFlush(() => Promise.resolve(true)); // nothing can have been typed yet
+window.aven.onFlush(() => Promise.resolve('saved')); // nothing can have been typed yet
 
 const root = createRoot(document.getElementById('root') as HTMLElement);
 root.render(<p className="starting">Opening your library…</p>);

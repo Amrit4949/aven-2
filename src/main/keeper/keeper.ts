@@ -23,9 +23,10 @@ import { readFacts } from '../../shared/doc/read';
 import { Library, type Note, type NoteHead } from '../library/library';
 import { INBOX, type Row } from '../library/base';
 import { mend } from '../library/recover';
-import { copyIsSound, dayOf, openCopy } from '../library/safety';
+import { CopyNotWhole, copyIsSound, dayOf, openCopy } from '../library/safety';
 import { MIGRATIONS, NewerLibrary } from '../library/schema';
 import { why } from '../library/trouble';
+import { dropPart, writeWhole } from '../library/whole';
 import { Rescue } from './rescue';
 
 /** A day's copy is named after its day, the others after the moment they were made. */
@@ -59,7 +60,11 @@ export class Keeper {
     this.lookFolder = path.join(userData, 'Look');
     this.mendFolder = path.join(userData, 'Mend');
     this.rescue = new Rescue(this.folder, now);
-    this.closeLook(); // one left behind by a stop in the middle
+    try {
+      this.closeLook(); // one left behind by a stop in the middle
+    } catch {
+      // Held or not removable: no reason not to start. It is removed before anything is looked into.
+    }
   }
 
   /** The open library, if it is open. */
@@ -121,6 +126,8 @@ export class Keeper {
       this.broken = e instanceof NewerLibrary ? 'newer' : why(e);
       // Some damage gives an error that does not say so. A look at the file settles it.
       if ((this.broken === 'other' || this.broken === 'missing') && this.unsound()) this.broken = 'damaged';
+      // The file is there and may not be opened: that is not "cannot be reached".
+      if (this.broken === 'missing' && existsSync(this.db)) this.broken = 'locked';
     }
   }
 
@@ -161,16 +168,21 @@ export class Keeper {
 
   /** Every error that leaves by a door passes here. */
   failed(error: unknown): void {
-    if (why(error) === 'damaged') this.suspect = true;
+    if (why(error) === 'damaged' || error instanceof CopyNotWhole) this.suspect = true;
   }
 
+  /** The library first: nothing that goes wrong beside it may keep it open. */
   close(): void {
-    this.closeLook();
-    if (!this.library) return;
-    this.library.close();
+    const library = this.library;
     this.library = null;
-    // After an error that spoke of damage, the mark stays: the next start looks the file through.
-    if (!this.suspect) rmSync(this.mark('open'), { force: true });
+    library?.close();
+    try {
+      // After an error that spoke of damage, the mark stays: the next start looks the file through.
+      if (library && !this.suspect) rmSync(this.mark('open'), { force: true });
+      this.closeLook();
+    } catch {
+      // Left lying, a mark costs one look through the file, and the look folder goes at the next start.
+    }
   }
 
   // ---- safety copies -------------------------------------------------------------------------
@@ -231,18 +243,24 @@ export class Keeper {
     const day = name ? this.info(name).day : null;
     const part = `${this.db}.part`;
     if (source) {
-      copyFileSync(source, part);
-      const fd = openSync(part, 'r+');
       try {
-        fsyncSync(fd);
-      } finally {
-        closeSync(fd);
+        copyFileSync(source, part);
+        const fd = openSync(part, 'r+');
+        try {
+          fsyncSync(fd);
+        } finally {
+          closeSync(fd);
+        }
+      } catch (e) {
+        dropPart(part);
+        throw e;
       }
     }
     // A mending that was cut off before the copy was in place goes on with the same damaged file.
     const begun = !existsSync(this.db) ? this.pending()?.damaged : undefined;
     const damaged = begun ?? `damaged-${this.now()}.db`;
-    writeFileSync(this.mark('recovering'), JSON.stringify({ damaged, day, copy: name || null } satisfies Mending));
+    // Without this mark a mending that is cut off could not find the damaged file again.
+    writeWhole(this.mark('recovering'), JSON.stringify({ damaged, day, copy: name || null } satisfies Mending));
     for (const end of ['', '-wal', '-shm'])
       if (existsSync(this.db + end)) renameSync(this.db + end, path.join(this.folder, damaged + end));
     if (source) renameSync(part, this.db);

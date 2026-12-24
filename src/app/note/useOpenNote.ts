@@ -13,7 +13,7 @@ import { useApp } from '../state/app';
 import { library } from '../state/library';
 import { Saver } from '../state/saver';
 import { holder, noted } from '../state/savers';
-import { asTrouble } from '../state/trouble';
+import { asTrouble, noSuchNote } from '../state/trouble';
 import { PLAIN } from '../../shared/trouble';
 
 /** A new note is only written to the library when the first word is typed, so no empty notes are left behind. */
@@ -69,8 +69,9 @@ function saverFor(note: Note): Saver {
 async function read(noteId: string, notebookId: string | undefined): Promise<Note> {
   const waiting = holder(noteId);
   const stored = await library.readNote(noteId).catch((e: unknown) => {
-    // Only a note that was never written may be missing.
-    if (notebookId || waiting) return blank(noteId, notebookId ?? waiting!.notebookId);
+    // Only a note that was never written may be missing. One that cannot be read just now must not
+    // be shown as a new, empty one.
+    if (waiting || (notebookId && noSuchNote(e))) return blank(noteId, notebookId ?? waiting!.notebookId);
     throw e;
   });
   return { ...stored, ...waiting?.saver.unsaved() };

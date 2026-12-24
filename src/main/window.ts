@@ -3,6 +3,7 @@
 import { app, BrowserWindow, dialog, ipcMain, nativeTheme, shell } from 'electron';
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import type { Flushed } from '../shared/api';
 
 const here = import.meta.dirname;
 const DEV = process.env.AVEN_DEV_URL;
@@ -29,13 +30,7 @@ export function shown(win: BrowserWindow | null): Promise<void> {
   });
 }
 
-/** What the closing question needs to know about words kept aside. */
-export interface Closing {
-  begin: () => void;
-  keptAside: () => boolean;
-}
-
-export function openWindow(closing: Closing): BrowserWindow {
+export function openWindow(): BrowserWindow {
   const { theme, full, ...place } = windowState();
   let now: Theme = theme;
   const win = new BrowserWindow({
@@ -96,8 +91,7 @@ export function openWindow(closing: Closing): BrowserWindow {
     e.preventDefault();
     if (asking) return;
     asking = true;
-    closing.begin();
-    void mayClose(win, closing.keptAside)
+    void mayClose(win)
       .then((yes) => {
         if (!yes) return;
         ready = true;
@@ -112,10 +106,10 @@ export function openWindow(closing: Closing): BrowserWindow {
 }
 
 /** Asks the window to save, and the person when it could not. True: the window may go. */
-async function mayClose(win: BrowserWindow, keptAside: () => boolean): Promise<boolean> {
+async function mayClose(win: BrowserWindow): Promise<boolean> {
   ipcMain.removeAllListeners('flushed');
-  const answer = new Promise<boolean>((done) => {
-    ipcMain.once('flushed', (_event, clean: unknown) => done(clean === true));
+  const answer = new Promise<Flushed>((done) => {
+    ipcMain.once('flushed', (_event, how: unknown) => done(how === 'saved' || how === 'kept' ? how : 'lost'));
   });
   win.webContents.send('flush');
   for (;;) {
@@ -123,13 +117,14 @@ async function mayClose(win: BrowserWindow, keptAside: () => boolean): Promise<b
     const silence = new Promise<null>((done) => {
       late = setTimeout(done, 4000, null);
     });
-    const clean = await Promise.race([answer, silence]);
+    const how = await Promise.race([answer, silence]);
     clearTimeout(late);
-    if (clean === true) return true;
-    if (clean === false) {
-      const detail = keptAside()
-        ? 'They have been kept aside. If you close now, they come back as a note when Aven next starts.'
-        : 'They could not be kept aside either. If you close now they are lost. Keep Aven open and copy them to another place.';
+    if (how === 'saved') return true;
+    if (how) {
+      const detail =
+        how === 'kept'
+          ? 'They have been kept aside. If you close now, they come back as a note when Aven next starts.'
+          : 'They could not be kept aside either. If you close now they are lost. Keep Aven open and copy them to another place.';
       return secondChosen(win, 'Your last words are not saved yet.', detail, 'Keep Aven open');
     }
     const hung = 'If you close now, words typed in the last moments may be lost.';

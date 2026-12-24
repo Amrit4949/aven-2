@@ -49,9 +49,14 @@ export const heldNotes = (): [string, Held][] => [...holding];
 export function keepSetting(key: string, value: unknown): Promise<void> {
   const mine = (writes += 1);
   latest.set(key, mine);
-  unkept.delete(key); // this value takes the place of any that was still waiting
+  // This value takes the place of any that was still waiting, and waits itself until it is written.
+  const before = unkept.get(key);
+  if (before) unkept.set(key, { value, why: before.why });
   const done = library.saveSetting(key, value).then(
-    () => say(),
+    () => {
+      if (latest.get(key) === mine) unkept.delete(key);
+      say();
+    },
     (e: unknown) => {
       if (latest.get(key) !== mine) return;
       unkept.set(key, { value, why: asTrouble(e).why });
@@ -76,16 +81,20 @@ export async function flushAll(): Promise<boolean> {
   await writing;
   return notes.every(Boolean) && unkept.size === 0;
 }
+/** Whether nothing is waiting at this moment. */
+export const allSaved = (): boolean => holding.size === 0 && unkept.size === 0;
 
 /** What a setting is called when its words have to be kept aside. */
 const PADS: Record<string, string> = { scratchPad: 'Scratch pad', quickNote: 'Quick note' };
 
-/** Writes what could not be saved into small files beside the library, for the next start. */
-export async function keepAside(): Promise<void> {
-  const notes = [...holding].map(([id, h]) => ask('note.rescue', id, h.notebookId, h.saver.unsaved()));
+/** Writes what could not be saved into small files beside the library, for the next start.
+    Answers whether every word is in one. */
+export async function keepAside(): Promise<boolean> {
+  const notes = [...holding].map(async ([id, h]) => ask('note.rescue', id, h.notebookId, h.saver.unsaved()));
   const pads = [...unkept]
     .filter(([key]) => PADS[key])
     .map(([key, { value }]) => ask('note.rescue', key, 'inbox', { title: PADS[key], doc: textDoc(String(value)) }));
-  // One that fails must not stop the others; the main process remembers it and says so in its question.
-  await Promise.allSettled([...notes, ...pads]);
+  // One that fails must not stop the others.
+  const done = await Promise.allSettled([...notes, ...pads]);
+  return done.every((d) => d.status === 'fulfilled');
 }

@@ -45,6 +45,15 @@ describe('saving', () => {
     });
     expect(lib.readNote(n.id).doc).toEqual(doc('We, the people of India'));
   });
+  it('a refused change makes a version of the newer text, which the window goes over next', () => {
+    const n = lib.createNote({ doc: doc('one') });
+    lib.saveNote(n.id, { doc: doc('two') }, 1); // a version of "one" is kept, so none is due for ten minutes
+    lib.saveNote(n.id, { doc: doc('newer, from another place') }, 2);
+    expect(lib.saveNote(n.id, { doc: doc('mine') }, 2)).toMatchObject({ ok: false, rev: 3 });
+    expect(lib.saveNote(n.id, { doc: doc('mine, and more') }, 3)).toMatchObject({ ok: true });
+    const texts = lib.versions(n.id).map((v) => lib.readVersion(n.id, v.at));
+    expect(texts).toContainEqual(doc('newer, from another place'));
+  });
   it('keeps older texts, and going back can itself be undone', () => {
     const n = lib.createNote({ doc: doc('first') });
     let rev = n.rev;

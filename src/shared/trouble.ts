@@ -2,6 +2,9 @@
 
 import type { Recovered, Why } from './api';
 
+/** How the library says that there is no such note, as against one that could not be read. */
+export const NO_NOTE = 'No note';
+
 /** To stand inside a sentence: "The daily safety copy failed: the disk is full." */
 export const PLAIN: Record<Why, string> = {
   full: 'the disk is full',

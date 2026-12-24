@@ -108,6 +108,15 @@ describe('saving what is typed', () => {
     await vi.advanceTimersByTimeAsync(1000);
     expect(t.saved).toEqual([{ words: 'next', title: undefined, rev: 9 }]);
   });
+  it('words typed while the second try is on its way are saved too, without another key', async () => {
+    const t = make((n) => (n === 1 ? 'fail' : 'ok'));
+    t.saver.change({ title: 'one' });
+    await vi.advanceTimersByTimeAsync(3470); // the first try failed; the second has begun and not ended
+    t.saver.change({ title: 'two' });
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(t.saved.map((s) => s.title)).toEqual(['one', 'two']);
+    expect(t.states.at(-1)).toBe('saved');
+  });
   it('a save that fails never writes older words over newer ones that were waiting behind it', async () => {
     const t = make((n) => (n === 1 ? 'fail' : 'ok'));
     t.saver.change({ doc: () => doc('one') });

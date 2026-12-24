@@ -3,6 +3,7 @@
 import { useApp, type Place } from './app';
 import { library } from './library';
 import { flushAll } from './savers';
+import { noSuchNote } from './trouble';
 
 export async function restore(ids: string[]): Promise<void> {
   await library.restore(ids);
@@ -18,7 +19,10 @@ export async function moveToTrash(id: string, then: Place): Promise<void> {
   // A new note with nothing typed in it is not in the library, so there is nothing to move.
   const there = await library.readNote(id).then(
     () => true,
-    () => false,
+    (e: unknown) => {
+      if (noSuchNote(e)) return false;
+      throw e; // said in the bar; the note stays open and is not called moved
+    },
   );
   if (there) await library.trash([id]);
   const from = app.spot.place;

@@ -66,17 +66,18 @@ export class Saver {
     // While saving fails, typing must not hurry the next try: the try that is due takes these words too.
     if (this.why) return;
     this.parts.onState('saving');
-    this.wait(Math.min(QUIET, Math.max(0, this.since + LONGEST - Date.now())));
+    this.soon();
   }
 
   /** Saves now. Answers whether nothing is left to save: false means a save failed and will be tried again. */
-  flush(): Promise<boolean> {
-    this.read();
+  async flush(): Promise<boolean> {
+    this.read(); // done at once, before this function gives its first answer
     if (this.held) {
       clearTimeout(this.timer);
       this.running = this.running.then(() => this.write());
     }
-    return this.running.then(() => this.clean);
+    await this.running;
+    return this.clean;
   }
 
   private read(): void {
@@ -89,6 +90,9 @@ export class Saver {
     this.held = { ...this.held, ...change };
   }
 
+  private soon(): void {
+    this.wait(Math.min(QUIET, Math.max(0, this.since + LONGEST - Date.now())));
+  }
   private wait(ms: number): void {
     clearTimeout(this.timer);
     this.timer = setTimeout(() => void this.flush(), ms);
@@ -105,6 +109,11 @@ export class Saver {
       this.writing = null;
       this.why = null;
       if (this.clean) this.parts.onState('saved');
+      else {
+        // Words typed while a second try was on its way counted on that try. It did not have them.
+        this.parts.onState('saving');
+        this.soon();
+      }
     } catch (e) {
       this.writing = null;
       this.held = { ...change, ...(this.held as NoteChange | null) };

@@ -1,9 +1,10 @@
 /* The open database and four small helpers. Everything else in this folder builds on it. */
 
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, renameSync } from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 import { migrate } from './schema';
+import { dropPart } from './whole';
 
 export type Row = Record<string, SQLInputValue>;
 export const INBOX = 'inbox';
@@ -13,6 +14,7 @@ export class Base {
   readonly files: string;
   readonly backups: string;
   protected now: () => number;
+  private inTx = false;
 
   constructor(
     readonly folder: string,
@@ -23,7 +25,8 @@ export class Base {
     this.backups = path.join(folder, 'backups');
     mkdirSync(this.files, { recursive: true });
     mkdirSync(this.backups, { recursive: true });
-    this.db = new DatabaseSync(path.join(folder, 'library.db'));
+    // Opening may wait a little longer for a held file than saving does: nobody is typing yet.
+    this.db = new DatabaseSync(path.join(folder, 'library.db'), { timeout: 3000 });
     try {
       this.prepare();
     } catch (e) {
@@ -33,13 +36,17 @@ export class Base {
   }
 
   private prepare(): void {
-    // Saving stops the whole app while it waits for a held file, so it waits one second. It is tried again anyway.
-    this.db.exec(
-      'PRAGMA journal_mode = WAL; PRAGMA synchronous = FULL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 1000;',
-    );
+    this.db.exec('PRAGMA journal_mode = WAL; PRAGMA synchronous = FULL; PRAGMA foreign_keys = ON;');
     migrate(this.db, (from) => {
       const target = path.join(this.backups, `before-update-${from}-${this.now()}.db`);
-      this.db.exec(`VACUUM INTO '${target.replace(/'/g, "''")}'`);
+      const part = `${target}.part`;
+      try {
+        this.db.exec(`VACUUM INTO '${part.replace(/'/g, "''")}'`);
+        renameSync(part, target);
+      } catch (e) {
+        dropPart(part);
+        throw e;
+      }
     });
     const t = this.now();
     this.run(
@@ -49,6 +56,8 @@ export class Base {
       t,
       t,
     );
+    // Saving stops the whole app while it waits for a held file, so it waits one second. It is tried again anyway.
+    this.db.exec('PRAGMA busy_timeout = 1000;');
   }
 
   protected run(sql: string, ...values: SQLInputValue[]) {
@@ -61,18 +70,27 @@ export class Base {
     return this.db.prepare(sql).get(...values) as T | undefined;
   }
 
-  /** All of it, or nothing. */
+  /** All of it, or nothing. Called inside another one, it is a part of that. */
   tx<T>(work: () => T): T {
-    if (this.db.isTransaction) return work();
+    if (this.inTx) return work();
+    // One that could not be ended would swallow this one: it would look saved and never be written.
+    if (this.db.isTransaction) this.db.exec('ROLLBACK');
     this.db.exec('BEGIN IMMEDIATE');
+    this.inTx = true;
     try {
       const out = work();
       this.db.exec('COMMIT');
       return out;
     } catch (e) {
-      // On a full disk SQLite has taken the change back by itself; asking again would hide the real error.
-      if (this.db.isTransaction) this.db.exec('ROLLBACK');
+      try {
+        // On a full disk SQLite has taken the change back by itself.
+        if (this.db.isTransaction) this.db.exec('ROLLBACK');
+      } catch {
+        // The first error is the one to tell. The next tx takes the change back.
+      }
       throw e;
+    } finally {
+      this.inTx = false;
     }
   }
 
