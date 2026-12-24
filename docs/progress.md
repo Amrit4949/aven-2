@@ -51,8 +51,9 @@ Phase 05, `docs/phases/05-find-links-answers.md`, is built on the branch `phase-
 
 **Checks, with their real results.**
 
-- Linux here, the last commit with code, with the old page's letters: format, types, lint, 220 quick tests and 1 skipped (needs `REAL_NOTES`), all app parts, the new ones `comments`, `answers` and `writing` among them.
-- A letter in the find bar, in a note of 60 KB: 26 ms at worst. `held.mjs` stood still 747 ms at most.
+- **Run 51638954584 (commit 46dd066, the last with code or tests): Linux, Windows and report green.** 221 quick tests and 1 skipped (needs `REAL_NOTES`), all app parts, the new ones `comments`, `answers` and `writing` among them, installer, installed app; on Linux also the really full disk. A letter in the find bar, in a note of 60 KB: 16 ms at worst on Linux, 23 on Windows. `held.mjs` stood still 830 and 812 ms at most. Its installer is there for 1 day only.
+- Neither `safety.test.ts` nor `held.mjs` failed in any run of this session.
+- Of that run's pictures a note was looked at, White at 1360 and Dark at 683, and the installed app.
 - Hindi composed by the browser in the comment box and in editing a comment (`hindi.mjs`). No other field came with these steps.
 - Looked at: the box, the shown comment, the list, the outline, the menus and Settings, Writing in White, Paper and Dark at 1360 and 683; box, list, outline and menus at 480 px and app size 150 %.
 
