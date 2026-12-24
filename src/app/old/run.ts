@@ -19,8 +19,13 @@ export type Phase =
   | { at: 'report' }
   | { at: 'wrong'; text: string };
 
+/** The old library cannot be had from this computer. Then its other copies are worth something. */
+export const NOT_HERE: ReadonlySet<string> = new Set(['lost', 'barred', 'unreadable', 'empty']);
+
 interface Run {
   phase: Phase;
+  /** It was looked at, and cannot be had from this computer. */
+  notHere: boolean;
   from: OldFrom;
   look: (from: OldFrom) => Promise<void>;
   bring: (leave: LeaveOut) => Promise<void>;
@@ -37,6 +42,7 @@ export const useRun = create<Run>((set, get) => {
   let asked = 0;
   return {
     phase: { at: 'idle' },
+    notHere: false,
     from: 'here',
     look: async (from) => {
       if (['going', 'looking'].includes(get().phase.at)) return;
@@ -44,6 +50,7 @@ export const useRun = create<Run>((set, get) => {
       set({ phase: { at: 'looking' }, from });
       try {
         const look = await ask('old.look', from);
+        if (from === 'here') set({ notHere: !look.ok && NOT_HERE.has(look.why) });
         if (mine !== asked) return void ask('old.leave'); // the dialog was closed meanwhile
         if (look.ok) set({ phase: { at: 'found', look } });
         else if (look.why === 'cancelled') useApp.getState().set({ dialog: null });

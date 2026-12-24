@@ -1,6 +1,8 @@
 /* The old library as every reader gives it, and careful ways to read a record. Its fields are what the
    old app wrote over the years: any of them may be missing or of another kind than expected. */
 
+import type { OldLook } from '../../shared/old';
+
 export type OldRecord = Record<string, unknown>;
 export type OldNote = OldRecord & { id: string };
 export type OldNotebook = OldRecord & { id: string };
@@ -30,7 +32,7 @@ export interface OldLibrary {
 /** Why an old library cannot be read now. */
 export class CannotRead extends Error {
   constructor(
-    readonly why: 'none' | 'open' | 'room' | 'unreadable',
+    readonly why: Extract<OldLook, { ok: false }>['why'],
     readonly need?: number,
   ) {
     super(why);

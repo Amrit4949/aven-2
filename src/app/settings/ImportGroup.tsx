@@ -11,6 +11,7 @@ export function ImportGroup() {
   const { settings, set } = useApp();
   const phase = useRun((s) => s.phase);
   const report = useRun((s) => s.report);
+  const notHere = useRun((s) => s.notHere);
   const [here, setHere] = useState<boolean | null>(null);
   useEffect(() => {
     void ask('old.find').then((f) => setHere(f.here));
@@ -18,7 +19,8 @@ export function ImportGroup() {
   const last = lastReport(settings);
   const going = phase.at === 'going';
   const day = last && new Date(last.at).toLocaleDateString('en-IN', { day: 'numeric', month: 'long' });
-  const instead = here ? 'Not needed: the old library on this computer holds more.' : undefined;
+  const other = here === false || notHere;
+  const instead = other ? undefined : 'Not needed: the old library on this computer holds more.';
   return (
     <>
       <h3>The old Aven</h3>
@@ -35,9 +37,11 @@ export function ImportGroup() {
         note={
           here === false
             ? 'There is no old library on this computer.'
-            : last
-              ? 'Adds what is new there since the last time. What you changed here stays.'
-              : 'Your notes from the old Aven. It stays exactly as it is.'
+            : notHere
+              ? 'It could not be brought in from here. Bring in tells why.'
+              : last
+                ? 'Adds what is new there since the last time. What you changed here stays.'
+                : 'Your notes from the old Aven. It stays exactly as it is.'
         }
       >
         <Button
@@ -50,10 +54,10 @@ export function ImportGroup() {
         name="From its copy in Google Drive"
         note={instead ?? 'The folder "Aven Notes". Some pictures and recordings may be missing there.'}
       >
-        <Button label="Choose folder" disabled={here !== false || going} onClick={() => openBringIn('drive')} />
+        <Button label="Choose folder" disabled={!other || going} onClick={() => openBringIn('drive')} />
       </SettingRow>
       <SettingRow name="From its export file" note={instead ?? 'The file aven-export.json.'}>
-        <Button label="Choose file" disabled={here !== false || going} onClick={() => openBringIn('file')} />
+        <Button label="Choose file" disabled={!other || going} onClick={() => openBringIn('file')} />
       </SettingRow>
       {last && (
         <SettingRow

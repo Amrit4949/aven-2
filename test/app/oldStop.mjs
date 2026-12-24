@@ -1,7 +1,7 @@
 /* npm run test:app: bringing in old notes when it is stopped, cut off by the power, put off, met by an old
    Aven that is open, and from the copy in Drive. */
-import { spawn } from 'node:child_process';
-import { cpSync, existsSync, readdirSync, writeFileSync } from 'node:fs';
+import { spawn, spawnSync } from 'node:child_process';
+import { chmodSync, cpSync, existsSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { until } from './app.mjs';
@@ -186,6 +186,101 @@ check(
 await start(six);
 await page.waitForTimeout(800);
 check('and does not stand in the way at the next start', (await dialog().count()) === 0);
+await shut();
+
+// ---- other ways to be damaged ----------------------------------------------------------------------
+// None of them may look like a library without notes, or like no library at all.
+const seven = path.join(root, 'seven');
+process.env.AVEN_OLD = path.join(root, 'nothing');
+await start(seven);
+const like = (name, change) => {
+  const folder = path.join(root, name);
+  cpSync(oldFolder, folder, { recursive: true });
+  change(folder, path.join(folder, 'IndexedDB', 'app_aven_0.indexeddb.leveldb'));
+  return folder;
+};
+const rights = (folder, file, dir) => {
+  for (const e of readdirSync(folder, { recursive: true, withFileTypes: true }))
+    if (!e.isDirectory()) chmodSync(path.join(e.parentPath, e.name), file);
+  if (dir !== undefined) chmodSync(folder, dir);
+};
+const without = path.join(root, 'without');
+spawnSync(oldElectron, [...maker().slice(0, -1), without, 'empty']);
+const says = async (name, folder, words) => {
+  const was = existsSync(folder) ? print(folder).join() : '';
+  await app.evaluate((_, f) => {
+    process.env.AVEN_OLD = f;
+  }, folder);
+  await settings();
+  await page.getByRole('button', { name: 'Bring in', exact: true }).click();
+  await comes(dialog().getByText(words), 30_000);
+  const told = await dialog().innerText();
+  check(`${name}: it says so, and names no number of notes`, !/\d/.test(told), told);
+  await page.keyboard.press('Escape');
+  await settings();
+  check(
+    `${name}: its copy in Drive can be chosen now, and nothing was changed`,
+    (await page.getByRole('button', { name: 'Choose folder' }).isEnabled()) && print(folder).join() === was,
+  );
+  await page.keyboard.press('Escape');
+};
+await says('without a single note', without, 'not one note was found');
+await says(
+  'the folder without its library',
+  like('lost', (f) => rmSync(path.join(f, 'IndexedDB'), { recursive: true })),
+  'its library is not in it',
+);
+await says(
+  'the file with the newest notes gone',
+  like('no-log', (_, d) => {
+    for (const n of readdirSync(d)) if (n.endsWith('.log')) rmSync(path.join(d, n));
+  }),
+  'could not be read',
+);
+await says(
+  'one file cleared in the middle',
+  like('wiped', (_, d) => {
+    for (const n of readdirSync(d)) if (n.startsWith('MANIFEST')) writeFileSync(path.join(d, n), '');
+  }),
+  'could not be read',
+);
+if (process.platform !== 'win32') {
+  // Someone who may read everything (root) cannot try this.
+  const barred = like('barred', () => undefined);
+  const database = path.join(barred, 'IndexedDB', 'app_aven_0.indexeddb.leveldb');
+  chmodSync(database, 0);
+  let free = true;
+  try {
+    readdirSync(database);
+  } catch {
+    free = false;
+  }
+  if (!free) {
+    await app.evaluate((_, f) => {
+      process.env.AVEN_OLD = f;
+    }, barred);
+    await settings();
+    await page.getByRole('button', { name: 'Bring in', exact: true }).click();
+    await comes(dialog().getByText('does not let Aven read'), 30_000);
+    check('a folder that may not be read: it says so', true);
+    await page.keyboard.press('Escape');
+  }
+  chmodSync(database, 0o700);
+}
+// Put back from a backup, files are often protected against writing. That is no old Aven that is open.
+const guarded = like('guarded', (f) => rights(f, 0o444));
+await app.evaluate((_, f) => {
+  process.env.AVEN_OLD = f;
+}, guarded);
+await settings();
+await page.getByRole('button', { name: 'Bring in', exact: true }).click();
+await comes(button('Bring them in'), 30_000);
+check(
+  'files that are protected against writing are read all the same',
+  (await dialog().locator('.bring-count b').first().innerText()) === '309',
+);
+await page.keyboard.press('Escape');
+rights(guarded, 0o600);
 await shut();
 
 // ---- a folder of the Drive copy, when there is no old library ------------------------------------

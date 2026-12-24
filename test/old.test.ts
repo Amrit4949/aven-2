@@ -9,6 +9,7 @@ import { openBundle } from '../src/main/old/bundle';
 import { openDrive } from '../src/main/old/drive';
 import { ON_WHITE } from '../src/main/old/files';
 import { placeComments } from '../src/main/old/turn';
+import { CannotRead } from '../src/main/old/types';
 import { textDoc, type DocNode } from '../src/shared/doc/types';
 import { unpackPoints } from '../src/shared/ink/points';
 import { reportText } from '../src/shared/old';
@@ -325,6 +326,32 @@ describe('when something goes wrong', () => {
     expect(r.notes.added + r.notes.here).toBe(40);
     expect(lib.list({}, 'updated', 100).total).toBe(40);
   });
+  it('a file without its bytes is said to be unread, not to be kept, and the report comes in any case', async () => {
+    const old = oldLibrary({
+      notes: [oldNote(1, { title: 'A' })],
+      files: [
+        { id: id(3), kind: 'document', name: 'Syllabus.pdf' },
+        { id: id(4), kind: 'document', name: 'Here.pdf', bytes: png(1) },
+        { id: id(5), mime: 'image/png' },
+      ],
+    });
+    old.unchanged = () => Promise.reject(new Error('the folder is gone'));
+    const r = await run(old);
+    expect(r).toMatchObject({ documents: ['Here.pdf'], loose: 0, unchanged: false, files: { added: 1, unread: 2 } });
+    expect(lib.settings().broughtIn).toMatchObject({ files: { unread: 2 } });
+  });
+  it('a reader that dies stops the run, and the files after it are not taken for unreadable', async () => {
+    const old = oldLibrary({
+      notes: [oldNote(1, { title: 'A' })],
+      files: [1, 2, 3].map((n) => ({ id: id(n), mime: 'image/png', bytes: png(n) })),
+    });
+    const { one } = old;
+    old.one = (key) => (key === id(2) ? Promise.reject(new CannotRead('unreadable')) : one(key));
+    await expect(run(old)).rejects.toBeInstanceOf(CannotRead);
+    old.one = one;
+    expect(await run(old)).toMatchObject({ notes: { added: 1 }, files: { unread: 0 } });
+    expect(lib.broughtFiles().size).toBe(3);
+  });
   it('a record with strange fields still comes, and only their names are told', async () => {
     const strange = {
       ...oldNote(1, {
@@ -407,6 +434,10 @@ describe('the other two sources', () => {
       }),
     );
     const r = await run(await openBundle(file), { from: 'file' });
+    // A note without an id is not dropped without a word, and is the same one the next time.
+    writeFileSync(file, JSON.stringify({ notes: [{ title: 'No id', body: 'words' }] }));
+    expect((await run(await openBundle(file), { from: 'file' })).notes.added).toBe(1);
+    expect((await run(await openBundle(file), { from: 'file' })).notes).toMatchObject({ added: 0, here: 1 });
     expect(r).toMatchObject({ searches: 1, files: { added: 1, missing: 0 }, notes: { added: 1 } });
     writeFileSync(file, '{"format": 2, "notes": []}');
     await expect(openBundle(file)).rejects.toMatchObject({ why: 'unreadable' });

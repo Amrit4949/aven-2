@@ -2,6 +2,7 @@
      npx electron reference/make-old-profile.cjs <folder> [number of extra notes] [file for the records]
      The records are also written as JSON into that file, so that a test can compare. With `hold` in
      place of a number, an existing folder is opened and held, as the old app does while it runs.
+     With `empty`, the library is made and nothing is put into it.
    The shapes are the old app's own; the words are invented. Tests use it. Never point it at a real folder. */
 const { app, BrowserWindow, protocol } = require('electron');
 const { writeFileSync } = require('node:fs');
@@ -29,6 +30,10 @@ async function fill(extra) {
     q.onsuccess = () => done(q.result);
     q.onerror = () => fail(q.error);
   });
+  if (extra === null) {
+    db.close();
+    return { notes: [] };
+  }
   const put = (store, value) =>
     new Promise((done, fail) => {
       const t = db.transaction(store, 'readwrite');
@@ -61,6 +66,12 @@ async function fill(extra) {
     updatedAt: start + n * day + 5000,
     ...more,
   });
+  // Hindi that no packing makes short: every word is another one.
+  const long = () => {
+    let n = 7;
+    const sign = () => String.fromCharCode(0x915 + (((n = (n * 1103515245 + 12345) % 2147483648) >> 16) % 36));
+    return Array.from({ length: 15_000 }, () => `${sign()}ा${sign()}ि${sign()}${sign()}`).join(' ');
+  };
   const notes = [
     note(1, {
       title: 'Parliament',
@@ -112,7 +123,7 @@ async function fill(extra) {
       note(1000 + i, {
         title: `Extra ${i}`,
         // The last one is longer than Chromium keeps inside its database: it goes into a file of its own.
-        body: `- ==**Term ${i}**==: ${i === extra - 1 ? 'संविधान सभा '.repeat(12_000) : 'words '.repeat(i % 200)}`,
+        body: `- ==**Term ${i}**==: ${i === extra - 1 ? long() : 'words '.repeat(i % 200)}`,
         // An hour apart: a day each would reach years into the future, before every note written today.
         createdAt: start + i * 3_600_000,
         updatedAt: start + i * 3_600_000 + 5000,
@@ -242,7 +253,9 @@ void app.whenReady().then(async () => {
     process.stdout.write('held\n');
     return;
   }
-  const all = await win.webContents.executeJavaScript(`(${fill})(${Number(args[1] ?? 0)})`);
+  const all = await win.webContents.executeJavaScript(
+    `(${fill})(${args[1] === 'empty' ? null : Number(args[1] ?? 0)})`,
+  );
   if (args[2]) writeFileSync(path.resolve(args[2]), JSON.stringify(all));
   process.stdout.write(`${all.notes.length} notes, written by Chromium ${process.versions.chrome}\n`);
   win.destroy();

@@ -10,8 +10,8 @@
 
 import { BrowserWindow, session } from 'electron';
 import { createHash } from 'node:crypto';
-import { createReadStream, existsSync } from 'node:fs';
-import { copyFile, mkdir, open, readdir, rm, stat, statfs } from 'node:fs/promises';
+import { createReadStream, statSync } from 'node:fs';
+import { chmod, copyFile, mkdir, open, readdir, rm, stat, statfs } from 'node:fs/promises';
 import path from 'node:path';
 import { setTimeout as pause } from 'node:timers/promises';
 import { CannotRead, type OldFile, type OldLibrary } from './types';
@@ -20,8 +20,19 @@ const NAME = 'app_aven_0.indexeddb';
 const DATABASE = path.join('IndexedDB', `${NAME}.leveldb`);
 const BLOBS = path.join('IndexedDB', `${NAME}.blob`);
 
-export const hasOldLibrary = (folder: string | null): folder is string =>
-  folder !== null && existsSync(path.join(folder, DATABASE));
+const codeOf = (e: unknown) => (e as NodeJS.ErrnoException).code ?? '';
+const DENIED = ['EACCES', 'EPERM'];
+/** Only what is surely not there counts as not there. What may not be looked at is there, and is said to be. */
+function isThere(file: string): boolean {
+  try {
+    statSync(file);
+    return true;
+  } catch (e) {
+    return !['ENOENT', 'ENOTDIR'].includes(codeOf(e));
+  }
+}
+/** Whether the old Aven has a folder here. If its library is not in it, that has to be said, not passed over. */
+export const hasOldFolder = (folder: string | null): folder is string => folder !== null && isThere(folder);
 
 interface Found {
   file: string;
@@ -38,7 +49,7 @@ async function filesIn(folder: string): Promise<Found[]> {
     }
   };
   for (const part of ['IndexedDB', 'Local Storage'])
-    if (existsSync(path.join(folder, part))) await walk(path.join(folder, part));
+    if (isThere(path.join(folder, part))) await walk(path.join(folder, part));
   return found;
 }
 
@@ -52,20 +63,36 @@ export async function fingerprint(folder: string): Promise<string> {
   return hash.digest('hex');
 }
 
+/** The same, with the reason if the folder cannot be read. */
+async function firstLook<T>(look: () => Promise<T>): Promise<T> {
+  try {
+    return await look();
+  } catch (e) {
+    const code = codeOf(e);
+    if (DENIED.includes(code)) throw new CannotRead('barred');
+    if (['EBUSY', 'ENOENT'].includes(code)) throw new CannotRead('open'); // held, or gone while it was read
+    if (code === 'EIO') throw new CannotRead('unreadable');
+    throw e;
+  }
+}
+
 /** Whether a program holds this file. Opening it so changes nothing, not even its time. */
 async function held(file: string): Promise<boolean> {
-  if (!existsSync(file)) return false;
-  try {
-    const f = await open(file, 'r+');
+  if (!isThere(file)) return false;
+  // A file that is only protected against writing is held by nobody: then reading it is enough to know.
+  for (const how of ['r+', 'r'])
     try {
-      await f.read(Buffer.alloc(1), 0, 1, 0); // Windows lets a locked file be opened, but not read
-    } finally {
-      await f.close();
+      const f = await open(file, how);
+      try {
+        await f.read(Buffer.alloc(1), 0, 1, 0); // Windows lets a locked file be opened, but not read
+      } finally {
+        await f.close();
+      }
+      return false;
+    } catch (e) {
+      if (!DENIED.includes(codeOf(e))) return true;
     }
-    return false;
-  } catch {
-    return true;
-  }
+  throw new CannotRead('barred');
 }
 
 /** Runs inside the hidden page. */
@@ -146,31 +173,40 @@ async function drop(work: string): Promise<void> {
 
 /** Opens the old library in `folder`. `work` is a folder that may be filled, and is removed at the end. */
 export async function openProfile(folder: string, work: string): Promise<OldLibrary> {
-  if (!hasOldLibrary(folder)) throw new CannotRead('none');
+  if (!hasOldFolder(folder)) throw new CannotRead('none');
+  if (!isThere(path.join(folder, DATABASE))) throw new CannotRead('lost');
   for (const lock of ['lockfile', path.join(DATABASE, 'LOCK'), path.join('Local Storage', 'leveldb', 'LOCK')])
     if (await held(path.join(folder, lock))) throw new CannotRead('open');
 
-  const size = (await filesIn(folder)).reduce((sum, f) => sum + f.size, 0);
+  const found = await firstLook(() => filesIn(folder));
+  // The database always has one file with the newest writing in it. Chromium does not miss it: it opens the
+  // rest, and the newest notes would be gone without a word.
+  if (!found.some((f) => path.dirname(f.file) === path.join(folder, DATABASE) && /\.log$/i.test(f.file)))
+    throw new CannotRead('unreadable');
+  const size = found.reduce((sum, f) => sum + f.size, 0);
   await mkdir(work, { recursive: true });
   let win: BrowserWindow | null = null;
   try {
     const { bavail, bsize } = await statfs(work);
     if (Number(bavail) * Number(bsize) < size * 3) throw new CannotRead('room', size * 3);
 
-    const before = await fingerprint(folder);
+    const before = await firstLook(() => fingerprint(folder));
     const copy = path.join(work, 'copy');
     for (const part of [DATABASE, BLOBS]) {
       const from = path.join(folder, part);
-      if (!existsSync(from)) continue;
+      if (!isThere(from)) continue;
       const walk = async (dir: string, to: string) => {
         await mkdir(to, { recursive: true });
         for (const e of await readdir(dir, { withFileTypes: true }))
           if (e.isDirectory()) await walk(path.join(dir, e.name), path.join(to, e.name));
-          else if (e.name !== 'LOCK') await copyFile(path.join(dir, e.name), path.join(to, e.name));
+          else if (e.name !== 'LOCK') {
+            await copyFile(path.join(dir, e.name), path.join(to, e.name));
+            await chmod(path.join(to, e.name), 0o600); // Chromium has to write in the copy
+          }
       };
       await walk(from, path.join(copy, part));
     }
-    if ((await fingerprint(folder)) !== before) throw new CannotRead('open');
+    if ((await firstLook(() => fingerprint(folder))) !== before) throw new CannotRead('open');
 
     const own = session.fromPath(copy);
     const headers = { 'content-type': 'text/html', 'content-security-policy': "default-src 'none'" };
@@ -180,11 +216,16 @@ export async function openProfile(folder: string, work: string): Promise<OldLibr
       webPreferences: { session: own, sandbox: true, contextIsolation: true, nodeIntegration: false },
     });
     win = page;
+    // If the page dies, everything asked of it from then on would never be answered.
+    const died = new Promise<never>((_, fail) => {
+      page.webContents.once('render-process-gone', () => fail(new CannotRead('unreadable')));
+    });
+    died.catch(() => undefined);
     await page.loadURL('app://aven/index.html');
-    const run = <T>(work_: (...args: never[]) => Promise<T>, ...args: unknown[]) =>
-      page.webContents.executeJavaScript(
-        `(${work_.toString()})(${args.map((a) => JSON.stringify(a)).join(',')})`,
-      ) as Promise<T>;
+    const run = <T>(work_: (...args: never[]) => Promise<T>, ...args: unknown[]) => {
+      const code = `(${work_.toString()})(${args.map((a) => JSON.stringify(a)).join(',')})`;
+      return Promise.race([page.webContents.executeJavaScript(code) as Promise<T>, died]);
+    };
     const all = await run(readAll).catch(() => {
       throw new CannotRead('unreadable');
     });

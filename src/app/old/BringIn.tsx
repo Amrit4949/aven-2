@@ -1,7 +1,7 @@
 /* Bringing in the notes of the old Aven: what was found, how far it is, and the report at the end. */
 
 import { useEffect, useState, type ReactNode } from 'react';
-import type { LeaveOut } from '../../shared/old';
+import type { LeaveOut, OldFrom } from '../../shared/old';
 import { SettingRow } from '../settings/SettingRow';
 import { useApp } from '../state/app';
 import { Button, IconButton, Switch } from '../ui/controls';
@@ -10,7 +10,7 @@ import type { IconName } from '../ui/icons';
 import { useLayer } from '../ui/layers';
 import { useDialog } from '../ui/useDialog';
 import { Report } from './Report';
-import { lastReport, openBringIn, useRun, type Phase } from './run';
+import { lastReport, NOT_HERE, openBringIn, useRun, type Phase } from './run';
 
 const many = (n: number, one: string, more: string) => `${n.toLocaleString('en-IN')} ${n === 1 ? one : more}`;
 
@@ -24,13 +24,30 @@ export function Count({ icon, n, what }: { icon: IconName; n: number; what: stri
   );
 }
 
-const WHY: Record<Extract<Phase, { at: 'no' }>['why'], string> = {
-  none: 'There is no old library to bring in here.',
+type No = Extract<Phase, { at: 'no' }>['why'];
+const WHY: Record<No, string> = {
+  none: 'There is no old library on this computer.',
+  lost: 'The folder of the old Aven is on this computer, but its library is not in it. This does not mean that your notes are gone. Do not remove anything there.',
   open: 'The old Aven is open. Close the old Aven, then try again.',
+  barred: 'This computer does not let Aven read the old library. Nothing in it was changed.',
   room: 'There is too little room on the disk to copy your old library. Free some space, then try again.',
-  unreadable: 'The old library could not be read. Nothing in it was changed.',
+  unreadable:
+    'The old library is here, but it could not be read. This does not mean that your notes are gone. Nothing in it was changed.',
+  empty:
+    'The old library could be opened, but not one note was found in it. If you wrote notes in the old Aven, something is wrong with it. Nothing in it was changed.',
   cancelled: '',
 };
+const NO_FILE = 'This file could not be read as an export of the old Aven. The file was not changed.';
+const WHY_CHOSEN: Record<'drive' | 'file', Partial<Record<No, string>>> = {
+  drive: { none: 'There are no notes of the old Aven in this folder. Choose the folder "Aven Notes" itself.' },
+  file: { unreadable: NO_FILE, empty: 'There is not one note in this file. The file was not changed.' },
+};
+const reason = (from: OldFrom, why: No) =>
+  (from !== 'here' && WHY_CHOSEN[from][why]) ||
+  WHY[why] +
+    (from === 'here' && NOT_HERE.has(why)
+      ? ' You can also bring in its copy from Google Drive: Settings, Import and export.'
+      : '');
 
 export function BringIn() {
   const set = useApp((s) => s.set);
@@ -75,7 +92,7 @@ export function BringIn() {
   if (phase.at === 'no') {
     const size = (n: number) => (n < 1e9 ? `${Math.ceil(n / 1e6)} MB` : `${(n / 1e9).toFixed(1)} GB`);
     const room = phase.need ? ` Aven needs ${size(phase.need)} for this.` : '';
-    body = <p role="alert">{WHY[phase.why] + room}</p>;
+    body = <p role="alert">{reason(from, phase.why) + room}</p>;
     foot = (
       <>
         <Button kind="quiet" label="Not now" onClick={close} />

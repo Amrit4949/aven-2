@@ -10,6 +10,7 @@ import { why } from '../library/trouble';
 import { fileFrom, kindOf, pictureUnder, strokesOf } from './files';
 import { sourceOf, titles, turnBody, turnLook, turnNote, type TurnHelp } from './turn';
 import {
+  CannotRead,
   day,
   INK,
   isEmpty,
@@ -41,6 +42,11 @@ const withInk = (old: OldLibrary): Set<string> => {
       .map((a) => a.slice(INK.length))
       .filter((id) => notes.has(id)),
   );
+};
+/** One file that cannot be read is passed over and counted. If the reader itself is gone, all of it stops. */
+const notThatOne = (e: unknown): null => {
+  if (e instanceof CannotRead) throw e;
+  return null;
 };
 /** The old texts of each note that would be empty without them. */
 async function pastOf(old: OldLibrary, n: OldNote, ink: Set<string>): Promise<OldRecord[]> {
@@ -184,7 +190,8 @@ class Bringing {
       report.loose = [...this.others].filter((id) => !this.mentioned.has(id)).length;
     }
     report.unknown = [...this.unknown.names].sort();
-    report.unchanged = await this.old.unchanged();
+    // Everything is here by now: a folder that cannot be read any more must not take the report away.
+    report.unchanged = await this.old.unchanged().catch(() => false);
     report.seconds = Math.round((Date.now() - this.began) / 1000);
     library.saveSetting('broughtIn', report);
     return report;
@@ -247,7 +254,7 @@ class Bringing {
       const known = last ? (JSON.parse(last.record) as OldRecord) : null;
       // The bytes of a picture never change. A drawing can be drawn on, so it is always read.
       const passed = known !== null && kindOf(known) !== 'drawing';
-      const file = passed ? { facts: known, bytes: null } : await old.one(id).catch(() => null);
+      const file = passed ? { facts: known, bytes: null } : await old.one(id).catch(notThatOne);
       if (!file) report.files.unread += 1;
       else {
         const { facts } = file;
@@ -296,9 +303,17 @@ class Bringing {
     try {
       made = fileFrom(file);
     } catch {
-      report.files.unread += 1; // its record is kept below, so that nothing of it is lost
+      // Its record is kept below, so that nothing of it is lost.
     }
     const before = this.files.get(id);
+    if (!made) {
+      report.files.unread += 1;
+      // Without its bytes it must not be told as one that is kept in the library.
+      if (!before) {
+        this.documents.delete(id);
+        this.others.delete(id);
+      }
+    }
     if (!made && library.knowsOld('file', id, record, true)) return;
     await this.copyFirst();
     const now = library.bringFile(id, record, made);

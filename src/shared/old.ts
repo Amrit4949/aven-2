@@ -18,7 +18,13 @@ export type OldLook =
       /** How many of the notes are here already and have not changed. */
       here: number;
     }
-  | { ok: false; why: 'none' | 'open' | 'room' | 'unreadable' | 'cancelled'; need?: number };
+  | {
+      ok: false;
+      /** none: there is no old library. lost: its folder is there and the library is not in it. open: the old
+          Aven holds it. barred: it may not be read. empty: it can be read, and there is no note in it. */
+      why: 'none' | 'lost' | 'open' | 'barred' | 'room' | 'unreadable' | 'empty' | 'cancelled';
+      need?: number;
+    };
 
 export interface LeaveOut {
   empty: boolean;

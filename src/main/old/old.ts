@@ -10,7 +10,7 @@ import type { Library } from '../library/library';
 import { bringIn, lookAt } from './bring';
 import { openBundle } from './bundle';
 import { openDrive } from './drive';
-import { hasOldLibrary, openProfile } from './profile';
+import { hasOldFolder, openProfile } from './profile';
 import { CannotRead, type OldLibrary } from './types';
 
 /** Where the old Aven kept its things. A test names a folder of its own, and without one there is none:
@@ -44,7 +44,7 @@ export class Old {
   }
 
   find(): { here: boolean } {
-    return { here: hasOldLibrary(oldFolder()) };
+    return { here: hasOldFolder(oldFolder()) };
   }
 
   /** Opens a copy and counts what is in it. It stays open until it is brought in or left. */
@@ -56,6 +56,8 @@ export class Old {
       const library = await this.reader(from);
       if (!library) return { ok: false, why: 'cancelled' };
       this.open = { from, library };
+      // The old Aven wrote notes of its own at its first start. Not one note is a sign that something is wrong.
+      if (!library.notes.length) throw new CannotRead('empty');
       return await lookAt(library, from, this.library());
     } catch (e) {
       await this.shut();
