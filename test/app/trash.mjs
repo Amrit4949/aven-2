@@ -1,5 +1,6 @@
 /* npm run test:app, fifth part: the trash, history and safety copies, with the pointer and with the
    keyboard alone. And that looking at any of them changes no note. */
+import { readdirSync } from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { clean, fill, scratch, startApp, until } from './app.mjs';
@@ -221,6 +222,75 @@ check(
   'what was there before going back is in History',
   ask('SELECT why FROM versions WHERE noteId = ?', first.id).some((v) => v.why === 'before going back'),
 );
+
+// ---- safety copies, with the pointer ----------------------------------------------------------
+const toSettings = async () => {
+  await page.locator('.side-row', { hasText: 'Settings' }).click();
+  await page.locator('.set-groups .side-row', { hasText: 'Library and trash' }).click();
+};
+const dialog = page.locator('[aria-label="Safety copies"][role="dialog"]');
+const copies = () => readdirSync(path.join(profile, 'Library', 'backups'));
+const unchanged = all();
+await toSettings();
+await page.locator('.set-scroll button', { hasText: 'See copies' }).click();
+check('the list of safety copies opens', await until(() => dialog.isVisible()));
+await dialog.locator('button', { hasText: 'Copy now' }).click();
+check('"Copy now" makes one', await until(() => copies().length === 1, 8000), copies().join(' '));
+const count = Object.keys(unchanged).length;
+check(
+  'listed with its number of notes',
+  await until(async () => (await dialog.locator('.copies').textContent()).includes(`${count} notes`)),
+);
+await dialog.locator('button', { hasText: 'Look inside' }).click();
+const inside = dialog.locator('[role="option"]');
+check(
+  'looking inside lists its notes',
+  await until(async () => (await inside.count()) === count),
+  `${await inside.count()}`,
+);
+await dialog.locator('input[aria-label="Search this copy"]').fill('Objectivity');
+check('which can be searched', await until(async () => (await inside.count()) === 1));
+await inside.first().click();
+check('and read', await until(async () => (await dialog.locator('.reading').textContent()).includes('Objectivity')));
+check('looking into a copy changes no note', !changed(unchanged).length, changed(unchanged).join(' '));
+check('the copy itself is opened nowhere', copies().length === 1, copies().join(' '));
+const look = () => readdirSync(profile).includes('Look');
+check('a copy of it is looked at', look());
+await dialog.locator('[aria-label="Close"]').click();
+check('and removed when the dialog closes', await until(() => !look()));
+
+// ---- safety copies, with the keyboard alone ----------------------------------------------------
+await page.keyboard.press('Control+,');
+await until(async () => page.evaluate(() => Boolean(document.activeElement?.closest('.settings'))));
+await tabTo('Library and trash');
+await page.keyboard.press('Enter');
+check('Tab reaches "See copies"', await tabTo('See copies'));
+await page.keyboard.press('Enter');
+await until(() => dialog.isVisible());
+check('and "Look inside"', await tabTo('Look inside'));
+await page.keyboard.press('Enter');
+check(
+  'the search field has the focus',
+  await until(async () => (await focused()) === 'Search this copy'),
+  await focused(),
+);
+await page.keyboard.type('Objectivity');
+await until(async () => (await inside.count()) === 1);
+await page.keyboard.press('Tab');
+await page.keyboard.press('Enter');
+await until(async () => (await dialog.locator('.reading').textContent()).includes('Objectivity'));
+check('Tab reaches "Bring this note back"', await tabTo('Bring this note back'));
+await page.keyboard.press('Enter');
+check('and Enter brings it back', await until(() => Object.keys(all()).length === count + 1));
+const made = ask('SELECT title FROM notes ORDER BY updatedAt DESC LIMIT 1')[0].title;
+check('as a new note that says which copy it is from', /\(copy of \d+ \w+\)$/.test(made), made);
+check('which is opened', await until(async () => (await titleShown()) === made));
+check('every other note is as it was', !changed(unchanged).length, changed(unchanged).join(' '));
+check('and the looked-at copy is removed', await until(() => !look()));
+
+// The dialogs give the focus back, and fit a narrow window.
+await page.keyboard.press('Control+,');
+await page.keyboard.press('Escape');
 
 check('no error in the window', trouble.length === 0, trouble.join(' | '));
 await app.close();

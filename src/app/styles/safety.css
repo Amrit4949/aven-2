@@ -173,3 +173,43 @@
     border-bottom: 1px solid var(--border);
   }
 }
+.dialog-title {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.browse-wrong {
+  margin: 0;
+  padding: 0 20px 8px;
+  color: var(--danger);
+}
+.copies {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 20px 12px;
+  border-top: 1px solid var(--border);
+}
+.copies .browse-empty {
+  padding: 16px 0 0;
+}
+.browse-search {
+  margin-bottom: 8px;
+  background: var(--sunken);
+}
+.browse-list .browse-empty {
+  padding: 8px;
+}
+.browse-hint {
+  flex: 1;
+  padding: 20px;
+}
+.set-ok {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--pen-green);
+}
