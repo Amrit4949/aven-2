@@ -32,21 +32,32 @@ export async function start() {
     if (!ok) bad += 1;
     process.stdout.write(`${ok ? 'ok  ' : 'BAD '} ${name}${ok ? '' : `  ${more}`}\n`);
   };
-  const open = async () => Object.assign(kit, await startApp(profile));
+  const open = async () => {
+    Object.assign(kit, await startApp(profile));
+    kit.pid = await kit.app.evaluate(() => process.pid);
+  };
   await open();
   /** Closes Aven and starts it again on the same library. */
   kit.again = async () => {
     await kit.app.close();
     await open();
   };
-  /** The same, but the program is killed, as when the power goes. */
+  /** The same, but the program is killed, as when the power goes. `kit.pid` is Aven itself: on Windows
+      `app.process()` is only the shell that started it. */
   kit.killed = async () => {
-    const child = kit.app.process();
-    const over = new Promise((done) => {
-      child.once('exit', done);
+    process.kill(kit.pid, 'SIGKILL');
+    const runs = () => {
+      try {
+        process.kill(kit.pid, 0);
+        return true;
+      } catch {
+        return false;
+      }
+    };
+    kit.check('Aven is really gone', await until(() => !runs()));
+    await new Promise((done) => {
+      setTimeout(done, 1500); // its helpers go a moment later
     });
-    child.kill('SIGKILL');
-    await over;
     await open();
   };
 
