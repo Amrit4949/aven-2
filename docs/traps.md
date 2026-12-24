@@ -50,6 +50,7 @@ Each of these cost time once. Read the part that belongs to your phase.
 - Windows holds the files of a session for a while after its page has gone. `rm` with many retries then takes half a minute or more: never let a person wait for tidying up.
 - A hidden window counts: while one is open, closing the main window does not end the app. `main.ts` quits by itself then.
 - `session.fromPath` keeps what it once opened by its path. The reader of old notes takes a new folder each time.
+- Chromium opens a database whose newest `.log` file is missing, or cut off at its end, as if it were whole. `profile.ts` refuses the first; the second cannot be seen.
 - `app.setPath('userData', …)` must run before the app is ready.
 - An unpackaged app has the name of `package.json`, a packaged one that of the installer. The data folder is therefore set by hand.
 - The installer's folder comes from `name` in `package.json`, on Windows without regard to capitals. The old app has `Aven`; this one must never be called `aven`.

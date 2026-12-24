@@ -4,7 +4,7 @@ Newest first. One entry per session: what works now, what was decided, what is o
 
 ## Next
 
-Phase 02 is built on the branch `phase-02` and **not reviewed yet**: "Review phase 02 with docs/review.md.", with the stronger model. After the review the owner does "On the owner's computer" (below, in the entry of phase 02), and then comes phase 03: `docs/phases/03-old-pen-marks.md`.
+The review of phase 02 is under way on the branch `phase-02`, and the phase is **not in `main` yet**: only the result of the last run on Windows is missing. Then phase 03: `docs/phases/03-old-pen-marks.md`.
 
 ## Open points
 
@@ -13,6 +13,61 @@ Phase 02 is built on the branch `phase-02` and **not reviewed yet**: "Review pha
 - Home at 480 px and app size 150 % is cut off and gets a sideways scroll bar. At 683 and 100 % it is good. For phase 08.
 - Not built yet, though the plan speaks of it: printing, finding inside a note, comments, the drawing box, the Drive copy, the AI helper, recording, words in pictures.
 - `Details` is set to `persist: true`, so opening a hidden answer changes the note, and so does folding a heading. Phase 05 puts that right.
+
+## Review of phase 02 (24 December 2026)
+
+**It holds.** Three of the four lines of "Done when" were seen to work, on Linux and Windows. The fourth, the owner's own report, can only come from the owner's computer.
+
+**The old library written by the old Aven's own Electron.** The stand-in is now written by Electron 33.4.11 (Chromium 130), on both of GitHub's machines at every run. It is fetched into a scratch folder there and is no package of this project (`AVEN_OLD_ELECTRON`, see `check.yml`). The test stops if another Chromium wrote it. All 309 records arrive, the 308 notes are the same letter by letter, and the old folder is the same to the last byte: names, times, contents. New in it: a Hindi note so long that Chromium keeps it in a file of its own.
+
+**Mended, those that could hide notes first.** Checks in `oldStop.mjs` and `old.test.ts`. Those marked * were seen going wrong on the code before; the others were found by reading it. The title in the last line has no check of its own.
+
+- An old library without a note was offered as "0 notes" \*. Now: "not one note was found in it", and that something is wrong.
+- With the newest database file (`.log`) gone, Chromium opened the rest, and the newest notes were missing without a word \*. Now it "could not be read".
+- The old Aven's folder without its library in it counted as "no old library on this computer", and nothing was said at the start \*. Now it is said.
+- Files protected against writing (as from a backup) were taken for "The old Aven is open", for ever \*. Now they are read. A folder that may not be read says so.
+- When the old library could not be read, its copy in Drive and its export file stayed greyed. Now they can be chosen.
+- One record with an impossible time or size stopped the whole run, each time \*. Now it is counted and the others come. The same if the old folder could not be read again at the very end \*: the report was lost.
+- If the hidden reader died, every file after that every file after that was called unreadable \*. Now the run stops and goes on later.
+- A document whose bytes are gone was told as "kept in the library". A note without an id in the export file was dropped without a word \*.
+- If a note could not be written and nothing else was new, the title said "Nothing new". Now: "Not every note came".
+
+**Looked at and good.** No removal of a row of `notes`, `versions` or `legacy`; no new address; no test weakened or skipped. Two libraries written by Electron 33 (9,009 and 309 notes), damaged in 21 ways: refused with the reason, or read with every note, but for the cut file below. 1,000 made-up notes with odd signs and wrong fields: no run stopped. The letter check called many of them different; in those looked at only the name of a code language or the number of a list was missing, no word. The new screens in White, Paper and Dark at 1360 and 683.
+
+**Checks, with their real results.**
+
+- Clean copy of `aac1952`, Linux: `npm run check` good, 141 quick tests and 1 skipped.
+- On 24 December the owner's own session ran the quick tests of `aac1952` with `REAL_NOTES` set to 11 real notes from the owner's Drive folder: 164 of 164 passed. The notes are not in the project and must not be.
+- After the changes, here: types, lint, format, 144 quick tests and 1 skipped, all app parts, the full disk.
+- The run on GitHub, Linux and Windows, of these changes: not finished when this was written.
+
+**Not proven.**
+
+- No real old library has been read. All else under "Not proven" of phase 02 stands, but for the Electron that wrote the stand-in.
+- **A database file that was cut off at its end** looks healthy to Chromium: the newest notes are missing and nothing can tell. That is why the owner compares the number of notes (step 4).
+
+**Left open.** If the file of one very long note is gone, the whole old library "could not be read", although the other notes could be. Its copy in Drive can be chosen then.
+
+**On the owner's computer.** In plain words:
+
+1. Open the old Aven. If it shows how many notes there are, write the number down. Then close it. Look also beside the clock, at the bottom right, that it is not running there.
+2. In the browser of that computer, signed in to GitHub: the project, "Actions", the newest run with a green tick marked `[windows]`, at the bottom "Artifacts", "Aven-Setup". It is there for 5 days only. After that ask for a new one.
+3. Open the downloaded zip file and start `Aven-Setup-0.1.0.exe` in it. If Windows warns that it does not know the maker: "More info", "Run anyway". Aven 2 starts by itself. If not: it is in the Start menu, "Aven 2".
+4. It says "Aven found your old library on this computer". If it says nothing: Settings, Import and export, "Bring in". Look at the number of notes. It also counts empty notes, samples and those in the trash, so it may be somewhat bigger than your number. If it is smaller, press "Not now" and say so in the chat.
+5. If there are switches, leave them on. Press "Bring them in" and wait for the report.
+6. Press "Copy report" and paste it into the chat. It holds only numbers and names of fields: no title, no word of a note. Send nothing else: no notes, no titles, no files.
+7. If there is something under "Worth a look", press "Open" and compare the note with the old Aven. The report is found again under Settings, Import and export, "See report". Say only how many were right and how many were not.
+8. The list "Notes" shows only the newest 200 for now, although the number beside it counts all. An older note is there all the same: look in its notebook, or search with Ctrl+K.
+9. Open the old Aven once more and see that everything is still there. Do not remove it: it stays until the new one is better. If you go on writing in it, close it and press "Bring in again" in Aven 2: only what is new comes.
+
+What it may say instead:
+
+- "The old Aven is open": close it, "Try again".
+- "There is too little room on the disk": free some, "Try again".
+- "It stopped", with a reason: what came until then is safe. Put the reason right and press "Start again".
+- That the library could not be read, is not in its folder, or holds not one note: this does not mean that your notes are gone. Remove nothing, and send the sentence it shows.
+
+For whoever reads the report: compare `in the old library` with the old app's own numbers; `checked` should be `added`; `fields not known` names what the reader has to learn, first of all how a drawing over a picture and a document in a note are marked.
 
 ## Phase 02: bring in the old notes (24 December 2026)
 
@@ -49,20 +104,7 @@ Phase 02 is built on the branch `phase-02` and **not reviewed yet**: "Review pha
 - Closing the window now ends the app by itself: the hidden page that reads old notes would have kept it running, unseen.
 - How the old app marked a drawing over a picture is not known. If a drawing has a field with the id of a picture, its strokes go onto that picture; otherwise it is a picture of its own.
 
-**On the owner's computer, after the review.** Not done in this session. In plain words:
-
-1. Close the old Aven. Look also beside the clock, at the bottom right, that it is not running there.
-2. On GitHub, signed in: the project, "Actions", the newest run with a green tick marked `[windows]`, at the bottom "Artifacts", "Aven-Setup". Unpack the zip file and start `Aven-Setup-0.1.0.exe`. If Windows warns that it does not know the maker: "More info", "Run anyway".
-3. Aven 2 starts and says "Aven found your old library on this computer". If it does not: Settings, Import and export, "Bring in".
-4. Look at the number of notes it names. Leave both switches on. Press "Bring them in" and wait for the report.
-5. Press "Copy report" and paste it into the chat. It holds only numbers and names of fields: no title, no word of a note. Send nothing else: no notes, no titles, no files.
-6. If there is something under "Worth a look", open it and compare it with the old Aven. Say only how many were right and how many were not.
-7. The list "Notes" shows only the newest 200 for now, although the number at its top counts all. An older note is there all the same: look in its notebook, or search with Ctrl+K.
-8. Open the old Aven once and see that everything is still there. Then close it. Do not remove it: it stays until the new one is better.
-
-If it says "The old Aven is open": close it, "Try again". If there is too little room: free some, "Try again". If it stops for another reason: send the sentence it shows. What came until then is safe, and it goes on from there.
-
-For whoever reads the report: compare `in the old library` with the old app's own numbers; `checked` should be `added`; `fields not known` names what the reader has to learn, first of all how a drawing over a picture and a document in a note are marked.
+**On the owner's computer:** the steps stand in the review above.
 
 **Checks, with their real results.**
 
