@@ -4,7 +4,7 @@ Newest first. One entry per session: what works now, what was decided, what is o
 
 ## Next
 
-Phase 05, `docs/phases/05-find-links-answers.md`. Phase 04 is reviewed and in `main`. The owner's real library has not been brought in yet: "On the owner's computer" in the review of phase 03 does it for phases 02 and 03 together.
+Phase 05, `docs/phases/05-find-links-answers.md`, is half done on the branch `phase-05`: steps 1 to 4. Next are steps 5 to 10. Phase 04 is reviewed and in `main`. The owner's real library has not been brought in yet: "On the owner's computer" in the review of phase 03 does it for phases 02 and 03 together.
 
 ## Open points
 
@@ -14,8 +14,56 @@ Phase 05, `docs/phases/05-find-links-answers.md`. Phase 04 is reviewed and in `m
 - The keys of the list are not on Settings, Shortcuts (phase 04).
 - After mending a damaged library a tag may be back that was renamed or taken off since the safety copy: the tags of both files are joined, and nothing is taken off (`adopt`). No word is touched. Seen in the code, not tried.
 - Home at 480 px and app size 150 % is cut off and gets a sideways scroll bar. At 683 and 100 % it is good. For phase 08.
-- Not built yet, though the plan speaks of it: printing, finding inside a note, comments, the drawing box, the Drive copy, the AI helper, recording, words in pictures.
-- `Details` is set to `persist: true`, so opening a hidden answer changes the note, and so does folding a heading. Phase 05 puts that right.
+- Not built yet, though the plan speaks of it: printing, comments, the drawing box, the Drive copy, the AI helper, recording, words in pictures.
+- `Details` is set to `persist: true`, so opening a hidden answer by its arrow changes the note, and so does folding a heading. Phase 05 puts that right in steps 6 and 7.
+- A link cannot stand in the visible line of a hidden answer: that line holds words only (phase 05).
+- Words are lit after `Ctrl+K`, not after the filter of the list (phase 05).
+
+## Phase 05, first session: find and links (24 December 2026)
+
+**Works now.** Steps 1 to 4.
+
+- `Ctrl+F`, or "Find in this note" under ⋯: a bar over the top right of the page. "3 of 12", Enter and Shift+Enter, "Aa". `Ctrl+H`: Replace one, or All in one undo step. Hindi is found however it was typed.
+- After `Ctrl+K` the words and phrases searched for are lit in the note that opens, until something is written or Escape.
+- `[[` offers eight notes by name, then "New note “…”". A whole title and `]]` is a link by itself. A link shows the name of today, is grey for a note in the trash, and opens with a press, at its heading if it names one. "Copy a link" under ⋯.
+- "Linked from" under a note, folded with its number, each with the words round the link.
+- An installer of a Windows run is kept 1 day. 5 days only on a run started by hand, or with `[keep]` in the commit message (`docs/review.md`). No artifact was removed: the one of run 51600932072 is there until 29 December.
+
+**Words, times, versions.** Finding, lit words, following links, "Linked from" and copying a link were held against `doc`, `rev` and `updatedAt` of every note and against the versions: nothing changed (`test/app/find.mjs`, `links.mjs`), also on 508 notes brought in from a made-up old library. Only replacing, writing and putting in a link write. The headings list, the number of words and "show or hide all answers" are steps 6 and 8 and are not built.
+
+**Decided, where the phase text left room or two rules clashed.**
+
+- A fold or a hidden answer that hides a found word or a linked heading is drawn open until the note is left. Nothing is written. Its arrow closes it again. The state is in `folding.ts` and `hiddenAnswer.ts`; step 6 replaces TipTap's view of an answer and can grow from the second.
+- With more than 300 places only those near the screen are drawn; all are counted and reached. Drawn all at once, one typed letter took 75 ms in a note of 59 KB.
+- Replacing gives the new words the looks of the first replaced letter, as the phase says. A comment or a pen drawing on a later letter comes along too: it is the owner's own. Words that already read so are left as they are.
+- Escape from the find bar leaves the caret after the hit, with nothing chosen, so that the next key cannot write over it.
+- "New note" from `[[` makes the note in the notebook of the open one. The list opens only when the brackets are typed, not when they are pasted or the caret moves into old ones.
+- "Linked from" stands under the note, so ⋯ has no row "what links here".
+- "Pin" stays the first row under ⋯. `trash.mjs` reaches "Move to trash" with one arrow press for each row above it; the menu is two rows longer, so it may press nine times in place of six. No other older check changed.
+
+**Checks, with their real results.**
+
+- Clean copy of b358716 on Linux, with the old Electron and the old page's letters as on GitHub: format, types, lint, 210 quick tests and 1 skipped (needs `REAL_NOTES`), all app parts. After it only `test/app/pictures.mjs` and texts changed.
+- A letter typed in the find bar, in a note of 60 KB: 21 ms at worst here.
+- The list of `[[` with 2,000 notes of about 31 KB: 9 ms (45 ms before it stopped reading the words of titled notes).
+- Hindi composed by the browser, sign by sign, in "Find", "Replace with", after `[[`, and in the note while words are lit: no key acted, every word arrived whole (`hindi.mjs`).
+- Looked at: the bar, the list of `[[`, "Linked from", lit words and the menu in White, Paper and Dark at 1360 and 683; the bar and the list at 480 px and app size 150 %.
+- One run on GitHub was red (51613823698): the formatting of two files, mended in the next commit.
+
+**Not proven.**
+
+- Nothing on the owner's computer, and no real old library.
+- Windows' own Hindi input method. The test composes as the browser does when such a method sends its signs.
+- Screens at 125 or 150 per cent on Windows.
+- A copied link pasted into another program.
+- "Bring this text back" while the find bar is open: mended by reading the code (Enter looks again), no check.
+
+**Left open.**
+
+- Opening a hidden answer by its arrow still changes the note (step 6), and folding does (step 7). This is what the review of phase 03 left open.
+- Lit words are matched as they are written. The search also takes "cafe" for "café"; such a word is not lit.
+- Undo of a link that was just put in opens the list again. A note made by "New note" stays when the link is undone.
+- History shows a link under the title it had when it was written.
 
 ## Review of phase 04 (24 December 2026)
 

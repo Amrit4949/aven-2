@@ -66,6 +66,18 @@ for (const [id, name] of [
     await openNote();
     await size(width);
     await shot(`${id}-${width}-note`);
+    // The find bar over the note, and the list of "[[". The two brackets are taken back.
+    await page.keyboard.press('Control+h');
+    await page.locator('.find-bar [aria-label="Find"]').fill('राष्ट्रपति');
+    await shot(`${id}-${width}-find`);
+    await page.keyboard.press('Escape');
+    await page.locator('.note p').first().click();
+    await page.keyboard.press('End');
+    await page.keyboard.type(' [[');
+    await page.locator('.link-menu').waitFor();
+    await shot(`${id}-${width}-links`);
+    await page.keyboard.press('Escape');
+    for (let i = 0; i < 3; i += 1) await page.keyboard.press('Control+z');
     if (width === 683) await page.click('.note-top [aria-label="Back to the list"]');
     await shot(`${id}-${width}-list`);
     await page.keyboard.press('Control+,');
