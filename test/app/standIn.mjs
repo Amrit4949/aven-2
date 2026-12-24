@@ -1,5 +1,7 @@
 /* The stand-in for the old Aven's folder, written by Chromium itself, and what the two tests of
-   bringing old notes in (old.mjs, oldStop.mjs) share. */
+   bringing old notes in (old.mjs, oldStop.mjs) share.
+   The old Aven was Electron 33. AVEN_OLD_ELECTRON names the program of one, kept outside this project, and
+   it then writes and holds the stand-in; without it our own Electron does. */
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
@@ -11,6 +13,7 @@ import { clean, scratch, startApp } from './app.mjs';
 export const EXTRA = 300;
 export const root = scratch();
 export const oldFolder = path.join(root, 'old');
+export const oldElectron = process.env.AVEN_OLD_ELECTRON || electronPath;
 export const maker = (...args) => [
   ...(process.platform === 'linux' ? ['--no-sandbox'] : []),
   'reference/make-old-profile.cjs',
@@ -24,8 +27,12 @@ export const check = (name, ok, more = '') => {
 };
 
 // ---- the stand-in --------------------------------------------------------------------------------
-const made = spawnSync(electronPath, maker(String(EXTRA), path.join(root, 'records.json')), { encoding: 'utf8' });
+const made = spawnSync(oldElectron, maker(String(EXTRA), path.join(root, 'records.json')), { encoding: 'utf8' });
 if (!existsSync(path.join(root, 'records.json'))) throw new Error(`No stand-in: ${made.stdout}${made.stderr}`);
+const [writer = ''] = /\d+ notes, written by Chromium \d+/.exec(made.stdout) ?? [];
+process.stdout.write(`     the stand-in: ${writer}\n`);
+// The checks on GitHub name an Electron 33. If another one wrote it after all, they would prove less than they say.
+if (process.env.AVEN_OLD_ELECTRON && !writer.endsWith(' 130')) throw new Error(`Not the old Chromium: ${made.stdout}`);
 export const records = JSON.parse(readFileSync(path.join(root, 'records.json'), 'utf8'));
 export const print = (folder) => {
   const out = [];

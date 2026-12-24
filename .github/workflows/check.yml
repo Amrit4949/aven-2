@@ -29,6 +29,15 @@ jobs:
           cache: npm
       - run: npm ci
       - run: node node_modules/electron/install.js
+      # The old Aven was Electron 33. The tests' stand-in for its folder is written by that one. It is kept
+      # outside the project, so that nothing of it can get into the app.
+      - name: The old Aven's Electron
+        run: |
+          mkdir "$RUNNER_TEMP/old-electron" && cd "$RUNNER_TEMP/old-electron"
+          npm init -y > /dev/null
+          npm install --no-audit --no-fund electron@33.4.11
+          node node_modules/electron/install.js
+          echo "AVEN_OLD_ELECTRON=$(node -p "require('electron')")" >> "$GITHUB_ENV"
       - run: npm run types
       - run: npm run lint
       - run: npx prettier --check .
@@ -62,6 +71,15 @@ jobs:
           "screen: $([System.Windows.Forms.Screen]::PrimaryScreen.Bounds)" | Tee-Object -Append look/log.txt
       - run: npm ci 2>&1 | tee -a look/log.txt
       - run: node node_modules/electron/install.js 2>&1 | tee -a look/log.txt
+      # The old Aven was Electron 33. The tests' stand-in for its folder is written by that one. It is kept
+      # outside the project, so that nothing of it can get into the app.
+      - name: The old Aven's Electron
+        run: |
+          mkdir "$RUNNER_TEMP/old-electron" && cd "$RUNNER_TEMP/old-electron"
+          npm init -y > /dev/null
+          npm install --no-audit --no-fund electron@33.4.11
+          node node_modules/electron/install.js
+          echo "AVEN_OLD_ELECTRON=$(node -p "require('electron')")" >> "$GITHUB_ENV"
       - run: npm test 2>&1 | tee -a look/log.txt
       - run: npm run test:app 2>&1 | tee -a look/log.txt
       - name: A library folder that may not be written to

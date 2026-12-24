@@ -4,9 +4,21 @@ import { spawn } from 'node:child_process';
 import { cpSync, existsSync, readdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import electronPath from 'electron';
 import { until } from './app.mjs';
-import { ask, before, check, content, differs, end, maker, oldFolder, open, print, root } from './standIn.mjs';
+import {
+  ask,
+  before,
+  check,
+  content,
+  differs,
+  end,
+  maker,
+  oldElectron,
+  oldFolder,
+  open,
+  print,
+  root,
+} from './standIn.mjs';
 
 let app;
 let page;
@@ -132,7 +144,7 @@ check(
 );
 if (process.platform === 'win32') {
   // Only Windows can tell that a file is held. It writes into the folder, so it stands at the end.
-  const held = spawn(electronPath, maker('hold'), { stdio: ['ignore', 'pipe', 'inherit'] });
+  const held = spawn(oldElectron, maker('hold'), { stdio: ['ignore', 'pipe', 'inherit'] });
   await new Promise((done) => {
     held.stdout.on('data', (d) => String(d).includes('held') && done());
   });

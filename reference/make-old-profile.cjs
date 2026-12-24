@@ -111,7 +111,8 @@ async function fill(extra) {
       'notes',
       note(1000 + i, {
         title: `Extra ${i}`,
-        body: `- ==**Term ${i}**==: ${'words '.repeat(i % 200)}`,
+        // The last one is longer than Chromium keeps inside its database: it goes into a file of its own.
+        body: `- ==**Term ${i}**==: ${i === extra - 1 ? 'संविधान सभा '.repeat(12_000) : 'words '.repeat(i % 200)}`,
         // An hour apart: a day each would reach years into the future, before every note written today.
         createdAt: start + i * 3_600_000,
         updatedAt: start + i * 3_600_000 + 5000,
