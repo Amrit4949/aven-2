@@ -60,7 +60,8 @@ It is not perfect: of the 105 sure notes that were written in later, 5 had more 
 
 - Clean copy of 4dd69aa: types, lint, format, 167 quick tests and 1 skipped, all nine app parts. The parts of `npm run check` were started side by side.
 - Clean copy of b64671c, the same way: all good, 169 quick tests and 1 skipped.
-- @@RUN@@
+- Run 51572233927 (commit 5b33fb7): Linux, Windows and report green. 169 quick tests and 1 skipped, all app parts, installer, installed app; on Linux also the really full disk. The Windows run before it (51571129594) was red for one new check: it asked the bold letters to be exactly as wide as the stand-in's. It allows 1 in 1,000 now.
+- Clean copy of 5b33fb7, here: all good once more.
 - `old-ink.mjs`, 60 notes, 2,418 strokes:
 
 | Notes | Sure | Put on words | On the right ones |
@@ -87,7 +88,7 @@ That is Linux, here. On GitHub's Windows, in the real Segoe UI and Georgia: 9 of
 **On the owner's computer.** This list takes the place of those in phases 02 and 03. It brings the notes and their pen marks in together.
 
 1. Open the old Aven. If it shows how many notes there are, write the number down. Then close it. Look also beside the clock, at the bottom right, that it is not running there.
-2. In the browser of that computer, signed in to GitHub, open the address of the run: @@URL@@. Go to the bottom, "Artifacts", and press "Aven-Setup". It is there until 29 December 2026. After that ask for a new one.
+2. In the browser of that computer, signed in to GitHub, open the address of the run: https://github.com/Amrit4949/aven-2/actions/runs/51572233927. Go to the bottom, "Artifacts", and press "Aven-Setup". It is there until 29 December 2026. After that ask for a new one.
 3. Open the downloaded zip file and start `Aven-Setup-0.1.0.exe` in it. If Windows warns that it does not know the maker: "More info", "Run anyway". Aven 2 starts by itself. If not, it is in the Start menu, "Aven 2". The old Aven stays as it is.
 4. It says "Aven found your old library on this computer". If it says nothing: Settings, "Import and export", "Bring in". Look at the number of notes. It also counts empty notes, samples and the trash, so it may be a little bigger than yours. If it is smaller, press "Not now" and say so in the chat.
 5. If there are switches, leave them on. Press "Bring them in". After the notes, Aven goes on by itself with "Placing your old pen marks". Wait for the report.
