@@ -34,7 +34,10 @@ export function fill(profile) {
 
 /** `program` starts an installed Aven in place of this project's own code. With it, and only on the Windows
     machine of the checks, `profile` may be null: Aven then uses the folder it uses for the owner. */
-export async function startApp(profile, { size = [1360, 860], scale = 1, args: more = [], program } = {}) {
+export async function startApp(
+  profile,
+  { size = [1360, 860], scale = 1, args: more = [], program, patience = 5000 } = {},
+) {
   if (!profile && !(program && process.env.GITHUB_ACTIONS)) throw new Error('A test needs a scratch folder');
   const env = { ...process.env, AVEN_PROFILE: profile, AVEN_SIZE: size.join('x') };
   if (!profile) delete env.AVEN_PROFILE;
@@ -57,6 +60,6 @@ export async function startApp(profile, { size = [1360, 860], scale = 1, args: m
   page.on('console', (m) => {
     if (['error', 'warning'].includes(m.type())) trouble.push(`${m.type()}: ${m.text()}`);
   });
-  await page.waitForSelector('.window');
+  await page.waitForSelector('.window', { timeout: patience });
   return { app, page, trouble };
 }

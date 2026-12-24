@@ -1,6 +1,6 @@
 /* Safety copies: one whole, checked copy of the database for each day Aven is used. */
 
-import { existsSync, readdirSync, renameSync, unlinkSync } from 'node:fs';
+import { existsSync, readdirSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { backup, DatabaseSync } from 'node:sqlite';
 import { pathToFileURL } from 'node:url';
@@ -53,6 +53,7 @@ export async function makeCopy(db: DatabaseSync, folder: string, at: number): Pr
   const part = `${target}.part`;
   dropPart(part);
   try {
+    writeFileSync(part, ''); // SQLite only says that it cannot open the file; this says why
     await backup(db, part);
     if (!copyIsSound(part)) throw new CopyNotWhole('The safety copy is not whole');
     // No note's row is ever removed. So a copy of today that has more notes than this one holds

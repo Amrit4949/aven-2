@@ -1,8 +1,18 @@
-/* Runs the parts of the app test side by side, each on a scratch library of its own. No more at a
-   time than the machine can carry: six at once on GitHub's two processors, and not one window came
-   up within five seconds. */
+/* Runs the parts of the app test side by side, each on a scratch library of its own, and no more at a
+   time than the machine can carry. */
 import { spawn } from 'node:child_process';
 import { availableParallelism } from 'node:os';
+import { clean, scratch, startApp } from './app.mjs';
+
+/* On a machine that has never run Aven the first start reads all of it from the disk. On GitHub's Linux
+   machine that has taken more than five seconds, for every part that was starting then. So one start is
+   made alone and its time is written down; each part after it still has five seconds and no more. */
+const profile = scratch();
+const began = Date.now();
+const { app } = await startApp(profile, { patience: 30_000 });
+process.stdout.write(`the first start on this machine took ${((Date.now() - began) / 1000).toFixed(1)} s\n`);
+await app.close();
+clean(profile);
 
 // The longest first, so that the short ones fill the gaps.
 const parts = ['held', 'trash', 'safety', 'run', 'keys', 'quiet'];
