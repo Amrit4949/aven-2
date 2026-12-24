@@ -3,9 +3,10 @@
 import type { Editor } from '@tiptap/core';
 import { TextSelection } from '@tiptap/pm/state';
 import { EditorContent, useEditorState } from '@tiptap/react';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { penKey } from '../../editor/pen/penLayer';
 import type { Note } from '../../main/library/library';
+import { keyName } from '../../shared/text/keyName';
 import { useApp } from '../state/app';
 import { library } from '../state/library';
 import { restoreNotes } from '../state/actions';
@@ -13,6 +14,7 @@ import { Button } from '../ui/controls';
 import { Icon } from '../ui/Icon';
 import { Popover, useMenu } from '../ui/layers';
 import { useNoteEditor } from './editor';
+import { FindBar } from './FindBar';
 import { LinkBox } from './LinkBox';
 import { PenBar } from './PenBar';
 import { SelectionBar } from './SelectionBar';
@@ -31,12 +33,23 @@ export function NoteView() {
     scroll.current?.scrollTo(0, 0);
   }, [id]);
 
+  // The find bar belongs to the note it was opened in.
+  const [finding, setFinding] = useState<{ id: string; replace: boolean } | null>(null);
   const page = note?.page ?? {};
   const trashed = note !== null && note.trashedAt !== null;
   useEffect(() => {
-    // Ctrl+= and Ctrl+- change this note's letters, never the zoom of the page: the lines always fit the window.
     const keys = (e: KeyboardEvent) => {
-      if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || !note) return;
+      if (!note || e.isComposing) return;
+      const name = keyName(e);
+      if (name === 'ctrl+f' || name === 'ctrl+h') {
+        if (useApp.getState().dialog) return;
+        e.preventDefault();
+        // Already open, it hears the key itself.
+        setFinding((f) => (f?.id === note.id ? f : { id: note.id, replace: name === 'ctrl+h' }));
+        return;
+      }
+      // Ctrl+= and Ctrl+- change this note's letters, never the zoom of the page: the lines always fit the window.
+      if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey) return;
       const by = e.key === '=' || e.key === '+' ? 1 : e.key === '-' ? -1 : e.key === '0' ? 0 : null;
       if (by === null) return;
       e.preventDefault();
@@ -61,6 +74,15 @@ export function NoteView() {
         <Toolbar editor={editor} />
       )}
       <div className="note-scroll" ref={scroll}>
+        {note && finding?.id === note.id && (
+          <FindBar
+            key={note.id}
+            editor={editor}
+            replace={finding.replace}
+            readOnly={trashed}
+            onClose={() => setFinding(null)}
+          />
+        )}
         <div
           className="page"
           data-width={page.width ?? 'standard'}

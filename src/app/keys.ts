@@ -50,8 +50,10 @@ export const APP_KEYS: AppKey[] = [
     when: inLists,
   },
 ];
-/** Bigger and smaller letters are handled by the open note itself. */
+/** These are handled by the open note itself. */
 export const NOTE_KEYS = [
+  { label: 'Find in this note', keys: 'Ctrl+F' },
+  { label: 'Find and replace', keys: 'Ctrl+H' },
   { label: 'Bigger text in this note', keys: 'Ctrl+=' },
   { label: 'Smaller text in this note', keys: 'Ctrl+-' },
   { label: 'Usual text size', keys: 'Ctrl+0' },

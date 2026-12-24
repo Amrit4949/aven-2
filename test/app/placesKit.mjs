@@ -153,8 +153,8 @@ export async function start() {
   });
 
   /** Holds every note, version and old record against what came. `written` are the ids of the notes the
-      test typed into. Then closes Aven and ends the test. */
-  kit.end = async (written = []) => {
+      test typed into, `mine` those of notes the test made itself. Then closes Aven and ends the test. */
+  kit.end = async (written = [], mine = []) => {
     const now = kept();
     const changed = [...before.notes].filter(([id, was]) => now.notes.get(id) !== was).map(([id]) => id);
     kit.check(
@@ -165,7 +165,8 @@ export async function start() {
     const made = now.versions.filter((v) => !before.versions.includes(v));
     kit.check(
       'every old version is as it was',
-      before.versions.every((v) => now.versions.includes(v)) && made.every((v) => written.some((id) => v.includes(id))),
+      before.versions.every((v) => now.versions.includes(v)) &&
+        made.every((v) => [...written, ...mine].some((id) => v.includes(id))),
       made.join().slice(0, 200),
     );
     kit.check('every old record is as it came', now.legacy.join('\n') === before.legacy.join('\n'));

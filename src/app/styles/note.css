@@ -261,6 +261,30 @@
   display: none !important;
 }
 
+/* opened for this visit only, to show what was looked for */
+.note > [data-folded].is-seen::before {
+  transform: rotate(45deg);
+}
+.note > [data-folded].is-seen::after {
+  content: none;
+}
+.note [data-type='details'].is-seen > div > [data-type='detailsContent'][hidden] {
+  display: block;
+}
+.note [data-type='details'].is-seen > button::before {
+  transform: translateY(-2px) rotate(45deg);
+}
+
+/* what the find bar found: over the page, never in the note */
+.note .find-hit {
+  background: var(--selection);
+  border-radius: var(--r-xs);
+}
+.note .find-hit.is-at {
+  background: var(--select);
+  color: var(--panel);
+}
+
 /* a hidden answer: its arrow stands before the line that is always seen */
 .note [data-type='details'] {
   display: flex;

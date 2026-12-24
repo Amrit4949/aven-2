@@ -174,6 +174,70 @@
   scrollbar-width: thin;
   scrollbar-color: var(--border-strong) transparent;
 }
+/* The find bar stays at the top right while the page scrolls under it, and takes no room. */
+.find-place {
+  position: sticky;
+  top: 0;
+  height: 0;
+  z-index: 6;
+}
+.find-bar {
+  position: absolute;
+  top: 8px;
+  right: 12px;
+  width: min(440px, calc(100% - 24px));
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 6px;
+  border-radius: var(--r-md);
+  background: var(--raised);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-2);
+}
+.find-rows {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 6px;
+}
+.find-row {
+  min-height: 32px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.find-row .field {
+  flex: 1;
+  min-width: 0;
+}
+.find-row .field input {
+  min-width: 0;
+}
+.find-row .btn {
+  margin-left: 4px;
+}
+.find-count {
+  flex: none;
+  font-size: 12px;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+.find-case {
+  width: 30px;
+  height: 30px;
+  border-radius: var(--r-sm);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+.find-case:hover {
+  background: var(--hover);
+}
+.find-case.is-on {
+  background: var(--pressed);
+  color: var(--text);
+}
 .page {
   min-height: 100%;
   padding: 28px 56px 120px;
@@ -361,6 +425,7 @@ button.chip:hover {
   .note-list,
   .note-top,
   .toolbar,
+  .find-place,
   .note-foot {
     display: none !important;
   }

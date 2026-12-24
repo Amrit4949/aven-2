@@ -188,7 +188,17 @@ for (const [button, menu] of [
 // This note's letters.
 const size = () =>
   page.evaluate(() => getComputedStyle(document.querySelector('.page')).getPropertyValue('--note-size').trim());
+const opens = { 'Find in this note': 0, 'Find and replace': 1 };
 for (const { label, keys } of rows('Open note')) {
+  if (label in opens) {
+    await press(keys);
+    await wait();
+    const ok =
+      (await seen('.find-bar')) && (await page.locator('[aria-label="Replace with"]').count()) === opens[label];
+    await page.keyboard.press('Escape');
+    check(`${keys.join('+')}  ${label}`, ok && !(await seen('.find-bar')));
+    continue;
+  }
   if (label.startsWith('Usual')) {
     await page.keyboard.press('Control+=');
     await wait();

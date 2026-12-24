@@ -142,6 +142,52 @@ check(
   await until(() => Boolean(one("SELECT 1 FROM spaces WHERE name = 'राज्य सभा'"))),
 );
 
+// ---- find and replace in the open note ---------------------------------------------------------------
+const mine = await page.evaluate(() =>
+  window.aven
+    .call('createNote', [
+      {
+        title: 'Houses of Parliament',
+        doc: {
+          type: 'doc',
+          content: [1, 2, 3].map((i) => ({
+            type: 'paragraph',
+            content: [{ type: 'text', text: `${i} राज्य सभा का सत्र` }],
+          })),
+        },
+      },
+    ])
+    .then((n) => n.id),
+);
+await side('Notes').click();
+await page.locator('.list-row', { hasText: 'Houses of Parliament' }).click();
+await wait(400);
+const stored = () => one('SELECT doc, text, rev FROM notes WHERE id = ?', mine);
+const unwritten = stored().doc;
+const hits = () => page.locator('.find-count').textContent();
+await page.keyboard.press('Control+h');
+const findField = page.locator('.find-bar [aria-label="Find"]');
+quiet('find', await write('राज्य सभा', RAJYA));
+check('the find field holds the whole word', (await value()) === 'राज्य सभा', await value());
+check('and it is found', (await hits()) === '1 of 3', await hits());
+await compose('अ');
+await imeKey('Escape');
+await imeKey('Enter');
+check('Escape and Enter meanwhile leave the bar where it is', (await page.locator('.find-bar').count()) === 1);
+await commit('');
+await findField.fill('राज्य');
+await page.locator('[aria-label="Replace with"]').focus();
+quiet('replace with', await write('नीति', NITI));
+check('the second field holds the whole word', (await value()) === 'नीति', await value());
+check('nothing was replaced while it was composed', stored().doc === unwritten);
+await page.locator('[aria-label="Replace all"]').click();
+check(
+  'and then all three read it',
+  await until(() => (stored().text.match(/नीति सभा/g) ?? []).length === 3),
+  stored().text,
+);
+await page.keyboard.press('Escape');
+
 const heard = await page.evaluate(() => window.composed);
 check(
   'the browser did compose these words',
@@ -150,4 +196,4 @@ check(
     heard.includes('compositionend नीति'),
   heard.join(' | '),
 );
-await kit.end();
+await kit.end([], [mine]);
