@@ -4,8 +4,8 @@
  window (React)                      bridge             main process (Node)                 disk
  src/app        what is shown        window.aven        src/main/library   notes, search    %APPDATA%\Aven 2\Library\
  src/editor     the note itself      one door,          src/main/main.ts   window, files      library.db      (SQLite)
- src/shared     used by both         checked names      later: old/ drive/ ai/ ocr/           files\ab\<id>.png
-                                                                                              backups\library-<day>.db
+ src/shared     used by both         checked names      src/main/keeper    open, mend       files\ab\<id>.png
+                                                        later: old/ drive/ ai/ ocr/           backups\library-<day>.db
 ```
 
 The window shows and edits. It has no Node, no network and no file access; a strict content policy blocks anything else. Everything it needs it asks for by name through `window.aven.call(name, args)`. `src/app/state/library.ts` turns that into `library.readNote(id)` and so on, with the types of the `Library` class itself.
@@ -14,18 +14,22 @@ The window shows and edits. It has no Node, no network and no file access; a str
 
 | Folder | What is in it |
 | --- | --- |
-| `src/shared/api.ts` | The door: `LIBRARY_CALLS`, `LibraryApi`, `AvenBridge` |
+| `src/shared/api.ts` | The two doors: `LIBRARY_CALLS`, `LibraryApi`, `APP_CALLS`, `AppApi`, `News`, `AvenBridge` |
+| `src/shared/trouble.ts` | The words for each way something can fail, and for what a mending gave |
 | `src/shared/doc/` | `types.ts` the note as JSON, `read.ts` `readFacts(doc)`: words, links, files, what it has; `ids.ts` |
 | `src/shared/ink/` | `points.ts` packing, `match.ts` what a stroke means, `draw.ts` strokes to a picture |
 | `src/shared/legacy/` | Reads the old app's Markdown and Drive files: `readBody`, `readInline`, `readNoteFile` |
 | `src/shared/search/parse.ts` | Typed words to a `Query` |
 | `src/shared/text/` | `tidy.ts` mends pasted text, `keyName.ts` names a key press |
-| `src/main/library/` | `schema.ts` tables, `base.ts` database, `places.ts` spaces, notebooks, tags, tasks, settings, `library.ts` notes, versions, files, `search.ts`, `safety.ts` |
+| `src/main/` | `main.ts` start, `window.ts` the window and how it closes, `doors.ts` the two doors, checked |
+| `src/main/library/` | `schema.ts` tables, `base.ts` database, `places.ts` spaces, notebooks, tags, tasks, settings, `library.ts` notes, versions, files, `search.ts`, `safety.ts` safety copies, `trouble.ts` why something failed, `recover.ts` mending |
+| `src/main/keeper/` | `keeper.ts` opens and checks the library, copies, mending, looking into a copy; `rescue.ts` words kept aside at closing |
 | `src/editor/schema/` | `noteSchema()`: every mark and block a note can hold |
 | `src/editor/commands/` | `registry.ts` all writing commands, `table.ts`, `wrap.ts` |
 | `src/editor/plugins/` | `fitTable.ts`, `folding.ts`, `pictureView.ts`, `undoSteps.ts` |
 | `src/editor/pen/` | `penLayer.ts` drawing, `inkMark.ts` marks on words, `importInk.ts` old strokes, `words.ts` where each word is |
-| `src/app/state/` | `app.ts` the one store, `saver.ts`, `look.ts` this computer's look, `library.ts` |
+| `src/app/state/` | `app.ts` the one store, `saver.ts`, `savers.ts` all words not yet on disk, `library.ts` and `ask.ts` the doors, `trouble.ts`, `look.ts` |
+| `src/app/recover/` | The screen shown when the library cannot be opened |
 | `src/app/{shell,list,note,home,search,settings}/` | The screens |
 | `src/app/ui/` | Shared parts: `controls.tsx` (Button, IconButton, Menu, Segmented, Switch, Tick, Stepper, Dialog, Kbd), `layers.tsx` (Popover, useMenu, useLayer), `icons.ts`, `Tips.tsx` |
 | `mockups/` | Screens drawn with the real parts, not connected yet |
@@ -62,7 +66,7 @@ Rules that keep this safe:
 
 **A new thing the window can ask for.** Write the method in `Library` or `Places` (a new file with `class Safety extends Places` if one grows past 400 lines; put it into the chain `Library extends … extends Base`). Add its name to `LIBRARY_CALLS`. Test it in `test/library.test.ts`. Now `library.name(...)` works in the window, typed.
 
-**Something that is not the library** (old notes, Drive, AI, printing). Phase 1 makes a second door for it. A folder in `src/main/` with one class; one line per call in `AppApi` and `APP_CALLS` in `src/shared/api.ts`, named like `'old.find'`; the main process keeps `Record<AppCall, function>` and checks the name just as it does for the library. In the window: `ask('old.find')`. What main has to tell by itself goes out as `News` (`{ about: 'old', done, total }`), heard with `onNews`.
+**Something that is not the library** (old notes, Drive, AI, printing). The second door. A folder in `src/main/` with one class; one line per call in `AppApi` and `APP_CALLS` in `src/shared/api.ts`, named like `'old.find'`; give it its answer in the list in `main.ts`, which the types insist on. In the window: `ask('old.find')`. What main has to tell by itself goes out as `News` (`{ about: 'trouble', text }`, more kinds as needed), heard with `onNews`.
 
 **A writing command.** An entry in `COMMANDS` with an id in `CommandId`. Put it in `SHOWN` if it can be lit, and in a toolbar group or menu list in `Toolbar.tsx`. Keys only as `Ctrl+Shift+…` that are still free. `test/app/keys.mjs` finds it by itself if it has a key or stands in Insert or Kind of text; otherwise add a check there.
 
@@ -90,6 +94,13 @@ Rules that keep this safe:
 | `pictures` | `{ read }`: read the words in pictures | 9 |
 | `drive` | `{ on, folder, lastAt }` | 10 |
 | `ai` | `{ on, model, language }`, never the key | 11 |
+
+## When something goes wrong
+
+- An error leaves a door as `[full] …`, `[locked] …` and so on (`trouble.ts`). In the window it is a `Trouble` with `why`.
+- A save that fails stays in its `Saver` and is tried again every 3 s. `savers.ts` knows every saver that still holds words; the bar over the window shows why. Closing asks, after writing the words to `Library/rescue/`, and the next start makes a note of them.
+- `Library/open` is there while Aven runs. If it is there at a start, the file is looked through (`quick_check`). A library that is damaged, gone, empty, or without any note where a safety copy has some, is never opened: the recover screen offers a copy, renames the old files to `damaged-<time>.db`, and fetches from them what is newer (`recover.ts`). `Library/recovering` makes a mending that was cut off go on at the next start.
+- A wait for a held file is 1 s (`busy_timeout`), because the whole app stands still meanwhile.
 
 ## Speed that must stay
 
