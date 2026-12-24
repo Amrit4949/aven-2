@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { readBody, splitRow } from '../src/shared/legacy/markdown';
 import { readInline } from '../src/shared/legacy/inline';
 import { readNoteFile } from '../src/shared/legacy/noteFile';
-import { holds, letters, rawWords, visible } from './words';
+import { holds, letters, rawWords, visible } from '../src/shared/legacy/check';
 
 const U = '12345678-1234-4234-8234-123456789abc';
 const inl = (s: string) =>

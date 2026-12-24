@@ -8,6 +8,7 @@ import type { News } from '../shared/api';
 import { openDoors } from './doors';
 import { Keeper } from './keeper/keeper';
 import { why } from './library/trouble';
+import { Old } from './old/old';
 import { openWindow, shown } from './window';
 import { PLAIN } from '../shared/trouble';
 
@@ -25,6 +26,8 @@ app.on('session-created', (made) => {
 });
 protocol.registerSchemesAsPrivileged([
   { scheme: 'aven', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } },
+  // The address the old Aven had: its library can only be read by a page that seems to live there.
+  { scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true } },
 ]);
 
 const CSP = [
@@ -41,6 +44,7 @@ const CSP = [
 ].join('; ');
 
 let keeper: Keeper;
+let old: Old;
 let win: BrowserWindow | null = null;
 
 function serve(): void {
@@ -71,11 +75,23 @@ else {
     win?.focus();
   });
   app.on('window-all-closed', () => app.quit());
-  app.on('will-quit', () => keeper?.close());
+  app.on('will-quit', () => {
+    old?.stop();
+    keeper?.close();
+  });
   void app.whenReady().then(() => {
     Menu.setApplicationMenu(null); // Aven's own keys only: no hidden reload, close or zoom keys
     keeper = new Keeper(app.getPath('userData'));
     const { rescue } = keeper;
+    const tell = (news: News) => {
+      if (win && !win.isDestroyed()) win.webContents.send('news', news);
+    };
+    old = new Old(
+      app.getPath('userData'),
+      () => keeper.use(),
+      () => win,
+      tell,
+    );
     serve();
     session.defaultSession.setPermissionRequestHandler((_w, what, answer) =>
       answer(what === 'media' || what === 'clipboard-sanitized-write'),
@@ -101,6 +117,11 @@ else {
         'copy.take': (name, id) => keeper.copyTake(name, id),
         'copy.close': () => keeper.closeLook(),
         'note.rescue': (noteId, notebookId, change) => rescue.keep(noteId, notebookId, change),
+        'old.find': () => old.find(),
+        'old.look': (from) => old.look(from),
+        'old.bring': (leave) => old.bring(leave),
+        'old.stop': () => old.stop(),
+        'old.leave': () => old.leave(),
       },
       {
         wrote: (call, args, result) => rescue.wrote(call, args, result),
@@ -111,10 +132,10 @@ else {
       win = openWindow();
       win.on('closed', () => {
         win = null;
+        app.quit(); // the hidden page that reads old notes is a window too, and must not keep Aven running
       });
     };
     show();
-    const tell = (news: News) => win?.webContents.send('news', news);
     const copy = () => {
       const library = keeper.current;
       if (library && !library.hasBackupToday())

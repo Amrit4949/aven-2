@@ -4,6 +4,7 @@
    second is everything that is not one of its methods. */
 
 import type { Library, Note, NoteChange, NoteHead } from '../main/library/library';
+import type { BroughtIn, LeaveOut, OldFrom, OldLook } from './old';
 
 export const LIBRARY_CALLS = [
   'list',
@@ -80,6 +81,11 @@ export interface AppApi {
   'copy.take': (name: string, id: string) => string;
   'copy.close': () => void;
   'note.rescue': (noteId: string, notebookId: string, change: NoteChange) => void;
+  'old.find': () => { here: boolean };
+  'old.look': (from: OldFrom) => Promise<OldLook>;
+  'old.bring': (leave: LeaveOut) => Promise<BroughtIn>;
+  'old.stop': () => void;
+  'old.leave': () => Promise<void>;
 }
 export const APP_CALLS = [
   'library.state',
@@ -92,6 +98,11 @@ export const APP_CALLS = [
   'copy.take',
   'copy.close',
   'note.rescue',
+  'old.find',
+  'old.look',
+  'old.bring',
+  'old.stop',
+  'old.leave',
 ] as const satisfies readonly (keyof AppApi)[];
 export type AppCall = keyof AppApi;
 
@@ -100,7 +111,7 @@ export type AppCall = keyof AppApi;
 export type Flushed = 'saved' | 'kept' | 'lost';
 
 /** What the main process has to tell by itself. */
-export type News = { about: 'trouble'; text: string };
+export type News = { about: 'trouble'; text: string } | { about: 'old'; done: number; total: number };
 
 export type Theme = 'light' | 'paper' | 'dark';
 export interface AvenBridge {

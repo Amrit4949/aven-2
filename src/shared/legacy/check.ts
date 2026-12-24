@@ -1,4 +1,8 @@
-import type { DocNode } from '../src/shared/doc/types';
+/* The words of an old note and of the new one, taken out in two ways that know nothing of each other,
+   so that the one can be held against the other letter by letter. */
+
+import type { DocNode } from '../doc/types';
+
 /** Every letter and digit, in order: what a reader of the note would call "the words". */
 export const letters = (s: string) => (s.normalize('NFC').match(/[\p{L}\p{M}\p{N}]/gu) ?? []).join('');
 export function visible(n: DocNode): string {
@@ -36,3 +40,10 @@ function strip(body: string): string {
     .replace(/^( *(?:> ?)*)[-*] \[[ xX]\]/gm, '$1')
     .replace(/^( *(?:> ?)*(?:[-*] )?)\d{1,9}\.(?= |$)/gm, '$1');
 }
+
+// A line break of a web page stands in some old table cells. In the new note it is a real one.
+const noBreaks = (s: string) => s.replace(/<br\s*\/?>/gi, ' ');
+
+/** Whether the note holds the same letters in the same order, no more and no fewer. */
+export const sameLetters = (doc: DocNode, want: string): boolean =>
+  letters(noBreaks(visible(doc))) === letters(noBreaks(want));

@@ -9,23 +9,15 @@ import type { EditorView } from '@tiptap/pm/view';
 import { anchorFor, meaningOf, type WordBox } from '../../shared/ink/match';
 import { packPoints, unpackPoints } from '../../shared/ink/points';
 import type { Stroke } from '../../shared/ink/draw';
+import { colourOf, type OldStroke } from '../../shared/legacy/strokes';
 import { shortId } from '../../shared/doc/ids';
 import { wordBoxes } from './words';
 
-export interface OldStroke {
-  tool: 'pen' | 'highlighter';
-  colour: string;
-  size: 1 | 2 | 3;
-  pts: string;
-}
 export interface InkReport {
   formatted: number;
   drawn: number;
   unplaced: number;
 }
-
-const PEN: Record<string, string> = { red: 'red', blue: 'blue', green: 'green', yellow: 'yellow', ink: 'ink' };
-const MARKER: Record<string, string> = { red: 'pink', blue: 'blue', green: 'green', yellow: 'yellow', ink: 'yellow' };
 
 /** `origin` is the old sheet's top-left corner in the window, `scale` window px per old unit. */
 export function importInk(
@@ -46,7 +38,7 @@ export function importInk(
       y: origin.top + p.y * scale,
       p: p.p,
     }));
-    const color = (s.tool === 'pen' ? PEN : MARKER)[s.colour] ?? 'red';
+    const color = colourOf(s);
     const m = meaningOf(s.tool, pts, words, em);
     if (m) {
       const penColor = s.tool === 'pen' ? color : 'red';

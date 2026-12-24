@@ -3,6 +3,7 @@
 import type { Editor } from '@tiptap/core';
 import { useState } from 'react';
 import type { Note, PageLook } from '../../main/library/library';
+import { NOTE_SIZES } from '../../shared/doc/look';
 import { ALL, inNotebook, useApp } from '../state/app';
 import { library } from '../state/library';
 import { moveToTrash, restore } from '../state/trash';
@@ -19,7 +20,6 @@ interface Props {
   /** Writes a new note into the library before something is done to it. */
   write: () => Promise<void>;
 }
-const NOTE_SIZES = [12, 13, 14, 15, 16, 17, 18, 20, 22, 24, 28];
 
 /** The note's own text size, one step up or down. */
 export function nextNoteSize(now: number, by: 1 | -1): number {

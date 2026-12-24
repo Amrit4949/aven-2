@@ -4,7 +4,7 @@ import type { DocNode } from '../src/shared/doc/types';
 import { readBody } from '../src/shared/legacy/markdown';
 import { readNoteFile } from '../src/shared/legacy/noteFile';
 import { looksBroken, tidy } from '../src/shared/text/tidy';
-import { letters, visible } from './words';
+import { letters, visible } from '../src/shared/legacy/check';
 
 const show = (nodes: DocNode[], pad = ''): string =>
   nodes

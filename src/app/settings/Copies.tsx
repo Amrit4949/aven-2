@@ -85,6 +85,7 @@ export function Copies() {
                     <p>
                       {c.notes === null ? 'This copy cannot be opened' : `${many(c.notes)}, ${size(c.bytes)}`}
                       {c.name.startsWith('before-update') && ', made before an update'}
+                      {c.name.startsWith('before-bringing-in') && ', made before old notes were brought in'}
                       {c.name.startsWith('kept') && ', kept because it has more notes than a later one'}
                     </p>
                   </div>

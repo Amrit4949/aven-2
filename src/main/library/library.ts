@@ -1,473 +1,392 @@
-/* The one place that reads and writes notes. Rules it keeps:
-     - a save is one transaction: the note, its search words, links and files all change, or none do
-     - an older text is kept as a version: at most one every ten minutes, and always before a big cut
-     - "delete" is a mark (trashedAt); nothing here removes a note's row or a file
-     - a change that started from an older copy is refused, never written over a newer one */
+/* The library, with what is needed to take in the notes of the old Aven. Rules of this part:
+     - a note comes in whole or not at all: its text, tags, comments, older texts and its old record
+     - an old record is kept exactly as it was, and never written over: a later one stands beside it
+     - what was written here is never lost: if both sides changed, both are kept */
 
-import { createHash, randomUUID } from 'node:crypto';
-import { existsSync, statSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
 import path from 'node:path';
-import type { SQLInputValue } from 'node:sqlite';
-import { deflateRawSync, inflateRawSync } from 'node:zlib';
-import { readFacts } from '../../shared/doc/read';
-import { emptyDoc, type NoteDoc } from '../../shared/doc/types';
-import { NO_NOTE } from '../../shared/trouble';
-import { INBOX, type Row } from './base';
-import { Places } from './places';
-import { copyName, makeCopy } from './safety';
-import { likeInside, question, type Sort, type Where } from './search';
-import { writeWhole } from './whole';
+import type { DocNode, NoteDoc } from '../../shared/doc/types';
+import { INBOX } from './base';
+import { Notes, type NewFile, type NewNote } from './notes';
+import { copyAs } from './safety';
 
-/** How one note's page looks. `size` is the text size in px on the 16 px scale. */
-export interface PageLook {
-  width?: 'standard' | 'wide';
-  paper?: 'blank' | 'ruled' | 'grid';
-  font?: 'sans' | 'serif' | 'mono';
-  size?: number;
+export * from './notes';
+
+export interface OldRow {
+  oldId: string;
+  newId: string | null;
+  record: string;
+  broughtAt: number;
+  rev: number | null;
 }
-export interface NoteHead {
+export interface OldText {
+  /** The old record, word for word. */
+  record: string;
+  note: NewNote & { id: string; title: string; doc: NoteDoc; createdAt: number; updatedAt: number };
+  comments: { id: string; quote: string; text: string; createdAt: number }[];
+  versions: { at: number; title: string; doc: NoteDoc }[];
+}
+export type Came = { how: 'added' | 'renewed' | 'beside' | 'here'; id: string; trashedHere: boolean };
+export interface OldPlace {
   id: string;
-  notebookId: string;
-  title: string;
-  firstLine: string;
-  snippet: string;
-  cover: string | null;
-  kind: string;
-  pinnedAt: number | null;
-  createdAt: number;
-  updatedAt: number;
-  trashedAt: number | null;
-  rev: number;
-  tags: string[];
-}
-export interface Note extends NoteHead {
-  doc: NoteDoc;
-  page: PageLook;
-  source: string | null;
-}
-export interface NewNote {
-  id?: string;
-  notebookId?: string;
-  title?: string;
-  doc?: NoteDoc;
-  tags?: string[];
-  kind?: string;
-  source?: string;
-  page?: PageLook;
-  createdAt?: number;
-  updatedAt?: number;
-  trashedAt?: number | null;
-  pinnedAt?: number | null;
-}
-export interface NoteChange {
-  doc?: NoteDoc;
-  title?: string;
-  page?: PageLook;
-}
-export interface FileInfo {
-  id: string;
-  kind: string;
   name: string;
-  mime: string;
-  size: number;
-  width: number | null;
-  height: number | null;
+  record: string;
+  createdAt: number | null;
 }
-export interface NewFile {
-  kind: string;
-  name?: string;
-  mime: string;
-  width?: number;
-  height?: number;
-  seconds?: number;
-  data?: unknown;
-}
-/** A note as it stands in the database, read from another file of this library. */
-export interface StoredNote {
+export interface OldTaskRow {
   id: string;
-  notebookId: string;
-  title: string;
-  doc: string;
-  kind: string;
-  source: string | null;
-  page: string;
-  pinnedAt: number | null;
-  createdAt: number;
-  updatedAt: number;
-  trashedAt: number | null;
-  rev: number;
+  record: string;
+  text: string;
+  noteId: string | null;
+  dueOn: string | null;
+  doneAt: number | null;
+  createdAt: number | null;
 }
-export type SaveResult =
-  { ok: true; rev: number; updatedAt: number } | { ok: false; reason: 'newer-copy'; rev: number };
+export interface Pad {
+  id: string;
+  title: string;
+  text: string;
+}
 
-/** Everything a list row needs, and no more: the note's content itself is never read for a list. */
-const HEAD =
-  'n.id, n.notebookId, n.title, substr(n.text, 1, 600) AS text, n.cover, n.kind, n.pinnedAt, n.createdAt, n.updatedAt, n.trashedAt, n.rev';
-const VERSION_GAP = 10 * 60_000;
-const EXT: Record<string, string> = {
-  'image/png': 'png',
-  'image/jpeg': 'jpg',
-  'image/webp': 'webp',
-  'image/gif': 'gif',
-  'image/svg+xml': 'svg',
-  'audio/webm': 'webm',
-  'application/pdf': 'pdf',
-};
-
-export class Library extends Places {
-  // ---- notes ---------------------------------------------------------------------------------
-
-  createNote(from: NewNote = {}): Note {
-    const id = from.id ?? randomUUID();
-    const t = this.now();
-    return this.tx(() => {
-      const doc = from.doc ?? emptyDoc();
-      this.run(
-        `INSERT INTO notes (id, notebookId, title, doc, kind, source, page, pinnedAt, createdAt, updatedAt, trashedAt)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        id,
-        from.notebookId ?? INBOX,
-        from.title ?? '',
-        JSON.stringify(doc),
-        from.kind ?? 'note',
-        from.source ?? null,
-        JSON.stringify(from.page ?? {}),
-        from.pinnedAt ?? null,
-        from.createdAt ?? t,
-        from.updatedAt ?? from.createdAt ?? t,
-        from.trashedAt ?? null,
-      );
-      for (const tag of from.tags ?? []) this.addTag(id, tag);
-      this.index(id, doc, from.title ?? '');
-      // Read inside, so that a note is either made and answered, or not made: a second try can then make it.
-      return this.readNote(id);
-    });
-  }
-
-  /** `baseRev` is the revision the change was made on. If the note has moved on since, the change is not
-      written. The window goes on from its own words then, so the text that is there becomes a version now. */
-  saveNote(id: string, change: NoteChange, baseRev: number): SaveResult {
-    return this.tx((): SaveResult => {
-      const old = this.one<{ title: string; doc: string; text: string; page: string; rev: number; updatedAt: number }>(
-        'SELECT title, doc, text, page, rev, updatedAt FROM notes WHERE id = ?',
-        id,
-      );
-      if (!old) throw new Error(`${NO_NOTE} ${id}`);
-      if (old.rev !== baseRev) {
-        this.keepVersion(id, old.updatedAt, old.title, old.doc, 'changed in two places');
-        return { ok: false, reason: 'newer-copy', rev: old.rev };
-      }
-      const t = Math.max(this.now(), old.updatedAt + 1);
-      const doc = change.doc ? JSON.stringify(change.doc) : old.doc;
-      const title = change.title ?? old.title;
-      const page = change.page ? JSON.stringify(change.page) : old.page;
-      if (doc === old.doc && title === old.title && page === old.page)
-        return { ok: true, rev: old.rev, updatedAt: old.updatedAt };
-      if (change.doc && doc !== old.doc) {
-        const last = this.one<{ at: number }>('SELECT max(at) AS at FROM versions WHERE noteId = ?', id)?.at ?? 0;
-        const bigCut = old.text.length > 400 && readFacts(change.doc).text.length < old.text.length / 2;
-        if (t - last >= VERSION_GAP || bigCut)
-          this.keepVersion(id, old.updatedAt, old.title, old.doc, bigCut ? 'before a big cut' : 'edit');
-      }
-      this.run(
-        'UPDATE notes SET doc = ?, title = ?, page = ?, updatedAt = ?, rev = rev + 1 WHERE id = ?',
-        doc,
-        title,
-        page,
-        t,
-        id,
-      );
-      this.index(id, JSON.parse(doc) as NoteDoc, title);
-      return { ok: true, rev: old.rev + 1, updatedAt: t };
-    });
-  }
-
-  readNote(id: string): Note {
-    const r = this.one<Row & { doc: string; page: string; source: string | null }>(
-      'SELECT * FROM notes WHERE id = ?',
-      id,
+export class Library extends Notes {
+  /** What is known of one old record: the first time it came, and each later time, the newest last. */
+  oldRows(kind: string, oldId: string): OldRow[] {
+    const rows = this.all<OldRow>(
+      'SELECT oldId, newId, record, broughtAt, rev FROM legacy WHERE kind = ? AND (oldId = ? OR (oldId > ? AND oldId < ?))',
+      kind,
+      oldId,
+      `${oldId}@`,
+      `${oldId}A`, // the sign after "@"
     );
-    if (!r) throw new Error(`${NO_NOTE} ${id}`);
-    return {
-      ...this.head(r),
-      doc: JSON.parse(r.doc) as NoteDoc,
-      page: JSON.parse(r.page) as PageLook,
-      source: r.source,
-    };
+    const stamp = (r: OldRow) => (r.oldId === oldId ? -1 : Number(r.oldId.slice(oldId.length + 1)));
+    return rows.sort((a, b) => a.broughtAt - b.broughtAt || stamp(a) - stamp(b));
   }
 
-  private head(r: Row): NoteHead {
-    const text = String(r.text ?? '');
-    const [first = '', ...rest] = text.split('\n');
-    const title = String(r.title ?? '');
-    return {
-      id: String(r.id),
-      notebookId: String(r.notebookId),
-      title,
-      firstLine: first,
-      snippet: (title ? text : rest.join(' ')).replace(/\s+/g, ' ').slice(0, 240),
-      cover: r.cover as string | null,
-      kind: String(r.kind),
-      pinnedAt: r.pinnedAt as number | null,
-      createdAt: Number(r.createdAt),
-      updatedAt: Number(r.updatedAt),
-      trashedAt: r.trashedAt as number | null,
-      rev: Number(r.rev),
-      tags: this.all<{ tag: string }>('SELECT tag FROM note_tags WHERE noteId = ? ORDER BY tag', String(r.id)).map(
-        (x) => x.tag,
-      ),
-    };
-  }
-
-  /** Search words, links and files of one note, always rebuilt from the note itself. */
-  private index(id: string, doc: NoteDoc, title: string): void {
-    const f = readFacts(doc);
-    this.run('UPDATE notes SET text = ?, has = ?, cover = ? WHERE id = ?', f.text, ` ${f.has.join(' ')} `, f.cover, id);
-    this.run('DELETE FROM links WHERE fromId = ?', id);
-    for (const to of f.noteLinks) if (to !== id) this.run('INSERT OR IGNORE INTO links VALUES (?, ?)', id, to);
-    this.run('DELETE FROM note_files WHERE noteId = ?', id);
-    for (const file of f.files) this.run('INSERT OR IGNORE INTO note_files VALUES (?, ?)', id, file);
-    const tags = this.all<{ tag: string }>('SELECT tag FROM note_tags WHERE noteId = ?', id).map((x) => x.tag);
-    const seen = this.all<{ words: string }>(
-      'SELECT words FROM files JOIN note_files ON fileId = files.id WHERE noteId = ?',
-      id,
-    ).map((x) => x.words);
-    const words = [title, f.text, `${tags.join(' ')}\n${seen.join('\n')}`].map((s) => s.normalize('NFC')) as [
-      string,
-      string,
-      string,
-    ];
-    this.run('DELETE FROM find WHERE noteId = ?', id);
-    this.run('INSERT INTO find (noteId, title, body, extra) VALUES (?, ?, ?, ?)', id, ...words);
-    this.changed('note', id);
-  }
-
-  private reindex(id: string): void {
-    const n = this.one<{ doc: string; title: string }>('SELECT doc, title FROM notes WHERE id = ?', id);
-    if (n) this.index(id, JSON.parse(n.doc) as NoteDoc, n.title);
-  }
-
-  addTag(noteId: string, tag: string): void {
-    const name = tag.replace(/^#/, '').trim();
-    if (!name) return;
+  /** Keeps an old record as it was. The first stands under its id, a later one under `id@time`. */
+  keepOld(kind: string, oldId: string, record: string, newId: string | null = null, rev: number | null = null): void {
     this.tx(() => {
-      this.run('INSERT OR IGNORE INTO tags (path) VALUES (?)', name);
-      this.run('INSERT OR IGNORE INTO note_tags (noteId, tag) VALUES (?, ?)', noteId, name);
-      this.reindex(noteId);
-    });
-  }
-  removeTag(noteId: string, tag: string): void {
-    this.tx(() => {
-      this.run('DELETE FROM note_tags WHERE noteId = ? AND tag = ?', noteId, tag);
-      this.reindex(noteId);
-    });
-  }
-
-  // Moving, pinning and trashing do not change a note's words, so they do not change its revision either:
-  // words typed a moment before are still saved a moment after.
-  move(ids: string[], notebookId: string): void {
-    this.mark(ids, 'notebookId', notebookId);
-  }
-  pin(ids: string[], on: boolean): void {
-    this.mark(ids, 'pinnedAt', on ? this.now() : null);
-  }
-  trash(ids: string[]): void {
-    this.mark(ids, 'trashedAt', this.now());
-  }
-  restore(ids: string[]): void {
-    this.mark(ids, 'trashedAt', null);
-  }
-  /** A new note left with no title, words, picture or tag goes to the trash. Looked at and marked in
-      one transaction, so words that arrive in between are never marked away. */
-  trashIfEmpty(id: string): boolean {
-    return this.tx(() => {
-      const n = this.one<{ title: string; doc: string }>(
-        'SELECT title, doc FROM notes WHERE id = ? AND trashedAt IS NULL',
-        id,
-      );
-      if (!n || n.title.trim() || this.one('SELECT 1 FROM note_tags WHERE noteId = ?', id)) return false;
-      const facts = readFacts(JSON.parse(n.doc) as NoteDoc);
-      if (facts.text.trim() || facts.has.some((h) => ['picture', 'recording', 'file', 'link'].includes(h)))
-        return false;
-      this.trash([id]);
-      return true;
-    });
-  }
-  private mark(ids: string[], column: 'notebookId' | 'pinnedAt' | 'trashedAt', value: SQLInputValue): void {
-    this.tx(() => {
-      for (const id of ids) {
-        this.run(`UPDATE notes SET ${column} = ? WHERE id = ?`, value, id);
-        this.changed('note', id);
+      const rows = this.oldRows(kind, oldId);
+      const same = rows.find((r) => r.record === record);
+      if (same) {
+        // Known and not brought until now: only what became of it is written in.
+        if (newId)
+          this.run('UPDATE legacy SET newId = ?, rev = ? WHERE kind = ? AND oldId = ?', newId, rev, kind, same.oldId);
+        return;
       }
+      let at = this.now();
+      while (rows.some((r) => r.oldId === `${oldId}@${at}`)) at += 1;
+      this.run(
+        'INSERT INTO legacy (kind, oldId, newId, record, broughtAt, rev) VALUES (?, ?, ?, ?, ?, ?)',
+        kind,
+        rows.length ? `${oldId}@${at}` : oldId,
+        newId,
+        record,
+        this.now(),
+        rev,
+      );
     });
   }
 
-  // ---- taking in from another file of this library ---------------------------------------------
-
-  has(id: string): boolean {
-    return Boolean(this.one('SELECT 1 FROM notes WHERE id = ?', id));
+  /** A picture, recording or document of the old app, with its record. `file` is null when it is missing. */
+  bringFile(oldId: string, record: string, file: { bytes: Uint8Array; info: NewFile } | null): string | null {
+    return this.tx(() => {
+      const id = file ? this.addFile(file.bytes, file.info).id : null;
+      this.keepOld('file', oldId, record, id);
+      return id;
+    });
+  }
+  /** Old id to new id, for everything that came. */
+  broughtFiles(): Map<string, string> {
+    const rows = this.all<{ oldId: string; newId: string }>(
+      "SELECT oldId, newId FROM legacy WHERE kind = 'file' AND newId IS NOT NULL ORDER BY broughtAt, oldId",
+    );
+    return new Map(rows.map((r) => [r.oldId.split('@')[0] as string, r.newId]));
   }
 
-  /** Takes in a note read from the damaged file after mending. Whichever text is older stays as a version. */
-  adopt(note: StoredNote, tags: string[]): 'added' | 'newer' | 'same' {
+  /** Puts a picture that was missing into its place, wherever a note waits for it. The words stay, and so
+      does the time of the note. */
+  placeFile(oldId: string, newId: string): number {
+    const visit = (n: DocNode): DocNode => {
+      const own = n.attrs?.id === oldId && ['picture', 'recording', 'attachment'].includes(n.type);
+      return {
+        ...n,
+        ...(own ? { attrs: { ...n.attrs, id: newId } } : {}),
+        ...(n.content ? { content: n.content.map(visit) } : {}),
+      };
+    };
     return this.tx(() => {
-      const home = this.one('SELECT 1 FROM notebooks WHERE id = ?', note.notebookId) ? note.notebookId : INBOX;
-      const old = this.one<{ title: string; doc: string; page: string; rev: number; updatedAt: number }>(
-        'SELECT title, doc, page, rev, updatedAt FROM notes WHERE id = ?',
-        note.id,
-      );
-      let came: 'added' | 'newer' | 'same' = 'same';
-      if (!old) {
+      const waiting = this.all<{ noteId: string }>('SELECT noteId FROM note_files WHERE fileId = ?', oldId);
+      for (const { noteId } of waiting) {
+        const note = this.readNote(noteId);
+        const doc = visit(note.doc) as NoteDoc;
+        this.run('UPDATE notes SET doc = ?, rev = rev + 1 WHERE id = ?', JSON.stringify(doc), noteId);
+        // Nobody wrote in it, so it still counts as not touched here.
         this.run(
-          `INSERT INTO notes (id, notebookId, title, doc, kind, source, page, pinnedAt, createdAt, updatedAt, trashedAt, rev)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-          note.id,
-          home,
-          note.title,
-          note.doc,
-          note.kind,
-          note.source,
-          note.page,
-          note.pinnedAt,
-          note.createdAt,
-          note.updatedAt,
-          note.trashedAt,
+          'UPDATE legacy SET rev = ? WHERE kind = ? AND newId = ? AND rev = ?',
+          note.rev + 1,
+          'note',
+          noteId,
           note.rev,
         );
-        came = 'added';
-      } else if (note.updatedAt >= old.updatedAt) {
-        const changed = note.doc !== old.doc || note.title !== old.title || note.page !== old.page;
-        if (note.updatedAt > old.updatedAt && changed) {
-          this.keepVersion(note.id, old.updatedAt, old.title, old.doc, 'before mending');
-          this.run(
-            'UPDATE notes SET title = ?, doc = ?, page = ?, updatedAt = ?, rev = ? WHERE id = ?',
-            note.title,
-            note.doc,
-            note.page,
-            note.updatedAt,
-            Math.max(note.rev, old.rev) + 1,
-            note.id,
-          );
-          came = 'newer';
-        }
-        // Moving, pinning and trashing leave no time of their own; the damaged file is the later one.
-        this.run(
-          'UPDATE notes SET notebookId = ?, pinnedAt = ?, trashedAt = ? WHERE id = ?',
-          home,
-          note.pinnedAt,
-          note.trashedAt,
-          note.id,
-        );
+        this.index(noteId, doc, note.title);
       }
-      for (const tag of tags) {
-        this.run('INSERT OR IGNORE INTO tags (path) VALUES (?)', tag);
-        this.run('INSERT OR IGNORE INTO note_tags (noteId, tag) VALUES (?, ?)', note.id, tag);
-      }
-      this.reindex(note.id);
-      return came;
+      return waiting.length;
     });
   }
-
-  // ---- versions ------------------------------------------------------------------------------
-
-  private keepVersion(noteId: string, at: number, title: string, doc: string, why: string): void {
-    this.run('INSERT OR IGNORE INTO versions VALUES (?, ?, ?, ?, ?)', noteId, at, title, deflateRawSync(doc), why);
-  }
-  versions(noteId: string): { at: number; title: string; why: string }[] {
-    return this.all('SELECT at, title, why FROM versions WHERE noteId = ? ORDER BY at DESC', noteId);
-  }
-  readVersion(noteId: string, at: number): NoteDoc {
-    const v = this.one<{ doc: Uint8Array }>('SELECT doc FROM versions WHERE noteId = ? AND at = ?', noteId, at);
-    if (!v) throw new Error('That version is not there');
-    return JSON.parse(inflateRawSync(v.doc).toString()) as NoteDoc;
-  }
-  /** Puts an old text and its title back. What was there a moment ago becomes a version too, so this
-      can be undone. */
-  restoreVersion(noteId: string, at: number): SaveResult {
-    return this.tx(() => {
-      const now = this.readNote(noteId);
-      const doc = this.readVersion(noteId, at);
-      const { title } = this.one<{ title: string }>(
-        'SELECT title FROM versions WHERE noteId = ? AND at = ?',
-        noteId,
-        at,
-      ) as { title: string };
-      this.keepVersion(noteId, now.updatedAt, now.title, JSON.stringify(now.doc), 'before going back');
-      return this.saveNote(noteId, { doc, title }, now.rev);
-    });
-  }
-
-  // ---- lists and search ----------------------------------------------------------------------
-
-  list(where: Where = {}, sort: Sort = 'updated', limit = 200, offset = 0): { notes: NoteHead[]; total: number } {
-    const q = question(where, sort, this.now());
-    const get = (from: string, first: SQLInputValue[], and: string[], values: SQLInputValue[], order: string) => {
-      const rows = this.all<Row>(
-        `SELECT ${HEAD}, count(*) OVER () AS total FROM ${from} WHERE ${and.join(' AND ')} ORDER BY ${order} LIMIT ? OFFSET ?`,
-        ...first,
-        ...values,
-        limit,
-        offset,
-      );
-      return { notes: rows.map((r) => this.head(r)), total: Number(rows[0]?.total ?? 0) };
-    };
-    if (!q.match)
-      return get('notes n', [], q.and, q.values, where.byTimeOnly ? q.order : `n.pinnedAt IS NULL, ${q.order}`);
-    const best =
-      '(SELECT noteId, bm25(find, 0, 8, 1, 0.5) AS score FROM find WHERE find MATCH ?) f JOIN notes n ON n.id = f.noteId';
-    const found = get(best, [q.match], q.and, q.values, 'f.score, n.updatedAt DESC');
-    if (found.total) return found;
-    // Nothing begins with these words: look inside words too ("stitution" finds "constitution").
-    const inside = q.insideWords.map(() => "(n.text LIKE ? ESCAPE '\\' OR n.title LIKE ? ESCAPE '\\')");
-    const likes = q.insideWords.flatMap((w) => [likeInside(w), likeInside(w)]);
-    return get('notes n', [], [...q.and, ...inside], [...q.values, ...likes], q.order);
-  }
-
-  // ---- files ---------------------------------------------------------------------------------
-
-  /** Keeps a picture, recording or document. The same bytes are kept once. */
-  addFile(bytes: Uint8Array, info: NewFile): FileInfo {
-    const id = createHash('sha256').update(bytes).digest('hex').slice(0, 32);
-    const target = this.filePath(id, info.mime);
-    // One of another size is a file that was cut off: it is put right.
-    if (!existsSync(target) || statSync(target).size !== bytes.length) writeWhole(target, bytes);
-    this.run(
-      'INSERT OR IGNORE INTO files (id, kind, name, mime, size, width, height, seconds, data, createdAt) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-      id,
-      info.kind,
-      info.name ?? '',
-      info.mime,
-      bytes.length,
-      info.width ?? null,
-      info.height ?? null,
-      info.seconds ?? null,
-      info.data ? JSON.stringify(info.data) : null,
-      this.now(),
+  /** Notes that mention a file which is not in the library, with how many. */
+  missingFiles(): { noteId: string; n: number }[] {
+    return this.all(
+      'SELECT noteId, count(*) AS n FROM note_files LEFT JOIN files ON files.id = fileId WHERE files.id IS NULL GROUP BY noteId ORDER BY noteId',
     );
-    return this.one<Row>(
-      'SELECT id, kind, name, mime, size, width, height FROM files WHERE id = ?',
+  }
+
+  /** Whether this very record came already, and became a note or was left out on purpose. */
+  knowsOld(kind: string, oldId: string, record: string, leftOutToo: boolean): boolean {
+    return this.oldRows(kind, oldId).some((r) => r.record === record && (leftOutToo || r.newId !== null));
+  }
+
+  /** One note of the old app. `sameWords` tells whether two of its records hold the same words. */
+  bringNote(from: OldText, sameWords: (a: string, b: string) => boolean): Came {
+    const { note, record } = from;
+    return this.tx((): Came => {
+      const rows = this.oldRows('note', note.id).filter((r) => r.newId !== null);
+      const last = rows.at(-1);
+      const here = last
+        ? this.one<{
+            id: string;
+            rev: number;
+            title: string;
+            doc: string;
+            updatedAt: number;
+            trashedAt: number | null;
+          }>('SELECT id, rev, title, doc, updatedAt, trashedAt FROM notes WHERE id = ?', last.newId)
+        : undefined;
+      const came = (how: Came['how'], id: string, rev: number | null): Came => {
+        this.keepOld('note', note.id, record, id, rev);
+        return { how, id, trashedHere: how !== 'added' && Boolean(here?.trashedAt) };
+      };
+      if (!last || !here) {
+        // An id that is taken belongs to a note that this library does not know to be the same one.
+        return came('added', this.insertOld(from, this.has(note.id) ? randomUUID() : note.id, note.title), 1);
+      }
+      if (sameWords(last.record, record)) {
+        // Only something beside the words is new: comments and older texts can be added without harm.
+        this.addComments(from, here.id);
+        this.addVersions(from, here.id);
+        return came('here', here.id, last.rev);
+      }
+      if (last.rev !== here.rev)
+        return came('beside', this.insertOld(from, randomUUID(), `${note.title || 'Untitled'} (from the old Aven)`), 1);
+      this.keepVersion(here.id, here.updatedAt, here.title, here.doc, 'before a newer text from the old Aven');
+      this.run(
+        'UPDATE notes SET title = ?, doc = ?, page = ?, updatedAt = ?, rev = rev + 1 WHERE id = ?',
+        note.title,
+        JSON.stringify(note.doc),
+        JSON.stringify(note.page ?? {}),
+        note.updatedAt,
+        here.id,
+      );
+      this.index(here.id, note.doc, note.title);
+      for (const tag of note.tags ?? []) this.addTag(here.id, tag);
+      this.addComments(from, here.id);
+      this.addVersions(from, here.id);
+      return came('renewed', here.id, here.rev + 1);
+    });
+  }
+
+  private insertOld(from: OldText, id: string, title: string): string {
+    // Comments of a second note need ids of their own, on its words as well.
+    const own = (old: string) => (id === from.note.id ? old : `${id}:${old}`);
+    const visit = (n: DocNode): DocNode => ({
+      ...n,
+      ...(n.marks
+        ? {
+            marks: n.marks.map((m) =>
+              m.type === 'comment' ? { ...m, attrs: { ...m.attrs, id: own(String(m.attrs?.id)) } } : m,
+            ),
+          }
+        : {}),
+      ...(n.content ? { content: n.content.map(visit) } : {}),
+    });
+    this.createNote({
+      ...from.note,
       id,
-    ) as unknown as FileInfo;
+      title,
+      doc: id === from.note.id ? from.note.doc : (visit(from.note.doc) as NoteDoc),
+    });
+    this.addComments({ ...from, comments: from.comments.map((c) => ({ ...c, id: own(c.id) })) }, id);
+    this.addVersions(from, id);
+    return id;
   }
-  filePath(id: string, mime: string): string {
-    return path.join(this.files, id.slice(0, 2), `${id}.${EXT[mime] ?? 'bin'}`);
+  private addComments(from: OldText, noteId: string): void {
+    for (const c of from.comments)
+      this.run(
+        'INSERT OR IGNORE INTO comments (id, noteId, quote, text, createdAt) VALUES (?, ?, ?, ?, ?)',
+        c.id,
+        noteId,
+        c.quote,
+        c.text,
+        c.createdAt,
+      );
   }
-  fileOf(id: string): { path: string; mime: string } | null {
-    const f = /^[0-9a-f]{32}$/.test(id)
-      ? this.one<{ mime: string }>('SELECT mime FROM files WHERE id = ?', id)
-      : undefined;
-    return f ? { path: this.filePath(id, f.mime), mime: f.mime } : null;
+  private addVersions(from: OldText, noteId: string): void {
+    for (const v of from.versions) {
+      const doc = JSON.stringify(v.doc);
+      const there = (at: number) =>
+        this.one<{ title: string }>('SELECT title FROM versions WHERE noteId = ? AND at = ?', noteId, at);
+      let { at } = v;
+      // Two texts of one moment are both kept, a millisecond apart.
+      for (let t = there(at); t; t = there(at)) {
+        if (t.title === v.title && JSON.stringify(this.readVersion(noteId, at)) === doc) break;
+        at += 1;
+      }
+      this.keepVersion(noteId, at, v.title, doc, 'from the old Aven');
+    }
   }
 
-  // ---- safety copies -------------------------------------------------------------------------
+  // ---- places, tasks and the rest ---------------------------------------------------------------
 
-  hasBackupToday(): boolean {
-    return existsSync(path.join(this.backups, copyName(this.now())));
+  /** Notebooks and spaces, in the order given. Answers which notebook here each old one is. */
+  bringPlaces(
+    notebooks: OldPlace[],
+    spaces: (OldPlace & { notebookIds: string[] })[],
+  ): { homes: Map<string, string>; notebooks: number; spaces: number } {
+    return this.tx(() => {
+      const homes = new Map<string, string>([['nb-inbox', INBOX]]);
+      const made = { notebooks: new Set<string>(), spaces: 0 };
+      const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+      for (const b of notebooks) {
+        const alive = this.notebooks();
+        const known = this.oldRows('notebook', b.id).findLast((r) => r.newId)?.newId;
+        let id = b.id === 'nb-inbox' ? INBOX : (known ?? alive.find((x) => same(x.name, b.name))?.id);
+        if (!id) {
+          id = this.one('SELECT 1 FROM notebooks WHERE id = ?', b.id) ? randomUUID() : b.id;
+          this.saveNotebook({ id, name: b.name });
+          if (b.createdAt) this.run('UPDATE notebooks SET createdAt = ? WHERE id = ?', b.createdAt, id);
+          made.notebooks.add(id);
+        }
+        this.keepOld('notebook', b.id, b.record, id);
+        // One that was removed here stays removed: its notes go where notes without a notebook go.
+        homes.set(b.id, made.notebooks.has(id) || alive.some((x) => x.id === id) ? id : INBOX);
+      }
+      const taken = new Set<string>();
+      for (const s of spaces) {
+        const known = this.oldRows('space', s.id).findLast((r) => r.newId)?.newId;
+        let id = known ?? this.spaces().find((x) => same(x.name, s.name))?.id;
+        if (!id) {
+          id = this.one('SELECT 1 FROM spaces WHERE id = ?', s.id) ? randomUUID() : s.id;
+          this.saveSpace({ id, name: s.name });
+          made.spaces += 1;
+        }
+        this.keepOld('space', s.id, s.record, id);
+        for (const old of s.notebookIds) {
+          const home = homes.get(old);
+          // Only a notebook that came just now is put into a space: the others stand where they were put here.
+          if (!home || taken.has(home) || !made.notebooks.has(home)) continue;
+          taken.add(home);
+          this.run('UPDATE notebooks SET spaceId = ? WHERE id = ?', id, home);
+        }
+      }
+      return { homes, notebooks: made.notebooks.size, spaces: made.spaces };
+    });
   }
-  backupNow(): Promise<string> {
-    return makeCopy(this.db, this.backups, this.now());
+
+  bringTasks(tasks: OldTaskRow[]): number {
+    return this.tx(() => {
+      let added = 0;
+      for (const t of tasks) {
+        const last = this.oldRows('task', t.id).findLast((r) => r.newId);
+        if (last?.record === t.record) continue;
+        const at = this.now();
+        const noteId = t.noteId && this.has(t.noteId) ? t.noteId : null;
+        if (last) {
+          // Ticked or changed there. If it was touched here too, what stands here stays.
+          this.run(
+            'UPDATE tasks SET text = ?, noteId = ?, dueOn = ?, doneAt = ?, updatedAt = ? WHERE id = ? AND updatedAt <= ?',
+            t.text,
+            noteId,
+            t.dueOn,
+            t.doneAt,
+            at,
+            last.newId,
+            last.broughtAt,
+          );
+          this.keepOld('task', t.id, t.record, last.newId);
+          continue;
+        }
+        const id = this.one('SELECT 1 FROM tasks WHERE id = ?', t.id) ? randomUUID() : t.id;
+        this.run(
+          `INSERT INTO tasks (id, noteId, text, dueOn, doneAt, position, createdAt, updatedAt)
+           VALUES (?, ?, ?, ?, ?, (SELECT coalesce(max(position), 0) + 1 FROM tasks), ?, ?)`,
+          id,
+          noteId,
+          t.text,
+          t.dueOn,
+          t.doneAt,
+          t.createdAt ?? at,
+          at,
+        );
+        this.keepOld('task', t.id, t.record, id);
+        added += 1;
+      }
+      if (tasks.length) this.changed('tasks');
+      return added;
+    });
   }
-  size(): number {
-    return statSync(path.join(this.folder, 'library.db')).size;
+
+  bringSearches(queries: string[]): number {
+    return this.tx(() => {
+      let added = 0;
+      for (const query of queries) {
+        if (this.oldRows('search', query).length) continue;
+        if (!this.one('SELECT 1 FROM searches WHERE query = ?', query)) {
+          this.run(
+            'INSERT INTO searches (id, name, query, position) VALUES (?, ?, ?, (SELECT coalesce(max(position), 0) + 1 FROM searches))',
+            randomUUID(),
+            query,
+            query,
+          );
+          added += 1;
+        }
+        this.keepOld('search', query, JSON.stringify(query));
+      }
+      return added;
+    });
+  }
+
+  /** The scratch pads: what is here stays first, and each old one follows. */
+  bringPads(pads: (Pad & { record: string })[]): number {
+    return this.tx(() => {
+      const now = this.settings();
+      const there: Pad[] = Array.isArray(now.scratchPads)
+        ? [...(now.scratchPads as Pad[])]
+        : typeof now.scratchPad === 'string' && now.scratchPad.trim()
+          ? [{ id: 'first', title: 'Scratch pad', text: now.scratchPad }]
+          : [];
+      let added = 0;
+      for (const { record, ...pad } of pads) {
+        const last = this.oldRows('scratchpad', pad.id).at(-1);
+        if (last?.record === record) continue;
+        const mine = there.find((p) => p.id === last?.newId);
+        const before = last ? String((JSON.parse(last.record) as { text?: unknown }).text ?? '') : null;
+        if (mine && mine.text === before) {
+          mine.text = pad.text; // not touched here since
+          this.keepOld('scratchpad', pad.id, record, mine.id);
+          continue;
+        }
+        const title = pad.title || 'Scratch pad';
+        const id = there.some((p) => p.id === pad.id) ? randomUUID() : pad.id;
+        there.push({ id, title: mine ? `${title} (from the old Aven)` : title, text: pad.text });
+        this.keepOld('scratchpad', pad.id, record, id);
+        added += 1;
+      }
+      if (pads.length && there.length) this.saveSetting('scratchPads', there);
+      return added;
+    });
+  }
+
+  /** A safety copy of its own, which no later copy replaces or thins out. */
+  copyBefore(what: string): Promise<string> {
+    return copyAs(this.db, path.join(this.backups, `before-${what}-${this.now()}.db`));
   }
 }

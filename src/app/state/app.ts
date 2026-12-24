@@ -79,6 +79,9 @@ export const openNoteSaver: { flush: () => Promise<boolean> } = { flush: flushAl
 /** Other places that hold words which are not saved yet. Each is asked when the window closes. */
 export const beforeClosing = new Set<() => void>();
 
+/** Told how far the bringing in of old notes is, while its dialog is open. */
+export const bringing: { tell?: (done: number, total: number) => void } = {};
+
 /** The note made in this visit, while it is open. */
 let fresh: string | null = null;
 /** Saves everything, then puts the new note away if nothing came of it. Answers as a flush does. */
@@ -136,7 +139,9 @@ export const useApp = create<App>((set, get) => {
     start: async () => {
       applyLook(get().look);
       onSaving((saving, why) => set({ saving, why }));
-      window.aven.onNews((news) => set({ news: news.text }));
+      window.aven.onNews((news) =>
+        news.about === 'old' ? bringing.tell?.(news.done, news.total) : set({ news: news.text }),
+      );
       window.aven.onFlush(async () => {
         for (const save of beforeClosing) save();
         // Words that already failed to be saved are put aside before they are tried again. On a held

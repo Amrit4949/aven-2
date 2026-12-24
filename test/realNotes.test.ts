@@ -4,7 +4,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { readBody } from '../src/shared/legacy/markdown';
 import { readNoteFile } from '../src/shared/legacy/noteFile';
-import { letters, rawWords, visible } from './words';
+import { letters, rawWords, visible } from '../src/shared/legacy/check';
 
 const dir = process.env.REAL_NOTES ?? '';
 const files = dir && existsSync(dir) ? readdirSync(dir).filter((n) => n.endsWith('.md')) : [];

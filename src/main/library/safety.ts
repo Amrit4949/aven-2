@@ -47,23 +47,31 @@ function notesIn(file: string): number {
 /** The copy was made, and is not in order. The library it was made from may not be either. */
 export class CopyNotWhole extends Error {}
 
-/** Makes today's copy. It counts only after it has been opened and checked. Returns its path. */
-export async function makeCopy(db: DatabaseSync, folder: string, at: number): Promise<string> {
-  const target = path.join(folder, copyName(at));
+/** Makes a copy under this name. It counts only after it has been opened and checked. Returns its path. */
+export async function copyAs(db: DatabaseSync, target: string, ready?: (part: string) => void): Promise<string> {
   const part = `${target}.part`;
   dropPart(part);
   try {
     writeFileSync(part, ''); // SQLite only says that it cannot open the file; this says why
     await backup(db, part);
     if (!copyIsSound(part)) throw new CopyNotWhole('The safety copy is not whole');
-    // No note's row is ever removed. So a copy of today that has more notes than this one holds
-    // something that has since been lost: it is kept under a name of its own, and never thinned out.
-    if (existsSync(target) && notesIn(target) > notesIn(part)) renameSync(target, path.join(folder, `kept-${at}.db`));
+    ready?.(part);
     renameSync(part, target);
   } catch (e) {
     dropPart(part); // half a copy on a full disk would keep the room that the notes need
     throw e;
   }
+  return target;
+}
+
+/** Makes today's copy, and thins out the older ones. Returns its path. */
+export async function makeCopy(db: DatabaseSync, folder: string, at: number): Promise<string> {
+  const target = path.join(folder, copyName(at));
+  await copyAs(db, target, (part) => {
+    // No note's row is ever removed. So a copy of today that has more notes than this one holds
+    // something that has since been lost: it is kept under a name of its own, and never thinned out.
+    if (existsSync(target) && notesIn(target) > notesIn(part)) renameSync(target, path.join(folder, `kept-${at}.db`));
+  });
   const names = readdirSync(folder).filter((n) => /^library-\d{4}-\d\d-\d\d\.db$/.test(n));
   for (const old of tooMany(names)) unlinkSync(path.join(folder, old));
   return target;
