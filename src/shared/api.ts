@@ -60,12 +60,13 @@ export interface Recovered {
   lost: number;
   /** Could not be read in the damaged file, so they are as they were in the copy. */
   asInCopy: number;
-  /** 'all' could be read, only 'part' of the damaged file, or 'none' of it. */
-  read: 'all' | 'part' | 'none';
+  /** 'all' of the damaged file could be read, only 'part', or 'none'; 'gone' when there was no file left. */
+  read: 'all' | 'part' | 'none' | 'gone';
 }
-/** `back` counts the notes brought back from words that could not be saved before the last close. */
+/** `back` counts the notes brought back from words that could not be saved before the last close,
+    `waiting` those that are still kept aside. `mended` is there when a mending was finished at this start. */
 export type LibraryState =
-  { ok: true; back: number; mended?: Recovered } | { ok: false; why: Why | 'newer'; copies: Copy[] };
+  { ok: true; back: number; waiting: number; mended?: Recovered } | { ok: false; why: Why | 'newer'; copies: Copy[] };
 
 export interface AppApi {
   'library.state': () => LibraryState;

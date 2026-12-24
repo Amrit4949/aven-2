@@ -2,7 +2,7 @@
    itself once a save works. Other trouble stands in it until it is closed. */
 
 import { useEffect } from 'react';
-import { PLAIN, UNSAVED } from '../../shared/trouble';
+import { couldNot, UNSAVED } from '../../shared/trouble';
 import { useApp } from '../state/app';
 import { Trouble } from '../state/trouble';
 import { IconButton } from '../ui/controls';
@@ -15,7 +15,7 @@ export function TroubleBar() {
     const failed = (e: PromiseRejectionEvent) => {
       if (!(e.reason instanceof Trouble)) return;
       e.preventDefault();
-      set({ news: `That could not be done: ${PLAIN[e.reason.why]}.` });
+      set({ news: couldNot(e.reason.why) });
     };
     window.addEventListener('unhandledrejection', failed);
     return () => window.removeEventListener('unhandledrejection', failed);

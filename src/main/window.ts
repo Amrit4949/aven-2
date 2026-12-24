@@ -21,6 +21,14 @@ function windowState(): { width: number; height: number; x?: number; y?: number;
   }
 }
 
+/** Ends once the window can be seen. */
+export function shown(win: BrowserWindow | null): Promise<void> {
+  if (!win || win.isVisible()) return Promise.resolve();
+  return new Promise((done) => {
+    win.once('show', () => done());
+  });
+}
+
 /** What the closing question needs to know about words kept aside. */
 export interface Closing {
   begin: () => void;

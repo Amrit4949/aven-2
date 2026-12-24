@@ -80,6 +80,21 @@ export interface NewFile {
   seconds?: number;
   data?: unknown;
 }
+/** A note as it stands in the database, read from another file of this library. */
+export interface StoredNote {
+  id: string;
+  notebookId: string;
+  title: string;
+  doc: string;
+  kind: string;
+  source: string | null;
+  page: string;
+  pinnedAt: number | null;
+  createdAt: number;
+  updatedAt: number;
+  trashedAt: number | null;
+  rev: number;
+}
 export type SaveResult =
   { ok: true; rev: number; updatedAt: number } | { ok: false; reason: 'newer-copy'; rev: number };
 
@@ -261,6 +276,72 @@ export class Library extends Places {
         this.run(`UPDATE notes SET ${column} = ? WHERE id = ?`, value, id);
         this.changed('note', id);
       }
+    });
+  }
+
+  // ---- taking in from another file of this library ---------------------------------------------
+
+  has(id: string): boolean {
+    return Boolean(this.one('SELECT 1 FROM notes WHERE id = ?', id));
+  }
+
+  /** Takes in a note read from the damaged file after mending. Whichever text is older stays as a version. */
+  adopt(note: StoredNote, tags: string[]): 'added' | 'newer' | 'same' {
+    return this.tx(() => {
+      const home = this.one('SELECT 1 FROM notebooks WHERE id = ?', note.notebookId) ? note.notebookId : INBOX;
+      const old = this.one<{ title: string; doc: string; page: string; rev: number; updatedAt: number }>(
+        'SELECT title, doc, page, rev, updatedAt FROM notes WHERE id = ?',
+        note.id,
+      );
+      let came: 'added' | 'newer' | 'same' = 'same';
+      if (!old) {
+        this.run(
+          `INSERT INTO notes (id, notebookId, title, doc, kind, source, page, pinnedAt, createdAt, updatedAt, trashedAt, rev)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          note.id,
+          home,
+          note.title,
+          note.doc,
+          note.kind,
+          note.source,
+          note.page,
+          note.pinnedAt,
+          note.createdAt,
+          note.updatedAt,
+          note.trashedAt,
+          note.rev,
+        );
+        came = 'added';
+      } else if (note.updatedAt >= old.updatedAt) {
+        const changed = note.doc !== old.doc || note.title !== old.title || note.page !== old.page;
+        if (note.updatedAt > old.updatedAt && changed) {
+          this.keepVersion(note.id, old.updatedAt, old.title, old.doc, 'before mending');
+          this.run(
+            'UPDATE notes SET title = ?, doc = ?, page = ?, updatedAt = ?, rev = ? WHERE id = ?',
+            note.title,
+            note.doc,
+            note.page,
+            note.updatedAt,
+            Math.max(note.rev, old.rev) + 1,
+            note.id,
+          );
+          came = 'newer';
+        }
+        // Moving, pinning and trashing leave no time of their own; the damaged file is the later one.
+        this.run(
+          'UPDATE notes SET notebookId = ?, pinnedAt = ?, trashedAt = ? WHERE id = ?',
+          home,
+          note.pinnedAt,
+          note.trashedAt,
+          note.id,
+        );
+      }
+      for (const tag of tags) {
+        this.run('INSERT OR IGNORE INTO tags (path) VALUES (?)', tag);
+        this.run('INSERT OR IGNORE INTO note_tags (noteId, tag) VALUES (?, ?)', note.id, tag);
+      }
+      this.reindex(note.id);
+      return came;
     });
   }
 

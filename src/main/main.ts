@@ -6,10 +6,9 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { News } from '../shared/api';
 import { openDoors } from './doors';
-import { Rescue } from './keeper/rescue';
-import { Library } from './library/library';
+import { Keeper } from './keeper/keeper';
 import { why } from './library/trouble';
-import { openWindow } from './window';
+import { openWindow, shown } from './window';
 import { PLAIN } from '../shared/trouble';
 
 const here = import.meta.dirname;
@@ -41,7 +40,7 @@ const CSP = [
   "form-action 'none'",
 ].join('; ');
 
-let library: Library;
+let keeper: Keeper;
 let win: BrowserWindow | null = null;
 
 function serve(): void {
@@ -51,7 +50,7 @@ function serve(): void {
     const name = decodeURIComponent(url.pathname);
     if (name.startsWith('/file/')) {
       // a picture or recording of the library: aven://app/file/<id>
-      const info = library.fileOf(name.slice(6));
+      const info = keeper.current?.fileOf(name.slice(6));
       if (!info) return new Response('Not found', { status: 404 });
       return net.fetch(pathToFileURL(info.path).href, { headers: request.headers });
     }
@@ -72,29 +71,41 @@ else {
     win?.focus();
   });
   app.on('window-all-closed', () => app.quit());
-  app.on('will-quit', () => library?.close());
+  app.on('will-quit', () => keeper?.close());
   void app.whenReady().then(() => {
     Menu.setApplicationMenu(null); // Aven's own keys only: no hidden reload, close or zoom keys
-    library = new Library(path.join(app.getPath('userData'), 'Library'));
+    keeper = new Keeper(app.getPath('userData'));
+    const { rescue } = keeper;
     serve();
     session.defaultSession.setPermissionRequestHandler((_w, what, answer) =>
       answer(what === 'media' || what === 'clipboard-sanitized-write'),
     );
-    const rescue = new Rescue(library.folder);
-    let back = rescue.bringBack(library).back;
     openDoors(
       () => win,
-      () => library,
+      () => keeper.use(),
       {
-        'library.state': () => {
-          const state = { ok: true as const, back };
-          back = 0; // said once
-          return state;
+        // The library is opened, and looked through if need be, only once the window can be seen.
+        'library.state': async () => {
+          await shown(win);
+          return keeper.state();
         },
-        'library.openFolder': () => void shell.openPath(library.folder),
+        'library.copies': () => keeper.copies(),
+        'library.copyNow': () => keeper.copyNow(),
+        'library.recover': async (name) => keeper.recover(name),
+        'library.openFolder': async () => {
+          const wrong = await shell.openPath(keeper.folder);
+          if (wrong) throw new Error(wrong);
+        },
+        'copy.list': (name, query) => keeper.copyList(name, query),
+        'copy.read': (name, id) => keeper.copyRead(name, id),
+        'copy.take': (name, id) => keeper.copyTake(name, id),
+        'copy.close': () => keeper.closeLook(),
         'note.rescue': (noteId, notebookId, change) => rescue.keep(noteId, notebookId, change),
       },
-      (call, args, result) => rescue.wrote(call, args, result),
+      {
+        wrote: (call, args, result) => rescue.wrote(call, args, result),
+        failed: (error) => keeper.failed(error),
+      },
     );
     const show = () => {
       win = openWindow({
@@ -110,7 +121,8 @@ else {
     show();
     const tell = (news: News) => win?.webContents.send('news', news);
     const copy = () => {
-      if (!library.hasBackupToday())
+      const library = keeper.current;
+      if (library && !library.hasBackupToday())
         library
           .backupNow()
           .catch((e: unknown) => tell({ about: 'trouble', text: `The daily safety copy failed: ${PLAIN[why(e)]}.` }));

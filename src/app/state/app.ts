@@ -6,10 +6,12 @@ import type { NoteHead } from '../../main/library/library';
 import type { Notebook, Space, Tag, Task } from '../../main/library/places';
 import type { Sort, Where } from '../../main/library/search';
 import type { Why } from '../../shared/api';
+import { couldNot } from '../../shared/trouble';
 import { library } from './library';
 import { applyLook, readLook, type Look } from './look';
 import type { SaveState } from './saver';
 import { flushAll, keepAside, keepSetting, onSaving, unkeptSettings } from './savers';
+import { asTrouble } from './trouble';
 
 export type Place = { view: 'home' } | { view: 'tasks' } | { view: 'notes'; name: string; where: Where };
 /** Where one is: a place, and the note open there. `draft` is a new note that is not in the library yet. */
@@ -115,7 +117,10 @@ export const useApp = create<App>((set, get) => {
         await keepAside();
         return false;
       });
-      await get().refresh();
+      // A library that opens but cannot be read still gives a window, which says why.
+      await get()
+        .refresh()
+        .catch((e: unknown) => set({ news: couldNot(asTrouble(e).why) }));
     },
     go: (place, noteId = null) => visit({ place, noteId }),
     openNote: (id) => {

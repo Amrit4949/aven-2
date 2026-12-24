@@ -1,7 +1,8 @@
 /* npm run test:app, fourth part: what goes wrong, and whether Aven says so and keeps the words.
    The held file is real: a second program holds it. A full disk and a file that may not be written
    cannot be made on every machine, so inside the app SQLite is made to answer as it would then. */
-import { readdirSync } from 'node:fs';
+import { randomBytes } from 'node:crypto';
+import { closeSync, openSync, readdirSync, statSync, writeFileSync, writeSync } from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { clean, fill, scratch, startApp, until } from './app.mjs';
@@ -29,7 +30,11 @@ let page;
 const start = async () => {
   ({ app, page } = await startApp(profile));
 };
-const row = (title) => page.locator('.list-row', { has: page.locator('.list-title', { hasText: title }) }).first();
+// The note of that name, and not the one made of its rescued words, which stands above it.
+const row = (title) =>
+  page
+    .locator('.list-row', { has: page.locator('.list-title', { hasText: new RegExp(`^${title}(?! \\(rescued)`) }) })
+    .first();
 const open = async (title) => {
   await page.locator('.side-label', { hasText: /^Notes$/ }).click();
   await row(title).click();
@@ -215,7 +220,72 @@ check(
 await over;
 check('after "Wait" it waited four seconds more', Date.now() - started >= 7900, `${Date.now() - started} ms`);
 
+// ---- a damaged library ------------------------------------------------------------------------
 await start();
+const copy = await page.evaluate(() => window.aven.ask('library.copyNow', []));
+check('a safety copy can be made at once', copy.notes === count(), JSON.stringify(copy));
+const all = ask('SELECT id FROM notes ORDER BY id').map((n) => n.id);
+await open(NOTE);
+await writeAtEnd(' written-after-the-copy');
+check(
+  '(the words are saved before the file is spoilt)',
+  await until(() => textOf(NOTE).includes('written-after-the-copy')),
+);
+await app.close();
+
+// The middle of the file is wiped out, and the power went while Aven was open.
+const size = statSync(file).size;
+const at = openSync(file, 'r+');
+writeSync(at, randomBytes(40_000), 0, 40_000, Math.floor(size / 2));
+closeSync(at);
+writeFileSync(path.join(profile, 'Library', 'open'), '');
+
+await start();
+const recover = () => page.locator('.recover');
+check(
+  'a damaged library: the window says so instead of showing the app',
+  await until(async () => (await recover().textContent()).includes('Your library file is damaged'), 9000),
+);
+check(
+  'it offers the copy, with its day and number of notes',
+  (await recover().textContent()).includes(`${copy.notes} notes`),
+);
+check('Aven itself is not shown', !(await page.locator('.sidebar').isVisible()));
+const focused = () => page.evaluate(() => document.activeElement?.textContent);
+check('the keyboard stands on "Use this copy"', (await focused()) === 'Use this copy', await focused());
+await page.keyboard.press('Enter');
+check(
+  'mending says what came of it, in numbers',
+  await until(async () => (await recover().textContent()).includes('notes from the copy of'), 20_000),
+  await recover().textContent(),
+);
+process.stdout.write(`     it said: ${(await recover().locator('p').allTextContents()).join(' ')}\n`);
+check('the keyboard stands on "Open Aven"', (await focused()) === 'Open Aven', await focused());
+await page.keyboard.press('Enter');
+check('and Aven opens', await until(async () => page.locator('.sidebar').isVisible(), 9000));
+const now = ask('SELECT id FROM notes').map((n) => n.id);
+check(
+  'with every note there was',
+  all.every((id) => now.includes(id)),
+  all.filter((id) => !now.includes(id)).join(' '),
+);
+check('and the words written after the copy', textOf(NOTE).includes('written-after-the-copy'), textOf(NOTE).slice(-90));
+check(
+  'the damaged file is kept',
+  readdirSync(path.join(profile, 'Library')).some((n) => /^damaged-\d+\.db$/.test(n)),
+);
+await app.close();
+
+// A library made by a newer Aven: a plain page, and nothing in it changed.
+const newer = new DatabaseSync(file);
+newer.exec('PRAGMA user_version = 999');
+newer.close();
+await start();
+check(
+  'a library from a newer Aven: it says to update',
+  await until(async () => (await recover().textContent()).includes('Update Aven'), 9000),
+);
+check('and offers no mending', !(await recover().textContent()).includes('Use this copy'));
 await app.close();
 clean(profile);
 process.stdout.write(bad ? `${bad} BAD\n` : 'all good\n');

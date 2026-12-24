@@ -2,7 +2,8 @@
    Nothing here removes a row: "delete" is a mark, and a deleted notebook's notes go to the Inbox. */
 
 import { randomUUID } from 'node:crypto';
-import { Base, INBOX } from './base';
+import type { SQLInputValue } from 'node:sqlite';
+import { Base, INBOX, type Row } from './base';
 
 export interface Notebook {
   id: string;
@@ -25,6 +26,21 @@ export interface Task {
   dueOn: string | null;
   doneAt: number | null;
 }
+
+/** The tables whose rows mending takes over as they are. */
+export const ADOPTED = {
+  spaces: { key: ['id'], newest: true, tell: 'places' },
+  notebooks: { key: ['id'], newest: true, tell: 'places' },
+  tags: { key: ['path'], newest: false, tell: 'places' },
+  tasks: { key: ['id'], newest: true, tell: 'tasks' },
+  comments: { key: ['id'], newest: false, tell: null },
+  files: { key: ['id'], newest: false, tell: null },
+  settings: { key: ['key'], newest: false, tell: 'settings' },
+  versions: { key: ['noteId', 'at'], newest: false, tell: null },
+  legacy: { key: ['kind', 'oldId'], newest: false, tell: null },
+  searches: { key: ['id'], newest: false, tell: null },
+} as const;
+export type Adopted = keyof typeof ADOPTED;
 
 export class Places extends Base {
   spaces(): Space[] {
@@ -116,6 +132,36 @@ export class Places extends Base {
   tickTask(id: string, done: boolean): void {
     this.run('UPDATE tasks SET doneAt = ?, updatedAt = ? WHERE id = ?', done ? this.now() : null, this.now(), id);
     this.changed('tasks');
+  }
+
+  /** Takes in one row from another file of this library: added if missing, and for places and tasks
+      written over an older one. A setting is taken as it is there, because that file is the later one. */
+  adoptRow(table: Adopted, row: Row): void {
+    const rule = ADOPTED[table];
+    const own = this.all<{ name: string }>(`PRAGMA table_info(${table})`).map((c) => c.name);
+    const columns = own.filter((c) => c in row);
+    const values = columns.map((c) => row[c] as SQLInputValue);
+    const list = `(${columns.join(', ')}) VALUES (${columns.map(() => '?').join(', ')})`;
+    this.tx(() => {
+      if (table === 'settings') {
+        JSON.parse(String(row.value)); // one that cannot be read is left as the copy has it
+        this.run(`INSERT OR REPLACE INTO settings ${list}`, ...values);
+      } else {
+        const added = this.run(`INSERT OR IGNORE INTO ${table} ${list}`, ...values).changes;
+        if (!added && rule.newest) {
+          const set = columns.map((c) => `${c} = ?`).join(', ');
+          const where = rule.key.map((k) => `${k} = ?`).join(' AND ');
+          const key = rule.key.map((k) => row[k] as SQLInputValue);
+          this.run(
+            `UPDATE ${table} SET ${set} WHERE ${where} AND updatedAt < ?`,
+            ...values,
+            ...key,
+            row.updatedAt as number,
+          );
+        }
+      }
+      if (rule.tell) this.changed(rule.tell);
+    });
   }
 
   settings(): Record<string, unknown> {

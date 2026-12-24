@@ -16,9 +16,9 @@ type Anything = (...args: unknown[]) => unknown;
 export function openDoors(
   win: () => BrowserWindow | null,
   library: () => Library,
-  answers: Partial<AppAnswers>,
-  /** Told after a write of the first door has worked. */
-  wrote: (name: LibraryCall, args: unknown[], result: unknown) => void,
+  answers: AppAnswers,
+  /** Told after a write of the first door has worked, and of every error. */
+  hear: { wrote: (name: LibraryCall, args: unknown[], result: unknown) => void; failed: (error: unknown) => void },
 ): void {
   const check = (event: IpcMainInvokeEvent, known: boolean, args: unknown) => {
     if (event.senderFrame !== win()?.webContents.mainFrame || !known || !Array.isArray(args))
@@ -30,19 +30,21 @@ export function openDoors(
     try {
       const open = library();
       const result = await (open[name] as Anything).apply(open, args);
-      wrote(name, args, result);
+      hear.wrote(name, args, result);
       return result;
     } catch (e) {
+      hear.failed(e);
       throw tagged(e);
     }
   });
   ipcMain.handle('app', async (event, name: AppCall, args: unknown[]) => {
     const known = (APP_CALLS as readonly string[]).includes(name);
-    const answer = known ? (answers[name] as Anything | undefined) : undefined;
+    const answer = known ? (answers[name] as Anything) : undefined;
     check(event, Boolean(answer), args);
     try {
       return await (answer as Anything)(...args);
     } catch (e) {
+      hear.failed(e);
       throw tagged(e);
     }
   });

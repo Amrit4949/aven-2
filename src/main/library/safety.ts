@@ -3,6 +3,7 @@
 import { existsSync, readdirSync, renameSync, unlinkSync } from 'node:fs';
 import path from 'node:path';
 import { backup, DatabaseSync } from 'node:sqlite';
+import { pathToFileURL } from 'node:url';
 
 /** The day as this computer's clock shows it: 2026-12-22. */
 export function dayOf(at: number): string {
@@ -11,16 +12,32 @@ export function dayOf(at: number): string {
 }
 export const copyName = (at: number) => `library-${dayOf(at)}.db`;
 
+/** A copy is opened only to be read, and nothing is made beside it. */
+export function openCopy(file: string): DatabaseSync {
+  const address = pathToFileURL(file);
+  address.searchParams.set('immutable', '1');
+  return new DatabaseSync(address, { readOnly: true });
+}
+/** Whether a copy is whole. */
+export function copyIsSound(file: string): boolean {
+  let copy: DatabaseSync | undefined;
+  try {
+    copy = openCopy(file);
+    return (copy.prepare('PRAGMA quick_check').get() as { quick_check: string }).quick_check === 'ok';
+  } catch {
+    return false;
+  } finally {
+    copy?.close();
+  }
+}
+
 /** Makes today's copy. It counts only after it has been opened and checked. Returns its path. */
 export async function makeCopy(db: DatabaseSync, folder: string, at: number): Promise<string> {
   const target = path.join(folder, copyName(at));
   const part = `${target}.part`;
   if (existsSync(part)) unlinkSync(part);
   await backup(db, part);
-  const copy = new DatabaseSync(part, { readOnly: true });
-  const good = (copy.prepare('PRAGMA quick_check').get() as { quick_check: string }).quick_check === 'ok';
-  copy.close();
-  if (!good) throw new Error('The safety copy could not be checked');
+  if (!copyIsSound(part)) throw new Error('The safety copy could not be checked');
   renameSync(part, target);
   const names = readdirSync(folder).filter((n) => /^library-\d{4}-\d\d-\d\d\.db$/.test(n));
   for (const old of tooMany(names)) unlinkSync(path.join(folder, old));

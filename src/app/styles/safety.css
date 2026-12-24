@@ -1,0 +1,37 @@
+/* the page shown when the library cannot be opened */
+.starting {
+  margin: auto;
+  color: var(--text-2);
+  height: 100%;
+  display: grid;
+  place-content: center;
+}
+.recover-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  padding: 16px;
+}
+.recover-card {
+  margin: auto;
+  width: min(560px, 100%);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  padding: 32px;
+}
+.recover-card h1 {
+  margin: 0 0 12px;
+  font-size: 24px;
+  font-weight: 600;
+}
+.recover-wrong {
+  color: var(--danger);
+}
+.recover-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 24px;
+}

@@ -5,17 +5,43 @@ import './styles/shell.css';
 import './styles/note.css';
 import './styles/note-view.css';
 import './styles/home.css';
+import './styles/safety.css';
+import { mendedLines } from '../shared/trouble';
 import { App } from './App';
+import { Recover } from './recover/Recover';
 import { useApp } from './state/app';
 import { ask } from './state/ask';
+import { applyLook, readLook } from './state/look';
+import { asTrouble } from './state/trouble';
 
-await useApp.getState().start();
-createRoot(document.getElementById('root') as HTMLElement).render(<App />);
-const state = await ask('library.state');
-if (state.ok && state.back)
-  useApp.getState().set({
-    toast:
-      state.back === 1
-        ? 'Words that were not saved are back, in a note marked (rescued).'
-        : `Words that were not saved are back, in ${state.back} notes marked (rescued).`,
-  });
+applyLook(readLook());
+window.aven.onFlush(() => Promise.resolve(true)); // nothing can have been typed yet
+
+const root = createRoot(document.getElementById('root') as HTMLElement);
+root.render(<p className="starting">Opening your library…</p>);
+
+// The library is opened, and checked if need be, before anything is asked of it.
+const state = await ask('library.state').catch((e: unknown) => ({
+  ok: false as const,
+  why: asTrouble(e).why,
+  copies: [],
+}));
+
+if (!state.ok) root.render(<Recover first={state} />);
+else {
+  await useApp.getState().start();
+  root.render(<App />);
+  const { back, waiting, mended } = state;
+  const news = [
+    ...(mended ? ['The mending of your library is finished.', ...mendedLines(mended)] : []),
+    ...(waiting ? ['Words that were not saved are still kept aside. Aven tries again at the next start.'] : []),
+  ];
+  if (news.length) useApp.getState().set({ news: news.join(' ') });
+  if (back)
+    useApp.getState().set({
+      toast:
+        back === 1
+          ? 'Words that were not saved are back, in a note marked (rescued).'
+          : `Words that were not saved are back, in ${back} notes marked (rescued).`,
+    });
+}
