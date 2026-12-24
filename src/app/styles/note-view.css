@@ -199,16 +199,20 @@
   flex: 1;
   min-width: 0;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 6px;
 }
+/* In a very narrow window the buttons go under the field, which stays wide enough to type in. */
 .find-row {
   min-height: 32px;
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   align-items: center;
   gap: 2px;
 }
 .find-row .field {
-  flex: 1;
+  flex: 1 1 140px;
   min-width: 0;
 }
 .find-row .field input {
@@ -346,7 +350,7 @@
 
 /* the list that "[[" opens */
 .link-menu {
-  width: 320px;
+  width: min(320px, calc(100vw - 16px));
 }
 .menu-side {
   flex: none;
@@ -355,7 +359,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 12px;
-  color: var(--text-3);
+  color: var(--text-2);
 }
 
 .note-foot {

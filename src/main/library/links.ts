@@ -27,8 +27,11 @@ const CHOICES = 8;
 const ROUND = 70;
 const letters = new Intl.Segmenter();
 const plain = (s: string): string => s.normalize('NFC').toLowerCase().replace(/\s+/g, ' ').trim();
-const nameOf = (title: string, text: string): string =>
-  title.trim() || (text.split('\n')[0] ?? '').trim() || 'Untitled';
+const nameOf = (title: string, text: string | null): string =>
+  title.trim() || (text?.split('\n')[0] ?? '').trim() || 'Untitled';
+/* The words stand behind the whole note in the file, so they are read only for a note without a title:
+   read for every row, a list of choices took 45 ms with 2,000 long notes. */
+const FIRST = "CASE WHEN trim(title) = '' THEN substr(text, 1, 200) END AS text";
 
 /** The last `n` signs of `s`, or with `fromStart` the first ones, never half a letter. */
 function cut(s: string, n: number, fromStart: boolean): string {
@@ -69,8 +72,8 @@ export class Links extends Order {
   linkChoices(typed: string, open: string): LinkChoice[] {
     const sought = plain(typed);
     const found: { rank: number; choice: LinkChoice }[] = [];
-    const rows = this.all<{ id: string; title: string; text: string; notebookId: string }>(
-      `SELECT id, title, substr(text, 1, 200) AS text, notebookId FROM notes
+    const rows = this.all<{ id: string; title: string; text: string | null; notebookId: string }>(
+      `SELECT id, title, ${FIRST}, notebookId FROM notes
        WHERE trashedAt IS NULL AND id <> ? ORDER BY updatedAt DESC`,
       open,
     );
@@ -90,8 +93,8 @@ export class Links extends Order {
   /** What the notes with these ids are called now. One that is not in the library has no answer. */
   titles(ids: string[]): LinkName[] {
     return ids.flatMap((id) => {
-      const row = this.one<{ title: string; text: string; trashedAt: number | null }>(
-        'SELECT title, substr(text, 1, 200) AS text, trashedAt FROM notes WHERE id = ?',
+      const row = this.one<{ title: string; text: string | null; trashedAt: number | null }>(
+        `SELECT title, ${FIRST}, trashedAt FROM notes WHERE id = ?`,
         id,
       );
       return row ? [{ id, name: nameOf(row.title, row.text), trashed: row.trashedAt !== null }] : [];

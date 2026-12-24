@@ -44,7 +44,7 @@ export function FindBar({
     editor,
     selector: ({ editor: e }) => {
       const s = findKey.getState(e.state);
-      return s && !s.lit ? { n: s.hits.length, at: s.at } : { n: 0, at: -1 };
+      return s && !s.lit ? { looking: true, n: s.hits.length, at: s.at } : { looking: false, n: 0, at: -1 };
     },
   });
 
@@ -63,7 +63,9 @@ export function FindBar({
   };
   const go = (by: 1 | -1) => {
     const s = findKey.getState(editor.state);
-    if (!s?.hits.length) return;
+    // The note was put in anew meanwhile (an older text was brought back): it is looked through again.
+    if (!s || s.lit) return look(words, exact);
+    if (!s.hits.length) return;
     setSaid('');
     editor.view.dispatch(editor.state.tr.setMeta(findKey, { do: 'at', at: s.at + by } satisfies FindAsk));
     show();
@@ -145,7 +147,7 @@ export function FindBar({
   };
   const none = found.n === 0;
   const count = none
-    ? words
+    ? words && found.looking
       ? 'Not found'
       : ''
     : `${(found.at + 1).toLocaleString('en-IN')} of ${found.n.toLocaleString('en-IN')}${found.n >= MOST_HITS ? '+' : ''}`;

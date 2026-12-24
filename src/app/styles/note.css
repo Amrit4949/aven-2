@@ -228,9 +228,10 @@
   background: var(--sunken);
 }
 .note .link-state:not(:empty) {
+  white-space: nowrap;
   margin-left: 0.4em;
   font-size: 0.8em;
-  color: var(--text-3);
+  color: var(--text-2);
 }
 
 /* folding: the arrow is drawn in the heading's own left margin, so nothing is added to the text */

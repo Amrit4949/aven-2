@@ -150,6 +150,26 @@ check(
 );
 await page.keyboard.press('Escape');
 
+// In the smallest window, at the largest size of the app, nothing of the bar is cut off.
+await page.keyboard.press('Control+h');
+await page.evaluate(() => window.aven.setScale(1.5));
+await kit.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setSize(480, 400));
+await wait(600);
+const cut = await page.evaluate(() => {
+  const bar = document.querySelector('.find-bar').getBoundingClientRect();
+  const out = [...document.querySelectorAll('.find-bar button, .find-bar input')].filter((el) => {
+    const r = el.getBoundingClientRect();
+    return r.left < bar.left || r.right > bar.right || bar.right > innerWidth;
+  });
+  const field = document.querySelector('.find-bar input').getBoundingClientRect().width;
+  return { out: out.length, field: Math.round(field), width: innerWidth };
+});
+check('at 480 px and 150 % nothing of the bar is cut off', cut.out === 0 && cut.field >= 80, JSON.stringify(cut));
+await page.keyboard.press('Escape');
+await page.evaluate(() => window.aven.setScale(1));
+await kit.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setSize(1360, 860));
+await wait(1500);
+
 // Words chosen in the note are taken over; a second Ctrl+F takes the words chosen then.
 await page.locator('.note p', { hasText: 'named by the' }).dblclick({ position: { x: 14, y: 8 } });
 await page.keyboard.press('Control+f');
@@ -242,6 +262,25 @@ check(
   'no other note was written',
   others(sql('SELECT id, doc, rev, updatedAt FROM notes ORDER BY id')) === others(JSON.parse(before)[0]),
 );
+
+// The list of "[[" fits that window too. It is typed into the note here, which is written by now, and taken back.
+await page.evaluate(() => window.aven.setScale(1.5));
+await kit.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setSize(480, 400));
+await page.locator('.note p', { hasText: 'Line 3 ' }).first().click();
+await page.keyboard.press('End');
+await page.keyboard.type('[[');
+await page.locator('.link-menu').waitFor();
+await wait(400);
+const list = await page.evaluate(() => {
+  const r = document.querySelector('.link-menu').getBoundingClientRect();
+  return { left: Math.round(r.left), right: Math.round(r.right), width: innerWidth };
+});
+check('the list of “[[” is not cut off there either', list.left >= 0 && list.right <= list.width, JSON.stringify(list));
+await page.keyboard.press('Escape');
+await page.keyboard.press('Control+z');
+await page.evaluate(() => window.aven.setScale(1));
+await kit.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setSize(1360, 860));
+await wait(1500);
 
 // ---- the long note: a typed letter ------------------------------------------------------------------
 await open('Long reading');
