@@ -82,6 +82,7 @@ function Versions({
   const [at, setAt] = useState(versions[0]?.at ?? 0);
   const [doc, setDoc] = useState<NoteDoc | null>(null);
   const box = useDialog();
+  const [busy, setBusy] = useState(false); // a second press must not go back twice
   const chosen = versions.find((v) => v.at === at);
   useEffect(() => {
     let left = false;
@@ -103,6 +104,7 @@ function Versions({
     e.currentTarget.querySelector<HTMLElement>(`[data-at="${next.at}"]`)?.focus();
   };
   const back = async () => {
+    setBusy(true);
     // Words that are still only in the window would end up beside the old text, not before it.
     if (!(await flushAll())) {
       const text = 'Nothing was brought back: your last words are not saved yet. Try again once they are.';
@@ -157,7 +159,12 @@ function Versions({
               {doc && <Reading doc={doc} title={chosen?.title ?? ''} />}
               <footer className="browse-foot">
                 <span role="status">{doc ? wordsLine(readFacts(doc).words, words) : ''}</span>
-                <Button kind="primary" label="Bring this text back" disabled={!doc} onClick={() => void back()} />
+                <Button
+                  kind="primary"
+                  label="Bring this text back"
+                  disabled={!doc || busy}
+                  onClick={() => void back().finally(() => setBusy(false))}
+                />
               </footer>
             </div>
           </div>

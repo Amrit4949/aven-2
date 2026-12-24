@@ -1,7 +1,8 @@
 /* A disk that is really full, and a library folder that may really not be written to. Not a part of
    npm run test:app: it needs a machine that may be changed, so it runs on GitHub's.
      Linux:   AVEN_SMALL_DISK names an empty disk of about 60 MB, made for this (check.yml).
-     Windows: the rights of a scratch folder are taken away with icacls and given back.
+     Windows: the rights of a scratch folder are taken away with icacls and given back. Not from
+              Git's bash: it hands on a right to pass over them.
    Each message Aven gives is printed, to be read by a person. */
 import { execFileSync } from 'node:child_process';
 import {
@@ -234,7 +235,8 @@ async function fullDisk() {
 
 // ---- a folder that may not be written to --------------------------------------------------------
 const rights = (...args) => execFileSync('icacls', [library, ...args, '/T', '/C', '/Q'], { stdio: 'ignore' });
-const deny = () => rights('/deny', `${process.env.USERNAME}:(W,D,DC)`);
+// Writing, adding and deleting only: the files can still be read, as in a folder set to read only.
+const deny = () => rights('/deny', `${process.env.USERNAME}:(WD,AD,WEA,WA,DE,DC)`);
 const allow = () => rights('/remove:d', process.env.USERNAME);
 const mayWrite = () => {
   try {
@@ -257,7 +259,8 @@ async function noRights() {
   check('(the folder may not be written to)', !mayWrite());
   await writeAtEnd(' typed-without-rights');
   await page.waitForTimeout(2500);
-  const saved = textOf(NOTE).includes('typed-without-rights');
+  // Asked of the window: a second reader could not open the file itself now.
+  const saved = (await footer()) === 'All changes saved';
   said('while Aven is open', saved ? 'words are still saved: it holds the file since before' : await bar());
   check(
     'taken away while Aven is open: the words are saved, or the bar says why not',

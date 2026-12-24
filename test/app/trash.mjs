@@ -208,7 +208,7 @@ check('Escape closes it', !(await history.count()));
 check('looking and closing changes no note', !changed(edited).length, changed(edited).join(' '));
 
 await option('History');
-await history.locator('button', { hasText: 'Bring this text back' }).click();
+await history.locator('button', { hasText: 'Bring this text back' }).dblclick();
 check('"Bring this text back" brings the text', await until(() => note(first.title)?.doc === first.doc));
 check('and the title', await until(async () => (await titleShown()) === first.title));
 check(
@@ -219,8 +219,8 @@ await writeAtEnd(' after going back');
 check('one more edit is saved', await until(() => note(first.title)?.text.includes('after going back')));
 check('and no second copy was made', !ask("SELECT 1 FROM notes WHERE title LIKE '%(second copy)'").length);
 check(
-  'what was there before going back is in History',
-  ask('SELECT why FROM versions WHERE noteId = ?', first.id).some((v) => v.why === 'before going back'),
+  'what was there before going back is in History, once, also after a double press',
+  ask('SELECT why FROM versions WHERE noteId = ?', first.id).filter((v) => v.why === 'before going back').length === 1,
 );
 
 // ---- safety copies, with the pointer ----------------------------------------------------------

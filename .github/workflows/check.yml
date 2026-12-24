@@ -64,7 +64,14 @@ jobs:
       - run: npm test 2>&1 | tee -a look/log.txt
       - run: npm run test:app 2>&1 | tee -a look/log.txt
       - name: A library folder that may not be written to
-        run: node test/app/disk.mjs 2>&1 | tee -a look/log.txt
+        # Not bash: started from there, a program may pass over the rights of files.
+        shell: pwsh
+        run: |
+          node test/app/disk.mjs 2>&1 | Out-File -Encoding utf8 rights.txt
+          $code = $LASTEXITCODE
+          Get-Content -Encoding utf8 rights.txt | Tee-Object -Variable lines
+          [IO.File]::AppendAllLines("$PWD/look/log.txt", [string[]]$lines)
+          exit $code
       - run: npm run installer 2>&1 | tee -a look/log.txt
       - run: node test/app/installed.mjs 2>&1 | tee -a look/log.txt
       # Pictures also after a failure, so the report shows what it looked like.
