@@ -33,7 +33,7 @@ The review of phase 04 is being finished on the branch `phase-04`: it waits for 
 - **Ctrl+A, then another place at once:** the choice could arrive in the new place, of notes not in sight. It is dropped now.
 - **Hindi in the menus.** The up and down keys, pressed while a sign was composed, took the caret out of the field of Move to, Add tag and Move to a space, and the word was lost. They belong to the input method now.
 
-**The three points the owner asked about.** "Bring in again": `test/oldPlaces.test.ts`, 8 checks. Many notes at once: `test/app/several.mjs` moves, tags and trashes all notes of a list of about 500, takes all back with no toast, restores them from the trash after a new start, and closes or kills Aven seven times right after the key; `test/order.test.ts` kills a program that does the same to 1,500 notes without a pause, five times: every note was in the same state each time. Hindi: `test/app/hindi.mjs` has the browser compose words sign by sign in rename, filter, Move to, Add tag and Move to a space, and presses nine keys at each sign.
+**The three points the owner asked about.** "Bring in again": `test/oldPlaces.test.ts`, 8 checks. Many notes at once: `test/app/several.mjs` moves, tags and trashes all notes of a list of about 500, takes all back with no toast, restores them from the trash after a new start, and closes or kills Aven seven times right after the key; `test/order.test.ts` kills a program that does the same to 600 notes without a pause, five times: every note was in the same state each time. Hindi: `test/app/hindi.mjs` has the browser compose words sign by sign in rename, filter, Move to, Add tag and Move to a space, and presses nine keys at each sign.
 
 **Decided.**
 

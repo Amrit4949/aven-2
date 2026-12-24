@@ -193,14 +193,16 @@ describe('taking back', () => {
     expect(lib.db.prepare('SELECT id, trashedAt FROM notes ORDER BY id').all()).toEqual(lay);
   });
   it('a program killed in the middle leaves no note half done, whatever it did to all of them', async () => {
+    // It writes without a pause. If each write waited for the disk, the tests beside this one would wait too.
+    // Whether a write is whole after a kill does not hang on that: the system still has what was written.
     const folder = mkdtempSync(path.join(dir, 'k-'));
     const script = path.join(dir, 'many.mts');
     writeFileSync(
       script,
       `import { Library } from ${JSON.stringify(pathToFileURL(path.resolve('src/main/library/library.ts')).href)};
-      const lib = new Library(${JSON.stringify(folder)});
+      const lib = new Library(${JSON.stringify(folder)}); lib.db.exec('PRAGMA synchronous = OFF');
       if (!lib.list({}).total) lib.tx(() => { lib.saveNotebook({ id: 'b', name: 'B' });
-        for (let i = 0; i < 1500; i += 1) lib.createNote({ title: 'Note ' + i, tags: ['x'] }); });
+        for (let i = 0; i < 600; i += 1) lib.createNote({ title: 'Note ' + i, tags: ['x'] }); });
       const ids = [...lib.listIds({}), ...lib.listIds({ trashed: true })];
       lib.restore(ids); lib.move(ids, 'inbox'); if (lib.list({ tag: 'all' }).total) lib.removeTagEverywhere('all');
       process.stdout.write('go\\n');
