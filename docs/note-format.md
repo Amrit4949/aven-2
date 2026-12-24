@@ -27,7 +27,7 @@ A stroke is `{ tool: 'pen' | 'highlighter', size: 1 | 2 | 3, pts }`. `pts` is pa
 | `taskList`, `taskItem` | `checked` | blocks |
 | `blockquote` | `bid` | blocks |
 | `callout` | `bid`, `kind`: note, tip, warning, question | blocks |
-| `details` with `detailsSummary` and `detailsContent` | `bid`, `open` | a question, and its hidden answer |
+| `details` with `detailsSummary` and `detailsContent` | `bid` | a question, and its hidden answer. Whether it is open is not kept (notes written before phase 05 may hold `open`, which is not read) |
 | `codeBlock` | `bid`, `language` | plain text |
 | `table`, `tableRow`, `tableHeader`, `tableCell` | `bid`; cells `colspan`, `rowspan`, `colwidth`, `fill` | blocks |
 | `horizontalRule` | | |

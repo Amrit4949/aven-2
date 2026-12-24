@@ -281,12 +281,6 @@
 .note > [data-folded].is-seen::after {
   content: none;
 }
-.note [data-type='details'].is-seen > div > [data-type='detailsContent'][hidden] {
-  display: block;
-}
-.note [data-type='details'].is-seen > button::before {
-  transform: translateY(-2px) rotate(45deg);
-}
 
 /* what the find bar found: over the page, never in the note */
 .note .find-hit {
@@ -342,6 +336,10 @@
 }
 .note [data-type='detailsContent'] {
   margin-top: 0.4em;
+}
+/* closed until it is opened for this visit (hiddenAnswer.ts) */
+.note [data-type='details']:not(.is-open) > div > [data-type='detailsContent'] {
+  display: none;
 }
 
 /* tables always fit the page */

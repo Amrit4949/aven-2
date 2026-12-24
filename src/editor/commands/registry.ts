@@ -8,6 +8,8 @@ import { Extension, type Editor } from '@tiptap/core';
 import { TextSelection } from '@tiptap/pm/state';
 import type { IconName } from '../../app/ui/icons';
 import { penKey } from '../pen/penLayer';
+import { allShown, answersIn } from '../plugins/hiddenAnswer';
+import { answerTables } from './answers';
 
 export type CommandId =
   | 'undo'
@@ -33,6 +35,8 @@ export type CommandId =
   | 'callout'
   | 'codeBlock'
   | 'toggle'
+  | 'answers'
+  | 'answerTables'
   | 'divider'
   | 'table'
   | 'indent'
@@ -293,6 +297,28 @@ export const COMMANDS: Record<CommandId, Command> = Object.fromEntries(
         run: (e) => {
           e.view.focus();
           e.commands.toggleHidden();
+        },
+      },
+      {
+        id: 'answers',
+        label: 'Show or hide all answers',
+        icon: 'eye',
+        keys: 'Ctrl+Shift+A',
+        on: (e) => allShown(e.state),
+        can: (e) => answersIn(e.state.doc).length > 0,
+        run: (e) => {
+          e.view.focus();
+          e.commands.toggleAnswers();
+        },
+      },
+      {
+        id: 'answerTables',
+        label: 'Turn answer tables into hidden answers',
+        icon: 'toggle',
+        can: (e) => e.isEditable && answerTables(e.state.doc).length > 0,
+        run: (e) => {
+          e.view.focus();
+          e.commands.turnAnswerTables();
         },
       },
       {

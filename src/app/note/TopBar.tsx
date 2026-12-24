@@ -16,6 +16,8 @@ import { Icon } from '../ui/Icon';
 import { Popover, useMenu } from '../ui/layers';
 import { useWindowSize } from '../ui/useWindowSize';
 import { copyLink } from './copyLink';
+import { answerTables } from '../../editor/commands/answers';
+import { COMMANDS } from '../../editor/commands/registry';
 
 interface Props {
   editor: Editor;
@@ -142,6 +144,21 @@ function NoteMenu({ editor, note, change, reload, write, find, close }: Props & 
       set({ dialog: 'comments' });
     },
   };
+  const tables = answerTables(editor.state.doc).length;
+  const answerRows: MenuRow[] =
+    tables && !trashed
+      ? [
+          {
+            icon: COMMANDS.answerTables.icon,
+            label: `${COMMANDS.answerTables.label} (${tables})`,
+            wrap: true,
+            onPick: () => {
+              close();
+              COMMANDS.answerTables.run(editor);
+            },
+          },
+        ]
+      : [];
   const folding: MenuRow[] = [
     { icon: 'toggle', label: 'Fold all headings', onPick: act(() => void editor.commands.foldAll(true)) },
     { icon: 'toggle', label: 'Open all headings', onPick: act(() => void editor.commands.foldAll(false)) },
@@ -197,6 +214,7 @@ function NoteMenu({ editor, note, change, reload, write, find, close }: Props & 
                           void write().then(() => copyLink(note.id, name));
                         },
                       },
+                      ...answerRows,
                       ...folding,
                       {
                         icon: 'history',

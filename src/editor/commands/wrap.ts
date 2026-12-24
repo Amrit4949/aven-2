@@ -77,11 +77,12 @@ export const Wrap = Extension.create({
             )
               continue;
             if (dispatch) {
-              // Open, so that what was just hidden is still seen; the caret waits in the line that stays visible.
+              // A new one is open, so that what was just hidden is still seen; the caret waits in the line that stays
+              // visible.
               tr.replaceWith(
                 range.start,
                 range.end,
-                details.create({ open: true }, [detailsSummary.create(), detailsContent.create(null, content)]),
+                details.create(null, [detailsSummary.create(), detailsContent.create(null, content)]),
               );
               tr.setSelection(TextSelection.create(tr.doc, range.start + 2));
             }

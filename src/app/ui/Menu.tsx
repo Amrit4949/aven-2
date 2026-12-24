@@ -13,6 +13,8 @@ export interface MenuRow {
   label: string;
   /** A second line that says what a press will do. */
   hint?: string;
+  /** A long name goes on to a second line in place of being cut. */
+  wrap?: boolean;
   keys?: string;
   on?: boolean;
   danger?: boolean;
@@ -123,7 +125,8 @@ export function Menu({ sections, search, create, className, label }: Props) {
                 'menu-row',
                 r.on && 'is-on',
                 r.danger && 'is-danger',
-                r.hint && 'is-tall',
+                (r.hint || r.wrap) && 'is-tall',
+                r.wrap && 'is-wrap',
                 r === current && 'is-cursor',
               ]
                 .filter(Boolean)

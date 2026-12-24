@@ -9,7 +9,7 @@ import { Extension } from '@tiptap/core';
 import type { Node as PMNode } from '@tiptap/pm/model';
 import { Plugin, PluginKey, type EditorState, type Transaction } from '@tiptap/pm/state';
 import { Decoration, DecorationSet, type EditorView } from '@tiptap/pm/view';
-import { answersKey, closedAround } from './hiddenAnswer';
+import { answersKey, closedAround, type AnswerAsk } from './hiddenAnswer';
 
 interface Folds {
   set: DecorationSet;
@@ -89,7 +89,7 @@ export function showHere(view: EditorView, pos: number): void {
   view.dispatch(
     state.tr
       .setMeta(foldingKey, { show: folds } satisfies Ask)
-      .setMeta(answersKey, { show: answers })
+      .setMeta(answersKey, { open: answers } satisfies AnswerAsk)
       .setMeta('addToHistory', false),
   );
 }

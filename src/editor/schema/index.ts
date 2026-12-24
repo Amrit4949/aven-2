@@ -6,7 +6,7 @@ import { TableRow } from '@tiptap/extension-table';
 import { TaskItem, TaskList } from '@tiptap/extension-list';
 import { Superscript } from '@tiptap/extension-superscript';
 import { Subscript } from '@tiptap/extension-subscript';
-import { Details, DetailsContent, DetailsSummary } from '@tiptap/extension-details';
+import { DetailsContent, DetailsSummary } from '@tiptap/extension-details';
 import { UniqueID } from '@tiptap/extension-unique-id';
 import { Placeholder } from '@tiptap/extensions';
 import { shortId, WITH_ID } from '../../shared/doc/ids';
@@ -22,6 +22,7 @@ import {
   Recording,
 } from './nodes';
 import { NoteTable } from '../plugins/fitTable';
+import { HiddenAnswer } from '../plugins/hiddenAnswer';
 import { Ink } from '../pen/inkMark';
 import { UndoSteps } from '../plugins/undoSteps';
 
@@ -64,9 +65,10 @@ export function noteSchema(): Extensions {
     TableRow,
     NoteTableCell,
     NoteTableHeader,
-    Details.configure({ persist: true }),
+    HiddenAnswer,
     DetailsSummary,
-    DetailsContent,
+    // Whether it is seen is the answer's business (hiddenAnswer.ts); TipTap's own view would hide it on its own.
+    DetailsContent.extend({ addNodeView: () => null }),
     Callout,
     Picture,
     Recording,

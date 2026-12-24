@@ -1,82 +1,169 @@
-/* Hidden answers that are shown for this visit only: what was opened to show a found word or a heading is
-   drawn open, and the note itself is left as it was. The next time the note is opened it is closed again. */
+/* Hidden answers. Which are open is kept here, for this visit only, and never in the note: opening, closing and
+   testing oneself change no note, not its words, its time or its versions. All are closed when a note opens; a
+   new one is open. The arrow before the visible line opens and closes one; a search or a link opens what it has
+   to show.
 
-import { Extension } from '@tiptap/core';
+   The nodes are TipTap's, with their keys. Only what draws them and what they keep is ours: TipTap's own view
+   writes "open" into the note, or else forgets it at the next change. */
+
+import type { NodeViewRenderer } from '@tiptap/core';
+import { Details } from '@tiptap/extension-details';
 import type { Node as PMNode } from '@tiptap/pm/model';
-import { Plugin, PluginKey, type EditorState } from '@tiptap/pm/state';
+import { Plugin, PluginKey, Selection, TextSelection, type EditorState, type Transaction } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
 
-interface Shown {
-  bids: ReadonlySet<string>;
+interface Answers {
+  /** The ids of the answers that are open. */
+  open: ReadonlySet<string>;
+  /** The ids of all answers that were in the note: one that is not among them is new. */
+  known: ReadonlySet<string>;
   set: DecorationSet;
 }
-export const answersKey = new PluginKey<Shown>('answers');
-type Ask = { show: string[] } | { hide: string };
+export const answersKey = new PluginKey<Answers>('answers');
+export type AnswerAsk = { open: string[] } | { toggle: string } | { all: boolean };
 
-function draw(doc: PMNode, bids: ReadonlySet<string>): Shown {
-  const list: Decoration[] = [];
-  if (bids.size)
-    doc.descendants((node, pos) => {
-      if (node.type.name === 'details' && bids.has(node.attrs.bid as string))
-        list.push(Decoration.node(pos, pos + node.nodeSize, { class: 'is-seen' }));
-      return !node.isTextblock;
-    });
-  return { bids, set: DecorationSet.create(doc, list) };
+type Answer = { node: PMNode; pos: number; bid: string };
+const read = new WeakMap<PMNode, Answer[]>();
+/** Every hidden answer of a note, with its place. A note's content never changes in place, so once is enough. */
+export function answersIn(doc: PMNode): Answer[] {
+  let out = read.get(doc);
+  if (out) return out;
+  out = [];
+  doc.descendants((node, pos) => {
+    if (node.type.name === 'details') out!.push({ node, pos, bid: String(node.attrs.bid ?? '') });
+    return !node.isTextblock;
+  });
+  read.set(doc, out);
+  return out;
+}
+
+/** Whether there are answers and all of them are open: what "Show or hide all answers" is lit by. */
+export function allShown(state: EditorState): boolean {
+  const all = answersIn(state.doc);
+  const open = answersKey.getState(state)?.open;
+  return all.length > 0 && all.every((a) => open?.has(a.bid));
+}
+
+/** An answer without an id yet (it gets one in the same step) counts as open, so that nothing is moved out of it. */
+const isOpen = (open: ReadonlySet<string>, bid: string) => !bid || open.has(bid);
+
+function draw(doc: PMNode, open: ReadonlySet<string>, known: ReadonlySet<string>): Answers {
+  const list = answersIn(doc)
+    .filter((a) => isOpen(open, a.bid))
+    .map((a) => Decoration.node(a.pos, a.pos + a.node.nodeSize, { class: 'is-open' }, { open: true }));
+  return { open, known, set: DecorationSet.create(doc, list) };
 }
 
 /** The ids of the hidden answers round `pos` whose answer is not to be seen. */
 export function closedAround(state: EditorState, pos: number): string[] {
   const $pos = state.doc.resolve(pos);
+  const open = answersKey.getState(state)?.open ?? new Set<string>();
   const out: string[] = [];
   for (let d = $pos.depth; d > 0; d -= 1) {
     const node = $pos.node(d);
     if (node.type.name !== 'detailsContent') continue;
-    const bid = $pos.node(d - 1).attrs.bid as string | undefined;
-    if (bid && !answersKey.getState(state)?.bids.has(bid)) out.push(bid);
+    const bid = String($pos.node(d - 1).attrs.bid ?? '');
+    if (!isOpen(open, bid)) out.push(bid);
   }
   return out;
 }
 
-export const HiddenAnswers = Extension.create({
-  name: 'hiddenAnswers',
-  addProseMirrorPlugins() {
-    return [
-      new Plugin<Shown>({
-        key: answersKey,
-        state: {
-          init: (_, s) => draw(s.doc, new Set()),
-          apply: (tr, old) => {
-            const ask = tr.getMeta(answersKey) as Ask | undefined;
-            if (!ask) return tr.docChanged && old.bids.size ? draw(tr.doc, old.bids) : old;
-            const bids = new Set(old.bids);
-            if ('show' in ask) for (const bid of ask.show) bids.add(bid);
-            else bids.delete(ask.hide);
-            return draw(tr.doc, bids);
-          },
-        },
-        props: { decorations: (s) => answersKey.getState(s)?.set },
-        view: (view) => {
-          // The arrow of an answer that is only shown hides it again. Caught before the answer's own button,
-          // which would write "open" into the note instead. An answer the note itself has open is left to it.
-          const press = (e: MouseEvent) => {
-            const button = (e.target as Element).closest?.('[data-type="details"].is-seen > button');
-            const box = button?.parentElement;
-            if (!box || box.classList.contains('is-open')) return;
-            const inside = box.querySelector(':scope > div');
-            if (!inside) return;
-            const $at = view.state.doc.resolve(view.posAtDOM(inside, 0));
-            for (let d = $at.depth; d >= 0; d -= 1)
-              if ($at.node(d).type.name === 'details') {
-                e.preventDefault();
-                e.stopPropagation();
-                view.dispatch(view.state.tr.setMeta(answersKey, { hide: $at.node(d).attrs.bid as string }));
-                return;
-              }
-          };
-          view.dom.addEventListener('click', press, true);
-          return { destroy: () => view.dom.removeEventListener('click', press, true) };
-        },
-      }),
-    ];
-  },
-});
+/** The outermost closed answer whose hidden part holds `pos`. */
+function hiding(state: EditorState, pos: number): { from: number; lineEnd: number; to: number } | null {
+  const $pos = state.doc.resolve(pos);
+  const open = answersKey.getState(state)?.open ?? new Set<string>();
+  for (let d = 1; d <= $pos.depth; d += 1) {
+    if ($pos.node(d).type.name !== 'detailsContent') continue;
+    const box = $pos.node(d - 1);
+    if (isOpen(open, String(box.attrs.bid ?? ''))) continue;
+    const from = $pos.before(d - 1);
+    return { from, lineEnd: from + 1 + box.child(0).nodeSize - 1, to: from + box.nodeSize };
+  }
+  return null;
+}
+
+/** The caret is never left, or moved, where it cannot be seen. Coming from above it goes on past the answer;
+    else it stands at the end of the visible line. */
+function outOfHiding(state: EditorState, was: EditorState): Transaction | null {
+  const { selection } = state;
+  const head = hiding(state, selection.head);
+  const anchor = hiding(state, selection.anchor);
+  const at = head ?? anchor;
+  if (!at) return null;
+  const forward = was.selection.head < at.from && selection.empty;
+  const next = forward ? Selection.near(state.doc.resolve(at.to), 1) : TextSelection.create(state.doc, at.lineEnd);
+  return state.tr.setSelection(next).setMeta('addToHistory', false);
+}
+
+const plugin = () =>
+  new Plugin<Answers>({
+    key: answersKey,
+    state: {
+      init: (_, s) => draw(s.doc, new Set(), new Set(answersIn(s.doc).map((a) => a.bid))),
+      apply: (tr, old) => {
+        const ask = tr.getMeta(answersKey) as AnswerAsk | undefined;
+        if (!ask && !tr.docChanged) return old;
+        const here = answersIn(tr.doc).filter((a) => a.bid);
+        const open = new Set(old.open);
+        const known = new Set(old.known);
+        for (const { bid } of here)
+          if (!known.has(bid)) {
+            known.add(bid);
+            open.add(bid);
+          }
+        if (ask && 'open' in ask) for (const bid of ask.open) open.add(bid);
+        else if (ask && 'toggle' in ask) {
+          if (!open.delete(ask.toggle)) open.add(ask.toggle);
+        } else if (ask)
+          for (const { bid } of here)
+            if (ask.all) open.add(bid);
+            else open.delete(bid);
+        return draw(tr.doc, open, known);
+      },
+    },
+    appendTransaction: (trs, was, state) =>
+      trs.some((t) => t.selectionSet || t.getMeta(answersKey)) ? outOfHiding(state, was) : null,
+    props: { decorations: (s) => answersKey.getState(s)?.set },
+  });
+
+const view: NodeViewRenderer = ({ node: first, view: editorView, getPos, decorations }) => {
+  const dom = document.createElement('div');
+  dom.dataset.type = 'details';
+  const button = document.createElement('button');
+  button.type = 'button';
+  const content = document.createElement('div');
+  dom.append(button, content);
+  const say = (shown: readonly Decoration[]) => {
+    const open = shown.some((d) => (d.spec as { open?: boolean }).open);
+    button.setAttribute('aria-expanded', String(open));
+    button.setAttribute('aria-label', open ? 'Hide the answer' : 'Show the answer');
+    button.dataset.tip = open ? 'Hide the answer' : 'Show the answer';
+  };
+  say(decorations);
+  // The caret stays where it is: opening an answer is reading, not moving.
+  button.addEventListener('mousedown', (e) => e.preventDefault());
+  button.addEventListener('click', () => {
+    const pos = getPos();
+    const bid = pos === undefined ? '' : String(editorView.state.doc.nodeAt(pos)?.attrs.bid ?? '');
+    if (bid)
+      editorView.dispatch(
+        editorView.state.tr.setMeta(answersKey, { toggle: bid } satisfies AnswerAsk).setMeta('addToHistory', false),
+      );
+  });
+  return {
+    dom,
+    contentDOM: content,
+    update: (node, shown) => {
+      if (node.type !== first.type) return false;
+      say(shown);
+      return true;
+    },
+    ignoreMutation: (m) =>
+      m.type !== 'selection' && (!dom.contains(m.target) || m.target === dom || button.contains(m.target)),
+  };
+};
+
+export const HiddenAnswer = Details.extend({
+  addNodeView: () => view,
+  addProseMirrorPlugins: () => [plugin()],
+}).configure({ persist: false });

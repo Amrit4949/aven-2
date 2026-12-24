@@ -121,6 +121,22 @@ const special = {
     await wait();
     return open && marked && (await words()) === b;
   },
+  'Show or hide all answers': async (keys) => {
+    await word();
+    await page.click('.toolbar > button:has-text("Insert")');
+    await page.locator('[role="menu"][aria-label="Insert"] .menu-label', { hasText: /^Hidden answer$/ }).click();
+    await wait();
+    const made = await words();
+    await press(keys); // the new one is open, so this closes it
+    await wait();
+    const closed = (await words()) !== made;
+    await press(keys);
+    await wait();
+    const open = (await words()) === made;
+    await page.keyboard.press('Control+z');
+    await wait();
+    return closed && open;
+  },
   Draw: async (keys) => {
     await word();
     await press(keys);
@@ -301,6 +317,33 @@ for (const { label, keys } of rows('Anywhere'))
     anywhere[label] ? await anywhere[label](keys) : false,
     anywhere[label] ? '' : 'no check for this key yet',
   );
+
+// A command of Note options only: it needs a table of one cell that holds an answer.
+const cell = { type: 'tableCell', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Answer: yes' }] }] };
+await page.evaluate(
+  (table) => window.aven.call('createNote', [{ title: 'Answer table', doc: { type: 'doc', content: [table] } }]),
+  { type: 'table', content: [{ type: 'tableRow', content: [cell] }] },
+);
+await page.keyboard.press('Control+k');
+await page.locator('.palette input').fill('Answer table');
+await page.locator('.palette-row', { hasText: 'Answer table' }).first().click();
+await wait(400);
+await page.keyboard.press('Escape');
+// A table draws its handles a moment later, so the words of the note are compared, not the page's HTML.
+const read = () =>
+  page.evaluate(() =>
+    [...document.querySelectorAll('.note table, .note [data-type="details"], .note td p, .note summary')]
+      .map((el) => `${el.tagName} ${el.children.length ? '' : el.textContent}`)
+      .join(),
+  );
+const unturned = await read();
+await page.locator('[aria-label="Note options"]').click();
+await page.locator('.note-menu [role="menuitem"]', { hasText: 'Turn answer tables into hidden answers (1)' }).click();
+await wait(200);
+const turned = (await page.locator('.note [data-type="details"]').count()) === 1;
+await page.keyboard.press('Control+z');
+await wait(200);
+check('Note options: answer tables become hidden answers, and one undo', turned && (await read()) === unturned);
 
 check('no error in the window', trouble.length === 0, trouble.join(' | '));
 await app.close();

@@ -23,6 +23,8 @@ Each of these cost time once. Read the part that belongs to your phase.
 
 ## TipTap and ProseMirror
 
+- TipTap's `Details` either writes "open" into the note (`persist: true`) or draws it from its own class, lost when the view is made again. Ours keeps it in a plugin (`hiddenAnswer.ts`), and `DetailsContent` has no view of its own.
+- TipTap's Details plugin moved a caret by asking the page whether a place is seen, before the page was drawn anew. Ask the plugin's state instead.
 - `UniqueID` gives a note its ids a moment after the editor was made, also with no plugins in the state. Where a note must come out as it went in, `onCreate` is switched off (`src/old-page/sheet.ts`).
 - `setContent` puts the change into the undo history: one undo would bring the previous note back. Use `openDoc`.
 - An id added while someone types Hindi with an input method doubles the first letter. Blocks get their ids in `openDoc`; plugins must not touch the document while `view.composing`.

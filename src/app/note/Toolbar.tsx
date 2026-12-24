@@ -27,6 +27,7 @@ const SHOWN: CommandId[] = [
   'callout',
   'codeBlock',
   'toggle',
+  'answers',
   'heading1',
   'heading2',
   'heading3',
@@ -52,6 +53,7 @@ export function useTools(editor: Editor) {
       ...(Object.fromEntries(SHOWN.map((id) => [id, COMMANDS[id].on?.(e) ?? false])) as Partial<
         Record<CommandId, boolean>
       >),
+      answerable: COMMANDS.answers.can(e),
       undoable: e.can().undo(),
       redoable: e.can().redo(),
       size: sizeAt(e),
@@ -278,11 +280,18 @@ export function Toolbar({ editor }: { editor: Editor }) {
       ),
     },
     {
-      rows: ['link', 'toggle', 'quote', 'code'],
+      rows: ['link', 'toggle', 'answers', 'quote', 'code'],
       node: (
         <>
           {tool('link')}
           {tool('toggle')}
+          <Tool
+            editor={editor}
+            id="answers"
+            on={tools.answers as boolean}
+            disabled={!tools.answerable}
+            why="This note has no hidden answers"
+          />
           {tool('quote')}
           {tool('code')}
         </>

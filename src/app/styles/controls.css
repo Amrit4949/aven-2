@@ -193,6 +193,9 @@ button {
   padding-top: 6px;
   padding-bottom: 6px;
 }
+.menu-row.is-wrap .menu-label {
+  white-space: normal;
+}
 .menu-hint {
   display: block;
   font-size: 12px;

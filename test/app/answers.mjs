@@ -1,0 +1,211 @@
+/* npm run test:app: hidden answers, on notes made here and on notes brought in from a made-up old library.
+   Opening and closing them, one or all, changes no note: not its words, its time, its revision or its versions.
+   Turning answer tables into hidden answers is writing, and one undo takes it back.
+   Runs by itself: it presses in notes it makes, and counts every change. */
+import { start, until } from './placesKit.mjs';
+
+const kit = await start();
+const { check, wait, sql, one, page } = kit;
+
+const t = (text) => ({ type: 'text', text });
+const p = (...content) => ({ type: 'paragraph', content });
+const answer = (line, open, ...content) => ({
+  type: 'details',
+  attrs: { open },
+  content: [
+    { type: 'detailsSummary', content: [t(line)] },
+    { type: 'detailsContent', content },
+  ],
+});
+const cell = (...lines) => ({ type: 'tableCell', content: lines.map((l) => p(t(l))) });
+const table = (...lines) => ({ type: 'table', content: [{ type: 'tableRow', content: [cell(...lines)] }] });
+const make = (title, content) =>
+  page.evaluate((note) => window.aven.call('createNote', [note]).then((n) => n.id), {
+    title,
+    doc: { type: 'doc', content },
+  });
+
+// One saved by the version before, which wrote "open" into the note.
+const quiz = await make('Quiz on the Houses', [
+  p(t('Test yourself.')),
+  answer('Which House is permanent?', true, p(t('The Council of States.'))),
+  answer('Who presides over it?', false, p(t('The Vice-President.'))),
+  p(t('After both.')),
+]);
+const old = await make('Old answer tables', [
+  p(t('Which House cannot be dissolved?')),
+  table('Answer: the Rajya Sabha', 'Because of Article 83.'),
+  p(t('Some words between.')),
+  table('उत्तर: राज्य सभा'),
+  p(t('A table of names')),
+  table('Ansari'),
+]);
+
+const title = () => page.locator('.note-title').inputValue();
+/** From the list, which lights no words; a search would open the answer that holds one. */
+const pick = async (name) => {
+  await kit.side('Notes').click();
+  await kit.row(name).click();
+  await until(async () => (await title()) === name);
+  await wait(400);
+};
+const open = async (name) => {
+  await page.keyboard.press('Control+k');
+  await page.locator('.palette input').fill(name);
+  await page.locator('.palette-row', { hasText: name }).first().click();
+  await until(async () => (await title()) === name);
+  await wait(400);
+  await page.keyboard.press('Escape');
+};
+const snapshot = () =>
+  JSON.stringify([
+    sql('SELECT id, title, doc, rev, updatedAt FROM notes ORDER BY id'),
+    sql('SELECT noteId, at FROM versions ORDER BY noteId, at'),
+  ]);
+const boxes = () => page.locator('.note [data-type="details"]');
+const arrow = (i) => boxes().nth(i).locator(':scope > button');
+const seen = (text) => page.locator('.note p', { hasText: text }).isVisible();
+const both = async () => [await seen('The Council of States'), await seen('The Vice-President')].join();
+const all = () => page.locator('.toolbar [aria-label="Show or hide all answers"]');
+/** The button where it fits in the bar, else its row under "More tools". */
+const pressAll = async () => {
+  if (await all().isVisible()) return all().click();
+  await page.locator('.toolbar [aria-label="More tools"]').click();
+  await page.locator('[role="menu"][aria-label="More tools"] button', { hasText: 'Show or hide all answers' }).click();
+};
+/** Where the caret stands: the words before it in its block. */
+const caret = () =>
+  page.evaluate(() => {
+    const s = getSelection();
+    return s.anchorNode?.textContent?.slice(0, s.anchorOffset) ?? '';
+  });
+
+await pick('Quiz on the Houses');
+const calm = snapshot();
+check('all are closed when a note opens', (await both()) === 'false,false', await both());
+check('the arrow says what it does', (await arrow(0).getAttribute('aria-label')) === 'Show the answer');
+await arrow(0).click();
+check('the arrow opens one', await until(async () => (await both()) === 'true,false'), await both());
+check(
+  'and then says it hides it',
+  (await arrow(0).getAttribute('aria-label')) === 'Hide the answer' &&
+    (await arrow(0).getAttribute('aria-expanded')) === 'true',
+);
+await arrow(0).click();
+check('and closes it', await until(async () => (await both()) === 'false,false'));
+
+await page.keyboard.press('Control+Shift+A');
+await page.locator('.note p', { hasText: 'Test yourself' }).click();
+await page.keyboard.press('Control+Shift+A');
+check('Ctrl+Shift+A shows all', await until(async () => (await both()) === 'true,true'), await both());
+check('and the button is lit', (await all().getAttribute('aria-pressed')) === 'true');
+await pressAll();
+check('the button hides all', await until(async () => (await both()) === 'false,false'), await both());
+check('and is not lit', (await all().getAttribute('aria-pressed')) === 'false');
+await arrow(1).click();
+await pressAll();
+check('with one of two open, it shows all', await until(async () => (await both()) === 'true,true'));
+await wait(1500);
+check('none of this changes a note', snapshot() === calm);
+check(
+  'the note that held "open" holds it still',
+  one('SELECT doc FROM notes WHERE id = ?', quiz).doc.includes('"open"'),
+);
+
+// The caret is never left where it cannot be seen.
+await page.locator('.note p', { hasText: 'The Council of States' }).click();
+await page.keyboard.press('End');
+await arrow(0).click();
+await page.keyboard.type('!');
+check(
+  'closing round the caret puts it at the end of the visible line',
+  await until(async () => (await boxes().nth(0).locator('summary').textContent()) === 'Which House is permanent?!'),
+  await boxes().nth(0).locator('summary').textContent(),
+);
+await page.keyboard.press('Control+z');
+await wait(600);
+await page.locator('.note summary', { hasText: 'Which House' }).click();
+await page.keyboard.press('End');
+await page.keyboard.press('ArrowDown');
+await page.keyboard.press('ArrowDown');
+await wait(200);
+check('the arrow keys go past a closed one', !(await caret()).includes('Council of States'), await caret());
+check('which stays closed', !(await seen('The Council of States')));
+
+// Another note and back: closed again.
+await pick('Old answer tables');
+await pick('Quiz on the Houses');
+check('closed again on the next visit', (await both()) === 'false,false', await both());
+
+// A new one is open.
+await page.locator('.note p', { hasText: 'After both' }).click();
+await page.locator('.toolbar > button', { hasText: 'Insert' }).click();
+await page.locator('[role="menu"][aria-label="Insert"] .menu-label', { hasText: /^Hidden answer$/ }).click();
+await page.keyboard.type('What is new?');
+check('a new one is open', await until(() => seen('After both')));
+check('and the others stay closed', (await both()) === 'false,false', await both());
+await page.keyboard.press('Control+z');
+await page.keyboard.press('Control+z');
+await wait(1500);
+
+// A search opens what it lights.
+const searched = snapshot();
+await open('Quiz on the Houses');
+check('a search opens the answer that holds a lit word', await until(() => seen('The Council of States')));
+await wait(1500);
+check('which changes no note either', snapshot() === searched);
+
+// ---- answer tables -----------------------------------------------------------------------------------
+await pick('Old answer tables');
+await page.locator('[aria-label="Note options"]').click();
+const row = 'Turn answer tables into hidden answers (2)';
+check('Note options offers to turn the two answer tables', (await kit.menuRow(row).count()) === 1);
+await kit.menuRow(row).click();
+check('both become hidden answers, open', await until(async () => (await boxes().count()) === 2));
+check(
+  'the question is the visible line',
+  (await boxes().nth(0).locator('summary').textContent()).endsWith('dissolved?'),
+);
+check('another line is not taken', (await boxes().nth(1).locator('summary').textContent()) === 'Answer');
+check('the other table stays', (await page.locator('.note table').count()) === 1);
+check(
+  'and it is saved with every word',
+  await until(() => {
+    const text = one('SELECT text FROM notes WHERE id = ?', old).text;
+    return ['dissolved?', 'Article 83', 'राज्य सभा', 'Some words between', 'Ansari'].every((w) => text.includes(w));
+  }),
+);
+await page.keyboard.press('Control+z');
+check(
+  'one undo brings all back',
+  await until(async () => (await boxes().count()) === 0 && (await page.locator('.note table').count()) === 3),
+);
+await wait(1500);
+await page.locator('[aria-label="Note options"]').click();
+check('the offer is there again', (await kit.menuRow(row).count()) === 1);
+await page.keyboard.press('Escape');
+check('the words are as they were', one('SELECT text FROM notes WHERE id = ?', old).text.includes('dissolved?'));
+await pick('Quiz on the Houses');
+await page.locator('[aria-label="Note options"]').click();
+check(
+  'no offer where there are no tables',
+  (await page.locator('.note-menu [role="menuitem"]', { hasText: 'answer tables' }).count()) === 0,
+);
+await page.keyboard.press('Escape');
+
+// ---- old notes: opening and closing changes none -----------------------------------------------------
+const withBoxes = sql(
+  `SELECT DISTINCT title FROM notes WHERE trashedAt IS NULL AND id IN (SELECT newId FROM legacy)
+   AND title IN (SELECT title FROM notes GROUP BY title HAVING count(*) = 1)
+   AND (doc LIKE '%"type":"table"%' OR doc LIKE '%"type":"heading"%') LIMIT 4`,
+);
+const still = snapshot();
+for (const note of withBoxes) {
+  await open(note.title);
+  await page.keyboard.press('Control+Shift+A');
+  await page.keyboard.press('Control+Shift+A');
+}
+await wait(2500);
+check('old notes are read without a change', snapshot() === still && withBoxes.length > 0, String(withBoxes.length));
+
+await kit.end([], [quiz, old]);

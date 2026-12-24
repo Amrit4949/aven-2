@@ -29,8 +29,8 @@ The window shows and edits. It has no Node, no network and no file access; a str
 | `src/main/old/` | The old Aven's notes. `old.ts` answers the door; `profile.ts` (the old folder), `drive.ts`, `bundle.ts` read, all into the shape of `types.ts`; `turn.ts` one note, `files.ts` what stands beside it, `bring.ts` the run, `numbers.ts` its report; `ink.ts` places old pen marks, `oldPage.ts` opens the hidden page for it |
 | `src/old-page/` | That hidden page (`aven://old-page/`, built into `dist/old-page`): `sheet.css` the old app's three layouts, `sheet.ts` a note laid out in them, `main.ts` finds the words under the strokes and draws the page |
 | `src/editor/schema/` | `noteSchema()`: every mark and block a note can hold |
-| `src/editor/commands/` | `registry.ts` all writing commands, `table.ts`, `wrap.ts` |
-| `src/editor/plugins/` | `fitTable.ts`, `folding.ts` folds, also those open for a visit only (`showHere`), `hiddenAnswer.ts` answers shown for a visit, `find.ts` finding and lit words, `noteLinks.ts` a link as shown, `linkPicker.ts` what "[[" hears, `pictureView.ts`, `undoSteps.ts` |
+| `src/editor/commands/` | `registry.ts` all writing commands, `table.ts`, `wrap.ts`, `answers.ts` show or hide all answers, answer tables into hidden answers |
+| `src/editor/plugins/` | `fitTable.ts`, `folding.ts` folds, also those open for a visit only (`showHere`), `hiddenAnswer.ts` hidden answers: their arrow, and which are open in this visit, `find.ts` finding and lit words, `noteLinks.ts` a link as shown, `linkPicker.ts` what "[[" hears, `pictureView.ts`, `undoSteps.ts` |
 | `src/editor/pen/` | `penLayer.ts` drawing, `inkMark.ts` marks on words, `importInk.ts` old strokes, `words.ts` where each word is |
 | `src/app/state/` | `actions.ts` all that is done from menus, keys and dragging, each with its Undo, `app.ts` the one store, `saver.ts`, `savers.ts` all words not yet on disk, `library.ts` and `ask.ts` the doors, `trouble.ts`, `look.ts` |
 | `src/app/old/` | The dialog and the report; `run.ts` keeps the state while the dialog is closed |
