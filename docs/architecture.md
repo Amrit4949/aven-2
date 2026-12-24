@@ -24,7 +24,7 @@ The window shows and edits. It has no Node, no network and no file access; a str
 | `src/shared/search/parse.ts` | Typed words to a `Query` |
 | `src/shared/text/` | `tidy.ts` mends pasted text, `keyName.ts` names a key press |
 | `src/main/` | `main.ts` start, `window.ts` the window and how it closes, `doors.ts` the two doors, checked |
-| `src/main/library/` | `schema.ts` tables, `base.ts` database, `places.ts` spaces, notebooks, tags, tasks, settings, `notes.ts` notes, versions, files, `ink.ts` old records and the pen marks made from them, `library.ts` the `Library` itself, with all that takes in old notes, `search.ts`, `safety.ts` safety copies, `trouble.ts` why something failed, `recover.ts` mending, `lend.ts` a list of tables for a file that lost its own, `whole.ts` files written whole or not at all |
+| `src/main/library/` | `schema.ts` tables, `base.ts` database, `places.ts` spaces, notebooks, tags, tasks, settings, `notes.ts` notes, versions, files, lists, `order.ts` tags on many notes, renamed and taken off, a second copy, `ink.ts` old records and the pen marks made from them, `library.ts` the `Library` itself, with all that takes in old notes, `search.ts`, `safety.ts` safety copies, `trouble.ts` why something failed, `recover.ts` mending, `lend.ts` a list of tables for a file that lost its own, `whole.ts` files written whole or not at all |
 | `src/main/keeper/` | `keeper.ts` opens and checks the library, copies, mending, looking into a copy; `rescue.ts` words kept aside at closing |
 | `src/main/old/` | The old Aven's notes. `old.ts` answers the door; `profile.ts` (the old folder), `drive.ts`, `bundle.ts` read, all into the shape of `types.ts`; `turn.ts` one note, `files.ts` what stands beside it, `bring.ts` the run, `numbers.ts` its report; `ink.ts` places old pen marks, `oldPage.ts` opens the hidden page for it |
 | `src/old-page/` | That hidden page (`aven://old-page/`, built into `dist/old-page`): `sheet.css` the old app's three layouts, `sheet.ts` a note laid out in them, `main.ts` finds the words under the strokes and draws the page |
@@ -32,11 +32,13 @@ The window shows and edits. It has no Node, no network and no file access; a str
 | `src/editor/commands/` | `registry.ts` all writing commands, `table.ts`, `wrap.ts` |
 | `src/editor/plugins/` | `fitTable.ts`, `folding.ts`, `pictureView.ts`, `undoSteps.ts` |
 | `src/editor/pen/` | `penLayer.ts` drawing, `inkMark.ts` marks on words, `importInk.ts` old strokes, `words.ts` where each word is |
-| `src/app/state/` | `app.ts` the one store, `saver.ts`, `savers.ts` all words not yet on disk, `library.ts` and `ask.ts` the doors, `trouble.ts`, `look.ts` |
+| `src/app/state/` | `actions.ts` all that is done from menus, keys and dragging, each with its Undo, `app.ts` the one store, `saver.ts`, `savers.ts` all words not yet on disk, `library.ts` and `ask.ts` the doors, `trouble.ts`, `look.ts` |
 | `src/app/old/` | The dialog and the report; `run.ts` keeps the state while the dialog is closed |
 | `src/app/recover/` | The screen shown when the library cannot be opened |
-| `src/app/{shell,list,note,home,search,settings}/` | The screens |
-| `src/app/ui/` | Shared parts: `controls.tsx` (Button, IconButton, Menu, Segmented, Switch, Tick, Stepper, Dialog, Kbd), `layers.tsx` (Popover, useMenu, useLayer), `icons.ts`, `Tips.tsx` |
+| `src/app/{note,home,search,settings}/` | The other screens |
+| `src/app/list/` | `NoteList.tsx`, `ListRow.tsx`, `useRows.ts` what pointer and keys do, `NoteMenu.tsx`, `SeveralBar.tsx`, `Resizer.tsx` |
+| `src/app/shell/` | `Sidebar.tsx`, `SideRow.tsx` a row and its renaming, `placeMenu.tsx` what a right press offers, `sideDrag.ts`, `sections.ts` |
+| `src/app/ui/` | Shared parts: `Menu.tsx` (with a field that filters), `pickers.tsx` (notebook, tag), `drag.ts`, `controls.tsx` (Button, IconButton, Segmented, Switch, Tick, Stepper, Dialog, Kbd), `layers.tsx` (Popover, useMenu, useLayer), `icons.ts`, `Tips.tsx` |
 | `mockups/` | Screens drawn with the real parts, not connected yet |
 | `test/` | `*.test.ts` quick tests, `fixtures/` made-up notes, `app/` tests that use the real app |
 
@@ -63,7 +65,9 @@ Typing makes a ProseMirror transaction. `useOpenNote` hears `update` and tells t
 
 Rules that keep this safe:
 
-- Move, pin, trash and tags do not change `rev`, so they never collide with typing.
+- Move, pin, trash and tags do not change `rev`, so they never collide with typing. Each answers what it changed (`move` the notebooks from before, `renameTag` a `TagChange`), and Undo hands that back.
+- After a save the window reads again only the first 200 rows of its list (`freshen`); places, counts and a long list are read when something else changes (`refresh`).
+- A new note, a move or an Undo never puts a note into a removed notebook: it goes to the Inbox.
 - `openDoc(editor, doc)` is the only way to put a note into the editor. It starts a new undo history and returns a function that reads the note; that function throws once another note is open.
 - A new note is only written when something is typed (`Spot.draft`).
 

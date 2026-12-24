@@ -14,13 +14,23 @@ Title bar (40 px): the mark, back, forward, room to drag, the Windows buttons. B
 
 ## Sidebar
 
-Search (opens the box, `Ctrl+K`), New note. Home, Notes, Tasks. Pinned. Notebooks by space, with a count each; the Inbox is first. Tags, one inside the other. *Clips, only when there are any (4). Saved searches (9).* Settings at the foot.
+Search (opens the box, `Ctrl+K`), New note. Home, Notes, Tasks, and Clips when there are any. Then Pinned, Notebooks by space (with a count each; the Inbox is first) and Tags, one inside the other. *Saved searches (9).* At the foot Settings and ⋯ for the sidebar's own menu.
 
-- A press opens the place. The name of a section folds it. The + makes a notebook. *Right press or the ⋯ that shows on hover: rename, move to a space, delete; drag to order, drag notes onto a notebook (4).*
+- A press opens the place; on a space it shows all its notes. The name of a section folds it, and that is remembered. The + makes a notebook, whose name is typed in its row.
+- Right press, the menu key, or the ⋯ that shows on hover. A notebook: new note here, rename, move to a space, move up or down, delete (its notes go to the Inbox). The Inbox: new note only. A space: new notebook here, rename, move up or down, delete (its notebooks stay). A tag: rename (also the tags inside it; two of one name become one), delete (the tags inside it stay).
+- A section title: move up or down, hide, and which are shown. New notebook and new space are in the menu of the Notebooks title and of the sidebar itself.
+- Drag notes onto a notebook (they move) or a tag (they get it). Drag a notebook between two others, or onto a space. Drag sections among each other. Escape leaves everything as it was.
+- Each of these says what it did, with Undo for 6 seconds.
 
 ## List
 
-Name of the place, number of notes, sort, new note here. A row: notebook (when the place mixes several) and time, name in bold, two lines of words, a small picture. Pinned notes first. *Filter field, several at once with Ctrl or Shift, a bar for them, right press menu, drag the edge to resize (4).*
+Name of the place, number of notes, filter, sort, new note here. A row: notebook (when the place mixes several) and time, name in bold, two lines of words, a small picture. Pinned notes first. 200 rows, and 200 more as the end comes near.
+
+- **Filter**: a field that knows the words of the search; Escape empties it, then closes it.
+- **Several**: Ctrl+press adds one, Shift+press or Shift and the arrows a row of them, Ctrl+A all of the list. A bar takes the head's place: how many, move, tag, pin, trash, close. In a very narrow list these stand behind ⋯.
+- **Right press** or the menu key: open, pin, move to, add tag, duplicate, move to trash. In the trash: restore.
+- **Keys**: ↑ ↓ from note to note (it opens a moment after the last press), Home, End, Enter goes into the note, Delete moves to the trash.
+- **Width**: drag the right edge (in a wide window), 280 to 400; two presses set 320; ← → when it has the focus.
 
 ## Note
 
@@ -31,7 +41,7 @@ Name of the place, number of notes, sort, new note here. A row: notebook (when t
 | Page | title, then the note |
 | Foot | tags, add tag, whether it is saved |
 
-- **⋯ Actions**: pin, fold all, open all, history, move to trash; *find (5), comments (5), what links here (5), duplicate (4), copy a link (5), export and print (13)*. **Appearance**: text size, width, paper, font, of this note.
+- **⋯ Actions**: pin, duplicate, fold all, open all, history, move to trash; *find (5), comments (5), what links here (5), copy a link (5), export and print (13)*. **Appearance**: text size, width, paper, font, of this note.
 - **Over chosen words**: B I U S, highlight, key term, size, x² x₂, link; *comment (5), make a task (8), ask the helper (11)*.
 - **Insert**: table, hidden answer, callout, to-do, code block, divider, link; *picture and file (6), drawing (7), recording (12), date (5)*.
 - **Table**: a + between any two rows or columns; the grips open a menu: insert, move, colour, fit to words, same widths, header, merge, delete. Drag a line to change widths. It never gets wider than the page.
