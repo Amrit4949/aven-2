@@ -195,7 +195,8 @@ export function Sidebar() {
       aria-label="Library"
       // The sidebar's own menu, wherever no row or title has one.
       onContextMenu={(e) => {
-        if (!(e.target as Element).closest('input')) open({ kind: 'sidebar' })(menuAt(e));
+        // An open menu is a child of this in React though not on the page, so a press in it arrives here too.
+        if (!(e.target as Element).closest('input, .layer')) open({ kind: 'sidebar' })(menuAt(e));
       }}
     >
       <button type="button" className="field side-search" onClick={() => set({ dialog: 'search' })}>

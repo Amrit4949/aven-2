@@ -122,6 +122,21 @@ check('a note dragged onto a tag gets it', await until(() => tagged('revise') ==
 await undo();
 check('Undo takes it off', await until(() => tagged('revise') === 1), String(tagged('revise')));
 
+// ---- dropping where nothing is taken ----------------------------------------------------------------
+await rows.nth(3).click();
+await until(async () => (await titleShown()) !== '');
+await wait(400);
+const openText = () => page.locator('.note').textContent();
+const onPage = await openText();
+const title = await titleShown();
+await drag(rows.nth(4), page.locator('.note'));
+await drag(rows.nth(4), page.locator('.note-title'));
+await wait(800);
+check(
+  'a note dropped on the page or the title puts nothing there',
+  (await openText()) === onPage && (await titleShown()) === title,
+);
+
 // ---- pinning, and the trash ------------------------------------------------------------------------
 await side('Notes').click();
 await rows.first().waitFor();

@@ -330,6 +330,8 @@ body,
   border-radius: var(--r-md);
   content-visibility: auto;
   contain-intrinsic-size: auto 92px;
+  /* A press with Shift chooses rows; it must not mark their words. */
+  user-select: none;
 }
 .list-row::after {
   content: '';

@@ -3,7 +3,7 @@
 
 import { useRef } from 'react';
 import type { Sort } from '../../main/library/search';
-import { inTrash, placeName, useApp } from '../state/app';
+import { inTrash, placeKey, placeName, useApp } from '../state/app';
 import { IconButton } from '../ui/controls';
 import { Icon } from '../ui/Icon';
 import { Popover, useMenu } from '../ui/layers';
@@ -47,6 +47,7 @@ export function NoteList() {
   const marked = new Set(chosen);
   const tabStop = list.notes.some((n) => n.id === noteId) ? noteId : list.notes[0]?.id;
   const { menu } = rows;
+  const picked = list.notes.filter((n) => marked.has(n.id));
   const inMenu = new Set(menu?.ids);
   const closeFilter = () => {
     setFilter(null);
@@ -55,7 +56,7 @@ export function NoteList() {
   return (
     <section className="note-list" aria-label={name}>
       {chosen.length ? (
-        <SeveralBar ids={chosen} notes={list.notes.filter((n) => marked.has(n.id))} trash={trash} />
+        <SeveralBar ids={chosen} notes={picked} trash={trash} />
       ) : (
         <header className="list-head">
           <h1 className="cut" data-cut={name}>
@@ -123,7 +124,7 @@ export function NoteList() {
       )}
       <div
         // Another place starts from its top; the same place keeps where it was scrolled to.
-        key={JSON.stringify(place)}
+        key={placeKey(place)}
         className="list-rows"
         role="listbox"
         aria-label="Notes"
@@ -160,6 +161,7 @@ export function NoteList() {
           <NoteMenu
             ids={menu.ids}
             notes={list.notes.filter((n) => inMenu.has(n.id))}
+            trash={trash}
             onOpen={menu.ids.length === 1 && !trash ? () => openNote(menu.ids[0]!) : undefined}
             close={rows.closeMenu}
           />

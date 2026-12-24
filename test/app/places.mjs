@@ -22,6 +22,18 @@ check('a new notebook starts with its name to type', await until(async () => (aw
 await page.keyboard.type('History');
 await page.keyboard.press('Enter');
 check('Enter keeps it', await until(() => order().includes('History')), order());
+await side('History').click();
+await side('History').click({ button: 'right' });
+await menuRow('Rename').click();
+await page.keyboard.type('Histories');
+await page.keyboard.press('Enter');
+await until(async () => (await head()) === 'Histories');
+check(
+  'a renamed notebook that is open stays lit, under its new name',
+  (await side('Histories').getAttribute('aria-current')) === 'page',
+);
+await undo();
+await until(() => !order().includes('Histories'));
 await side('History').click({ button: 'right' });
 await menuRow('Rename').click();
 await page.keyboard.type('Nothing of this');

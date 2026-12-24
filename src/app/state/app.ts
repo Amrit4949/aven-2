@@ -45,7 +45,9 @@ export interface Toast {
   text: string;
   action?: { label: string; run: () => void | Promise<void> };
 }
-export const samePlace = (a: Place, b: Place) => JSON.stringify(a) === JSON.stringify(b);
+/** The same notes, whatever the place was called when one went there. */
+export const placeKey = (p: Place): string => `${p.view} ${p.view === 'notes' ? JSON.stringify(p.where) : ''}`;
+export const samePlace = (a: Place, b: Place) => placeKey(a) === placeKey(b);
 
 interface App {
   spot: Spot;

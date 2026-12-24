@@ -3,7 +3,7 @@
 import { useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
 import type { NoteHead } from '../../main/library/library';
 import { trashNotes } from '../state/actions';
-import { inTrash, listWhere, useApp } from '../state/app';
+import { inTrash, listWhere, placeKey, useApp } from '../state/app';
 import { library } from '../state/library';
 import { dragged } from '../ui/drag';
 import { menuAt, type Anchor } from '../ui/layers';
@@ -87,7 +87,10 @@ export function useRows() {
       from.current = note.id;
       if (app().chosen.length) app().set({ chosen: [] });
       // In a small window an open note hides the list, so there only Enter opens.
-      if (window.innerWidth >= 900) soon.current = setTimeout(() => open(note), SETTLE);
+      const here = placeKey(app().spot.place);
+      // Not if one went somewhere else in the meantime.
+      const settled = () => placeKey(app().spot.place) === here && open(note);
+      if (window.innerWidth >= 900) soon.current = setTimeout(settled, SETTLE);
     };
 
     const last = async (shift: boolean) => {

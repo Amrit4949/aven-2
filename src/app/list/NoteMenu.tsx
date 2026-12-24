@@ -13,10 +13,12 @@ interface Props {
   ids: string[];
   notes: NoteHead[];
   onOpen?: (() => void) | undefined;
+  /** In the list of the trash: there the only thing to do is to bring notes back. */
+  trash?: boolean;
   close: () => void;
 }
 
-export function NoteMenu({ ids, notes, onOpen, close }: Props) {
+export function NoteMenu({ ids, notes, onOpen, trash, close }: Props) {
   const [page, setPage] = useState<'main' | 'move' | 'tag'>('main');
   const set = useApp((s) => s.set);
   const one = ids.length === 1 ? notes[0] : undefined;
@@ -39,7 +41,7 @@ export function NoteMenu({ ids, notes, onOpen, close }: Props) {
     );
   if (page === 'tag') return <TagPicker has={one?.tags} onPick={(tag) => pick(() => void addTag(ids, tag))()} />;
 
-  if (notes.length === ids.length && notes.every((n) => n.trashedAt !== null))
+  if (trash || (notes.length === ids.length && notes.every((n) => n.trashedAt !== null)))
     return (
       <Menu
         label="This note"

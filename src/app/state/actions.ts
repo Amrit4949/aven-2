@@ -99,12 +99,9 @@ export async function trashNotes(ids: string[]): Promise<void> {
 
 export async function restoreNotes(ids: string[]): Promise<void> {
   const back = await library.restore(ids);
-  app().reopen(); // the open note may be one of them, and can be written in again
   if (!back.length) return app().refresh();
-  await done(said(back.length, 'restored'), async () => {
-    await library.trash(back);
-    app().reopen();
-  });
+  // An open note that comes back, or goes again, is told by `touch`: it can be written in again, or not.
+  await done(said(back.length, 'restored'), () => library.trash(back));
 }
 
 export async function duplicateNote(id: string): Promise<void> {
