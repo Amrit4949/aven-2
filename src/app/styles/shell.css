@@ -279,6 +279,7 @@ body,
 }
 
 .note-list {
+  container-type: inline-size;
   position: relative;
   width: var(--list-width, 320px);
   flex: none;
@@ -366,6 +367,28 @@ body,
 .several-count {
   font-weight: 600;
   white-space: nowrap;
+}
+.several .if-narrow {
+  display: none;
+}
+/* Half a small screen with large letters: what does not fit in the head goes behind one button. */
+@container (width < 250px) {
+  .list-head {
+    gap: 0;
+    padding-left: 6px;
+  }
+  .list-head .list-count,
+  .several .if-wide {
+    display: none;
+  }
+  .several .if-narrow {
+    display: inline-grid;
+  }
+}
+@media (width < 420px) {
+  .window[data-size='small'] .sidebar {
+    width: 160px;
+  }
 }
 .list-filter {
   flex: none;
