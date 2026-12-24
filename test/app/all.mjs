@@ -15,7 +15,7 @@ await app.close();
 clean(profile);
 
 // The longest first, so that the short ones fill the gaps.
-const parts = ['oldStop', 'old', 'held', 'trash', 'safety', 'run', 'keys', 'quiet'];
+const parts = ['oldStop', 'old', 'held', 'safety', 'run', 'keys', 'quiet'];
 let bad = 0;
 const runPart = (part) =>
   new Promise((done) => {
@@ -31,6 +31,10 @@ const runPart = (part) =>
       done();
     });
   });
+/* This one rests the pointer on a toast for more than six seconds. All parts share one screen, and whenever
+   another window opens or goes, the system tells the window below where the real mouse stands: the toast
+   then sees the pointer leave, and is right to go. So it runs while nothing else does. */
+await runPart('trash');
 const lane = async () => {
   for (let part = parts.shift(); part; part = parts.shift()) await runPart(part);
 };
