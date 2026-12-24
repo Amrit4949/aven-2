@@ -49,67 +49,6 @@ export function IconButton({ icon, label, keys, on, small, className, ...rest }:
   );
 }
 
-export interface MenuRow {
-  icon?: IconName;
-  label: string;
-  keys?: string;
-  on?: boolean;
-  danger?: boolean;
-  sub?: boolean;
-  off?: boolean;
-  swatch?: string;
-  onPick?: () => void;
-}
-/** Sections of rows. A row with nothing to do is never shown: `off` is only for "not possible here". */
-export function Menu({
-  sections,
-  search,
-  className,
-  label,
-}: {
-  sections: { title?: string; rows: MenuRow[] }[];
-  search?: string;
-  className?: string;
-  label: string;
-}) {
-  return (
-    <div className={cx('menu', className)} role="menu" aria-label={label}>
-      {search && (
-        <div className="menu-search field">
-          <Icon name="search" size={16} />
-          <input placeholder={search} aria-label={search} />
-        </div>
-      )}
-      {sections.map((s, i) => (
-        <div className="menu-section" role="group" aria-label={s.title} key={s.title ?? i}>
-          {s.title && <div className="menu-title">{s.title}</div>}
-          {s.rows.map((r) => (
-            <button
-              type="button"
-              key={r.label}
-              role={r.on === undefined ? 'menuitem' : 'menuitemcheckbox'}
-              aria-checked={r.on}
-              disabled={r.off}
-              className={cx('menu-row', r.on && 'is-on', r.danger && 'is-danger')}
-              onClick={r.onPick}
-            >
-              {r.swatch ? (
-                <i className="swatch" style={{ background: r.swatch }} />
-              ) : (
-                r.icon && <Icon name={r.icon} size={16} />
-              )}
-              <span className="menu-label">{r.label}</span>
-              {r.keys && <Kbd keys={r.keys} />}
-              {r.sub && <Icon name="right" size={14} />}
-              {r.on && !r.keys && <Icon name="check" size={16} />}
-            </button>
-          ))}
-        </div>
-      ))}
-    </div>
-  );
-}
-
 export function Segmented<T extends string>({
   value,
   options,

@@ -8,7 +8,7 @@ import { penKey } from '../../editor/pen/penLayer';
 import type { Note } from '../../main/library/library';
 import { useApp } from '../state/app';
 import { library } from '../state/library';
-import { restore } from '../state/trash';
+import { restoreNotes } from '../state/actions';
 import { Button } from '../ui/controls';
 import { Icon } from '../ui/Icon';
 import { Popover, useMenu } from '../ui/layers';
@@ -53,7 +53,7 @@ export function NoteView() {
         <div className="trash-bar" role="status">
           <Icon name="trash" size={16} />
           <span>This note is in the trash</span>
-          <Button kind="secondary" label="Restore" onClick={() => void restore([note.id])} />
+          <Button kind="secondary" label="Restore" onClick={() => void restoreNotes([note.id])} />
         </div>
       ) : drawing ? (
         <PenBar editor={editor} />

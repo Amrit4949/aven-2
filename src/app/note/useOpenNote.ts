@@ -54,7 +54,7 @@ function saverFor(note: Note): Saver {
     refused: async (change) => {
       const now = await library.readNote(note.id);
       await library.createNote({
-        notebookId: note.notebookId,
+        notebookId: now.notebookId,
         title: `${change.title ?? now.title} (second copy)`,
         doc: change.doc ?? now.doc,
       });
@@ -83,6 +83,10 @@ export function useOpenNote(editor: Editor) {
   const notebookId = useApp((s) => s.spot.draft?.notebookId);
   const [note, setNote] = useState<Note | null>(null);
   const saver = useRef<Saver | null>(null);
+  const latest = useRef<Note | null>(null);
+  useEffect(() => {
+    latest.current = note;
+  }, [note]);
   const readWords = useRef<() => NoteDoc>(emptyDoc);
 
   useEffect(() => {
@@ -133,7 +137,10 @@ export function useOpenNote(editor: Editor) {
     const id = useApp.getState().spot.noteId;
     if (!id) return;
     const now = await library.readNote(id).catch(() => null);
-    if (now)
+    const shown = latest.current;
+    // Into the trash or out of it: whether it may be written in changes, so it is put in anew.
+    if (now && shown?.id === id && (shown.trashedAt === null) !== (now.trashedAt === null)) useApp.getState().reopen();
+    else if (now)
       setNote((n) =>
         n?.id === id
           ? { ...n, tags: now.tags, notebookId: now.notebookId, pinnedAt: now.pinnedAt, trashedAt: now.trashedAt }
@@ -148,6 +155,22 @@ export function useOpenNote(editor: Editor) {
     saver.current.change({});
     await saver.current.flush();
   }, []);
+  // A move, a tag or a pin made somewhere else: the strip and the foot show it. The words, the caret and
+  // the undo history stay as they are.
+  useEffect(
+    () =>
+      useApp.subscribe((s, before) => {
+        if (s.touched !== before.touched) void reload();
+      }),
+    [reload],
+  );
+  // Enter in the list goes into the note, once it is open.
+  const enter = useApp((s) => s.enter);
+  useEffect(() => {
+    if (!enter || enter !== note?.id) return;
+    editor.view.focus();
+    useApp.getState().set({ enter: null });
+  }, [editor, enter, note]);
   // A new note is ready for words at once.
   const isNew = note?.rev === 0;
   useEffect(() => {

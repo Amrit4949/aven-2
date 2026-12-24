@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import * as table from '../../editor/commands/table';
 import type { TableMenuRequest } from '../../editor/plugins/fitTable';
 import { CELL_COLOURS } from '../../editor/schema/nodes';
-import { Menu, type MenuRow } from '../ui/controls';
+import { Menu, type MenuRow } from '../ui/Menu';
 import { pointAnchor, Popover } from '../ui/layers';
 
 const NAMES: Record<string, string> = {

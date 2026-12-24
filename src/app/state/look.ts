@@ -8,9 +8,21 @@ export interface Look {
   listOpen: boolean;
   listWidth: number;
   penSmart: boolean;
+  /** The sections of the sidebar that are folded. */
+  folded: string[];
+  /** The notebooks notes were last moved to, the newest first. */
+  recentBooks: string[];
 }
 const KEY = 'aven.look';
-const START: Look = { theme: 'light', scale: 1, listOpen: true, listWidth: 320, penSmart: true };
+const START: Look = {
+  theme: 'light',
+  scale: 1,
+  listOpen: true,
+  listWidth: 320,
+  penSmart: true,
+  folded: [],
+  recentBooks: [],
+};
 
 export function readLook(): Look {
   try {

@@ -3,7 +3,8 @@
 import { useState } from 'react';
 import { PAD, padsOf, type Pad } from '../../shared/pads';
 import { useApp } from '../state/app';
-import { IconButton, Menu } from '../ui/controls';
+import { IconButton } from '../ui/controls';
+import { Menu } from '../ui/Menu';
 import { Popover, useLayer, useMenu } from '../ui/layers';
 import { useKept } from './useKept';
 

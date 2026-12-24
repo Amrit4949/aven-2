@@ -5,7 +5,8 @@ import { useEditorState } from '@tiptap/react';
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { COMMANDS, last, sizeAt, type CommandId } from '../../editor/commands/registry';
 import { HIGHLIGHTS } from '../../editor/schema/marks';
-import { Button, IconButton, Menu, Stepper, type MenuRow } from '../ui/controls';
+import { Button, IconButton, Stepper } from '../ui/controls';
+import { Menu, type MenuRow } from '../ui/Menu';
 import { Icon } from '../ui/Icon';
 import { Popover, useMenu } from '../ui/layers';
 

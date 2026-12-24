@@ -25,8 +25,21 @@ export type Dialog = 'search' | 'settings' | 'history' | 'copies' | 'bring' | nu
 export const HOME: Place = { view: 'home' };
 export const ALL: Place = { view: 'notes', name: 'Notes', where: {} };
 export const inNotebook = (b: Notebook): Place => ({ view: 'notes', name: b.name, where: { notebookId: b.id } });
+export const inSpace = (s: Space): Place => ({ view: 'notes', name: s.name, where: { spaceId: s.id } });
 export const withTag = (tag: string): Place => ({ view: 'notes', name: `#${tag}`, where: { tag } });
+export const CLIPS: Place = { view: 'notes', name: 'Clips', where: { clips: true } };
 export const TRASH: Place = { view: 'notes', name: 'Trash', where: { trashed: true } };
+/** A list shows this many notes at first, and this many more each time its end comes near. */
+export const PAGE = 200;
+/** What a list asks the library for: the place, narrowed by what is typed in its filter. */
+export const listWhere = (where: Where, filter: string | null): Where =>
+  filter?.trim() ? { ...where, query: filter, keepOrder: true } : where;
+/** The name of a place as it is now: a notebook or space may have been renamed since one went there. */
+export function placeName(place: Place & { view: 'notes' }, notebooks: Notebook[], spaces: Space[]): string {
+  const { notebookId, spaceId } = place.where;
+  const named = notebookId ? notebooks.find((b) => b.id === notebookId) : spaces.find((s) => s.id === spaceId);
+  return named?.name ?? place.name;
+}
 export const inTrash = (p: Place): boolean => p.view === 'notes' && p.where.trashed === true;
 export interface Toast {
   text: string;
@@ -46,6 +59,20 @@ interface App {
   recent: NoteHead[];
   settings: Record<string, unknown>;
   list: { notes: NoteHead[]; total: number };
+  /** How many rows of the list are loaded. */
+  limit: number;
+  /** What stands in the list's filter; null while the field is closed. */
+  filter: string | null;
+  /** The notes chosen in the list, to do one thing with all of them. */
+  chosen: string[];
+  /** How many notes were clipped from elsewhere. */
+  clips: number;
+  /** The row of the sidebar whose name is being typed: "notebook:…", "space:…" or "tag:…". */
+  editing: string | null;
+  /** Put the caret into this note as soon as it is open. */
+  enter: string | null;
+  /** Counts up when something beside the words of notes changed, so that the open note looks again. */
+  touched: number;
   sort: Sort;
   look: Look;
   full: boolean;
@@ -68,10 +95,15 @@ interface App {
   forward: () => void;
   /** Reads the list and the sidebar again, after something in the library changed. */
   refresh: () => Promise<void>;
+  loadMore: () => Promise<void>;
   setSort: (sort: Sort) => void;
+  setFilter: (filter: string | null) => void;
+  touch: () => void;
+  /** Changes places that are gone or have another name, here and in Back and Forward. */
+  movePlaces: (to: (place: Place) => Place) => void;
   setLook: (look: Partial<Look>) => void;
   setSetting: (key: string, value: unknown) => void;
-  set: (part: Partial<Pick<App, 'full' | 'dialog' | 'news' | 'toast'>>) => void;
+  set: (part: Partial<Pick<App, 'full' | 'dialog' | 'news' | 'toast' | 'chosen' | 'editing' | 'enter'>>) => void;
 }
 
 /** Saves every word that is waiting. Answers whether nothing is left to save. */
@@ -100,7 +132,9 @@ export const useApp = create<App>((set, get) => {
     if (fresh && spot.noteId !== fresh) void leaveFresh().then(() => get().refresh());
     else void openNoteSaver.flush();
     if (spot.draft) fresh = spot.noteId;
-    set({ spot, dialog: null, ...rest });
+    // In another place the list starts from its top, unfiltered and with nothing chosen.
+    const list = samePlace(spot.place, get().spot.place) ? {} : { limit: PAGE, filter: null, chosen: [] };
+    set({ spot, dialog: null, ...list, ...rest });
     void get().refresh();
   };
   const step = (from: 'past' | 'next', to: 'past' | 'next') => {
@@ -125,6 +159,13 @@ export const useApp = create<App>((set, get) => {
     recent: [],
     settings: {},
     list: { notes: [], total: 0 },
+    limit: PAGE,
+    filter: null,
+    chosen: [],
+    clips: 0,
+    editing: null,
+    enter: null,
+    touched: 0,
     sort: 'updated',
     look: readLook(),
     full: false,
@@ -165,7 +206,9 @@ export const useApp = create<App>((set, get) => {
     newNote: () => {
       const { place } = get().spot;
       const here = place.view === 'notes' && !inTrash(place) ? place : ALL;
-      visit({ place: here, noteId: crypto.randomUUID(), draft: { notebookId: here.where.notebookId ?? 'inbox' } });
+      const { notebookId, spaceId } = here.where;
+      const inside = spaceId ? get().notebooks.find((b) => b.spaceId === spaceId)?.id : undefined;
+      visit({ place: here, noteId: crypto.randomUUID(), draft: { notebookId: notebookId ?? inside ?? 'inbox' } });
     },
     back: () => step('past', 'next'),
     forward: () => step('next', 'past'),
@@ -173,10 +216,13 @@ export const useApp = create<App>((set, get) => {
       const mine = (asked += 1);
       const changes = settingsChanged;
       const { place } = get().spot;
-      const [list, all, pinned, spaces, notebooks, tags, tasks, settings] = await Promise.all([
-        place.view === 'notes' ? library.list(place.where, get().sort) : get().list,
+      const [list, all, pinned, clipped, spaces, notebooks, tags, tasks, settings] = await Promise.all([
+        place.view === 'notes'
+          ? library.list(listWhere(place.where, get().filter), get().sort, get().limit)
+          : get().list,
         library.list({ byTimeOnly: true }, 'updated', 12),
-        library.list({ pinned: true }, 'updated', 20),
+        library.list({ pinned: true }, 'updated', 100_000),
+        library.list({ clips: true }, 'updated', 1),
         library.spaces(),
         library.notebooks(),
         library.tags(),
@@ -185,14 +231,30 @@ export const useApp = create<App>((set, get) => {
       ]);
       // Only the newest answer counts: a slow one must never put an old list back.
       if (mine !== asked) return;
-      set({ list, recent: all.notes, pinned: pinned.notes, spaces, notebooks, tags, tasks });
+      set({ list, recent: all.notes, pinned: pinned.notes, clips: clipped.total, spaces, notebooks, tags, tasks });
       // Nor may it put back a setting that was changed here while it was on its way.
       // Nor may it hide words that could not be written and are only in this window.
       if (changes === settingsChanged) set({ settings: { ...settings, ...unkeptSettings() } });
     },
+    loadMore: async () => {
+      const { limit, list } = get();
+      // Only when what was asked for has come, and there is more.
+      if (list.notes.length < limit || list.notes.length >= list.total) return;
+      set({ limit: limit + PAGE });
+      await get().refresh();
+    },
     setSort: (sort) => {
       set({ sort });
       void get().refresh();
+    },
+    setFilter: (filter) => {
+      set({ filter, chosen: [], limit: PAGE });
+      void get().refresh();
+    },
+    touch: () => set({ touched: get().touched + 1 }),
+    movePlaces: (to) => {
+      const moved = (s: Spot): Spot => ({ ...s, place: to(s.place) });
+      set({ spot: moved(get().spot), past: get().past.map(moved), next: get().next.map(moved) });
     },
     setLook: (part) => {
       const look = { ...get().look, ...part };

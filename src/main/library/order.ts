@@ -6,6 +6,7 @@
 import { randomUUID } from 'node:crypto';
 import { shortId, WITH_ID } from '../../shared/doc/ids';
 import type { DocMark, DocNode, NoteDoc } from '../../shared/doc/types';
+import { tagName } from '../../shared/text/tagName';
 import { OldInk } from './ink';
 
 /** What a change of tags did: links taken off and put on, and tags that went or were made. */
@@ -17,16 +18,6 @@ export interface TagChange {
   /** How many notes outside the trash it touched. */
   notes: number;
 }
-
-/** A tag as it is kept: no "#" in front, no empty parts, no space at the ends of a part. */
-export const tagName = (typed: string): string =>
-  typed
-    .trim()
-    .replace(/^#+/, '')
-    .split('/')
-    .map((p) => p.trim())
-    .filter(Boolean)
-    .join('/');
 
 const nothing = (): TagChange => ({ off: [], on: [], gone: [], made: [], notes: 0 });
 const key = ([note, tag]: [string, string]) => `${note}\n${tag}`;

@@ -5,9 +5,11 @@ import { useState } from 'react';
 import type { Note, PageLook } from '../../main/library/library';
 import { NOTE_SIZES } from '../../shared/doc/look';
 import { ALL, inNotebook, useApp } from '../state/app';
-import { library } from '../state/library';
-import { moveToTrash, restore } from '../state/trash';
-import { Button, IconButton, Menu, Segmented, Stepper, type MenuRow } from '../ui/controls';
+import { duplicateNote, moveNotes, pinNotes, restoreNotes } from '../state/actions';
+import { moveToTrash } from '../state/trash';
+import { Button, IconButton, Segmented, Stepper } from '../ui/controls';
+import { Menu, type MenuRow } from '../ui/Menu';
+import { MovePicker } from '../ui/pickers';
 import { Icon } from '../ui/Icon';
 import { Popover, useMenu } from '../ui/layers';
 import { useWindowSize } from '../ui/useWindowSize';
@@ -74,12 +76,13 @@ export function TopBar({ editor, note, change, reload, write }: Props) {
       <IconButton icon="more" label="Note options" onClick={more.toggle} />
       {move.anchor && (
         <Popover at={move.anchor} onClose={move.close}>
-          <MoveMenu
-            note={note}
-            write={write}
-            done={async () => {
+          <MovePicker
+            current={note.notebookId}
+            onPick={(to) => {
               move.close();
-              await reload();
+              void write()
+                .then(() => moveNotes([note.id], to))
+                .then(reload);
             }}
           />
         </Popover>
@@ -90,32 +93,6 @@ export function TopBar({ editor, note, change, reload, write }: Props) {
         </Popover>
       )}
     </header>
-  );
-}
-
-function MoveMenu({ note, write, done }: { note: Note; write: () => Promise<void>; done: () => Promise<void> }) {
-  const notebooks = useApp((s) => s.notebooks);
-  const spaces = useApp((s) => s.spaces);
-  const rows = (list: typeof notebooks): MenuRow[] =>
-    list.map((b) => ({
-      icon: 'notebook',
-      label: b.name,
-      on: b.id === note.notebookId,
-      onPick: () =>
-        void write()
-          .then(() => library.move([note.id], b.id))
-          .then(done),
-    }));
-  return (
-    <Menu
-      label="Move to"
-      sections={[
-        { title: 'Move to', rows: rows(notebooks.filter((b) => !b.spaceId)) },
-        ...spaces
-          .map((s) => ({ title: s.name, rows: rows(notebooks.filter((b) => b.spaceId === s.id)) }))
-          .filter((s) => s.rows.length),
-      ]}
-    />
   );
 }
 
@@ -159,7 +136,7 @@ function NoteMenu({ editor, note, change, reload, write, close }: Props & { clos
           sections={
             trashed
               ? [
-                  { rows: [{ icon: 'back', label: 'Restore', onPick: act(() => restore([note.id])) }] },
+                  { rows: [{ icon: 'back', label: 'Restore', onPick: act(() => restoreNotes([note.id])) }] },
                   { rows: folding },
                 ]
               : [
@@ -168,7 +145,15 @@ function NoteMenu({ editor, note, change, reload, write, close }: Props & { clos
                       {
                         icon: 'pin',
                         label: note.pinnedAt ? 'Unpin' : 'Pin to the sidebar',
-                        onPick: act(() => write().then(() => library.pin([note.id], !note.pinnedAt))),
+                        onPick: act(() => write().then(() => pinNotes([note.id], !note.pinnedAt))),
+                      },
+                      {
+                        icon: 'copy',
+                        label: 'Duplicate',
+                        onPick: () => {
+                          close();
+                          void write().then(() => duplicateNote(note.id));
+                        },
                       },
                       ...folding,
                       {
