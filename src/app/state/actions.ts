@@ -4,6 +4,7 @@
 import type { TagChange } from '../../main/library/library';
 import type { Notebook, Space } from '../../main/library/places';
 import { tagName } from '../../shared/text/tagName';
+import { readSections } from '../shell/sections';
 import type { Destination } from '../ui/pickers';
 import { ALL, inNotebook, inSpace, useApp, withTag, type Place } from './app';
 import { library } from './library';
@@ -239,4 +240,26 @@ export function setSections(next: unknown, text: string): void {
   const before = app().settings.sections ?? null;
   app().setSetting('sections', next);
   app().set({ toast: { text, action: { label: 'Undo', run: () => app().setSetting('sections', before) } } });
+}
+
+/** Opens the section a new row will stand in, and starts typing its name. */
+function name(row: string): void {
+  const { look, settings, setLook, setSetting, set } = app();
+  setLook({ folded: look.folded.filter((id) => id !== 'notebooks') });
+  const sections = readSections(settings.sections);
+  if (sections.hidden.includes('notebooks'))
+    setSetting('sections', { ...sections, hidden: sections.hidden.filter((id) => id !== 'notebooks') });
+  set({ editing: row });
+}
+
+export async function newNotebook(spaceId: string | null): Promise<void> {
+  const book = await library.saveNotebook({ name: 'New notebook', spaceId });
+  await app().refresh();
+  name(`notebook:${book.id}`);
+}
+
+export async function newSpace(): Promise<void> {
+  const space = await library.saveSpace({ name: 'New space' });
+  await app().refresh();
+  name(`space:${space.id}`);
 }

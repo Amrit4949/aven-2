@@ -35,6 +35,13 @@ export function useLayer(close: () => void): void {
 
 export type Anchor = Element | { getBoundingClientRect: () => DOMRect; contextElement?: Element };
 export const pointAnchor = (x: number, y: number): Anchor => ({ getBoundingClientRect: () => new DOMRect(x, y, 0, 0) });
+/** Where a menu opens: at the pointer for the right button, at the row itself for the menu key or Shift+F10,
+    so that a menu opened by a key takes the keys. */
+export function menuAt(e: React.MouseEvent): Anchor {
+  e.preventDefault();
+  e.stopPropagation();
+  return e.button === 2 ? pointAnchor(e.clientX, e.clientY) : e.currentTarget;
+}
 
 interface PopoverProps {
   at: Anchor;

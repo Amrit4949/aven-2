@@ -21,7 +21,15 @@ export function Tips() {
       setOver(null);
       if (el) timer = setTimeout(() => el.isConnected && setOver(el), WAIT);
     };
-    const find = (e: Event) => (e.target instanceof Element ? e.target.closest<HTMLElement>('[data-tip]') : null);
+    // `data-cut` is a name that has a tip only while it is cut off with "…".
+    const cut = (el: HTMLElement) => {
+      const words = el.querySelector<HTMLElement>('.cut') ?? el;
+      return words.scrollWidth > words.clientWidth;
+    };
+    const find = (e: Event) => {
+      const el = e.target instanceof Element ? e.target.closest<HTMLElement>('[data-tip], [data-cut]') : null;
+      return el && (el.dataset.tip !== undefined || cut(el)) ? el : null;
+    };
     const pointer = (e: Event) => show(find(e));
     const focus = (e: Event) => show((e.target as Element).matches(':focus-visible') ? find(e) : null);
     const away = () => show(null);
@@ -46,8 +54,8 @@ export function Tips() {
   }, [over]);
   if (!over) return null;
   return (
-    <div className="tip" ref={box} aria-hidden="true" key={over.dataset.tip}>
-      {over.dataset.tip}
+    <div className="tip" ref={box} aria-hidden="true" key={over.dataset.tip ?? over.dataset.cut}>
+      {over.dataset.tip ?? over.dataset.cut}
       {over.dataset.keys && <Kbd keys={over.dataset.keys} />}
     </div>
   );

@@ -93,6 +93,7 @@ button {
   color: var(--panel);
   font-size: 12px;
   font-weight: 600;
+  overflow-wrap: anywhere;
   pointer-events: none;
   opacity: 0;
 }

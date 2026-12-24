@@ -1,61 +1,48 @@
-/* Where everything is: search, new note, home, pinned notes, notebooks by space, tags. */
+/* Where everything is: search, new note, home, then pinned notes, notebooks by space and tags. */
 
 import { useState, type ReactNode } from 'react';
 import type { Notebook, Tag } from '../../main/library/places';
-import { ALL, HOME, inNotebook, samePlace, useApp, withTag, type Place } from '../state/app';
-import { library } from '../state/library';
+import { NoteMenu } from '../list/NoteMenu';
+import { newNotebook, renameNotebook, renameSpace, renameTag } from '../state/actions';
+import { ALL, CLIPS, HOME, inNotebook, inSpace, samePlace, useApp, withTag, type Place } from '../state/app';
 import { Button, IconButton, Kbd } from '../ui/controls';
 import { Icon } from '../ui/Icon';
-import type { IconName } from '../ui/icons';
+import { menuAt, Popover, type Anchor } from '../ui/layers';
+import { PlaceMenu, type Target } from './placeMenu';
+import { RenameRow, Row } from './SideRow';
+import { readSections, SECTIONS, type SectionId } from './sections';
 
-function Row({
-  icon,
-  label,
-  count,
-  on,
-  onClick,
-  inner,
-}: {
-  icon: IconName;
-  label: string;
-  count?: number;
-  on?: boolean;
-  onClick: () => void;
-  inner?: boolean;
-}) {
-  return (
-    <button
-      type="button"
-      className={`side-row${on ? ' is-on' : ''}${inner ? ' is-inner' : ''}`}
-      aria-current={on ? 'page' : undefined}
-      onClick={onClick}
-    >
-      <Icon name={icon} size={16} />
-      <span className="side-label">{label}</span>
-      {count ? <span className="side-count tnum">{count}</span> : null}
-    </button>
-  );
-}
+type Open = { at: Anchor; target: Target | { kind: 'note'; id: string } } | null;
 
 function Section({
-  title,
+  id,
   children,
   onAdd,
   addLabel,
+  onMenu,
 }: {
-  title: string;
+  id: SectionId;
   children: ReactNode;
   onAdd?: () => void;
   addLabel?: string;
+  onMenu: (at: Anchor) => void;
 }) {
-  const [open, setOpen] = useState(true);
+  const folded = useApp((s) => s.look.folded);
+  const setLook = useApp((s) => s.setLook);
+  const open = !folded.includes(id);
   return (
     <section className="side-section">
-      <div className="side-head">
-        <button type="button" className="side-title" aria-expanded={open} onClick={() => setOpen(!open)}>
-          {title}
+      <div className="side-head" onContextMenu={(e) => onMenu(menuAt(e))}>
+        <button
+          type="button"
+          className="side-title"
+          aria-expanded={open}
+          onClick={() => setLook({ folded: open ? [...folded, id] : folded.filter((x) => x !== id) })}
+        >
+          {SECTIONS[id]}
           <Icon name={open ? 'down' : 'right'} size={14} />
         </button>
+        <IconButton icon="more" label={`Options for ${SECTIONS[id]}`} small onClick={(e) => onMenu(e.currentTarget)} />
         {onAdd && <IconButton icon="plus" label={addLabel ?? 'Add'} small onClick={onAdd} />}
       </div>
       {open && children}
@@ -74,37 +61,154 @@ export function tagRows(tags: Tag[]): (Tag & { label: string; inner: boolean })[
 }
 
 export function Sidebar() {
-  const { spot, spaces, notebooks, tags, tasks, pinned, list, go, openNote, newNote, set, refresh } = useApp();
+  const app = useApp();
+  const { spot, spaces, notebooks, tags, tasks, pinned, clips, list, editing, settings, go, set } = app;
+  const [menu, setMenu] = useState<Open>(null);
   const at = (p: Place) => samePlace(spot.place, p);
+  const open = (target: NonNullable<Open>['target']) => (where: Anchor) => setMenu({ at: where, target });
+  const close = () => setMenu(null);
+
   const books = (all: Notebook[], inner = false) =>
-    all.map((b) => (
-      <Row
-        key={b.id}
-        icon={b.id === 'inbox' ? 'inbox' : 'notebook'}
-        label={b.name}
-        count={b.count}
-        inner={inner}
-        on={at(inNotebook(b))}
-        onClick={() => go(inNotebook(b))}
-      />
-    ));
+    all.map((b) =>
+      editing === `notebook:${b.id}` ? (
+        <RenameRow
+          key={b.id}
+          id={`notebook:${b.id}`}
+          icon="notebook"
+          name={b.name}
+          label="Name of the notebook"
+          inner={inner}
+          onKeep={(typed) => void renameNotebook(b, typed)}
+        />
+      ) : (
+        <Row
+          key={b.id}
+          id={`notebook:${b.id}`}
+          icon={b.id === 'inbox' ? 'inbox' : 'notebook'}
+          label={b.name}
+          count={b.count}
+          inner={inner}
+          on={at(inNotebook(b))}
+          onClick={() => go(inNotebook(b))}
+          onMenu={open({ kind: 'notebook', book: b })}
+        />
+      ),
+    );
+
+  const section: Record<SectionId, () => ReactNode> = {
+    pinned: () =>
+      pinned.length > 0 && (
+        <Section key="pinned" id="pinned" onMenu={open({ kind: 'section', id: 'pinned' })}>
+          {pinned.map((n) => (
+            <Row
+              key={n.id}
+              icon="pin"
+              label={n.title || n.firstLine || 'Untitled'}
+              on={spot.noteId === n.id}
+              onClick={() => app.openNote(n.id)}
+              onMenu={open({ kind: 'note', id: n.id })}
+            />
+          ))}
+        </Section>
+      ),
+    notebooks: () => (
+      <Section
+        key="notebooks"
+        id="notebooks"
+        onAdd={() => void newNotebook(null)}
+        addLabel="New notebook"
+        onMenu={open({ kind: 'section', id: 'notebooks' })}
+      >
+        {books(notebooks.filter((b) => !b.spaceId))}
+        {spaces.map((s) => (
+          <div key={s.id} className="side-space">
+            {editing === `space:${s.id}` ? (
+              <RenameRow
+                id={`space:${s.id}`}
+                icon="space"
+                name={s.name}
+                label="Name of the space"
+                onKeep={(typed) => void renameSpace(s, typed)}
+              />
+            ) : (
+              <Row
+                id={`space:${s.id}`}
+                icon="space"
+                label={s.name}
+                on={at(inSpace(s))}
+                onClick={() => go(inSpace(s))}
+                onMenu={open({ kind: 'space', space: s })}
+              />
+            )}
+            {books(
+              notebooks.filter((b) => b.spaceId === s.id),
+              true,
+            )}
+          </div>
+        ))}
+      </Section>
+    ),
+    tags: () =>
+      tags.length > 0 && (
+        <Section key="tags" id="tags" onMenu={open({ kind: 'section', id: 'tags' })}>
+          {tagRows(tags).map((t) =>
+            editing === `tag:${t.path}` ? (
+              <RenameRow
+                key={t.path}
+                id={`tag:${t.path}`}
+                icon="tag"
+                name={t.path}
+                label="Name of the tag"
+                inner={t.inner}
+                onKeep={(typed) => void renameTag(t.path, typed)}
+              />
+            ) : (
+              <Row
+                key={t.path}
+                id={`tag:${t.path}`}
+                icon="tag"
+                label={t.label}
+                count={t.count}
+                inner={t.inner}
+                on={at(withTag(t.path))}
+                onClick={() => go(withTag(t.path))}
+                onMenu={open({ kind: 'tag', path: t.path, count: t.count })}
+              />
+            ),
+          )}
+        </Section>
+      ),
+  };
+
+  const { order, hidden } = readSections(settings.sections);
   const total = notebooks.reduce((sum, b) => sum + b.count, 0) || list.total;
-  const add = (what: 'notebook' | 'space') =>
-    void (
-      what === 'space' ? library.saveSpace({ name: 'New space' }) : library.saveNotebook({ name: 'New notebook' })
-    ).then(refresh);
+  const note = menu?.target.kind === 'note' ? pinned.find((n) => n.id === (menu.target as { id: string }).id) : null;
   return (
-    <nav className="sidebar" aria-label="Library">
+    <nav
+      className="sidebar"
+      aria-label="Library"
+      // The sidebar's own menu, wherever no row or title has one.
+      onContextMenu={(e) => {
+        if (!(e.target as Element).closest('input')) open({ kind: 'sidebar' })(menuAt(e));
+      }}
+    >
       <button type="button" className="field side-search" onClick={() => set({ dialog: 'search' })}>
         <Icon name="search" size={16} />
         <span>Search</span>
         <Kbd keys="Ctrl+K" />
       </button>
-      <Button kind="primary" icon="plus" label="New note" wide onClick={newNote} />
+      <Button kind="primary" icon="plus" label="New note" wide onClick={app.newNote} />
       <div className="side-scroll">
         <div className="side-section">
           <Row icon="home" label="Home" on={at(HOME)} onClick={() => go(HOME)} />
-          <Row icon="notes" label="Notes" count={total} on={at(ALL)} onClick={() => go(ALL)} />
+          <Row
+            icon="notes"
+            label="Notes"
+            count={total}
+            on={at(ALL)}
+            onClick={() => go(ALL)}
+            onMenu={open({ kind: 'notes' })}
+          />
           <Row
             icon="task"
             label="Tasks"
@@ -112,54 +216,28 @@ export function Sidebar() {
             on={at({ view: 'tasks' })}
             onClick={() => go({ view: 'tasks' })}
           />
+          {clips > 0 && <Row icon="globe" label="Clips" count={clips} on={at(CLIPS)} onClick={() => go(CLIPS)} />}
         </div>
-        {pinned.length > 0 && (
-          <Section title="Pinned">
-            {pinned.map((n) => (
-              <Row
-                key={n.id}
-                icon="pin"
-                label={n.title || n.firstLine || 'Untitled'}
-                on={spot.noteId === n.id}
-                onClick={() => openNote(n.id)}
-              />
-            ))}
-          </Section>
-        )}
-        <Section title="Notebooks" onAdd={() => add('notebook')} addLabel="New notebook">
-          {books(notebooks.filter((b) => !b.spaceId))}
-          {spaces.map((s) => (
-            <div key={s.id} className="side-space">
-              <div className="side-space-name">
-                <Icon name="space" size={16} />
-                {s.name}
-              </div>
-              {books(
-                notebooks.filter((b) => b.spaceId === s.id),
-                true,
-              )}
-            </div>
-          ))}
-        </Section>
-        {tags.length > 0 && (
-          <Section title="Tags">
-            {tagRows(tags).map((t) => (
-              <Row
-                key={t.path}
-                icon="tag"
-                label={t.label}
-                count={t.count}
-                inner={t.inner}
-                on={at(withTag(t.path))}
-                onClick={() => go(withTag(t.path))}
-              />
-            ))}
-          </Section>
-        )}
+        {order.filter((id) => !hidden.includes(id)).map((id) => section[id]())}
       </div>
       <div className="side-foot">
         <Row icon="settings" label="Settings" onClick={() => set({ dialog: 'settings' })} />
+        <IconButton
+          icon="more"
+          label="Sidebar options"
+          small
+          onClick={(e) => open({ kind: 'sidebar' })(e.currentTarget)}
+        />
       </div>
+      {menu && (
+        <Popover at={menu.at} onClose={close}>
+          {menu.target.kind === 'note' ? (
+            note && <NoteMenu ids={[note.id]} notes={[note]} onOpen={() => app.openNote(note.id)} close={close} />
+          ) : (
+            <PlaceMenu target={menu.target} close={close} />
+          )}
+        </Popover>
+      )}
     </nav>
   );
 }
