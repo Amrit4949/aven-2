@@ -27,7 +27,8 @@ const CHOICES = 8;
 const ROUND = 70;
 const letters = new Intl.Segmenter();
 const plain = (s: string): string => s.normalize('NFC').toLowerCase().replace(/\s+/g, ' ').trim();
-const nameOf = (title: string, text: string): string => title.trim() || (text.split('\n')[0] ?? '').trim() || 'Untitled';
+const nameOf = (title: string, text: string): string =>
+  title.trim() || (text.split('\n')[0] ?? '').trim() || 'Untitled';
 
 /** The last `n` signs of `s`, or with `fromStart` the first ones, never half a letter. */
 function cut(s: string, n: number, fromStart: boolean): string {

@@ -24,18 +24,19 @@ The window shows and edits. It has no Node, no network and no file access; a str
 | `src/shared/search/parse.ts` | Typed words to a `Query` |
 | `src/shared/text/` | `tidy.ts` mends pasted text, `keyName.ts` names a key press |
 | `src/main/` | `main.ts` start, `window.ts` the window and how it closes, `doors.ts` the two doors, checked |
-| `src/main/library/` | `schema.ts` tables, `base.ts` database, `places.ts` spaces, notebooks, tags, tasks, settings, `notes.ts` notes, versions, files, lists, `order.ts` tags on many notes, renamed and taken off, a second copy, `ink.ts` old records and the pen marks made from them, `library.ts` the `Library` itself, with all that takes in old notes, `search.ts`, `safety.ts` safety copies, `trouble.ts` why something failed, `recover.ts` mending, `lend.ts` a list of tables for a file that lost its own, `whole.ts` files written whole or not at all |
+| `src/main/library/` | `schema.ts` tables, `base.ts` database, `places.ts` spaces, notebooks, tags, tasks, settings, `notes.ts` notes, versions, files, lists, `order.ts` tags on many notes, renamed and taken off, a second copy, `links.ts` what links can point at, their names and what points here, `ink.ts` old records and the pen marks made from them, `library.ts` the `Library` itself, with all that takes in old notes, `search.ts`, `safety.ts` safety copies, `trouble.ts` why something failed, `recover.ts` mending, `lend.ts` a list of tables for a file that lost its own, `whole.ts` files written whole or not at all |
 | `src/main/keeper/` | `keeper.ts` opens and checks the library, copies, mending, looking into a copy; `rescue.ts` words kept aside at closing |
 | `src/main/old/` | The old Aven's notes. `old.ts` answers the door; `profile.ts` (the old folder), `drive.ts`, `bundle.ts` read, all into the shape of `types.ts`; `turn.ts` one note, `files.ts` what stands beside it, `bring.ts` the run, `numbers.ts` its report; `ink.ts` places old pen marks, `oldPage.ts` opens the hidden page for it |
 | `src/old-page/` | That hidden page (`aven://old-page/`, built into `dist/old-page`): `sheet.css` the old app's three layouts, `sheet.ts` a note laid out in them, `main.ts` finds the words under the strokes and draws the page |
 | `src/editor/schema/` | `noteSchema()`: every mark and block a note can hold |
 | `src/editor/commands/` | `registry.ts` all writing commands, `table.ts`, `wrap.ts` |
-| `src/editor/plugins/` | `fitTable.ts`, `folding.ts`, `pictureView.ts`, `undoSteps.ts` |
+| `src/editor/plugins/` | `fitTable.ts`, `folding.ts` folds, also those open for a visit only (`showHere`), `hiddenAnswer.ts` answers shown for a visit, `find.ts` finding and lit words, `noteLinks.ts` a link as shown, `linkPicker.ts` what "[[" hears, `pictureView.ts`, `undoSteps.ts` |
 | `src/editor/pen/` | `penLayer.ts` drawing, `inkMark.ts` marks on words, `importInk.ts` old strokes, `words.ts` where each word is |
 | `src/app/state/` | `actions.ts` all that is done from menus, keys and dragging, each with its Undo, `app.ts` the one store, `saver.ts`, `savers.ts` all words not yet on disk, `library.ts` and `ask.ts` the doors, `trouble.ts`, `look.ts` |
 | `src/app/old/` | The dialog and the report; `run.ts` keeps the state while the dialog is closed |
 | `src/app/recover/` | The screen shown when the library cannot be opened |
-| `src/app/{note,home,search,settings}/` | The other screens |
+| `src/app/note/` | The open note: `NoteView.tsx`, `useOpenNote.ts`, `FindBar.tsx`, `Lit.tsx` words lit after a search, `LinkPicker.tsx`, `LinkedFrom.tsx`, `useNoteLinks.ts`, `useArrive.ts` what is done once a note is open, tools and menus |
+| `src/app/{home,search,settings}/` | The other screens |
 | `src/app/list/` | `NoteList.tsx`, `ListRow.tsx`, `useRows.ts` what pointer and keys do, `NoteMenu.tsx`, `SeveralBar.tsx`, `Resizer.tsx` |
 | `src/app/shell/` | `Sidebar.tsx`, `SideRow.tsx` a row and its renaming, `placeMenu.tsx` what a right press offers, `sideDrag.ts`, `sections.ts` |
 | `src/app/ui/` | Shared parts: `Menu.tsx` (with a field that filters), `pickers.tsx` (notebook, tag), `drag.ts`, `controls.tsx` (Button, IconButton, Segmented, Switch, Tick, Stepper, Dialog, Kbd), `layers.tsx` (Popover, useMenu, useLayer), `icons.ts`, `Tips.tsx` |
@@ -73,7 +74,7 @@ Rules that keep this safe:
 
 ## Recipes
 
-**A new thing the window can ask for.** Write the method in `Library` or `Places` (a new file with `class Safety extends Places` if one grows past 400 lines; put it into the chain `Library extends OldInk extends Notes extends Places extends Base`). Add its name to `LIBRARY_CALLS`. Test it in `test/library.test.ts`. Now `library.name(...)` works in the window, typed.
+**A new thing the window can ask for.** Write the method in `Library` or `Places` (a new file with `class Safety extends Places` if one grows past 400 lines; put it into the chain `Library extends Links extends Order extends OldInk extends Notes extends Places extends Base`). Add its name to `LIBRARY_CALLS`. Test it in `test/library.test.ts`. Now `library.name(...)` works in the window, typed.
 
 **Something that is not the library** (old notes, Drive, AI, printing). The second door. A folder in `src/main/` with one class; one line per call in `AppApi` and `APP_CALLS` in `src/shared/api.ts`, named like `'old.find'`; give it its answer in the list in `main.ts`, which the types insist on. In the window: `ask('old.find')`. What main has to tell by itself goes out as `News` (`{ about: 'trouble', text }`, more kinds as needed), heard with `onNews`.
 

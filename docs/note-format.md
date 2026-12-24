@@ -40,7 +40,7 @@ A stroke is `{ tool: 'pen' | 'highlighter', size: 1 | 2 | 3, pts }`. `pts` is pa
 | --- | --- |
 | `picture` | `id` (file), `width` in percent, `px`, `caption`, `ink`; `src` only for a web picture not fetched yet |
 | `recording`, `attachment` | `id` (file), `name` |
-| `noteLink` | `id` of the note, `title` as it was, `anchor`, `label` |
+| `noteLink` | `id` of the note, `title` as it was, `anchor` (the `bid` of a heading; from the old app, its words), `label` |
 | `hardBreak` | |
 
 ## Rules

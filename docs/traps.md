@@ -35,6 +35,9 @@ Each of these cost time once. Read the part that belongs to your phase.
 - A text change inside a node view with its own HTML must be ignored in `ignoreMutation`, or the view is made again at every press.
 - In a table, a normal text selection may end in another cell. Ask `selection instanceof CellSelection`.
 
+- Every inline decoration is a piece of the page. With 5,000 of them one change made Chromium lay out a whole 60 KB note, 75 ms. Draw those near the screen (`find.ts`).
+- To show something without changing the note (a fold, a hidden answer), use a decoration and state in the plugin, never an attribute: an attribute is the note, and is saved.
+
 ## React and the window
 
 - A `querySelector` with two selectors answers the first in the page, not the first named: ask twice.
@@ -83,6 +86,8 @@ Each of these cost time once. Read the part that belongs to your phase.
 - GitHub refuses a commit with a file over 100 MB, so an installer never goes into one.
 
 ## Testing
+
+- Electron 45's clipboard in the main process answers later: `await clipboard.readText()`. There is no `readHTML`: `read()` gives items with `getType('text/html')`.
 
 - On Windows Playwright starts the app through a shell: `app.process().kill()` ends the shell, and Aven goes on. Ask the app for `process.pid`, kill that, and see that it is gone.
 - All app tests share one screen. When any window opens or closes, the window below gets a real mouse event, and what `hover()` held is let go. A test that rests the pointer somewhere runs alone (`trash` in `all.mjs`).

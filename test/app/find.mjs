@@ -142,6 +142,14 @@ check('its arrow hides it again', await until(async () => !(await seen('appoints
 await page.locator('.note h2', { hasText: 'Folded part' }).click({ position: { x: 8, y: 12 } });
 check('the arrow of the heading folds it again', await until(async () => !(await seen('reserve a bill'))));
 
+await page.locator('[aria-label="Note options"]').click();
+await kit.menuRow('Find in this noteCtrl F').click();
+check(
+  '“Find in this note” in Note options opens the bar',
+  await until(() => field.evaluate((el) => el === document.activeElement)),
+);
+await page.keyboard.press('Escape');
+
 // Words chosen in the note are taken over; a second Ctrl+F takes the words chosen then.
 await page.locator('.note p', { hasText: 'named by the' }).dblclick({ position: { x: 14, y: 8 } });
 await page.keyboard.press('Control+f');

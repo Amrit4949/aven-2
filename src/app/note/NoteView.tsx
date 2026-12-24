@@ -69,7 +69,20 @@ export function NoteView() {
 
   return (
     <section className="note-view" aria-label="Note" data-empty={note ? undefined : ''}>
-      {note && <TopBar editor={editor} note={note} change={change} reload={reload} write={write} />}
+      {note && (
+        <TopBar
+          editor={editor}
+          note={note}
+          change={change}
+          reload={reload}
+          write={write}
+          find={() => {
+            setFinding((f) => (f?.id === note.id ? f : { id: note.id, replace: false }));
+            // Open already, it is given the caret.
+            requestAnimationFrame(() => document.querySelector<HTMLInputElement>('.find-bar input')?.focus());
+          }}
+        />
+      )}
       {trashed ? (
         <div className="trash-bar" role="status">
           <Icon name="trash" size={16} />

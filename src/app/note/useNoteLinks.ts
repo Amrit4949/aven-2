@@ -40,7 +40,10 @@ export function useNoteLinks(editor: Editor, note: Note | null): void {
   useEffect(() => {
     const came = () => {
       const known = namesKey.getState(editor.state)?.names;
-      void ask(editor, linkedIds(editor.state.doc).filter((id) => !known?.has(id)));
+      void ask(
+        editor,
+        linkedIds(editor.state.doc).filter((id) => !known?.has(id)),
+      );
     };
     editor.on('update', came);
     return () => {

@@ -24,6 +24,8 @@ interface Props {
   reload: () => Promise<void>;
   /** Writes a new note into the library before something is done to it. */
   write: () => Promise<void>;
+  /** Opens the find bar. */
+  find: () => void;
 }
 
 /** The note's own text size, one step up or down. */
@@ -31,7 +33,7 @@ export function nextNoteSize(now: number, by: 1 | -1): number {
   return (by > 0 ? NOTE_SIZES.find((s) => s > now) : NOTE_SIZES.findLast((s) => s < now)) ?? now;
 }
 
-export function TopBar({ editor, note, change, reload, write }: Props) {
+export function TopBar({ editor, note, change, reload, write, find }: Props) {
   const { look, full, notebooks, setLook, set, go } = useApp();
   const place = useApp((s) => s.spot.place);
   const small = useWindowSize() === 'small';
@@ -92,14 +94,22 @@ export function TopBar({ editor, note, change, reload, write }: Props) {
       )}
       {more.anchor && (
         <Popover at={more.anchor} onClose={more.close} placement="bottom-end">
-          <NoteMenu editor={editor} note={note} change={change} reload={reload} write={write} close={more.close} />
+          <NoteMenu
+            editor={editor}
+            note={note}
+            change={change}
+            reload={reload}
+            write={write}
+            find={find}
+            close={more.close}
+          />
         </Popover>
       )}
     </header>
   );
 }
 
-function NoteMenu({ editor, note, change, reload, write, close }: Props & { close: () => void }) {
+function NoteMenu({ editor, note, change, reload, write, find, close }: Props & { close: () => void }) {
   const [tab, setTab] = useState<'actions' | 'look'>('actions');
   const { notebooks, set } = useApp();
   const page = note.page;
@@ -115,6 +125,15 @@ function NoteMenu({ editor, note, change, reload, write, close }: Props & { clos
     await moveToTrash(note.id, home ? inNotebook(home) : ALL);
   };
   const trashed = note.trashedAt !== null;
+  const finding: MenuRow = {
+    icon: 'search',
+    label: 'Find in this note',
+    keys: 'Ctrl+F',
+    onPick: () => {
+      close();
+      find();
+    },
+  };
   const folding: MenuRow[] = [
     { icon: 'toggle', label: 'Fold all headings', onPick: act(() => void editor.commands.foldAll(true)) },
     { icon: 'toggle', label: 'Open all headings', onPick: act(() => void editor.commands.foldAll(false)) },
@@ -140,11 +159,12 @@ function NoteMenu({ editor, note, change, reload, write, close }: Props & { clos
             trashed
               ? [
                   { rows: [{ icon: 'back', label: 'Restore', onPick: act(() => restoreNotes([note.id])) }] },
-                  { rows: folding },
+                  { rows: [finding, ...folding] },
                 ]
               : [
                   {
                     rows: [
+                      finding,
                       {
                         icon: 'pin',
                         label: note.pinnedAt ? 'Unpin' : 'Pin to the sidebar',
