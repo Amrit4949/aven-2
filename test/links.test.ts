@@ -1,6 +1,6 @@
 /* Links between notes: the choices offered, the names of today, and what points at a note. Reading them
    changes nothing. */
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import type { DocNode, NoteDoc } from '../src/shared/doc/types';
 import { textDoc } from '../src/shared/doc/types';
 import { lib } from './fixtures/oldRun';
@@ -12,6 +12,12 @@ const link = (id: string, more: Record<string, string> = {}): DocNode => ({
 });
 const doc = (...content: DocNode[]): NoteDoc => ({ type: 'doc', content });
 const all = () => lib.db.prepare('SELECT * FROM notes ORDER BY id').all();
+
+/* What is asked here is not how notes reach the disk, so nobody waits for it: the quick tests share one disk,
+   and on GitHub's Windows a test that writes note after note makes others pass their time. */
+beforeEach(() => {
+  lib.db.exec('PRAGMA synchronous = OFF');
+});
 
 describe('links between notes', () => {
   it('offers notes by name: named just so first, then beginning so, then holding it; never itself', () => {
