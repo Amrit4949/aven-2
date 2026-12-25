@@ -4,7 +4,7 @@ Newest first. One entry per session: what works now, what was decided, what is o
 
 ## Next
 
-Phase 09, `docs/phases/09-search-and-picture-words.md`. The owner's real library has not been brought in yet: "On the owner's computer" in the review of phase 03 does it for phases 02 and 03 together.
+Phase 09, `docs/phases/09-search-and-picture-words.md`: steps 4 to 7 (the words in pictures), on the branch `phase-09`. The owner's real library has not been brought in yet: "On the owner's computer" in the review of phase 03 does it for phases 02 and 03 together.
 
 ## Open points
 
@@ -21,6 +21,43 @@ Phase 09, `docs/phases/09-search-and-picture-words.md`. The owner's real library
 - A link cannot stand in the visible line of a hidden answer: that line holds words only (phase 05).
 - Words are lit after `Ctrl+K`, not after the filter of the list (phase 05).
 - Comments cannot be put on cells chosen in a table, nor on a picture: no button is shown then, and the key does nothing (phase 05).
+
+## Phase 09, first session: search (25 December 2026)
+
+**Works now.** Steps 1 to 3.
+
+- With typed words, each note shows the words round the first one found, with every found word marked whole, in the list and in the box. A title with the word is marked too. A small sign says when it was found in a picture's words or in a tag.
+- The box: "Show all 34 in the list" (`Ctrl+Enter`), "Save this search", the last eight searches with "Forget these", the special words at the foot can be pressed, and tags, notebooks and `has:` words are offered while typed.
+- "Searches" in the sidebar: rename, move up or down, delete with Undo. A saved search is a list with the found words marked; a note opened from it has them lit. The old Aven's searches stand there with their words as their names.
+
+**Decided.**
+
+- **Not the search engine's `snippet()`,** which the phase names: on 2,000 made-up notes it took 160 to 860 ms for the 200 rows of a list, against the phase's own limit of 60. Aven finds the first word itself (`found.ts`), reading the start of each note first. The engine's marking is used only for a letter it takes for a plain one ("resume" for "résumé").
+- Cuts fall between whole letters (`clusters.ts`), also where there is no space. Both sides are NFC, so a nukta letter is found whether it was pasted as one sign or typed as two.
+- "Title first" is a real order, not only a weight: a note that said a word ten times stood before the note with the word in its title. Three marks of the engine now sort by title, then text, then tags and pictures.
+- Looking inside words ("stitution") covers titles, text and picture words, not tags, as before.
+- **A special word the search does not know** (`kind:clip`) is looked for as written, and the list says so. Only if nothing is found with it is it left out, and the line says that. Alone it finds nothing and says why.
+- A search list stands best match first, so Sort is greyed there while words are typed, and there is no "New note here": a new note made from such a list goes to Notes.
+- The last eight searches are of this computer (`Look`), and are kept when one led somewhere: a result opened, Show all, or Save.
+- A removed saved search keeps its row (`deletedAt`).
+- Migration 3: that column; an index without which ranking read past every note's words (26 ms became 15); and the two marking signs taken out of the search index, which is made from the notes. No note is touched. Aven before this phase will not open a library brought up to it; a safety copy is made first, as always.
+- Steps 2 and 3 are one commit: the box's "Save this search" needs step 3.
+
+**Changed in a test.** `places.mjs` expects "Searches" as the fourth section of the sidebar.
+
+**Open, small.**
+
+- Typed signs alone ("&", an emoji) list every note, as before this phase.
+- A word written with a joiner inside it (क्‍षेत्र with U+200D) is not found by the same word without one: the search engine ends a word at the joiner. It is found by either half, and then marked whole.
+- The list's filter does not light words in an opened note (as before); a search list does.
+
+**Not proven.** Speed with 1,000 read pictures (steps 4 to 7); old searches from real data (`test/app/realSearch.mjs`, numbers only, has run on made-up notes only); Microsoft's input methods for Hindi in the box (composed through the browser); nothing on the owner's computer.
+
+**Checks, with their real results.**
+
+- 7163a31 from a clean copy, Linux, with the old Electron and the old page's letters: `npm run check` green: types, lint, 353 quick tests and 1 skipped, all app parts with `search` and `searchSpeed`, new. `quiet` among them: nothing new is asked of the internet.
+- 2,000 made-up notes in the real app (`searchSpeed.mjs`): a list of 200 answers in 9 to 36 ms and the box's 20 in 8 to 27, for words every note has (English and Hindi), a two-letter start, a phrase, the inside of a word and nothing at all; a letter typed in the box is on the screen in 3 to 13 ms.
+- Looked at: the box, its offers, the empty box, a search list and an old search, in White, Paper and Dark at 1360 and 683 px; the box and list at 480 px with app size 150 %. In Dark the grey words on the mark were hard to read, mended.
 
 ## Review of phase 08 (25 December 2026)
 
