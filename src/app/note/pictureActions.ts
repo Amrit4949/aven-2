@@ -9,6 +9,7 @@ import { penKey } from '../../editor/pen/penLayer';
 import { chosenPicture } from '../../editor/plugins/pictureView';
 import { pathsOf, type Stroke } from '../../shared/ink/draw';
 import { boxOfDrawing } from '../../shared/legacy/strokes';
+import { lowestOf, type BoxStroke } from '../../shared/ink/box';
 import { couldNot } from '../../shared/trouble';
 import { ask } from '../state/ask';
 import { library } from '../state/library';
@@ -147,8 +148,10 @@ export async function editDrawing(editor: Editor, pos: number): Promise<void> {
     // Changed or gone meanwhile: nothing is done.
     if (!box || editor.state.doc.nodeAt(pos) !== node) return;
     const { schema } = editor.state;
-    const own = (node.attrs.ink as unknown[] | null) ?? [];
-    const drawing = schema.nodes.drawing!.create({ height: box.height, ink: [...box.ink, ...own] });
+    const own = (node.attrs.ink as BoxStroke[] | null) ?? [];
+    // What was drawn on the picture since may reach below it: the box is high enough for that too.
+    const height = Math.max(box.height, Math.ceil(lowestOf(own) + 10));
+    const drawing = schema.nodes.drawing!.create({ height, ink: [...box.ink, ...own] });
     const caption = String(node.attrs.caption ?? '');
     const blocks = caption ? [drawing, schema.nodes.paragraph!.create(null, schema.text(caption))] : [drawing];
     editor.view.focus();

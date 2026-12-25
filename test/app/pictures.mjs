@@ -1,5 +1,5 @@
 /* Takes pictures of the app on the made-up notes into look/: Home, a note, the list and Settings, and a note
-   with pictures and files, in White and Dark, wide and narrow. On Windows also the whole screen in all three themes, because the
+   with pictures and files and one with drawing boxes, in White and Dark, wide and narrow. On Windows also the whole screen in all three themes, because the
    three window buttons are not part of the page. Nothing is checked; a person looks at them. */
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
@@ -79,11 +79,68 @@ await page.evaluate(async () => {
     },
   ]);
 });
+await page.evaluate(() => {
+  const curve = (x, y, w, h) => {
+    const points = Array.from({ length: 25 }, (_, i) => [x + (w * i) / 24, y + Math.sin((i / 24) * Math.PI * 2) * h]);
+    // As a stroke is packed: running differences, zig-zag, variable length, base64.
+    const last = [0, 0, 0];
+    const bytes = [];
+    for (const [px, py] of points)
+      [Math.round(px * 10), Math.round(py * 10), 60].forEach((v, i) => {
+        const d = v - last[i];
+        last[i] = v;
+        let z = d < 0 ? -d * 2 - 1 : d * 2;
+        for (; z >= 128; z = Math.floor(z / 128)) bytes.push((z % 128) + 128);
+        bytes.push(z);
+      });
+    return btoa(String.fromCharCode(...bytes))
+      .replace(/\+/g, '-')
+      .replace(/\//g, '_')
+      .replace(/=+$/, '');
+  };
+  const ink = [
+    { tool: 'pen', size: 2, color: 'blue', pts: curve(80, 90, 420, 40) },
+    { tool: 'pen', size: 1, color: 'ink', pts: curve(120, 190, 600, 25) },
+    { tool: 'highlighter', size: 1, color: 'yellow', pts: curve(80, 260, 500, 3) },
+    { tool: 'pen', size: 2, color: 'red', pts: curve(640, 80, 200, 60) },
+  ];
+  const p = (text) => ({ type: 'paragraph', content: [{ type: 'text', text }] });
+  return window.aven.call('createNote', [
+    {
+      title: 'A map of rivers',
+      doc: {
+        type: 'doc',
+        content: [
+          p('भारत की प्रमुख नदियाँ: गंगा, यमुना और ब्रह्मपुत्र।'),
+          { type: 'drawing', attrs: { height: 320, paper: 'ruled', ink } },
+          p('The Ganga rises at Gaumukh.'),
+          { type: 'drawing', attrs: { height: 240, paper: 'grid', ink: ink.slice(0, 2) } },
+          { type: 'paragraph' },
+        ],
+      },
+    },
+  ]);
+});
 const openFigures = async () => {
   await page.keyboard.press('Control+k');
   await page.locator('.palette input').fill('Rainfall and the budget');
   await page.locator('.palette-row', { hasText: 'Rainfall and the budget' }).first().click();
   await wait();
+  await page.keyboard.press('Escape');
+};
+/** A drawing box with made-up strokes, its bar, and the pen's tools over it. */
+const drawings = async (name) => {
+  await page.keyboard.press('Control+k');
+  await page.locator('.palette input').fill('A map of rivers');
+  await page.locator('.palette-row', { hasText: 'A map of rivers' }).first().click();
+  await wait();
+  await page.keyboard.press('Escape');
+  await shot(`${name}-drawing`);
+  const box = await page.locator('.note .drawing').first().boundingBox();
+  await page.mouse.click(box.x + box.width * 0.9, box.y + box.height * 0.8);
+  await shot(`${name}-drawing-bar`);
+  await page.mouse.dblclick(box.x + box.width * 0.9, box.y + box.height * 0.8);
+  await shot(`${name}-pen`);
   await page.keyboard.press('Escape');
 };
 const figures = async (name) => {
@@ -122,6 +179,7 @@ for (const [id, name] of [
   if (id === 'paper') {
     await size(1360);
     await figures('paper-1360');
+    await drawings('paper-1360');
     continue;
   }
   for (const width of [1360, 683]) {
@@ -159,6 +217,10 @@ for (const [id, name] of [
     await openFigures();
     await size(width);
     await figures(`${id}-${width}`);
+    await size(1360);
+    await list();
+    await size(width);
+    await drawings(`${id}-${width}`);
     await size(1360);
   }
 }
