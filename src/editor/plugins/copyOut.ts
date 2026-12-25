@@ -85,10 +85,15 @@ function dress(root: DocumentFragment | Element, pictures: Map<string, HTMLImage
       img.alt = el.getAttribute('data-caption') ?? '';
       el.appendChild(img);
     } else if (!id && src) {
-      const link = document.createElement('a');
-      link.href = src;
-      link.textContent = 'Picture';
-      el.appendChild(link);
+      // A picture that is a link stands in an <a> already. A link inside a link is taken apart by whoever
+      // reads the HTML, and these words would then be read back as words of the note.
+      if (el.closest('a')) el.append('Picture');
+      else {
+        const link = document.createElement('a');
+        link.href = src;
+        link.textContent = 'Picture';
+        el.appendChild(link);
+      }
     }
     const caption = el.getAttribute('data-caption');
     if (caption) el.append(document.createElement('br'), document.createTextNode(caption));
@@ -127,7 +132,7 @@ export function copySerializer(schema: Schema, editorDom: () => Element): DOMSer
 
 /** Before Aven's own HTML is read back, the styles that were added for others go. */
 export function undress(html: string): string {
-  if (!html.includes('data-was=')) return html;
+  if (!html.includes('data-was=') && !html.includes('data-picture=')) return html;
   const doc = new DOMParser().parseFromString(html, 'text/html');
   for (const el of doc.body.querySelectorAll('[data-was]')) {
     const was = el.getAttribute('data-was') ?? '';

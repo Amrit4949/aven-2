@@ -322,6 +322,154 @@ if (oldOne) {
   check('looking large, copying and saving on an old note changed nothing', snapshot() === still);
 }
 
+// ---- every note copied and pasted ------------------------------------------------------------------------
+// The HTML that Aven puts on the clipboard is read back by Aven: for every old note, and for one note with
+// every kind of thing a note can hold, nothing may be added, lost or changed.
+const all_ = (type, attrs) => (attrs ? { type, attrs } : { type });
+const marked = (text, ...marks) => ({ type: 'text', text, marks });
+const href = { type: 'link', attrs: { href: 'https://example.org/a' } };
+const everything = [
+  { type: 'heading', attrs: { level: 1, folded: true }, content: [t('A folded heading')] },
+  p(
+    marked('bold ', all_('bold')),
+    marked('italic ', all_('italic')),
+    marked('under ', all_('underline', { color: 'green' })),
+    marked('struck ', all_('strike')),
+    marked('code', all_('code')),
+    marked(' lit ', all_('highlight', { color: 'pink' })),
+    marked('big red ', all_('textStyle', { size: 24, color: 'red' })),
+    marked('up', all_('superscript')),
+    marked('down', all_('subscript')),
+    marked(' ringed ', all_('ring', { color: 'blue' })),
+    marked('pen ', all_('ink', { id: 'i1', color: 'red', strokes: [{ tool: 'pen', size: 2, pts: 'Kjw' }] })),
+    marked('said ', all_('comment', { id: 'c1' })),
+    marked('both', all_('bold'), href, all_('highlight', { color: 'yellow' })),
+    { type: 'hardBreak' },
+    { type: 'noteLink', attrs: { id: first, title: 'Rivers', anchor: 'x1', label: 'there' } },
+    { type: 'noteLink', attrs: { title: 'Gone note' }, marks: [href] },
+    { type: 'attachment', attrs: { id: first, name: 'a.pdf' }, marks: [href] },
+    { type: 'recording', attrs: { id: second, name: 'Lecture' } },
+    {
+      type: 'picture',
+      attrs: {
+        id: second,
+        width: 30,
+        caption: 'Cap "quoted" <b>',
+        ink: [{ tool: 'highlighter', size: 3, pts: 'Kjw', color: 'green' }],
+      },
+    },
+    { type: 'picture', attrs: { id: first, caption: 'In a link' }, marks: [href, all_('bold')] },
+    { type: 'picture', attrs: { src: 'https://example.org/x.png', px: 24, caption: 'Web, linked' }, marks: [href] },
+    { type: 'picture', attrs: { src: 'https://example.org/y.png', width: 40 } },
+  ),
+  {
+    type: 'orderedList',
+    attrs: { start: 4 },
+    content: [
+      {
+        type: 'listItem',
+        content: [p(t('four')), { type: 'bulletList', content: [{ type: 'listItem', content: [p(t('inner'))] }] }],
+      },
+    ],
+  },
+  {
+    type: 'taskList',
+    content: [
+      { type: 'taskItem', attrs: { checked: true }, content: [p(t('done'))] },
+      { type: 'taskItem', attrs: { checked: false }, content: [p(t('open'))] },
+    ],
+  },
+  { type: 'blockquote', content: [p(t('quoted'))] },
+  ...['note', 'tip', 'warning', 'question'].map((kind) => ({
+    type: 'callout',
+    attrs: { kind },
+    content: [p(t(kind))],
+  })),
+  { type: 'codeBlock', attrs: { language: 'python' }, content: [t('a = 1\n\n    b <2> & 3')] },
+  { type: 'horizontalRule' },
+  {
+    type: 'table',
+    content: [
+      {
+        type: 'tableRow',
+        content: [{ type: 'tableHeader', attrs: { colspan: 2, colwidth: [2, 1] }, content: [p(t('wide head'))] }],
+      },
+      {
+        type: 'tableRow',
+        content: [
+          { type: 'tableCell', attrs: { fill: 'red', colwidth: [2] }, content: [p(t('r'))] },
+          { type: 'tableCell', attrs: { colwidth: [1] }, content: [p()] },
+        ],
+      },
+    ],
+  },
+  {
+    type: 'details',
+    content: [
+      { type: 'detailsSummary', content: [t('Why?')] },
+      { type: 'detailsContent', content: [p(t('Because.')), p()] },
+    ],
+  },
+  p(t('last')),
+];
+const scratchNote = await note('Scratch for pasting', [p()]);
+mine.push(scratchNote);
+await open('Scratch for pasting');
+const olds = sql(
+  'SELECT doc FROM notes WHERE trashedAt IS NULL AND id NOT IN (SELECT value FROM json_each(?))',
+  JSON.stringify(mine),
+).map((r) => JSON.parse(r.doc));
+// Some old notes name a picture that did not come with them: showing them asks for it in vain.
+const heard = kit.trouble.length;
+const back = await page.evaluate(
+  (docs) => {
+    const { editor } = document.querySelector('.note');
+    const { view } = editor;
+    const usual = { colspan: 1, rowspan: 1, folded: false };
+    // What a note holds, with all that is left unsaid filled in, and without ids.
+    const bare = (node) => {
+      const attrs = Object.entries(node.attrs ?? {})
+        .filter(([k, v]) => k !== 'bid' && v !== null && v !== '' && v !== usual[k])
+        .sort();
+      const marks = (node.marks ?? []).map((m) => JSON.stringify(bare(m))).sort();
+      return [node.type, attrs, marks, node.text ?? '', (node.content ?? []).map(bare)];
+    };
+    const shape = (json) => {
+      const blocks = view.state.schema.nodeFromJSON(json).toJSON().content ?? [];
+      while (blocks.at(-1)?.type === 'paragraph' && !blocks.at(-1).content) blocks.pop();
+      return JSON.stringify(blocks.map(bare));
+    };
+    const wrong = [];
+    docs.forEach((json, i) => {
+      const node = view.state.schema.nodeFromJSON(json);
+      const { dom } = view.serializeForClipboard(node.slice(0, node.content.size));
+      editor.commands.clearContent();
+      view.pasteHTML(dom.innerHTML);
+      const was = shape(json);
+      const now = shape(editor.getJSON());
+      if (was !== now) {
+        let at = 0;
+        while (was[at] === now[at]) at += 1;
+        wrong.push(`note ${i}: was …${was.slice(at - 60, at + 80)} now …${now.slice(at - 60, at + 80)}`);
+      }
+    });
+    editor.commands.clearContent();
+    return { count: docs.length, wrong };
+  },
+  [{ type: 'doc', content: everything }, ...olds],
+);
+check(
+  `every kind of thing and ${back.count - 1} old notes come back from the clipboard as they were`,
+  back.count > 400 && !back.wrong.length,
+  `${back.wrong.length}: ${back.wrong.slice(0, 4).join('\n')}`,
+);
+await saved();
+kit.trouble.splice(
+  heard,
+  kit.trouble.length,
+  ...kit.trouble.slice(heard).filter((l) => !l.includes('Failed to load resource')),
+);
+
 // ---- the toolbar at four widths ----------------------------------------------------------------------
 await open('Zebra line');
 const resize = (width) =>

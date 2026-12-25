@@ -263,7 +263,8 @@ const rich = await kit.fresh('To be copied', [
 await wait(600);
 /** A note without its ids, and without what is only said when it is not the usual. */
 const bare = (node) => {
-  const usual = { colspan: 1, rowspan: 1, folded: false };
+  // A link also says how it opens, once it was saved by the editor.
+  const usual = { colspan: 1, rowspan: 1, folded: false, target: '_blank', rel: 'noopener noreferrer nofollow' };
   const attrs = Object.entries(node.attrs ?? {})
     .filter(([k, v]) => k !== 'bid' && v !== null && v !== usual[k])
     .sort();
@@ -306,6 +307,39 @@ await kit.paste();
 await kit.saved();
 const again = same(back);
 check('pasted back into Aven it is as it was', again === original, `${original}\n${again}`);
+
+// Pictures that are links too, as on a page from a newspaper: still on the web, and here; with and without a caption.
+const link = (href) => [{ type: 'link', attrs: { href } }];
+const onWeb = (src, caption = '') => ({ type: 'picture', attrs: { id: null, src, caption } });
+const linked = await kit.fresh('Linked pictures', [
+  p(
+    { ...onWeb('https://images.example.org/logo.png', 'Logo'), marks: link('https://news.example.org/') },
+    t(' '),
+    { ...onWeb('https://images.example.org/find.png'), marks: link('https://news.example.org/find') },
+    t(' Read on'),
+  ),
+  p({
+    type: 'picture',
+    attrs: { id: pictures[0].attrs.id, caption: 'A chart' },
+    marks: link('https://news.example.org/chart'),
+  }),
+  p(onWeb('https://images.example.org/alone.png', 'By itself'), t(' and words')),
+  p({ type: 'text', text: 'Follow us', marks: link('https://news.example.org/follow') }),
+]);
+await wait(600);
+const chipsBefore = same(linked);
+await page.locator('.note p', { hasText: 'Read on' }).click();
+await page.keyboard.press('Control+a');
+await kit.clear();
+await page.keyboard.press('Control+c');
+const linkedBack = await kit.fresh('Linked pictures, pasted');
+await kit.paste();
+await kit.saved();
+check(
+  'pictures that are links, on the web or here, come back with no word added',
+  same(linkedBack) === chipsBefore,
+  `${chipsBefore}\n${same(linkedBack)}`,
+);
 
 // ---- the internet ------------------------------------------------------------------------------------
 await kit.app.close();

@@ -25,6 +25,7 @@ const wrong = (what) => {
 };
 try {
   const { letters, visible } = await tsImport('../../src/shared/legacy/check.ts', import.meta.url);
+  const { inkNumbers } = await tsImport('../../src/shared/old.ts', import.meta.url);
   const folder = path.join(root, 'Aven Notes');
   mkdirSync(path.join(folder, 'notes'), { recursive: true });
   for (const name of readdirSync(from)) {
@@ -57,6 +58,12 @@ try {
   doing = 'reading the notes';
   const notes = ask(profile, 'SELECT id, doc FROM notes WHERE trashedAt IS NULL ORDER BY length(doc) DESC');
   const wait = (ms) => page.waitForTimeout(ms);
+  // The pen marks are placed before the report shows. What came of them, so that a note without pictures is explained.
+  const setting = (key) => JSON.parse(ask(profile, 'SELECT value FROM settings WHERE key = ?', key)[0]?.value ?? '{}');
+  const inks = ask(profile, "SELECT count(*) AS n FROM legacy WHERE kind = 'pageInk'")[0].n;
+  const placed = Object.values(setting('oldInk').notes ?? {});
+  say(`notes with old pen marks ${inks}, of which ${placed.length} have been looked at`);
+  for (const r of placed) say(`  marks: ${inkNumbers(r)}`);
   const docOf = (id) => JSON.parse(ask(profile, 'SELECT doc FROM notes WHERE id = ?', id)[0].doc);
   const all = (doc, type) => {
     const out = [];
@@ -67,9 +74,10 @@ try {
     visit(doc);
     return out;
   };
-  /** A note without its ids and without what is only said when it is not the usual; empty lines at the end left out. */
+  /** A note without its ids and without what is only said when it is not the usual; empty lines at the end left out.
+      A link also says how it opens, once the editor has saved it. */
   const bare = (node) => {
-    const usual = { colspan: 1, rowspan: 1, folded: false };
+    const usual = { colspan: 1, rowspan: 1, folded: false, target: '_blank', rel: 'noopener noreferrer nofollow' };
     const attrs = Object.entries(node.attrs ?? {})
       .filter(([k, v]) => k !== 'bid' && k !== 'open' && v !== null && v !== '' && v !== usual[k])
       .sort();
@@ -105,14 +113,20 @@ try {
     const pictures = all(json, 'picture');
     const chips = pictures.filter((p) => !p.attrs.id && p.attrs.src);
     const sized = chips.filter((p) => p.attrs.px !== undefined && p.attrs.px !== null);
+    const old = all(json, 'details').filter((d) => d.attrs?.bid === 'old-page').length;
     say(
-      `note ${n}: ${Math.round(JSON.stringify(json).length / 1000)} KB; pictures here ${pictures.length - chips.length}, on the web ${chips.length} (with a size ${sized.length}, known small ${sized.filter((p) => p.attrs.px < 32).length}); files ${all(json, 'attachment').length}, recordings ${all(json, 'recording').length}`,
+      `note ${n}: ${old ? 'with pictures of its old page; ' : ''}${Math.round(JSON.stringify(json).length / 1000)} KB; pictures here ${pictures.length - chips.length}, on the web ${chips.length} (with a size ${sized.length}, known small ${sized.filter((p) => p.attrs.px < 32).length}); files ${all(json, 'attachment').length}, recordings ${all(json, 'recording').length}`,
     );
     await open(id);
     const shownChips = await page.locator('.note .pic.is-web').count();
     if (shownChips !== chips.length) wrong(`${shownChips} chips are shown of ${chips.length}`);
     const local = page.locator('.note .pic img');
-    if (await local.count()) {
+    // A picture in a closed hidden answer is not in sight: the answers are opened first.
+    if ((await local.count()) && !(await local.first().isVisible())) {
+      await page.keyboard.press('Control+Shift+A');
+      await wait(200);
+    }
+    if ((await local.count()) && (await local.first().isVisible())) {
       const first = local.first();
       await first.evaluate((el) => el.scrollIntoView({ block: 'center' }));
       if (await first.evaluate((i) => i.naturalWidth)) {
