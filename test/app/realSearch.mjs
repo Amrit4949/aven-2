@@ -85,7 +85,8 @@ try {
       const hit = answer.notes.find((x) => x.id === id);
       if (!hit) continue;
       found += 1;
-      const marks = `${hit.found?.title ?? ''} ${hit.found?.text ?? ''}`.match(/\u0002[^\u0003]*\u0003/g) ?? [];
+      const shown = `${hit.found?.title ?? ''} ${hit.found?.text ?? ''}`;
+      const marks = shown.split('\u0002').slice(1).map((part) => part.split('\u0003')[0]); // prettier-ignore
       if (marks.some((m) => m.toLowerCase().includes(query.toLowerCase().slice(0, 2)))) marked += 1;
     }
     say(`note ${n}: ${words.length} words; ${sought.length} searches, the note was found by ${found}, a mark shown by ${marked}; slowest ${slowest} ms`); // prettier-ignore
