@@ -39,9 +39,9 @@ The window shows and edits. It has no Node, no network and no file access; a str
 | `src/app/{home,search,settings}/` | The other screens |
 | `src/app/list/` | `NoteList.tsx`, `ListRow.tsx`, `useRows.ts` what pointer and keys do, `NoteMenu.tsx`, `SeveralBar.tsx`, `Resizer.tsx` |
 | `src/app/shell/` | `Sidebar.tsx`, `SideRow.tsx` a row and its renaming, `placeMenu.tsx` what a right press offers, `sideDrag.ts`, `sections.ts` |
-| `src/app/ui/` | Shared parts: `Menu.tsx` (with a field that filters), `pickers.tsx` (notebook, tag), `drag.ts`, `controls.tsx` (Button, IconButton, Segmented, Switch, Tick, Stepper, Dialog, Kbd), `layers.tsx` (Popover, useMenu, useLayer), `icons.ts`, `Tips.tsx` |
+| `src/app/ui/` | Shared parts: `Menu.tsx` (with a field that filters), `pickers.tsx` (notebook, tag), `drag.ts`, `controls.tsx` (Button, IconButton, Segmented, Switch, Tick, Stepper, Dialog, Kbd), `layers.tsx` (Popover, useMenu, useLayer), `onlyWindowLeft.ts` for a field that keeps its words when it is left, `icons.ts`, `Tips.tsx` |
 | `mockups/` | Screens drawn with the real parts, not connected yet |
-| `test/` | `*.test.ts` quick tests, `fixtures/` made-up notes, `app/` tests that use the real app |
+| `test/` | `*.test.ts` quick tests, `fixtures/` made-up notes, `app/` tests that use the real app; `hand.mjs` moves the real mouse, `realInk.mjs` and `realAnswers.mjs` need `REAL_NOTES` |
 
 ## The tables
 

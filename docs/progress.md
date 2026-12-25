@@ -15,10 +15,45 @@ Phase 05, `docs/phases/05-find-links-answers.md`, is built on the branch `phase-
 - After mending a damaged library a tag may be back that was renamed or taken off since the safety copy: the tags of both files are joined, and nothing is taken off (`adopt`). No word is touched. Seen in the code, not tried.
 - Home at 480 px and app size 150 % is cut off and gets a sideways scroll bar. At 683 and 100 % it is good. For phase 08.
 - Not built yet, though the plan speaks of it: printing, the drawing box, the Drive copy, the AI helper, recording, words in pictures.
-- The box for a link's address (`Ctrl+Shift+L`) takes the caret a moment after it opens: a key typed in that moment would write over the chosen words (one undo brings them back). The comment box had the same and is mended with `flushSync`; `LinkBox.tsx` was left alone.
 - A duplicate of a note starts with its headings folded as the note itself says, not as they were folded here.
 - A link cannot stand in the visible line of a hidden answer: that line holds words only (phase 05).
 - Words are lit after `Ctrl+K`, not after the filter of the list (phase 05).
+- Comments cannot be put on cells chosen in a table, nor on a picture: no button is shown then, and the key does nothing (phase 05).
+
+## Review of phase 05 (25 December 2026)
+
+**It holds, after the mends below.** Each line of "Done when" was seen to work with real keys, at 1360 and 683 px: a letter in the find bar of a 60 KB note 25 ms at worst; reading with answers and folds left every note, time and version as it was; a renamed note keeps its links, which show the new name; Escape closes menu, bar, lit words, never the note.
+
+**Mended, those that can cost words first.** Each has a check that was red on the code before (`answers.mjs`, `comments.mjs`, `hand.mjs`, `answers.test.ts`), but for the cut-off ring.
+
+- **A comment on a whole note.** Ctrl+A, then `Ctrl+Shift+M`, did nothing, and what was typed as the comment was written over all of the note. (One undo brought it back.) It is a comment now.
+- **`Ctrl+Shift+A` straight after opening a note from the list** chose all notes of the list in place of showing the answers; one Delete would have put them all into the trash. It shows the answers now, wherever the focus is, also in a note in the trash.
+- **Backspace after a hidden answer, Delete before one,** chose the whole answer without a sign of it, and the next letter was written over all of it. Now the caret goes into the visible line, or into an open answer.
+- **Backspace in the visible line** took half of an emoji and left a broken sign in the note. That was TipTap's own way, there since the starter.
+- **Backspace at the start of a heading after a folded part** joined the heading to the hidden words, and it was gone from sight. The part opens now. Also since the starter.
+- **A name being typed** (notebook, space, tag, scratch pad) was kept half done when another window took the focus. The field waits now.
+- The box for a link's address has the caret at once, as the comment box had already.
+- The ring round the first row of the Outline was cut off at the top.
+
+**The four points that were asked.**
+
+1. **Folds stay beside the note** (`docs/decisions.md`, 16). It was thought that they would then not travel with the Drive copy. They will: phase 10 writes the settings into `_aven/places.json` and a whole copy once a week, and "Everything" of phase 13 has the same layout. A word in phase 10 says that its test must look for them. In the note, each fold would have been a new `rev` and a whole write of the note, for something that is only reading.
+2. **The slow test: the cause is the disk of GitHub's machine, not Aven.** A program that only writes 4 KB ten times a second ran beside "Bring in again" (1,526 times) on Windows. Five times both stood still, for 0.7 to 0.9 s, and ended within 0.1 s of each other. Apart from these, bringing in again took 0.12 s at most. A plain write waits 7 ms there, here under 1. The 28 s were the 5 s of the test and 23 s of trying to remove a folder into which a safety copy was still being written; done on purpose, that gave the same `EPERM` after 23.2 s. In the next run two other tests (`lend.test.ts`, 300 writes each) ran out of their 5 s the same way. So a quick test may take 30 s on Windows; on Linux it stays 5, and there whatever makes Aven itself slower shows. No check was changed.
+3. **Dragging, menus and tips while another window takes the focus: no fault of Aven.** The three tests move a pointer that only the browser knows. One move of the real mouse, with no other window at all, lets go of such a drag and takes the tip away; a real mouse says that its button is down. `test/app/hand.mjs` is new: it moves the system's own mouse, on GitHub's Windows machine at every run, and there another program's window opens, takes the focus and goes in the middle of a drag, over a menu, a tip, chosen words, a comment and a name being typed. It also showed that Playwright tells every page that it has the focus, so no test before had seen what Aven does without it: that is how the half-done name was found.
+4. **Real notes.** `test/app/realAnswers.mjs` is written; its numbers from the owner's notes are not here yet.
+
+**Looked at and good.** Every new write is in one `tx` and calls `changed`; no row of `notes`, `versions` or `legacy` is removed; no new address; no older check was weakened (`trash.mjs` may press nine times in place of six, for two more rows). Tried without a fault: 220 answer tables in a note of 135 KB, two presses at once on "Turn answer tables" (177 ms, one undo), a comment of 24,000 signs in Hindi with emoji, comments inside each other, a note moved to the trash with a comment half typed, the library held by another program while a comment is typed, Aven closed right after a fold. The pictures: White and Dark at 1360 and 683, Paper at 683.
+
+**Checks, with their real results.**
+
+- Clean copy of 6ff6c1a, as it was built, on Linux with the old Electron and the old page's letters: format, types, lint, 221 quick tests and 1 skipped, all app parts good.
+- The review's own Windows runs: not finished yet.
+
+**Not proven.**
+
+- Nothing on the owner's computer, and no real old library.
+- Windows' own Hindi input method, and screens at 125 or 150 per cent on Windows.
+- A copied link pasted into another program.
 
 ## Phase 05, second session: comments, hidden answers, the rest (24 December 2026)
 
