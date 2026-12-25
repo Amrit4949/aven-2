@@ -22,6 +22,21 @@ Add-Type -Namespace Hand -Name Keys -MemberDefinition @'
 [DllImport("user32.dll")] public static extern IntPtr GetKeyboardLayout(uint thread);
 [DllImport("user32.dll")] public static extern void keybd_event(byte key, byte scan, uint what, UIntPtr more);
 '@
+Add-Type -TypeDefinition @'
+using System; using System.Runtime.InteropServices;
+[ComImport, Guid("71C6E74C-0F28-11D8-A82A-00065B84435C"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+public interface IProfiles {
+  [PreserveSig] int ActivateProfile(uint type, ushort language, ref Guid method, ref Guid profile, IntPtr layout, uint flags);
+}
+public static class Methods {
+  // An input method, for this whole session, switched on if it was off.
+  public static int On(string method, string profile) {
+    var found = (IProfiles)Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid("33C53A50-F456-4884-B049-85FD643ECFED")));
+    Guid a = new Guid(method), b = new Guid(profile);
+    return found.ActivateProfile(1, 0x439, ref a, ref b, IntPtr.Zero, 0x20000005);
+  }
+}
+'@
 [void][Hand.Keys]::SystemParametersInfo(0x2001, 0, [IntPtr]::Zero, 0)
 [Console]::Out.WriteLine('ready')
 while ($null -ne ($line = [Console]::In.ReadLine())) {
@@ -52,8 +67,17 @@ while ($null -ne ($line = [Console]::In.ReadLine())) {
         $said = 'tips ' + ($found -join ' ')
       }
       'tip' {
-        $l = New-WinUserLanguageList en-US; $l.Add('hi-IN'); $l[1].InputMethodTips.Add($p[1])
+        $l = New-WinUserLanguageList en-US; $l.Add('hi-IN'); $l[1].InputMethodTips.Clear(); $l[1].InputMethodTips.Add($p[1])
         Set-WinUserLanguageList $l -Force; Set-WinDefaultInputMethodOverride -InputTip $p[1]
+        if (-not (Get-Process ctfmon -ErrorAction SilentlyContinue)) { Start-Process ctfmon }
+      }
+      'activate' { $g = $p[1].Substring(5).Split('}'); $said = 'answered {0:x8}' -f [Methods]::On($g[0] + '}', $g[1] + '}') }
+      'look' {
+        # Only with a made-up note on the screen: what one would see, for the look folder.
+        Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+        $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $i = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+        [System.Drawing.Graphics]::FromImage($i).CopyFromScreen(0, 0, 0, 0, $i.Size); [void](New-Item -ItemType Directory -Force look)
+        $i.Save("$PWD\\look\\hindi-composed.png"); $said = "$($b.Width) x $($b.Height)"
       }
       'untip' { Set-WinDefaultInputMethodOverride }
     }
@@ -133,9 +157,13 @@ if (phonetic) {
     await k.fresh('Composed by Windows', [p('हम संविधान')]);
     say(`the keyboard of Aven's window: ${await tell(`which ${handle}`)}`);
     await k.caret(4);
+    say(`the input method: ${await tell(`activate ${phonetic.split('=')[0]}`)}`);
+    await k.wait(1500);
+    say(`the keyboard of Aven's window: ${await tell(`which ${handle}`)}`);
     await k.page.evaluate(() => (window.heard = []));
     await press('rajya');
     say(`while it is composed: ${await line()}`);
+    say(`on the screen: ${await tell('look')}`);
     await press([' ']);
     await k.wait(500);
     const now = await line();
