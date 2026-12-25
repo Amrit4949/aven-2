@@ -56,7 +56,8 @@ Phase 09, `docs/phases/09-search-and-picture-words.md`: steps 4 to 7 (the words 
 **Checks, with their real results.**
 
 - 7163a31 from a clean copy, Linux, with the old Electron and the old page's letters: `npm run check` green: types, lint, 353 quick tests and 1 skipped, all app parts with `search` and `searchSpeed`, new. `quiet` among them: nothing new is asked of the internet.
-- 2,000 made-up notes in the real app (`searchSpeed.mjs`): a list of 200 answers in 9 to 36 ms and the box's 20 in 8 to 27, for words every note has (English and Hindi), a two-letter start, a phrase, the inside of a word and nothing at all; a letter typed in the box is on the screen in 3 to 13 ms.
+- **Run 51830969692 (f638d4a, the last with code): Linux, Windows and report green,** installer and installed app among them. The run before it (51828177659, 74f5cd7) was red on Windows in one check: two of the list's searches took 62 and 69 ms. Mended by looking inside words in one pass in place of three, and reading the found notes by their row. The limit stayed.
+- 2,000 made-up notes in the real app (`searchSpeed.mjs`), for words every note has (English and Hindi), a two-letter start, a phrase, the inside of a word and nothing at all. **Windows:** a list of 200 in 13 to 48 ms, the box's 20 in 4 to 31, a typed letter on the screen in 3 to 7 ms. **Linux** at f638d4a: 6 to 25 and 3 to 17 ms.
 - Looked at: the box, its offers, the empty box, a search list and an old search, in White, Paper and Dark at 1360 and 683 px; the box and list at 480 px with app size 150 %. In Dark the grey words on the mark were hard to read, mended.
 
 ## Review of phase 08 (25 December 2026)
