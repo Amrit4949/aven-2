@@ -4,7 +4,7 @@ Newest first. One entry per session: what works now, what was decided, what is o
 
 ## Next
 
-Phase 08, `docs/phases/08-home-and-tasks.md`. Phase 07 is reviewed and holds. The owner's real library has not been brought in yet: "On the owner's computer" in the review of phase 03 does it for phases 02 and 03 together.
+Review phase 08 with `docs/review.md`, with the stronger model. The owner's real library has not been brought in yet: "On the owner's computer" in the review of phase 03 does it for phases 02 and 03 together.
 
 ## Open points
 
@@ -13,12 +13,51 @@ Phase 08, `docs/phases/08-home-and-tasks.md`. Phase 07 is reviewed and holds. Th
 - Tagging 2,000 notes in one go stops the app for about a second (phase 04, see its entry).
 - The keys of the list are not on Settings, Shortcuts (phase 04).
 - After mending a damaged library a tag may be back that was renamed or taken off since the safety copy: the tags of both files are joined, and nothing is taken off (`adopt`). No word is touched. Seen in the code, not tried.
-- Home at 480 px and app size 150 % is cut off and gets a sideways scroll bar. At 683 and 100 % it is good. For phase 08.
+- In the sidebar, the focus goes back to a row a moment after its name is typed with Enter (`RenameRow`). Phase 08 found that such a moment can take the focus out of the field one has gone to, and end a Hindi word being composed there; it mended its own, this one was not tried (phase 08).
+- Tasks without a day are ordered by dragging only, not by keys (phase 08).
 - Not built yet, though the plan speaks of it: printing, the Drive copy, the AI helper, recording, words in pictures.
 - A duplicate of a note starts with its headings folded as the note itself says, not as they were folded here.
 - A link cannot stand in the visible line of a hidden answer: that line holds words only (phase 05).
 - Words are lit after `Ctrl+K`, not after the filter of the list (phase 05).
 - Comments cannot be put on cells chosen in a table, nor on a picture: no button is shown then, and the key does nothing (phase 05).
+
+## Phase 08: Home and tasks (25 December 2026)
+
+**Works now.** Steps 1 to 7.
+
+- Tasks are typed over, given a day, deleted (a mark) and brought back. A day typed at the end is shown beside the field, with × to keep the words as typed; the calendar offers today, tomorrow, next Monday, a day, none.
+- The Tasks page: Late, Today, Coming, No day, the open to-dos of all notes, Done. Drag, ⋯ menu, Ctrl+Z. "Make a task" over chosen words. The number beside "Tasks" is late plus today.
+- Home: Customize (show, hide, order), Pinned notes, My tasks for today and three days, Recent notes are the notes opened last, a right press on a card gives the list's menu. Fits at 480 px and app size 150 %.
+
+**Decided.**
+
+- **The window has one editor, and it keeps its note while Home or Tasks is shown** (`held.ts`). The phase asks that a tick on the open note goes into the editor; before, the editor was gone with the note. Whatever comes into it while it is out of sight (a picture that was still being written) is saved from there.
+- A tick goes into the editor when something was typed in the note since it was opened: then the stored note and the editor's agree, and the one change is the tick. Otherwise it goes into the library, which changes that one `false` and nothing else (opening a note gives its blocks ids that are not stored until one types).
+- So Ctrl+Z *in the note* takes a tick back only in the first case. Ctrl+Z on the Tasks page takes it back in both.
+- `sun`, `sat` and `wed` are words of their own ("Study the sun"), so short like that they count only after "on" or "by". A date with dots needs its year ("Article 21.1" is no day).
+- A day picked from the calendar leaves every typed word as it is.
+- Home also shows what was ticked or added there since it was opened: else a task added without a day would vanish at once.
+- "Recent notes" is filled up with the notes changed last where fewer than six were opened.
+- What is typed into "Add a task" is kept like the quick note (setting `newTask`).
+
+**Found and mended while building,** each with a check in `test/app/tasks.mjs`:
+
+- After Enter in a task's words, the focus came back to it a moment later, also out of the field one had gone to: a Hindi word being composed there was doubled ("अध्यायअध्याय"). One run in four was red.
+- A tick and at once a press on the note's name could have blanked the note that was opening.
+- Words typed into "Add a task" on Home did not show on the Tasks page when one went there within half a second.
+
+**Open, small.** A to-do ticked changes the note's time, so the note stands first in the list, as after any change. "Revise chapter 3/4" is read as 3 April (the × is there for it). The Tasks page lists the to-dos of 200 notes, the last changed first, and does not say when there are more.
+
+**Not proven.** A drag with a real mouse or pen (the tests move the browser's own pointer); Microsoft's input methods for Hindi in the new fields (composed through the browser); the owner's real notes (`test/app/realTasks.mjs` was written and sent to the owner's session, and has run on made-up notes only); screens at 125 or 150 per cent on Windows; nothing on the owner's computer.
+
+**Checks, with their real results.**
+
+- 25deb30 on Linux, with the old Electron and the old page's letters: `npm run check` green: types, lint, 315 quick tests and 1 skipped, all app parts with `tasks` and `tasksSpeed`, new.
+- 2,000 notes, 300 with to-dos (`tasksSpeed.mjs`): the Tasks page in 81 ms the first time, then 13 to 15 ms (limits 200 and 50). On a cloud machine with the disk's memory warm.
+- Days (`days.test.ts`) on the clock of India at 00:05, 00:30 and 05:29, on 31 December and 29 February; "late at five past midnight without a restart" in the app, on the same clock.
+- `tasks.mjs` twelve times in a row green after the first mend above.
+- Looked at: Home, Tasks, its menus, Customize and "Make a task" in White, Paper and Dark, at 1360 and 683 px, and at 480 px with app size 150 %.
+- Windows: see the line below.
 
 ## Review of phase 07 (25 December 2026)
 
