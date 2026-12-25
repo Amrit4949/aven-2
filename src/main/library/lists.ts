@@ -3,7 +3,7 @@
 
 import { randomUUID } from 'node:crypto';
 import type { SQLInputValue } from 'node:sqlite';
-import { around, markWords, OPEN, wholeWords, type Found } from '../../shared/search/found';
+import { around, excerpt, finder, markAll, OPEN, wholeWords, type Found } from '../../shared/search/found';
 import type { Row } from './base';
 import { HEAD, Notes, type NoteHead } from './notes';
 import { likeInside, question, type Question, type Sort, type Where } from './search';
@@ -22,18 +22,16 @@ export interface SavedSearch {
   query: string;
 }
 
-/** The notes of a question, and how typed words are looked for in them: as the search index knows words, or
-    inside words, or not at all. */
+/** The notes of a question in their order. With typed words every one of them is named at once: ranking them is
+    the work, and counting them by themselves would do it again. */
 interface Asked {
-  from: string;
-  cond: string;
-  values: SQLInputValue[];
-  order: string;
-  orderValues: SQLInputValue[];
   total: number;
+  /** Typed words are looked for as the index knows words, or inside words; null where none are typed. */
   how: 'words' | 'inside' | null;
   q: Question;
   leftOut: boolean;
+  /** The part of them asked for. */
+  page: (limit: number, offset: number) => string[];
 }
 
 /** Title first, then the words of the note, then tags and pictures; within each by how well they match. A column
@@ -42,20 +40,17 @@ const BEST = `(SELECT noteId, bm25(find, 0, 8, 1, 0.5) AS score, bm25(find, 0, 1
   bm25(find, 0, 0, 1, 0) AS inBody FROM find WHERE find MATCH ?) f JOIN notes n ON n.id = f.noteId`;
 const BEST_FIRST = 'f.inTitle >= 0, f.inBody >= 0, f.score, n.updatedAt DESC';
 const marks = (n: number) => Array.from({ length: n }, () => '?').join();
+/** So much of each note's words is read at first. */
+const START = 3000;
 
 export class Lists extends Notes {
   list(where: Where = {}, sort: Sort = 'updated', limit = 200, offset = 0): Listed {
     const asked = this.asked(where, sort);
-    const rows = this.all<Row>(
-      `SELECT ${HEAD} FROM ${asked.from} WHERE ${asked.cond} ORDER BY ${asked.order} LIMIT ? OFFSET ?`,
-      ...asked.values,
-      ...asked.orderValues,
-      limit,
-      offset,
-    );
-    const notes = rows.map((r) => this.head(r));
-    if (asked.how === 'words') this.why(notes, asked.q);
-    if (asked.how === 'inside') this.whyInside(notes, asked.q);
+    const ids = asked.page(limit, offset);
+    const heads = this.all<Row>(`SELECT ${HEAD} FROM notes n WHERE n.id IN (${marks(ids.length)})`, ...ids);
+    const of = new Map(heads.map((r) => [String(r.id), r]));
+    const notes = ids.flatMap((id) => (of.has(id) ? [this.head(of.get(id)!)] : []));
+    if (asked.how) this.why(notes, asked.q, asked.how === 'inside');
     const { unknown } = asked.q;
     return { notes, total: asked.total, ...(unknown.length ? { unknown, leftOut: asked.leftOut } : {}) };
   }
@@ -63,11 +58,7 @@ export class Lists extends Notes {
   /** Every note of a list, also those not shown yet: what "choose all" chooses. */
   listIds(where: Where = {}, sort: Sort = 'updated'): string[] {
     const asked = this.asked(where, sort);
-    return this.all<{ id: string }>(
-      `SELECT n.id FROM ${asked.from} WHERE ${asked.cond} ORDER BY ${asked.order}`,
-      ...asked.values,
-      ...asked.orderValues,
-    ).map((r) => r.id);
+    return asked.page(asked.total, 0);
   }
 
   /** What a list asks. If a word it does not know leaves nothing to show, the rest of the search is asked, so
@@ -84,21 +75,21 @@ export class Lists extends Notes {
 
   private ask(where: Where, q: Question): Asked {
     const listed = where.byTimeOnly || where.trashed ? q.order : `n.pinnedAt IS NULL, ${q.order}`;
-    const count = (part: Omit<Asked, 'total' | 'q' | 'leftOut'>): Asked => {
+    const cond = q.and.join(' AND ');
+    if (!q.match) {
       // Counted by itself: counted beside the rows, every row's words were read, only to be left out again.
-      const sql = `SELECT count(*) AS n FROM ${part.from} WHERE ${part.cond}`;
-      return { ...part, total: this.one<{ n: number }>(sql, ...part.values)?.n ?? 0, q, leftOut: false };
+      const total = this.one<{ n: number }>(`SELECT count(*) AS n FROM notes n WHERE ${cond}`, ...q.values)?.n ?? 0;
+      const sql = `SELECT n.id FROM notes n WHERE ${cond} ORDER BY ${listed} LIMIT ? OFFSET ?`;
+      const page = (limit: number, offset: number) =>
+        this.all<{ id: string }>(sql, ...q.values, limit, offset).map((r) => r.id);
+      return { total, how: null, q, leftOut: false, page };
+    }
+    const named = (how: 'words' | 'inside', sql: string, values: SQLInputValue[]): Asked => {
+      const ids = this.all<{ id: string }>(sql, ...values).map((r) => r.id);
+      const page = (limit: number, offset: number) => ids.slice(offset, offset + limit);
+      return { total: ids.length, how, q, leftOut: false, page };
     };
-    const plain = { orderValues: [] as SQLInputValue[] };
-    if (!q.match) return count({ from: 'notes n', cond: q.and.join(' AND '), values: q.values, order: listed, ...plain, how: null }); // prettier-ignore
-    const best = count({
-      from: BEST,
-      cond: q.and.join(' AND '),
-      values: [q.match, ...q.values],
-      order: where.keepOrder ? listed : BEST_FIRST,
-      ...plain,
-      how: 'words',
-    });
+    const best = named('words', `SELECT n.id FROM ${BEST} WHERE ${cond} ORDER BY ${where.keepOrder ? listed : BEST_FIRST}`, [q.match, ...q.values]); // prettier-ignore
     if (best.total) return best;
     // Nothing begins with these words: look inside words too ("stitution" finds "constitution"), in the title, the
     // words and the words of pictures, not in tags. The index holds every text in NFC, so a letter written in two
@@ -113,51 +104,55 @@ export class Lists extends Notes {
     // The first line of `extra` is the tags; what was read in pictures follows.
     const any = holds(['title', 'body', 'substr(extra, instr(extra, char(10)) + 1)']);
     const [title, body] = [holds(['title']), holds(['body'])];
-    return count({
-      from: 'notes n',
-      cond: [...q.and, any.sql].join(' AND '),
-      values: [...q.values, ...any.values],
-      order: where.keepOrder ? listed : `NOT (${title.sql}), NOT (${body.sql}), ${q.order}`,
-      orderValues: where.keepOrder ? [] : [...title.values, ...body.values],
-      how: 'inside',
-    });
+    const order = where.keepOrder ? listed : `NOT (${title.sql}), NOT (${body.sql}), ${q.order}`;
+    const ordered = where.keepOrder ? [] : [...title.values, ...body.values];
+    return named('inside', `SELECT n.id FROM notes n WHERE ${cond} AND ${any.sql} ORDER BY ${order}`, [
+      ...q.values,
+      ...any.values,
+      ...ordered,
+    ]);
   }
 
-  /** Why each of these notes was found, when its words begin as the typed ones do. */
-  private why(notes: NoteHead[], q: Question): void {
-    if (!notes.length) return;
-    // The engine's own short cut, but for a note with a joiner in it: there it can cut a joined letter in two.
-    const rows = this.all<{ noteId: string; title: string; body: string; extra: string }>(
-      `SELECT noteId, highlight(find, 1, char(2), char(3)) AS title,
-         CASE WHEN instr(body, char(8204)) OR instr(body, char(8205)) THEN highlight(find, 2, char(2), char(3))
-           ELSE snippet(find, 2, char(2), char(3), '…', 14) END AS body,
-         highlight(find, 3, char(2), char(3)) AS extra
-       FROM find WHERE find MATCH ? AND noteId IN (${marks(notes.length)})`,
-      q.match,
-      ...notes.map((n) => n.id),
+  /** Why each of these notes was found. The index's own `snippet` is not used: on long notes it takes many times
+      as long as the whole search may (measured), and it can cut a joined letter in two. */
+  private why(notes: NoteHead[], q: Question, inside: boolean): void {
+    const sought = inside ? finder(q.insideWords, [], true) : finder(q.words, q.phrases);
+    if (!sought || !notes.length) return;
+    const ids = notes.map((n) => n.id);
+    // Most words are found near the top, and copying every note whole would take most of the search's time.
+    const rows = this.all<Indexed & { more: number }>(
+      `SELECT noteId, title, substr(body, 1, ${START}) AS body, length(body) > ${START} AS more, extra
+       FROM find WHERE noteId IN (${marks(ids.length)})`,
+      ...ids,
     );
     const of = new Map(rows.map((r) => [r.noteId, r]));
+    const deeper = rows.filter((r) => r.more && excerpt(r.body, sought, true) === null).map((r) => r.noteId);
+    if (deeper.length)
+      for (const { noteId, body } of this.all<Indexed>(
+        `SELECT noteId, body FROM find WHERE noteId IN (${marks(deeper.length)})`,
+        ...deeper,
+      ))
+        of.get(noteId)!.body = body;
+    const unseen: NoteHead[] = [];
     for (const note of notes) {
       const row = of.get(note.id);
       if (!row) continue;
-      const [tags = '', ...pictures] = row.extra.split('\n');
-      note.found = found(note, row.title, row.body, pictures.join(' '), tags, q.insideWords);
+      note.found = found(note, row, sought);
+      if (!note.found) unseen.push(note);
     }
-  }
-
-  /** The same for words that only stand inside other words. */
-  private whyInside(notes: NoteHead[], q: Question): void {
-    const rows = this.all<{ noteId: string; title: string; body: string; extra: string }>(
-      `SELECT noteId, title, body, extra FROM find WHERE noteId IN (${marks(notes.length)})`,
-      ...notes.map((n) => n.id),
+    // The index knows "resume" for "résumé", which the search above does not: for those few it marks them itself.
+    if (inside || !unseen.length) return;
+    const marked = this.all<Indexed>(
+      `SELECT noteId, highlight(find, 1, char(2), char(3)) AS title, highlight(find, 2, char(2), char(3)) AS body,
+         highlight(find, 3, char(2), char(3)) AS extra
+       FROM find WHERE find MATCH ? AND noteId IN (${marks(unseen.length)})`,
+      q.match,
+      ...unseen.map((n) => n.id),
     );
-    const of = new Map(rows.map((r) => [r.noteId, r]));
-    for (const note of notes) {
-      const row = of.get(note.id);
-      if (!row) continue;
-      const [tags = '', ...pictures] = row.extra.split('\n');
-      const mark = (text: string) => markWords(text, q.insideWords) ?? '';
-      note.found = found(note, mark(row.title), mark(row.body), mark(pictures.join(' ')), mark(tags), q.insideWords);
+    const theirs = new Map(marked.map((r) => [r.noteId, r]));
+    for (const note of unseen) {
+      const row = theirs.get(note.id);
+      if (row) note.found = foundMarked(note, row);
     }
   }
 
@@ -202,14 +197,38 @@ export class Lists extends Notes {
   }
 }
 
-/** Puts together what one note was found by, out of its marked texts. */
-function found(note: NoteHead, title: string, body: string, pictures: string, tags: string, words: string[]): Found {
+interface Indexed {
+  noteId: string;
+  title: string;
+  body: string;
+  extra: string;
+}
+/** The first line of `extra` is the note's tags; what was read in its pictures follows. */
+function parts(extra: string): { tags: string; pictures: string } {
+  const at = extra.indexOf('\n');
+  return at < 0 ? { tags: extra, pictures: '' } : { tags: extra.slice(0, at), pictures: extra.slice(at + 1) };
+}
+
+/** What one note was found by; nothing when none of its texts holds a word as `sought` reads them. */
+function found(note: NoteHead, row: Indexed, sought: RegExp): Found | undefined {
+  const { tags, pictures } = parts(row.extra);
+  const title = note.title ? markAll(row.title, sought) : null;
+  const body = excerpt(row.body, sought);
+  if (body) return { title, text: body, in: 'words' };
+  const read = excerpt(pictures.replaceAll('\n', ' '), sought);
+  if (read) return { title, text: read, in: 'picture' };
+  // Each tag by itself, with its "#".
+  const named = tags ? note.tags.flatMap((t) => markAll(t.normalize('NFC'), sought) ?? []) : [];
+  if (named.length) return { title, text: named.map((t) => `#${t}`).join(' '), in: 'tags' };
+  return title ? { title, text: null, in: 'words' } : undefined;
+}
+
+/** The same out of texts that the index marked itself. */
+function foundMarked(note: NoteHead, row: Indexed): Found {
   const marked = (text: string) => text.includes(OPEN);
-  const inTitle = note.title && marked(title) ? wholeWords(title) : null;
-  if (marked(body)) return { title: inTitle, text: around(body), in: 'words' };
-  if (marked(pictures)) return { title: inTitle, text: around(pictures), in: 'picture' };
-  if (!marked(tags)) return { title: inTitle, text: null, in: 'words' };
-  // Each tag by itself, with its "#". One the engine knew by other letters ("resume" for "résumé") is as it is.
-  const named = note.tags.flatMap((t) => markWords(t.normalize('NFC'), words) ?? []);
-  return { title: inTitle, text: (named.length ? named : [tags]).map((t) => `#${t}`).join(' '), in: 'tags' };
+  const { tags, pictures } = parts(row.extra);
+  const title = note.title && marked(row.title) ? wholeWords(row.title) : null;
+  if (marked(row.body)) return { title, text: around(row.body), in: 'words' };
+  if (marked(pictures)) return { title, text: around(pictures.replaceAll('\n', ' ')), in: 'picture' };
+  return { title, text: marked(tags) ? `#${wholeWords(tags)}` : null, in: marked(tags) ? 'tags' : 'words' };
 }

@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { Library, type NoteHead } from '../src/main/library/library';
 import { migrate, MIGRATIONS } from '../src/main/library/schema';
 import type { NoteDoc } from '../src/shared/doc/types';
-import { around, CLOSE, markWords, OPEN, pieces, wholeWords } from '../src/shared/search/found';
+import { around, CLOSE, excerpt, finder, markAll, OPEN, pieces, wholeWords } from '../src/shared/search/found';
 import { parseQuery } from '../src/shared/search/parse';
 
 const doc = (...lines: string[]): NoteDoc => ({
@@ -71,6 +71,18 @@ describe('why a note was found', () => {
     expect(found.text!.length).toBeLessThan(160);
     // Near the front of what is shown, so that two lines of a narrow list still hold it.
     expect(found.text!.indexOf('⟨')).toBeLessThan(45);
+  });
+
+  it('a word far down, and one across the end of what is read first, are found', () => {
+    for (const [title, at] of [
+      ['far', 40_000],
+      ['edge', 2_990],
+      ['near', 2_700],
+    ] as const) {
+      const words = `${'ab '.repeat(at / 3)}ombudsman${title} ${'cd '.repeat(3000)}`;
+      lib.createNote({ title, doc: doc(words) });
+      expect(why(`ombudsman${title}`)!.text).toContain(`⟨ombudsman${title}⟩`);
+    }
   });
 
   it('Hindi is marked a whole word at a time', () => {
@@ -150,6 +162,11 @@ describe('why a note was found', () => {
     expect(pieces(found!.text!).filter((p) => p.mark).map((p) => p.text)).toEqual(['ombudsman']); // prettier-ignore
     expect(found!.text).toContain('<b>bold</b>');
     expect(found!.title).toBeNull();
+  });
+
+  it('a letter the index takes for a plain one is still marked', () => {
+    lib.createNote({ title: 'Accent', doc: doc('a résumé of the debate') });
+    expect(why('resume')!.text).toContain('⟨résumé⟩');
   });
 
   it('no found part where nothing was typed to be found', () => {
@@ -279,7 +296,22 @@ describe('the cut and the marks by themselves', () => {
   });
   it('widens a mark to the word, and joins marks that meet', () => {
     expect(seen(wholeWords(`con${OPEN}stit${CLOSE}ution, ${OPEN}one${CLOSE}two`))).toBe('⟨constitution⟩, ⟨onetwo⟩');
-    expect(seen(markWords('Constitution constitutional', ['stit', 'ution']))).toBe('⟨Constitution⟩ ⟨constitutional⟩');
-    expect(markWords('nothing', ['zz'])).toBeNull();
+    const inside = finder(['stit', 'ution'], [], true)!;
+    expect(seen(markAll('Constitution constitutional', inside))).toBe('⟨Constitution⟩ ⟨constitutional⟩');
+    expect(markAll('nothing', inside)).toBeNull();
+  });
+  it('finds as the index does: at the beginning of a word, a phrase whole, whatever stands between', () => {
+    const at = (words: string[], phrases: string[], text: string) => seen(markAll(text, finder(words, phrases)!));
+    expect(at(['con'], [], 'Second Consul, iCon')).toBe('Second ⟨Consul⟩, iCon');
+    expect(at([], ['money bill'], 'The money, bill; a moneybill; money billed')).toBe(
+      'The ⟨money, bill⟩; a moneybill; money billed',
+    );
+    expect(at(['gs:4'], [], 'GS 4 and GS-4')).toBe('⟨GS 4⟩ and ⟨GS-4⟩');
+    expect(at(['(a+b)*'], [], 'x (a+b)* y')).toBe('x (⟨a+b⟩)* y');
+    expect(at(['संवि'], [], 'भारत का संविधान')).toBe('भारत का ⟨संविधान⟩');
+    expect(finder(['&'], [])).toBeNull();
+    expect(seen(excerpt(`${'x '.repeat(5000)}needle ${'y '.repeat(5000)}`, finder(['needle'], [])!))).toMatch(
+      /^…(x )+⟨needle⟩( y)+…$/,
+    );
   });
 });

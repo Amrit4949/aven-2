@@ -24,6 +24,9 @@ export interface Question {
   values: SQLInputValue[];
   order: string;
   match: string;
+  /** The words and phrases typed, to be shown where they are found, and both together. */
+  words: string[];
+  phrases: string[];
   insideWords: string[];
   unknown: string[];
   /** Whether anything typed narrows the notes down. */
@@ -91,6 +94,8 @@ export function question(where: Where, sort: Sort, now: number, known = false): 
     values,
     order,
     match,
+    words: q.words.filter(hasLetter),
+    phrases: q.phrases.filter(hasLetter),
     insideWords: [...q.words, ...q.phrases].filter(hasLetter),
     unknown: q.unknown,
     narrows: Boolean(match) || and.length > given || q.is.includes('trashed'),

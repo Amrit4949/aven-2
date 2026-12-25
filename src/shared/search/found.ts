@@ -116,22 +116,48 @@ export function around(marked: string): string {
   return `${from > 0 && !cut.startsWith('…') ? '…' : ''}${cut}${to < text.length && !cut.endsWith('…') ? '…' : ''}`;
 }
 
-/** Small letters, each as long as the letter it stands for, so that a place in one is a place in the other. */
-const small = (text: string): string =>
-  Array.from(text, (c) => (c.toLowerCase().length === c.length ? c.toLowerCase() : c)).join('');
+/** The letters and figures a word is made of, as the search index takes them. */
+const LETTER = '\\p{L}\\p{M}\\p{N}\\p{Co}';
+const BETWEEN = new RegExp(`[^${LETTER}]+`, 'u');
+const escape = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-/** The text with every place of these words marked, also inside a word, which is then marked whole. Null when
-    none of them is in it. Both sides are taken as they come: the caller gives them in NFC. */
-export function markWords(text: string, words: string[]): string | null {
-  const low = small(text);
-  const spans: Span[] = [];
-  for (const word of words) {
-    const sought = small(word);
-    if (!sought) continue;
-    for (let i = low.indexOf(sought); i >= 0 && spans.length < 500; i = low.indexOf(sought, i + sought.length))
-      spans.push([i, i + sought.length]);
-  }
-  if (!spans.length) return null;
-  spans.sort((a, b) => a[0] - b[0]);
-  return write(text, whole(text, spans));
+/** What finds the typed words in a text. As the index does it, a word is found where a word begins with it and a
+    phrase where its words stand whole, whatever stands between them; `inside` finds them anywhere. Both sides are
+    taken as they come: the caller gives them in NFC. Null when there is nothing to look for. */
+export function finder(words: string[], phrases: string[], inside = false): RegExp | null {
+  const start = `(?<![${LETTER}])`;
+  const made = (all: string[], whole: boolean) =>
+    all.flatMap((word) => {
+      if (inside) return word ? [escape(word)] : [];
+      const parts = word.split(BETWEEN).filter(Boolean).map(escape);
+      if (!parts.length) return [];
+      return [start + parts.join(`[^${LETTER}]+`) + (whole ? `(?![${LETTER}])` : '')];
+    });
+  const all = [...made(phrases, true), ...made(words, false)];
+  return all.length ? new RegExp(all.join('|'), 'giu') : null;
+}
+
+const spansIn = (text: string, sought: RegExp): Span[] => {
+  // A pattern that was used before would go on from where it stopped.
+  sought.lastIndex = 0;
+  return Array.from(text.matchAll(sought), (m): Span => [m.index, m.index + m[0].length]).slice(0, 500);
+};
+
+/** The whole text with every place marked and widened to its word; null when there is none. */
+export function markAll(text: string, sought: RegExp): string | null {
+  const spans = spansIn(text, sought);
+  return spans.length ? write(text, whole(text, spans)) : null;
+}
+
+/** The stretch round the first place in a text of any length, marked; null when there is none. Only that stretch
+    is gone through: a note may be very long, and many are asked at once. With `more` the text is only the start of
+    a longer one, and a place too near its end counts as none. */
+export function excerpt(text: string, sought: RegExp, more = false): string | null {
+  sought.lastIndex = 0;
+  const first = sought.exec(text);
+  if (!first || (more && first.index + first[0].length + 200 > text.length)) return null;
+  const from = Math.max(0, first.index - 200);
+  const part = text.slice(from, first.index + first[0].length + 200);
+  const marked = markAll(part, sought);
+  return marked === null ? null : around(marked);
 }
