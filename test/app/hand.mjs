@@ -197,7 +197,8 @@ const tip = () =>
     .locator('.tip')
     .textContent({ timeout: 100 })
     .catch(() => '');
-const tipped = page.locator('.toolbar [aria-label^="Bold"], .toolbar [aria-label="Undo"]').first();
+// A button that stays in the row: Undo leaves it for "More" first when the row is narrow.
+const tipped = page.locator('.toolbar [aria-label^="Bold"]');
 await press(row(titles[3]));
 await tipped.waitFor();
 await glide([700, 500]);
