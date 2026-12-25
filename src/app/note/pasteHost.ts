@@ -4,6 +4,7 @@ import type { PasteHost } from '../../editor/plugins/paste';
 import { useApp } from '../state/app';
 import { ask } from '../state/ask';
 import { library } from '../state/library';
+import { written } from '../state/savers';
 import { shown } from '../state/shown';
 import { writingOf } from '../state/writing';
 
@@ -17,6 +18,7 @@ export const pasteHost: PasteHost = {
   say,
   note: () => shown.note,
   append: async (noteId, notebookId, blocks) => {
+    if (!(await written(noteId))) throw new Error('Words of that note wait to be saved');
     await library.appendBlocks(noteId, notebookId, blocks);
     if (useApp.getState().spot.noteId === noteId) useApp.getState().reopen();
     void useApp.getState().refresh();

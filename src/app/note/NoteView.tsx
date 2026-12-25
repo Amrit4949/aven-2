@@ -2,6 +2,7 @@
 
 import type { Editor } from '@tiptap/core';
 import { TextSelection } from '@tiptap/pm/state';
+import { dropAtEnd } from '../../editor/plugins/paste';
 import { EditorContent, useEditorState } from '@tiptap/react';
 import { useEffect, useRef, useState } from 'react';
 import { penKey } from '../../editor/pen/penLayer';
@@ -127,6 +128,12 @@ export function NoteView() {
           data-font={page.font ?? 'sans'}
           style={{ '--note-size': `${page.size ?? 16}px` } as React.CSSProperties}
           onMouseDown={(e) => toEnd(e, editor)}
+          onDragOver={(e) => e.dataTransfer.types.includes('Files') && e.preventDefault()}
+          onDrop={(e) => {
+            if (e.defaultPrevented || !e.dataTransfer.files.length) return;
+            e.preventDefault();
+            dropAtEnd(editor, [...e.dataTransfer.files]);
+          }}
         >
           <textarea
             className="note-title"

@@ -10,6 +10,7 @@ import { SMALL, type WebPicture, type WebWhy } from '../../shared/files';
 import { useApp } from './app';
 import { ask } from './ask';
 import { library } from './library';
+import { written } from './savers';
 import { shown } from './shown';
 
 /** How many are asked for at a time. */
@@ -97,7 +98,8 @@ async function get(editor: Editor, addresses: string[], all: boolean): Promise<v
 
 async function place(editor: Editor, noteId: string, got: { src: string; id: string }[]) {
   const ids = new Map(got.map((g) => [g.src, g.id]));
-  if (shown.note?.id === noteId && editor.isEditable) {
+  // Also while the pen is on: written past the editor, its next save would make a second copy of the note.
+  if (shown.note?.id === noteId) {
     const tr = closeHistory(editor.state.tr);
     for (const chip of chipsIn(editor.state.doc)) {
       const id = ids.get(chip.address);
@@ -109,6 +111,8 @@ async function place(editor: Editor, noteId: string, got: { src: string; id: str
     }
     return;
   }
+  // Words of that note that still wait to be saved go first; while they cannot, its chips stay.
+  if (!(await written(noteId))) return say('The pictures could not be put in yet. Press again later.');
   const filled = await library.putPictures(noteId, got);
   if (!filled) return;
   // Asked for again while this was on its way: it is read anew.

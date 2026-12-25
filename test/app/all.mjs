@@ -61,6 +61,7 @@ await runPart('paste');
 await runPart('webPictures');
 /* Uses the clipboard, drags and zooms with the pointer, and starts Aven again. */
 await runPart('figures');
+await runPart('keptFiles');
 /* Chooses words and presses keys in notes it makes, and closes Aven while a comment is typed. */
 await runPart('comments');
 /* Presses the arrows of hidden answers and headings, and starts Aven again. */

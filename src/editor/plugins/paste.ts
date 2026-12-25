@@ -362,6 +362,7 @@ function handleDrop(view: EditorView, host: PasteHost, event: DragEvent): boolea
   if (!files.length && (!html || own(html))) return false;
   if (!view.editable) return true;
   const at = view.posAtCoords({ left: event.clientX, top: event.clientY })?.pos ?? view.state.doc.content.size;
+  if (!files.length && view.state.doc.resolve(at).parent.type.spec.code) return false; // plain words, by the editor
   view.dispatch(view.state.tr.setSelection(TextSelection.near(view.state.doc.resolve(at))));
   view.focus();
   const { from, to } = view.state.selection;
@@ -444,6 +445,18 @@ export const Paste = Extension.create<{ host: PasteHost | null }>({
     ];
   },
 });
+
+/** Files dropped beside the words, on the empty page: they go to the end of the note. */
+export function dropAtEnd(editor: Editor, files: File[]): void {
+  const { host } = editor.extensionManager.extensions.find((e) => e.name === 'pasting')!.options as {
+    host: PasteHost;
+  };
+  const { view } = editor;
+  if (!view.editable || !files.length) return;
+  view.dispatch(view.state.tr.setSelection(TextSelection.atEnd(view.state.doc)));
+  view.focus();
+  insertFiles(view, host, files, { from: view.state.selection.from, to: view.state.selection.to });
+}
 
 /** Files the person chose in a dialog, put at the caret. */
 export function insertTaken(editor: Editor, taken: TakeResult, say: PasteHost['say']): void {

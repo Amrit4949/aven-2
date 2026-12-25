@@ -16,7 +16,7 @@ const server = createServer((req, res) => {
   const ok = /^\/ok-(\d+)\.png$/.exec(url);
   if (ok) return void res.end(pngOf(200, 120, Number(ok[1])));
   if (/^\/(tiny|icon)-\d+\.png$/.test(url)) return void res.end(pngOf(16, 16, 3));
-  if (url === '/late.png') return void setTimeout(() => res.end(pngOf(64, 64, 99)), 2500);
+  if (url.startsWith('/late.png')) return void setTimeout(() => res.end(pngOf(64, 64, 99)), 2500);
   if (url === '/gone.png') return void res.writeHead(404).end('gone');
   if (url === '/text.png') return void res.end('<html>a page, not a picture</html>');
   if (url === '/large.png') {
@@ -59,6 +59,7 @@ note(
 note(2, 'One picture', `Before.\n\n![A map|40%](${site}/ok-90.png)\n\nAfter.`);
 note(3, 'Left while getting', `![](${site}/late.png) ![](${site}/ok-91.png)`);
 note(4, 'No pictures', 'Words only, with a [link](https://example.org).');
+note(5, 'Pen while getting', `Words.\n\n![](${site}/late.png?pen)`);
 
 await kit.app.evaluate(({ dialog }, folder) => {
   dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [folder] });
@@ -231,6 +232,26 @@ check(
 );
 await kit.open('Left while getting');
 check('and shows them', await until(async () => (await page.locator('.note .pic img').count()) === 2));
+
+// ---- the pen taken up while one is got --------------------------------------------------------------------
+const many = () => sql('SELECT count(*) AS n FROM notes')[0].n;
+const notes = many();
+await kit.open('Pen while getting');
+await page.locator('.note .pic-get').click();
+await page.keyboard.press('Control+Shift+D');
+await until(async () => (await page.locator('.note .pic img').count()) === 1, 8000);
+await page.keyboard.press('Control+Shift+D');
+await page.locator('.note p', { hasText: 'Words.' }).click();
+await page.keyboard.press('End');
+await page.keyboard.type(' More words.');
+await kit.saved();
+check(
+  'a picture that comes while the pen is on goes in, and no second copy of the note is made',
+  chipsOf('Pen while getting')[0].id &&
+    many() === notes &&
+    JSON.stringify(kit.doc(id('Pen while getting'))).includes('More words.'),
+  `${many()} ${notes} ${JSON.stringify(kit.doc(id('Pen while getting')))}`,
+);
 
 // ---- "Remove all chips" ----------------------------------------------------------------------------------
 await kit.open('Newspaper page');

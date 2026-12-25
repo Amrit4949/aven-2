@@ -33,11 +33,9 @@ function captionField(value: () => string, put: (words: string) => void, leave: 
   field.placeholder = 'Caption';
   field.setAttribute('aria-label', 'Caption');
   field.value = value();
+  // Also while a word is composed, as in the note itself: closing then keeps it too.
   const typed = () => put(field.value.replace(/\s*[\r\n]+\s*/g, ' '));
-  field.addEventListener('input', (e) => {
-    // While a word is being composed it is left to the input method.
-    if (!(e as InputEvent).isComposing) typed();
-  });
+  field.addEventListener('input', typed);
   field.addEventListener('compositionend', typed);
   field.addEventListener('blur', typed);
   field.addEventListener('keydown', (e) => {
@@ -100,6 +98,8 @@ export function pictureView(source: PictureSource) {
       const pos = getPos();
       if (pos === undefined || !editor.isEditable || words === (node.attrs.caption ?? '')) return;
       const { state } = editor.view;
+      // A field left because another note was opened must not write into that one.
+      if (state.doc.nodeAt(pos) !== node) return;
       editor.view.dispatch(state.tr.setNodeMarkup(pos, null, { ...node.attrs, caption: words }, node.marks));
     };
     const leaveCaption = () => {

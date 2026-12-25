@@ -45,6 +45,8 @@ export function noted(id: string, held: Held): void {
 /** The saver of a note whose words are not all on disk, if there is one. */
 export const holder = (id: string): Held | undefined => holding.get(id);
 export const heldNotes = (): [string, Held][] => [...holding];
+/** Before a note is changed past the window: true once none of its words wait here. */
+export const written = async (id: string): Promise<boolean> => (await holding.get(id)?.saver.flush()) ?? true;
 
 /** Writes a setting. If it cannot be written it is kept here and tried again. */
 export const keepSetting = (key: string, value: unknown): Promise<void> =>

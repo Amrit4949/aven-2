@@ -70,11 +70,12 @@ function dress(root: DocumentFragment | Element, pictures: Map<string, HTMLImage
   for (const el of all('pre')) style(el, 'font-family:Consolas,monospace');
   for (const el of all('span[data-chip="attachment"], span[data-chip="recording"]'))
     el.textContent = el.getAttribute('data-name') ?? '';
-  for (const el of all('span[data-picture]')) {
+  const copied = all('span[data-picture]');
+  for (const el of copied) {
     const id = el.getAttribute('data-id');
     const src = el.getAttribute('data-src');
     const found = id ? pictures.get(id) : undefined;
-    const data = found && pictures.size <= MOST_PICTURES ? dataOf(found) : null;
+    const data = found && copied.length <= MOST_PICTURES ? dataOf(found) : null;
     if (data) {
       const img = document.createElement('img');
       img.src = data;
