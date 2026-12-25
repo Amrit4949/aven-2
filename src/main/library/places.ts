@@ -283,7 +283,7 @@ export class Places extends Base {
       } else if ((table === 'comments' && typeof row.text === 'string' && row.text) || table === 'searches') {
         // Edited, finished or removed since the copy was made. A comment with no words never takes the place of
         // one with them.
-        this.run(`INSERT OR REPLACE INTO comments ${list}`, ...values);
+        this.run(`INSERT OR REPLACE INTO ${table} ${list}`, ...values);
       } else {
         const added = this.run(`INSERT OR IGNORE INTO ${table} ${list}`, ...values).changes;
         if (!added && rule.newest) {

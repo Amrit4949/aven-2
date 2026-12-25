@@ -245,6 +245,18 @@ describe('saved searches', () => {
     expect(lib.db.prepare("SELECT 1 FROM outbox WHERE kind = 'places'").get()).toBeDefined();
   });
 
+  it('mending takes a search over as the damaged file has it, and no comment comes of it', () => {
+    const s = lib.saveSearch({ query: 'budget' });
+    lib.adoptRow('searches', { ...s, name: 'Union budget', position: 1, deletedAt: 5 });
+    lib.adoptRow('searches', { id: 'only-there', name: 'Monsoon', query: 'monsoon', position: 2, deletedAt: null });
+    expect(lib.searches().map((x) => x.name)).toEqual(['Monsoon']);
+    expect(lib.db.prepare('SELECT name, deletedAt FROM searches WHERE id = ?').get(s.id)).toMatchObject({
+      name: 'Union budget',
+      deletedAt: 5,
+    });
+    expect(lib.db.prepare('SELECT count(*) AS n FROM comments').get()).toMatchObject({ n: 0 });
+  });
+
   it('the old ones keep their words, and a removed one stays removed when the old notes come again', () => {
     lib.bringSearches(['tag:polity updated:week', '"money bill"']);
     const [first] = lib.searches();
