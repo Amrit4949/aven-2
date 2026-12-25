@@ -158,6 +158,19 @@
 .pen-bar .tool-group:first-child::before {
   display: none;
 }
+.pen-more-place {
+  flex: none;
+  width: 32px;
+}
+.pen-more {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+.pen-more .tool-group::before {
+  display: none;
+}
 .pen-colour {
   width: 28px;
   height: 28px;

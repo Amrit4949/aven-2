@@ -390,4 +390,23 @@ await one(
   async () => (await doc())[0].content[0].attrs.ink?.length === 1,
 );
 await off();
+// ---- the pen's bar fits a narrow window ------------------------------------------------------------------
+await on();
+for (const width of [683, 480]) {
+  await app.evaluate(({ BrowserWindow }, w) => BrowserWindow.getAllWindows()[0].setSize(w, 860), width);
+  await wait(400);
+  const fits = await page.evaluate(() => {
+    const bar = document.querySelector('.pen-bar');
+    const done = [...bar.querySelectorAll('button')].at(-1).getBoundingClientRect();
+    return bar.scrollWidth <= bar.clientWidth && done.right <= bar.getBoundingClientRect().right;
+  });
+  check(`at ${width} px the pen's bar is one row and "Done" is whole`, fits);
+  await page.locator('.pen-bar [aria-label="More pen tools"]').click();
+  check('and what did not fit is under "More"', (await page.locator('.pen-more button').count()) > 0);
+  await page.keyboard.press('Escape');
+  await wait(150);
+  check('Escape closes that, and the pen stays on', (await page.locator('.pen-bar').count()) === 1 && (await page.locator('.pen-more').count()) === 0); // prettier-ignore
+}
+await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setSize(1360, 860));
+await off();
 await kit.end();

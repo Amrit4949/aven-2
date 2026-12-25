@@ -194,7 +194,7 @@ export function HighlightTool({ editor, tools }: { editor: Editor; tools: Tools 
 }
 
 /** Which groups fit: while the row is too narrow, the one of the lowest rank leaves it. */
-function useFit(ranks: number[]) {
+export function useFit(ranks: number[]) {
   const box = useRef<HTMLDivElement>(null);
   const [hidden, setHidden] = useState<ReadonlySet<number>>(new Set());
   const key = ranks.join();

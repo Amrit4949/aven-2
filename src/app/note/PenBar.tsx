@@ -2,13 +2,14 @@
 
 import type { Editor } from '@tiptap/core';
 import { useEditorState } from '@tiptap/react';
-import { useEffect } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { COMMANDS } from '../../editor/commands/registry';
 import { penKey, type PenState } from '../../editor/pen/penLayer';
 import { PEN_COLOURS } from '../../editor/schema/marks';
 import { useApp } from '../state/app';
 import { Button, IconButton, Switch } from '../ui/controls';
-import { useLayer } from '../ui/layers';
+import { Popover, useLayer, useMenu } from '../ui/layers';
+import { useFit } from './Toolbar';
 import { keyName } from '../../shared/text/keyName';
 
 const COLOUR_NAMES: Record<string, string> = {
@@ -85,66 +86,116 @@ export function PenBar({ editor }: { editor: Editor }) {
   const marker = pen.tool === 'highlighter';
   const colours = marker ? ['yellow', 'green', 'blue', 'pink'] : PEN_COLOURS;
   const chosen = marker ? pen.mark : pen.color;
+  const more = useMenu();
+  // The higher the rank, the longer a group stays in the row. What does not fit is under "More".
+  const groups: { key: string; rank: number; className?: string; radio?: string; node: ReactNode }[] = [
+    {
+      key: 'tools',
+      rank: 10,
+      node: (
+        <>
+          <IconButton icon="pen" label="Pen" on={pen.tool === 'pen'} onClick={() => set({ tool: 'pen' })} />
+          <IconButton icon="marker" label="Highlighter" on={marker} onClick={() => set({ tool: 'highlighter' })} />
+          <IconButton icon="eraser" label="Eraser" on={pen.tool === 'eraser'} onClick={() => set({ tool: 'eraser' })} />
+        </>
+      ),
+    },
+    {
+      key: 'colours',
+      rank: 8,
+      radio: 'Colour',
+      node: colours.map((c) => (
+        <button
+          key={c}
+          type="button"
+          role="radio"
+          aria-checked={chosen === c}
+          aria-label={COLOUR_NAMES[c]}
+          data-tip={COLOUR_NAMES[c]}
+          className="pen-colour"
+          onClick={() => set(marker ? { mark: c } : { color: c, tool: 'pen' })}
+        >
+          <i style={{ background: `var(--${marker ? 'hl' : 'pen'}-${c})` }} />
+        </button>
+      )),
+    },
+    {
+      key: 'thickness',
+      rank: 5,
+      radio: 'Thickness',
+      node: ([1, 2, 3] as const).map((n) => (
+        <button
+          key={n}
+          type="button"
+          role="radio"
+          aria-checked={pen.size === n}
+          aria-label={['Thin', 'Medium', 'Thick'][n - 1]}
+          data-tip={['Thin', 'Medium', 'Thick'][n - 1]}
+          className="pen-colour"
+          onClick={() => set({ size: n })}
+        >
+          <i style={{ width: 3 + n * 3, height: 3 + n * 3, background: 'currentColor' }} />
+        </button>
+      )),
+    },
+    {
+      key: 'smart',
+      rank: 3,
+      className: 'pen-smart',
+      node: (
+        <>
+          <Switch
+            on={pen.smart}
+            label="Smart lines"
+            onToggle={(smart) => {
+              set({ smart });
+              setLook({ penSmart: smart });
+            }}
+          />
+          <span data-tip="A line under words becomes a real underline, a loop becomes a ring">Smart lines</span>
+        </>
+      ),
+    },
+    { key: 'marks', rank: 4, node: <Marks editor={editor} /> },
+    {
+      key: 'undo',
+      rank: 9,
+      node: (
+        <>
+          <IconButton icon="undo" label="Undo" keys="Ctrl+Z" onClick={() => COMMANDS.undo.run(editor)} />
+          <IconButton icon="redo" label="Redo" keys="Ctrl+Y" onClick={() => COMMANDS.redo.run(editor)} />
+        </>
+      ),
+    },
+  ];
+  const { box, hidden: out } = useFit(groups.map((g) => g.rank));
+  const group = (g: (typeof groups)[number], hidden: boolean) => (
+    <div
+      key={g.key}
+      className={g.className ? `tool-group ${g.className}` : 'tool-group'}
+      hidden={hidden}
+      {...(g.radio ? { role: 'radiogroup', 'aria-label': g.radio } : {})}
+    >
+      {g.node}
+    </div>
+  );
   return (
     <div className="toolbar pen-bar" role="toolbar" aria-label="Pen tools">
-      <div className="tool-group">
-        <IconButton icon="pen" label="Pen" on={pen.tool === 'pen'} onClick={() => set({ tool: 'pen' })} />
-        <IconButton icon="marker" label="Highlighter" on={marker} onClick={() => set({ tool: 'highlighter' })} />
-        <IconButton icon="eraser" label="Eraser" on={pen.tool === 'eraser'} onClick={() => set({ tool: 'eraser' })} />
+      <div className="tool-groups" ref={box}>
+        {groups.map((g, i) => group(g, out.has(i)))}
       </div>
-      <div className="tool-group" role="radiogroup" aria-label="Colour">
-        {colours.map((c) => (
-          <button
-            key={c}
-            type="button"
-            role="radio"
-            aria-checked={chosen === c}
-            aria-label={COLOUR_NAMES[c]}
-            data-tip={COLOUR_NAMES[c]}
-            className="pen-colour"
-            onClick={() => set(marker ? { mark: c } : { color: c, tool: 'pen' })}
-          >
-            <i style={{ background: `var(--${marker ? 'hl' : 'pen'}-${c})` }} />
-          </button>
-        ))}
-      </div>
-      <div className="tool-group" role="radiogroup" aria-label="Thickness">
-        {([1, 2, 3] as const).map((n) => (
-          <button
-            key={n}
-            type="button"
-            role="radio"
-            aria-checked={pen.size === n}
-            aria-label={['Thin', 'Medium', 'Thick'][n - 1]}
-            data-tip={['Thin', 'Medium', 'Thick'][n - 1]}
-            className="pen-colour"
-            onClick={() => set({ size: n })}
-          >
-            <i style={{ width: 3 + n * 3, height: 3 + n * 3, background: 'currentColor' }} />
-          </button>
-        ))}
-      </div>
-      <div className="tool-group pen-smart">
-        <Switch
-          on={pen.smart}
-          label="Smart lines"
-          onToggle={(smart) => {
-            set({ smart });
-            setLook({ penSmart: smart });
-          }}
-        />
-        <span data-tip="A line under words becomes a real underline, a loop becomes a ring">Smart lines</span>
-      </div>
-      <div className="tool-group">
-        <Marks editor={editor} />
-      </div>
-      <div className="tool-group">
-        <IconButton icon="undo" label="Undo" keys="Ctrl+Z" onClick={() => COMMANDS.undo.run(editor)} />
-        <IconButton icon="redo" label="Redo" keys="Ctrl+Y" onClick={() => COMMANDS.redo.run(editor)} />
-      </div>
+      {/* Its room is kept also while it is not there, so that the fit does not change with it. */}
+      <span className="pen-more-place">
+        {out.size > 0 && <IconButton icon="more" label="More pen tools" onClick={more.toggle} />}
+      </span>
       <span className="tool-end">
         <Button kind="secondary" label="Done" onClick={() => set({ on: false })} />
       </span>
+      {more.anchor && out.size > 0 && (
+        <Popover at={more.anchor} onClose={more.close} placement="bottom-end">
+          <div className="box pen-more">{groups.filter((_, i) => out.has(i)).map((g) => group(g, false))}</div>
+        </Popover>
+      )}
     </div>
   );
 }
