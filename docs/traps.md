@@ -71,6 +71,10 @@ Each of these cost time once. Read the part that belongs to your phase.
 - Two changes for one press (a box, then its stroke) is one step of undo only if the second change carries `appendedTransaction` and `UndoSteps` is told with `joined`.
 - A pointer event made by the test for the other end of a pen has no capture: `setPointerCapture` throws, and is caught.
 
+- Whatever is written in one press of the pen or the eraser, in however many changes, is one undo: the later ones carry `appendedTransaction` and `joined` (`rubbed` in `sheet.ts`).
+- A line that is being drawn over a drawing made the browser paint the whole drawing again with every move. The sheet's SVG has a layer of its own (`will-change`). The time of the handler does not show it: look at the frames (`penFrames.mjs`).
+- A node view that throws keeps the whole note from opening. What is read from an attribute there must bear anything (`readable`, `heightOf` in `box.ts`).
+
 ## React and the window
 
 - A `querySelector` with two selectors answers the first in the page, not the first named: ask twice.
@@ -109,6 +113,9 @@ Each of these cost time once. Read the part that belongs to your phase.
 ## Hindi and Indian keyboards
 
 - Ctrl+Alt is AltGr: it types ₹ and signs.
+- **The browser lets no caret stand between a halant and the letter after it.** For it ज्सं is one sign, in a note and in every field. "राज्य" composed before "संविधान" lost "सं"; typed key by key its "य" went behind it, and Backspace then took letters of the next word. In a note a sign without width stands there while a word is composed, and keys at such a place are done by Aven (`hindiKeys.ts`); in fields the letters are put back (`hindiFields.ts`). A new way of writing needs both, and a line in `hindiWords.mjs`. `Intl.Segmenter` knows most such places, not a vowel after a halant: ask `joined` in `clusters.ts`.
+- A change of the page can be made in `compositionstart`: the browser writes the word after it. It then needs a place of its own there, or it writes the first sign twice: `setStoredMarks` makes one.
+- A piece of a link that ends at the caret: the browser writes behind the link, not in it.
 - Compare text after `normalize('NFC')`. Letters are not the same as code units: cut words with `Intl.Segmenter`, not with `slice`.
 - `\b` and `\w` in patterns know only English. Use `[\p{L}\p{M}\p{N}]` with `u`.
 

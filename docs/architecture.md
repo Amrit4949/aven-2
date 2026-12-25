@@ -22,7 +22,7 @@ The window shows and edits. It has no Node, no network and no file access; a str
 | `src/shared/ink/` | `box.ts` the sizes of a drawing box, `points.ts` packing, `match.ts` what a stroke means, `draw.ts` strokes to a picture, `settle.ts` where the strokes of an old page belong and whether that is sure, `oldPage.ts` what main and the hidden page tell each other |
 | `src/shared/legacy/` | Reads the old app's Markdown and Drive files: `readBody`, `readInline`, `readNoteFile`; `check.ts` compares letter by letter, `strokes.ts` old pen strokes |
 | `src/shared/search/parse.ts` | Typed words to a `Query` |
-| `src/shared/text/` | `tidy.ts` mends pasted text, `keyName.ts` names a key press |
+| `src/shared/text/` | `tidy.ts` mends pasted text, `keyName.ts` names a key press, `clusters.ts` letters the browser takes for one (a halant and what follows), and what a key does between them |
 | `src/shared/paste/` | What is pasted, as a note's blocks, without a browser: `html.ts` and `tables.ts` from a tree of the HTML, `plain.ts` plain text and Markdown, `broken.ts` what a PDF broke, `colour.ts` |
 | `src/shared/files.ts` | Limits, which names are programs, the words of a web picture that did not come |
 | `src/main/` | `main.ts` start, `window.ts` the window and how it closes, `doors.ts` the two doors, checked |
@@ -34,7 +34,7 @@ The window shows and edits. It has no Node, no network and no file access; a str
 | `src/editor/schema/` | `noteSchema()`: every mark and block a note can hold |
 | `src/editor/commands/` | `registry.ts` all writing commands, `kinds.ts` what they are made of, `penMarks.ts` hiding and clearing pen marks, `table.ts`, `wrap.ts`, `answers.ts` show or hide all answers, answer tables into hidden answers |
 | `src/editor/composing.ts` | What Hindi typed with an input method needs: waiting for the end of a word, and the sign without width beside pictures |
-| `src/editor/plugins/` | `fitTable.ts`, `folding.ts` folds, remembered apart from the note, also those open for a visit only (`showHere`), `hiddenAnswer.ts` hidden answers: their arrow, and which are open in this visit, `paste.ts` what comes in by Ctrl+V or a drop, `readDom.ts` pasted HTML read by the browser, `copyOut.ts` what goes on the clipboard, `fileView.ts` a file chip, `find.ts` finding and lit words, `noteLinks.ts` a link as shown, `linkPicker.ts` what "[[" hears, `pictureView.ts`, `drawingView.ts` a drawing box and its lower edge, `drawingKeys.ts` what keeps a key from taking a box, `drawingPicture.ts` a box as PNG, `undoSteps.ts` |
+| `src/editor/plugins/` | `fitTable.ts`, `folding.ts` folds, remembered apart from the note, also those open for a visit only (`showHere`), `hiddenAnswer.ts` hidden answers: their arrow, and which are open in this visit, `paste.ts` what comes in by Ctrl+V or a drop, `readDom.ts` pasted HTML read by the browser, `copyOut.ts` what goes on the clipboard, `fileView.ts` a file chip, `find.ts` finding and lit words, `noteLinks.ts` a link as shown, `linkPicker.ts` what "[[" hears, `pictureView.ts`, `drawingView.ts` a drawing box and its lower edge, `drawingKeys.ts` what keeps a key from taking a box, `drawingPicture.ts` a box as PNG, `hindiKeys.ts` Hindi written right before other letters, `undoSteps.ts` |
 | `src/editor/pen/` | `penLayer.ts` what a stroke does to words and pictures, `sheet.ts` the clear sheet that takes the pointer, `boxes.ts` the pen and drawing boxes, `pointers.ts` pen, finger and palm, Shift, `inkMark.ts` marks on words, `importInk.ts` old strokes, `words.ts` where each word is |
 | `src/app/state/` | `writing.ts` the look of new notes, `actions.ts` all that is done from menus, keys and dragging, each with its Undo, `app.ts` the one store, `saver.ts`, `savers.ts` all words not yet on disk, `library.ts` and `ask.ts` the doors, `trouble.ts`, `look.ts` |
 | `src/app/old/` | The dialog and the report; `run.ts` keeps the state while the dialog is closed |
@@ -43,9 +43,9 @@ The window shows and edits. It has no Node, no network and no file access; a str
 | `src/app/{home,search,settings}/` | The other screens |
 | `src/app/list/` | `NoteList.tsx`, `ListRow.tsx`, `useRows.ts` what pointer and keys do, `NoteMenu.tsx`, `SeveralBar.tsx`, `Resizer.tsx` |
 | `src/app/shell/` | `Sidebar.tsx`, `SideRow.tsx` a row and its renaming, `placeMenu.tsx` what a right press offers, `sideDrag.ts`, `sections.ts` |
-| `src/app/ui/` | Shared parts: `Menu.tsx` (with a field that filters), `pickers.tsx` (notebook, tag), `drag.ts`, `controls.tsx` (Button, IconButton, Segmented, Switch, Tick, Stepper, Dialog, Kbd), `layers.tsx` (Popover, useMenu, useLayer), `onlyWindowLeft.ts` for a field that keeps its words when it is left, `icons.ts`, `Tips.tsx` |
+| `src/app/ui/` | Shared parts: `Menu.tsx` (with a field that filters), `pickers.tsx` (notebook, tag), `drag.ts`, `controls.tsx` (Button, IconButton, Segmented, Switch, Tick, Stepper, Dialog, Kbd), `layers.tsx` (Popover, useMenu, useLayer), `onlyWindowLeft.ts` for a field that keeps its words when it is left, `hindiFields.ts` Hindi before other letters in every field, `icons.ts`, `Tips.tsx` |
 | `mockups/` | Screens drawn with the real parts, not connected yet |
-| `test/` | `*.test.ts` quick tests, `fixtures/` made-up notes, `app/` tests that use the real app; `hand.mjs` moves the real mouse, `pasteWords.mjs` holds the words around what is pasted, `moreTools.mjs` presses what is under More, `realInk.mjs` and `realAnswers.mjs` need `REAL_NOTES` |
+| `test/` | `*.test.ts` quick tests, `fixtures/` made-up notes, `app/` tests that use the real app; `hand.mjs` moves the real mouse, `keyboard.mjs` presses the keys of Windows itself, `penFrames.mjs` measures the frames that show a line being drawn, `pasteWords.mjs` holds the words around what is pasted, `moreTools.mjs` presses what is under More, `realInk.mjs` and `realAnswers.mjs` need `REAL_NOTES` |
 
 ## The tables
 

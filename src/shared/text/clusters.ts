@@ -10,15 +10,16 @@ const LONGEST = 400;
 
 /** The halants of the scripts of India, one a joiner may follow. */
 const HALANT = /[\u094d\u09cd\u0a4d\u0acd\u0b4d\u0bcd\u0c4d\u0ccd\u0d4d]\u200d?$/;
-export const endsInHalant = (text: string): boolean => HALANT.test(text);
+export const endsInHalant = (text: string): boolean => HALANT.test(text.slice(-2));
 
 /** Whether the browser sees one sign where `before` ends and `after` begins. */
 export function joined(before: string, after: string): boolean {
-  if (!/^[\p{L}\p{M}\u200c\u200d]/u.test(after) || !/[\p{L}\p{M}\u200c\u200d]$/u.test(before)) return false;
+  // Only what stands near counts: a line may be very long, and this is asked at every key.
+  const [near, next] = [before.slice(-REACH), after.slice(0, REACH)];
+  if (!/^[\p{L}\p{M}\u200c\u200d]/u.test(next) || !/[\p{L}\p{M}\u200c\u200d]$/u.test(near)) return false;
   // Any letter after a halant, a vowel too: the browser goes further here than the rules of Unicode.
-  if (endsInHalant(before) && /^\p{Lo}/u.test(after)) return true;
-  const near = before.slice(-REACH);
-  return signs.segment(near + after.slice(0, REACH)).containing(near.length)?.index !== near.length;
+  if (endsInHalant(near) && /^\p{Lo}/u.test(next)) return true;
+  return signs.segment(near + next).containing(near.length)?.index !== near.length;
 }
 
 /** How long the first sign of `text` is. */
