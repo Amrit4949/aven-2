@@ -3,11 +3,12 @@
    Nothing is written. */
 
 import type { Editor } from '@tiptap/core';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { pathsOf, type Stroke } from '../../shared/ink/draw';
 import { fileUrl } from '../../shared/files';
 import { IconButton } from '../ui/controls';
 import { useLayer } from '../ui/layers';
+import { useDialog } from '../ui/useDialog';
 
 export interface Shown {
   id: string;
@@ -44,7 +45,8 @@ export function PictureView({ list, start, onClose }: { list: Shown[]; start: nu
   const [view, setView] = useState<View>({ k: 1, x: 0, y: 0 });
   const [gone, setGone] = useState<string | null>(null);
   const stage = useRef<HTMLDivElement>(null);
-  const box = useRef<HTMLDivElement>(null);
+  // It takes the keys, keeps Tab inside and gives the focus back, as a dialog does.
+  const box = useDialog<HTMLDivElement>();
   const picture = list[at];
   useLayer(onClose);
 
@@ -53,9 +55,6 @@ export function PictureView({ list, start, onClose }: { list: Shown[]; start: nu
     const el = stage.current as HTMLDivElement;
     const k = Math.min(1, el.clientWidth / w, el.clientHeight / h);
     setView({ k, x: (el.clientWidth - w * k) / 2, y: (el.clientHeight - h * k) / 2 });
-  }, []);
-  useLayoutEffect(() => {
-    box.current?.focus();
   }, []);
   useEffect(() => {
     if (!size) return undefined;
@@ -116,7 +115,6 @@ export function PictureView({ list, start, onClose }: { list: Shown[]; start: nu
       role="dialog"
       aria-modal="true"
       aria-label="Picture"
-      tabIndex={-1}
       onKeyDown={(e) => {
         if (e.key === 'ArrowRight') go(1);
         else if (e.key === 'ArrowLeft') go(-1);
@@ -148,7 +146,7 @@ export function PictureView({ list, start, onClose }: { list: Shown[]; start: nu
         <span className="tnum big-zoom">{Math.round(view.k * 100)} %</span>
         <IconButton icon="close" label="Close" keys="Esc" onClick={onClose} />
       </div>
-      <div className="big-stage" ref={stage} onPointerDown={drag}>
+      <div className="big-stage" ref={stage} onPointerDown={drag} tabIndex={-1} data-first>
         {gone === picture.id && <p className="big-gone">This picture is not on this computer</p>}
         <div
           className="big-frame"

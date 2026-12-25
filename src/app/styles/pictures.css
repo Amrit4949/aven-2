@@ -169,6 +169,9 @@
   cursor: grab;
   touch-action: none;
 }
+.big-stage:focus-visible {
+  outline: 0;
+}
 .big-stage:active {
   cursor: grabbing;
 }

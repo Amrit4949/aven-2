@@ -138,6 +138,8 @@ check(
 );
 await page.keyboard.press('Control+f');
 check('keys of the note do not act behind it', (await page.locator('.find-bar').count()) === 0);
+for (let i = 0; i < 5; i += 1) await page.keyboard.press('Tab');
+check('Tab stays inside it', await big.evaluate((el) => el.contains(document.activeElement)));
 await page.keyboard.press('Escape');
 check('Escape goes back', (await big.count()) === 0);
 check(

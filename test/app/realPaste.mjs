@@ -81,8 +81,7 @@ try {
     while (blocks.at(-1)?.type === 'paragraph' && !blocks.at(-1).content) blocks.pop();
     return blocks.map((b) => JSON.stringify(bare(b)));
   };
-  const make = (title) =>
-    page.evaluate((note) => window.aven.call('createNote', [note]).then((n) => n.id), { title });
+  const make = (title) => page.evaluate((note) => window.aven.call('createNote', [note]).then((n) => n.id), { title });
   const targets = [];
   for (let i = 0; i < notes.length; i += 1) targets.push(await make(`Pasted copy ${i + 1}`));
   await page.locator('.side-row', { hasText: /^Notes/ }).first().click(); // prettier-ignore
@@ -148,7 +147,12 @@ try {
       const tidied = docOf(id);
       const kept = letters(visible(tidied)) === letters(visible(json));
       // Bullet signs are no letters; a note's words must be the same, letter by letter.
-      const marks = (d) => JSON.stringify(all(d, 'text').flatMap((t) => (t.marks ?? []).map((m) => m.type)).reduce((c, m) => ({ ...c, [m]: (c[m] ?? 0) + 1 }), {}));
+      const marks = (d) =>
+        JSON.stringify(
+          all(d, 'text')
+            .flatMap((t) => (t.marks ?? []).map((m) => m.type))
+            .reduce((c, m) => ({ ...c, [m]: (c[m] ?? 0) + 1 }), {}),
+        );
       say(
         `note ${i}: "Tidy up": blocks ${json.content.length} to ${tidied.content.length}, list items ${all(json, 'listItem').length} to ${all(tidied, 'listItem').length}, every letter kept ${kept ? 'yes' : 'NO'}, marks ${marks(json) === marks(tidied) ? 'the same kinds' : `${marks(json)} to ${marks(tidied)}`}`,
       );
