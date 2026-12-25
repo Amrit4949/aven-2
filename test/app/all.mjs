@@ -57,6 +57,8 @@ await runPart('find');
 await runPart('links');
 /* Pastes from the clipboard, and times a large picture. */
 await runPart('paste');
+/* Times how long a slow web picture is waited for. */
+await runPart('webPictures');
 /* Chooses words and presses keys in notes it makes, and closes Aven while a comment is typed. */
 await runPart('comments');
 /* Presses the arrows of hidden answers and headings, and starts Aven again. */

@@ -226,7 +226,9 @@ for (const [button, menu] of [
     await page.locator(`[role="menu"][aria-label="${menu}"] .menu-label`, { hasText: new RegExp(`^${name}$`) }).click();
     await wait();
     if (name === 'Picture' || name === 'File')
-      await until(async () => (await page.locator(name === 'File' ? '.note .file-chip' : '.note .pic img').count()) > 0);
+      await until(
+        async () => (await page.locator(name === 'File' ? '.note .file-chip' : '.note .pic img').count()) > 0,
+      );
     if (name === 'Link') {
       check(`${menu}: ${name}`, await seen('.link-box'));
       await page.keyboard.press('Escape');

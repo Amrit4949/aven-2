@@ -270,7 +270,13 @@ const bare = (node) => {
   const marks = (node.marks ?? []).map((m) => bare(m));
   return [node.type, attrs, marks, node.text ?? '', (node.content ?? []).map(bare)];
 };
-const same = (id) => JSON.stringify(kit.doc(id).filter((b) => b.type !== 'paragraph' || b.content).map(bare));
+const same = (id) =>
+  JSON.stringify(
+    kit
+      .doc(id)
+      .filter((b) => b.type !== 'paragraph' || b.content)
+      .map(bare),
+  );
 const original = same(rich);
 await page.locator('.note h2').click();
 await page.keyboard.press('Control+a');

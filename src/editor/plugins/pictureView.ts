@@ -146,6 +146,8 @@ export function pictureView(source: PictureSource) {
         get.type = 'button';
         get.className = 'pic-get';
         get.textContent = state && state !== 'small' ? 'Try again' : 'Get it';
+        // The keys stay with the note, so that Ctrl+Z takes back what comes.
+        get.addEventListener('mousedown', (e) => e.preventDefault());
         get.addEventListener('click', () => ask('get'));
         parts.push(get);
       }

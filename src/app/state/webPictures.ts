@@ -120,6 +120,7 @@ async function place(editor: Editor, noteId: string, got: { src: string; id: str
 export const getPicture = (editor: Editor, address: string) => void get(editor, [address], false);
 
 export function getAll(editor: Editor): void {
+  editor.view.focus();
   const chips = chipsIn(editor.state.doc);
   const wanted = chips.filter((c) => !knownSmall(c.node)).map((c) => c.address);
   if (!wanted.length) say('Only very small pictures are left. Press "Get it" on one to have it.');
@@ -130,6 +131,7 @@ export function getAll(editor: Editor): void {
 export function removeChips(editor: Editor): void {
   const chips = chipsIn(editor.state.doc);
   if (!chips.length) return;
+  editor.view.focus();
   const tr = closeHistory(editor.state.tr);
   for (const chip of [...chips].reverse()) tr.delete(chip.pos, chip.pos + chip.node.nodeSize);
   editor.view.dispatch(tr);
