@@ -4,7 +4,7 @@ Newest first. One entry per session: what works now, what was decided, what is o
 
 ## Next
 
-Phase 05, `docs/phases/05-find-links-answers.md`, is built on the branch `phase-05`: all ten steps. Next is its review: "Review phase 05 with docs/review.md." Phase 04 is reviewed and in `main`. The owner's real library has not been brought in yet: "On the owner's computer" in the review of phase 03 does it for phases 02 and 03 together.
+Phase 06, `docs/phases/06-paste-and-pictures.md`. Phase 05 is reviewed and in `main`. The owner's real library has not been brought in yet: "On the owner's computer" in the review of phase 03 does it for phases 02 and 03 together.
 
 ## Open points
 
@@ -24,7 +24,7 @@ Phase 05, `docs/phases/05-find-links-answers.md`, is built on the branch `phase-
 
 **It holds, after the mends below.** Each line of "Done when" was seen to work with real keys, at 1360 and 683 px: a letter in the find bar of a 60 KB note 25 ms at worst; reading with answers and folds left every note, time and version as it was; a renamed note keeps its links, which show the new name; Escape closes menu, bar, lit words, never the note.
 
-**Mended, those that can cost words first.** Each has a check that was red on the code before (`answers.mjs`, `comments.mjs`, `hand.mjs`, `answers.test.ts`), but for the cut-off ring.
+**Mended, those that can cost words first.** Each was seen going wrong on the code before, and has a check now (`answers.mjs`, `comments.mjs`, `hand.mjs`, `answers.test.ts`), but for the cut-off ring and the keys in the trash, which were tried by hand.
 
 - **A comment on a whole note.** Ctrl+A, then `Ctrl+Shift+M`, did nothing, and what was typed as the comment was written over all of the note. (One undo brought it back.) It is a comment now.
 - **`Ctrl+Shift+A` straight after opening a note from the list** chose all notes of the list in place of showing the answers; one Delete would have put them all into the trash. It shows the answers now, wherever the focus is, also in a note in the trash.
@@ -47,13 +47,16 @@ Phase 05, `docs/phases/05-find-links-answers.md`, is built on the branch `phase-
 **Checks, with their real results.**
 
 - Clean copy of 6ff6c1a, as it was built, on Linux with the old Electron and the old page's letters: format, types, lint, 221 quick tests and 1 skipped, all app parts good.
-- The review's own Windows runs: not finished yet.
+- **Run 51703993679 (commit c0abf63, the last with code or tests): Linux, Windows and report green.** 222 quick tests and 1 skipped, all app parts with `hand` among them on Windows, installer, installed app; on Linux also the really full disk. A letter in the find bar 23 ms at worst on Windows, `held.mjs` stood still 1,011 ms at most, `oldAgain.test.ts` took 3.9 s for all its 11 tests. Four of its pictures were looked at. **Its installer, "Aven-Setup", is there until 30 December 2026.**
+- Run 51701140146 was red: the two tests of `lend.test.ts` above.
+- **Run 51702181395 was red on Windows in two app tests at one time.** `held.mjs` stood still for 8.2 s, and in `oldStop.mjs` "Go on" did not come within 20 s after "Stop". In that minute the three parts that write most ran side by side, and took two to three times as long as before; the processor was as quick as ever. That points to the disk, but nothing measured it then, so it is not proven. Since then `plainDisk.mjs` writes beside the app tests and says when the disk itself stands still, `held` runs by itself because it measures time, and `oldStop` says whether its dialog was gone or Aven gave no answer. No limit was changed. In the next run both were green.
 
 **Not proven.**
 
 - Nothing on the owner's computer, and no real old library.
 - Windows' own Hindi input method, and screens at 125 or 150 per cent on Windows.
 - A copied link pasted into another program.
+- That run 51702181395 was only the disk. If `oldStop` fails again, look at what it says of the dialog, and whether "the disk stood still" stands beside it.
 
 ## Phase 05, second session: comments, hidden answers, the rest (24 December 2026)
 
