@@ -17,8 +17,10 @@ import { useApp } from './state/app';
 import { ask } from './state/ask';
 import { applyLook, readLook } from './state/look';
 import { asTrouble } from './state/trouble';
+import { keepLetters } from './ui/hindiFields';
 
 applyLook(readLook());
+keepLetters();
 window.aven.onFlush(() => Promise.resolve('saved')); // nothing can have been typed yet
 
 const root = createRoot(document.getElementById('root') as HTMLElement);

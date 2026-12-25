@@ -54,6 +54,7 @@ await runPart('hand');
 /* When another window takes the focus, the browser ends the word that is being composed, in any field of any
    page, and the signs sent after it begin a new one. So nothing else may open a window meanwhile. */
 await runPart('hindi');
+await runPart('hindiWords');
 /* Times a letter typed in the find bar. Beside two other parts, on a machine with two processors, it measured them
    as much as Aven. */
 await runPart('find');

@@ -4,7 +4,7 @@ import { getSchema } from '@tiptap/core';
 import { EditorState } from '@tiptap/pm/state';
 import { describe, expect, it } from 'vitest';
 import { answerTables, turnTables } from '../src/editor/commands/answers';
-import { lastSign } from '../src/editor/plugins/hiddenAnswer';
+import { lastSign } from '../src/shared/text/clusters';
 import { noteSchema } from '../src/editor/schema';
 import type { DocNode } from '../src/shared/doc/types';
 

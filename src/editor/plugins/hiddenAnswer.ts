@@ -11,6 +11,7 @@ import { Details } from '@tiptap/extension-details';
 import type { Node as PMNode } from '@tiptap/pm/model';
 import { Plugin, PluginKey, Selection, TextSelection, type EditorState, type Transaction } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
+import { lastSign } from '../../shared/text/clusters';
 
 interface Answers {
   /** The ids of the answers that are open. */
@@ -170,15 +171,6 @@ const view: NodeViewRenderer = ({ node: first, view: editorView, getPos, decorat
       m.type !== 'selection' && (!dom.contains(m.target) || m.target === dom || button.contains(m.target)),
   };
 };
-
-const letters = new Intl.Segmenter();
-/** How much one Backspace takes away at the end of `text`: an emoji as a whole, of a letter of Hindi the last sign,
-    as everywhere else in a note. Never half a sign. */
-export function lastSign(text: string): number {
-  const last = Array.from(letters.segment(text)).at(-1)?.segment ?? '';
-  if (/[\p{Extended_Pictographic}\p{Regional_Indicator}\u20e3]/u.test(last)) return last.length;
-  return Array.from(last).at(-1)?.length ?? 0;
-}
 
 /** Backspace in the visible line. TipTap's own takes one unit of the text, which is half of an emoji. */
 function backInLine({ state, view: page }: Editor): boolean {

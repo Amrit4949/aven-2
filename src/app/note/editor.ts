@@ -10,6 +10,7 @@ import { Pen } from '../../editor/pen/penLayer';
 import { DrawingKeys } from '../../editor/plugins/drawingKeys';
 import { Find } from '../../editor/plugins/find';
 import { Folding } from '../../editor/plugins/folding';
+import { HindiKeys } from '../../editor/plugins/hindiKeys';
 import { LinkPicker } from '../../editor/plugins/linkPicker';
 import { NoteLinks } from '../../editor/plugins/noteLinks';
 import { noteSchema } from '../../editor/schema';
@@ -25,6 +26,7 @@ const extensions = [
   LinkPicker,
   Pen.configure({ say }),
   DrawingKeys,
+  HindiKeys,
   Wrap,
   Keys,
   Paste.configure({ host: pasteHost }),
