@@ -4,7 +4,7 @@ Newest first. One entry per session: what works now, what was decided, what is o
 
 ## Next
 
-Phase 07, `docs/phases/07-drawing.md`. Phase 06 is reviewed. The owner's real library has not been brought in yet: "On the owner's computer" in the review of phase 03 does it for phases 02 and 03 together.
+Review phase 07 with `docs/review.md`. It is built and not reviewed. The owner's real library has not been brought in yet: "On the owner's computer" in the review of phase 03 does it for phases 02 and 03 together.
 
 ## Open points
 
@@ -14,11 +14,59 @@ Phase 07, `docs/phases/07-drawing.md`. Phase 06 is reviewed. The owner's real li
 - The keys of the list are not on Settings, Shortcuts (phase 04).
 - After mending a damaged library a tag may be back that was renamed or taken off since the safety copy: the tags of both files are joined, and nothing is taken off (`adopt`). No word is touched. Seen in the code, not tried.
 - Home at 480 px and app size 150 % is cut off and gets a sideways scroll bar. At 683 and 100 % it is good. For phase 08.
-- Not built yet, though the plan speaks of it: printing, the drawing box, the Drive copy, the AI helper, recording, words in pictures.
+- Not built yet, though the plan speaks of it: printing, the Drive copy, the AI helper, recording, words in pictures.
 - A duplicate of a note starts with its headings folded as the note itself says, not as they were folded here.
 - A link cannot stand in the visible line of a hidden answer: that line holds words only (phase 05).
 - Words are lit after `Ctrl+K`, not after the filter of the list (phase 05).
 - Comments cannot be put on cells chosen in a table, nor on a picture: no button is shown then, and the key does nothing (phase 05).
+
+## Phase 07: the drawing box, and the pen (25 December 2026)
+
+**Works now.** Steps 1 to 6.
+
+- A drawing box is a block of its own: blank, ruled or grid paper, strokes in thousandths of its width. Insert, Drawing, or the pen: a stroke far from every word, or in an empty note, makes one below the block above, where it was drawn. It grows near its lower edge, the edge can be dragged, not above the lowest stroke. Its bar and right-press menu: paper, clear, copy as picture, save as picture, delete. Copied from a note it is the box in Aven and a picture elsewhere.
+- The pen: its other end rubs out; after a pen was seen a finger scrolls and a palm does nothing; Shift makes a straight line; a press makes a dot; at 2,000 strokes it says so and offers a new box.
+- "Hide pen marks" and "Clear pen marks" in the pen's bar and in ⋯.
+- "Edit drawing" on an old drawing (phase 02).
+- With the pen off one press chooses a box, two switch the pen on in it.
+
+**Words first.** Backspace, Delete (also with Ctrl and Shift), a letter, Enter, Shift+Enter, cut, copy, paste and drag beside and on a box take no words, and one undo brings back exactly what was there (`drawing.mjs`). Also tried: every start and end of every line, with four rubbing-out keys, in 18 places (lists, quotes, callouts, cells, headings, code, hidden answers, two boxes): no box was lost. "Hide pen marks" changed no `doc`, `rev`, `updatedAt` or version. "Clear pen marks" is one step and keeps highlights. "Edit drawing" left the file and its data as they were. Old drawings are written byte for byte as before (2,000 made-up ones compared with `main`). No file that places the old pen marks was changed (`settle.ts`, `match.ts`, `draw.ts`, `importInk.ts`, `inkMark.ts`, `old-page/`), and `old-ink.mjs` is green.
+
+**Decided, where the phase text left room or two rules clashed.**
+
+- A stroke that begins far from words but says something about words (a line under them, through them, a loop) still does that. It does not become a box.
+- Backspace or Delete beside a box first chooses it, which is seen; pressed again it goes. ProseMirror's own way deleted the box at once. With a box chosen, a letter, a paste or an Insert goes after it, never over it.
+- While marks are hidden, the pen and the eraser change nothing outside a drawing box, and say so with "Show them". A visit ends when the note is opened again.
+- Struck words and typed underlines are not "pen marks": they cannot be told from formatting. Drawing boxes are not either.
+- At 2,000 strokes nothing is refused: the box says it is full, and every fifty strokes again.
+- A note that loses most of 20 or more strokes, rings and pen underlines keeps a version ("before a big cut"), as for words.
+- What does not fit the pen's bar is under "More". `main` already cut it off at 900 and 480 px; at 683 it just fitted.
+- A note that begins with a box opened with that box chosen, unseen. The caret begins in words now.
+- A fold opens also when what it hides is chosen as a whole (a box at its edge).
+- A box made from a wide old drawing has its lines a little thicker than the picture had: a box has one line width for its width. The strokes are where they were.
+- "A pen was seen" is kept until Aven is closed, not longer.
+
+**On the owner's real notes.** Not run by this session (it has none). `realInk.mjs` and `realPaste.mjs` were asked of the owner's session.
+
+**Checks, with their real results.**
+
+- Linux, here, on e0b5495: `npm run check` with the old Electron and the old page's letters: types, lint, 247 quick tests and 1 skipped, all app parts with `pen` and `drawing`, new, among them. `prettier --check` good. Not run here: the really full disk, `hand` (it moves the real mouse).
+- A move of the pen in a box of 500 strokes: 0.1 ms in the middle, 0.6 ms at the 99th of 100, in the window's handler with the page's layout. The frame on the screen was not measured.
+- Looked at: the box, its bar, its menu and the pen's bar in White, Paper and Dark at 1360 and 683.
+
+**Not proven.**
+
+- **A real pen, a palm and a finger on the owner's laptop.** The tests make the pointer events themselves, and the pen's other end only as an event made in the page. See "On the owner's computer" in the phase.
+- A pen or finger on a touch screen under Windows at all: whether Windows says "pen has left" in time, whether the line follows without a gap.
+- Windows' own Hindi input method, also with a box chosen (the test sends its first key as Windows does).
+- A copied drawing pasted into Word or another program.
+- "Edit drawing" on the owner's own drawings: tried on made-up ones only.
+- Screens at 125 or 150 per cent on Windows.
+
+**Left open.**
+
+- **Hindi composed right before a Hindi word can lose two signs of it** (seen with the browser's composing: `राज्` then `राज्य` at the start of `संविधान` left `विधान`). It is the same on `main`, not of this phase. Not tried with Windows' input method. Suggested as a task of its own.
+- A picture pasted with a box chosen takes two undos (the second takes the empty line).
 
 ## Review of phase 06 (25 December 2026)
 
