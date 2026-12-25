@@ -1,0 +1,43 @@
+name: probe
+# For one question only, and taken away again: can this machine compose Hindi as Windows does?
+on:
+  push:
+    branches: [phase-07]
+permissions:
+  contents: read
+jobs:
+  hindi:
+    if: contains(github.event.head_commit.message, '[probe]')
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - name: Hindi for Windows
+        shell: powershell
+        timeout-minutes: 35
+        continue-on-error: true
+        run: |
+          $began = Get-Date
+          $tips = Get-ChildItem 'HKLM:\SOFTWARE\Microsoft\CTF\TIP\*\LanguageProfile\0x00000439\*' | ForEach-Object { (Get-ItemProperty $_.PSPath).Description }
+          "there already: $tips"
+          Get-WindowsCapability -Online -Name 'Language.*hi-IN*' | Format-Table Name, State
+          Add-WindowsCapability -Online -Name 'Language.Basic~~~hi-IN~0.0.1.0' | Format-List
+          "took $(((Get-Date) - $began).TotalSeconds) s"
+          (New-WinUserLanguageList hi-IN)[0].InputMethodTips
+      - run: npm ci
+        shell: bash
+      - env:
+          AVEN_IME: '1'
+        run: node node_modules/electron/install.js && node scripts/build.mjs && node test/app/keyboard.mjs
+        shell: bash
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: hindi
+          path: look/
+          retention-days: 1
+          if-no-files-found: ignore
