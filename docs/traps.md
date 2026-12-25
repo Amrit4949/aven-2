@@ -124,7 +124,7 @@ Each of these cost time once. Read the part that belongs to your phase.
 - A system may give a letter of its own for "Segoe UI": the cloud machines give Inter, 6 % wider, whatever else is installed. Old pages then break their lines at other words. Never believe a name of letters: measure a sentence in the page (`lettersOf` in `oldFonts.mjs`).
 - Strokes that a program draws are too good. A bar chosen with them was sure of pages with 10 of 100 wrong once the strokes were as uneven as a hand's (`oldHand.ts`).
 - A click and a second click at the same place within half a second choose a word, and keys pressed at once after them act on the old selection. To put the caret somewhere use `kit.caret(from, to)` (`pasteKit.mjs`).
-- A time limit on a machine whose disk stands still now and then: do it three times, each with something new, and take the middle one (`paste.mjs`). What is slow in Aven is slow every time.
+- A time limit on a machine whose disk stands still now and then: do it three times, each with something new, and look at the fastest and the middle one (`paste.mjs`). What is slow in Aven is slow every time.
 - The clipboard is one for the whole machine. A test that reads it empties it first, or it finds what another part left.
 - A green build proves little. Start the app and press the thing.
 - On Windows `Comments.tsx` and `comments.ts` are one name for an import: the build fails there although Linux is green (`test/names.test.ts`).

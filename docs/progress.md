@@ -41,7 +41,7 @@ Phase 07, `docs/phases/07-drawing.md`. Phase 06 is reviewed. The owner's real li
 **The points that were asked.**
 
 1. **Under More.** At 1360 and 683 px undo, redo, letter size, x², x₂, quote and code each work from More and by their key, both do the same, and one undo takes it back. Quote never had a key.
-2. **The large picture in the test.** It is pasted three times, each time one that was never written, and the middle time must be under 1 s (it was 1.5 s, once). If a pause of the disk falls into two of them, two more are done. All times are printed. What is slow in Aven is slow every time, and red.
+2. **The large picture in the test.** It is pasted three times, each time one that was never written, the fastest must be under 1 s and the middle one under 1.5 s (it was 1.5 s, once). If a pause of the disk falls into two of them, two more are done. All times are printed. What is slow in Aven is slow every time, and red.
 3. **Words.** Backspace, Delete, a letter and Enter before and after a picture, a file and a web chip: 168 cases, no word taken, and one undo brought back exactly what was there. The caption takes Hindi (`hindi.mjs`); it is the only new field. "Get it", "Get all" and "Remove all chips" are one undo each; a picture that does not come changes nothing; looking, opening and copying change no `doc`, `rev`, `updatedAt` or version.
 4. **Left open, now mended.** `Ctrl+C` on a chosen picture gives the picture itself as well, a moment after its HTML. Parts of files that were cut off lie in `Library/files/parts`, which is cleared at each start of what Aven named so and nothing else.
 
@@ -54,10 +54,12 @@ Phase 07, `docs/phases/07-drawing.md`. Phase 06 is reviewed. The owner's real li
 **Checks, with their real results.**
 
 - Clean copy of 61da9d6, as it was built, on Linux with the old Electron and the old page's letters: format, types, lint, 243 quick tests and 1 skipped, all app parts good.
-- **The owner's 11 real notes**, by the owner's session at 45f849e, numbers only: `realPaste.mjs` and `realInk.mjs` all good. Opening and looking large changed nothing. "Tidy up" changes 3 notes and kept every letter; it was 6, three of them for nothing. All 9 notes that are not in the trash copied whole and pasted: every block exactly as it was, also the two that differed in one block before. The pen marks as before.
+- **The owner's 11 real notes**, by the owner's session at 45f849e, numbers only: `realPaste.mjs` and `realInk.mjs` all good. Opening and looking large changed nothing. "Tidy up" changes 3 notes and kept every letter; it was 6, three of them for nothing. All 9 notes that are not in the trash copied whole and pasted: every block exactly as it was, also the two that differed in one block before. The pen marks as before. (After it, only reading back what the main process copied was changed: `unframe`. The 506 made-up old notes were copied and pasted again since, on both systems.)
 - Run 51751932103 (a7c8436): Linux green, Windows red. The app needed more than its 5 s to start in `pasteWords.mjs` while the disk stood still for 1.1 and 1.2 s, so that part did not run at all; every other part was green. The large picture took 297, 419 and 781 ms there, and the disk stood still for up to 2.2 s in that run. Since then a start is given the time for which `plainDisk.mjs`, which writes beside the tests, saw the disk stand still, and no more: a start that is slow by itself is red as before (tried).
 - Run 51754507865 (9fcc7e4): red on both. Windows: the two empty lines above; all else of `pasteWords.mjs` was good there. The large picture took 448, 679 and 898 ms. Linux: `safety.mjs` found no screen ("Missing X server"). The screen that is not really there starts anew when its last window closes, and three parts started in that second; `scripts/app-test.sh` forbids it that now (`-noreset`). That this was the cause fits the times and is not proven.
-- The last run, with Windows: its result is added when it is done.
+- **Run 51757115573 (c94e872, the last with a change of the app): Linux, Windows and report green.** 245 quick tests and 1 skipped, all app parts with `hand`, `pasteWords` and `moreTools` among them on Windows, installer, installed app; on Linux also the really full disk. The large picture took 694, 952 and 972 ms there. **Its installer, "Aven-Setup", is there until 30 December 2026:** https://github.com/amrit4949/aven-2/actions/runs/51757115573
+- After it only the limit of that one test was changed (point 2), and text. Linux ran it; Windows did not run again.
+- About 150 GitHub minutes were used up to there, Windows counted twice: three Windows runs, of which two were red, and the Linux jobs beside them.
 
 ## Phase 06: pasting, pictures and files (25 December 2026)
 
