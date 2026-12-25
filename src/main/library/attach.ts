@@ -49,6 +49,13 @@ export class Attach extends Comments {
     return found.filter((row) => row !== undefined) as unknown as FileFacts[];
   }
 
+  /** The strokes an old drawing was made of, kept beside its picture; null for any other file. */
+  drawingOf(id: string): { strokes?: unknown; width?: unknown; height?: unknown } | null {
+    const row = this.one<{ data: string | null }>('SELECT data FROM files WHERE id = ?', id);
+    const data = row?.data ? (JSON.parse(row.data) as { strokes?: unknown }) : null;
+    return data && Array.isArray(data.strokes) && data.strokes.length ? data : null;
+  }
+
   /** Puts got web pictures into their places in a note that is not open in the window. The address stays with
       each. A note in the trash is left as it is. Answers how many places were filled. */
   putPictures(noteId: string, got: GotPicture[]): number {

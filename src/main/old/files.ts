@@ -1,8 +1,7 @@
 /* What stood beside the old notes: pictures, recordings, documents and drawings, made ready to be kept. */
 
 import { pathsOf } from '../../shared/ink/draw';
-import { unpackPoints } from '../../shared/ink/points';
-import { asStroke, colourOf, type OldStroke } from '../../shared/legacy/strokes';
+import { colourOf, sheetOf, strokesIn, type OldStroke } from '../../shared/legacy/strokes';
 import type { NewFile } from '../library/notes';
 import { text, type OldFile, type OldRecord } from './types';
 
@@ -26,8 +25,7 @@ export function kindOf(facts: OldRecord): FileKind {
   }
 }
 
-export const strokesOf = (facts: OldRecord): OldStroke[] =>
-  (Array.isArray(facts.strokes) ? facts.strokes : []).map(asStroke).filter((s): s is OldStroke => s !== null);
+export const strokesOf = (facts: OldRecord): OldStroke[] => strokesIn(facts.strokes);
 
 /** Which picture a drawing lies over, or null. How the old app wrote this down is not known, so any
     field of the drawing that holds the id of a picture counts. */
@@ -48,13 +46,7 @@ export const ON_WHITE = {
 export function drawingAsSvg(facts: OldRecord): { bytes: Uint8Array; info: NewFile } | null {
   const strokes = strokesOf(facts);
   const { paths } = pathsOf(strokes, 16, 10);
-  const points = strokes.flatMap((s) => unpackPoints(s.pts, 10));
-  // Only a stroke that left the sheet makes it bigger, so that a drawing keeps its size and place.
-  const reach = (axis: 'x' | 'y', side: 1 | -1) => points.reduce((m, p) => Math.max(m, side * p[axis]), 0);
-  const left = -Math.ceil(reach('x', -1));
-  const top = -Math.ceil(reach('y', -1));
-  const width = Math.ceil(Math.max(Number(facts.width) || 1, reach('x', 1))) - left;
-  const height = Math.ceil(Math.max(Number(facts.height) || 1, reach('y', 1))) - top;
+  const { left, top, width, height } = sheetOf(strokes, facts.width, facts.height);
   if (![left, top, width, height].every(Number.isFinite)) return null;
   const drawn = paths.map((p, i) => {
     const s = strokes[i] as OldStroke;

@@ -3,11 +3,12 @@
 
 import type { Editor } from '@tiptap/core';
 import { closeHistory } from '@tiptap/pm/history';
-import type { Node as PMNode } from '@tiptap/pm/model';
-import { NodeSelection } from '@tiptap/pm/state';
+import { Fragment, type Node as PMNode } from '@tiptap/pm/model';
+import { NodeSelection, type EditorState, type Transaction } from '@tiptap/pm/state';
 import { penKey } from '../../editor/pen/penLayer';
 import { chosenPicture } from '../../editor/plugins/pictureView';
 import { pathsOf, type Stroke } from '../../shared/ink/draw';
+import { boxOfDrawing } from '../../shared/legacy/strokes';
 import { couldNot } from '../../shared/trouble';
 import { ask } from '../state/ask';
 import { library } from '../state/library';
@@ -133,4 +134,54 @@ export async function openFile(id: string, name: string): Promise<void> {
   } catch (e) {
     failed(e);
   }
+}
+
+/** An old drawing becomes a drawing box with its strokes, in one step of undo. The picture's file is only read,
+    and words round the picture, its caption among them, stay. */
+export async function editDrawing(editor: Editor, pos: number): Promise<void> {
+  const node = editor.state.doc.nodeAt(pos);
+  if (!node) return;
+  try {
+    const facts = await library.drawingOf(String(node.attrs.id));
+    const box = facts && boxOfDrawing(facts);
+    // Changed or gone meanwhile: nothing is done.
+    if (!box || editor.state.doc.nodeAt(pos) !== node) return;
+    const { schema } = editor.state;
+    const own = (node.attrs.ink as unknown[] | null) ?? [];
+    const drawing = schema.nodes.drawing!.create({ height: box.height, ink: [...box.ink, ...own] });
+    const caption = String(node.attrs.caption ?? '');
+    const blocks = caption ? [drawing, schema.nodes.paragraph!.create(null, schema.text(caption))] : [drawing];
+    editor.view.focus();
+    editor.view.dispatch(closeHistory(inPlaceOf(editor.state, pos, blocks)).scrollIntoView());
+    editor.view.dispatch(closeHistory(editor.state.tr));
+  } catch (e) {
+    failed(e);
+  }
+}
+
+/** The inline picture at `pos` replaced by blocks: they stand where it stood, and the words round it are parted
+    there. In a heading, or where no block may part the line, they go after it. */
+function inPlaceOf(state: EditorState, pos: number, blocks: PMNode[]): Transaction {
+  const $pos = state.doc.resolve(pos);
+  const line = $pos.parent;
+  const size = line.nodeAt($pos.parentOffset)!.nodeSize;
+  const { tr } = state;
+  const at = (where: number) => {
+    const $at = tr.doc.resolve(where);
+    return $at.parent.canReplace($at.index(), $at.index(), Fragment.from(blocks));
+  };
+  tr.delete(pos, pos + size);
+  const start = $pos.before();
+  const end = tr.mapping.map($pos.after());
+  const index = $pos.index($pos.depth - 1);
+  if (line.content.size === size && $pos.node($pos.depth - 1).canReplace(index, index + 1, Fragment.from(blocks)))
+    return tr.replaceWith(start, end, blocks);
+  if ($pos.parentOffset === 0 && at(start)) return tr.insert(start, blocks);
+  const rest = $pos.parentOffset + size < line.content.size;
+  if (rest && line.type.name === 'paragraph' && $pos.parentOffset > 0) {
+    tr.split(pos);
+    if (at(pos + 1)) return tr.insert(pos + 1, blocks);
+    return tr.insert(tr.doc.resolve(pos + 1).after(), blocks);
+  }
+  return tr.insert(end, blocks);
 }

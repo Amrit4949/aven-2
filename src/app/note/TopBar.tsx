@@ -168,6 +168,17 @@ function NoteMenu({ editor, note, change, reload, write, find, close }: Props & 
           },
         ]
       : [];
+  /** Only where the note has pen marks: a note without them is not made longer by two rows that do nothing. */
+  const penRows: MenuRow[] = [COMMANDS.hideMarks, COMMANDS.clearMarks]
+    .filter((c) => c.can(editor))
+    .map((c) => ({
+      icon: c.icon,
+      label: c.id === 'hideMarks' && c.on!(editor) ? 'Show pen marks' : c.label,
+      onPick: () => {
+        close();
+        c.run(editor);
+      },
+    }));
   const folding: MenuRow[] = [
     { icon: 'toggle', label: 'Fold all headings', onPick: act(() => void editor.commands.foldAll(true)) },
     { icon: 'toggle', label: 'Open all headings', onPick: act(() => void editor.commands.foldAll(false)) },
@@ -193,7 +204,7 @@ function NoteMenu({ editor, note, change, reload, write, find, close }: Props & 
             trashed
               ? [
                   { rows: [{ icon: 'back', label: 'Restore', onPick: act(() => restoreNotes([note.id])) }] },
-                  { rows: [finding, outline, comments, ...folding] },
+                  { rows: [finding, outline, comments, ...penRows, ...folding] },
                 ]
               : [
                   {
@@ -225,6 +236,7 @@ function NoteMenu({ editor, note, change, reload, write, find, close }: Props & 
                         },
                       },
                       ...answerRows,
+                      ...penRows,
                       ...folding,
                       {
                         icon: 'history',

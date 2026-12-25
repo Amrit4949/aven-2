@@ -14,6 +14,7 @@ import { isProgram } from '../../shared/files';
 import { couldNot } from '../../shared/trouble';
 import { useApp } from '../state/app';
 import { ask } from '../state/ask';
+import { library } from '../state/library';
 import { asTrouble } from '../state/trouble';
 import { getPicture } from '../state/webPictures';
 import { Button, IconButton } from '../ui/controls';
@@ -25,8 +26,29 @@ import { PictureView, picturesOf, type Shown } from './PictureView';
 
 const WIDTHS = [25, 50, 75, 100];
 
+/** Whether the picture at `pos` is an old drawing, whose strokes are kept beside it. */
+function useOldDrawing(editor: Editor, pos: number | null): boolean {
+  const node = pos === null ? null : editor.state.doc.nodeAt(pos);
+  const id = node?.type.name === 'picture' ? (node.attrs.id as string | null) : null;
+  const [found, setFound] = useState<{ id: string; old: boolean } | null>(null);
+  useEffect(() => {
+    if (!id) return undefined;
+    let left = false;
+    library.drawingOf(id).then(
+      (facts) => {
+        if (!left) setFound({ id, old: facts !== null });
+      },
+      () => undefined,
+    );
+    return () => {
+      left = true;
+    };
+  }, [id]);
+  return found?.id === id && found.old;
+}
+
 /** The rows for one picture, the same in its bar and its menu. */
-function rowsFor(editor: Editor, pos: number, readOnly: boolean, large: () => void, done: () => void) {
+function rowsFor(editor: Editor, pos: number, readOnly: boolean, large: () => void, done: () => void, old = false) {
   const node = editor.state.doc.nodeAt(pos);
   if (!node || node.type.name !== 'picture') return null;
   const { id, src, width, caption } = node.attrs as { id: string; src: string; width: number; caption: string };
@@ -54,6 +76,9 @@ function rowsFor(editor: Editor, pos: number, readOnly: boolean, large: () => vo
       : ([
           { icon: 'note', label: 'Caption', onPick: run(() => actions.caption(editor, pos)) },
           { icon: 'pen', label: 'Draw on it', onPick: run(() => actions.drawOn(editor, pos)) },
+          ...(old
+            ? [{ icon: 'drawing', label: 'Edit drawing', onPick: run(() => void actions.editDrawing(editor, pos)) }]
+            : []),
         ] as MenuRow[])),
     { icon: 'copy', label: 'Copy', onPick: run(() => void actions.copy(editor, pos)) },
     { icon: 'bringIn', label: 'Save as…', onPick: run(() => void actions.saveAs(id, caption)) },
@@ -151,7 +176,8 @@ export function PictureTools({ editor, readOnly }: { editor: Editor; readOnly: b
     setBig(picturesOf(editor, pos));
     set({ dialog: 'picture' });
   };
-  const menuRows = menu && rowsFor(editor, menu.pos, readOnly, large(menu.pos), () => setMenu(null));
+  const menuIsOld = useOldDrawing(editor, menu ? menu.pos : null);
+  const menuRows = menu && rowsFor(editor, menu.pos, readOnly, large(menu.pos), () => setMenu(null), menuIsOld);
   const file = fileMenu?.file;
   const fileRows: MenuRow[] = file
     ? [
@@ -262,7 +288,8 @@ function Bar({ editor, pos, readOnly, large }: { editor: Editor; pos: number; re
       }).then(({ x, y }) => Object.assign(el.style, { left: `${x}px`, top: `${y}px`, visibility: 'visible' }));
     });
   });
-  const rows = rowsFor(editor, pos, readOnly, large, () => undefined);
+  const old = useOldDrawing(editor, pos);
+  const rows = rowsFor(editor, pos, readOnly, large, () => undefined, old);
   if (!rows) return null;
   return (
     <div

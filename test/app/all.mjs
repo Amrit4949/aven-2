@@ -80,6 +80,9 @@ await runPart('held');
 /* Lays out and draws hundreds of pages. Beside it, on a machine with two processors, `held` once waited more than
    its five seconds for the window. */
 await runPart('old-ink');
+/* Real pointer events of mouse, pen and touch, the clipboard, and drags: by themselves. */
+await runPart('pen');
+await runPart('drawing');
 // Only on a computer that has real notes: they print numbers and nothing else.
 if (process.env.REAL_NOTES) for (const part of ['realInk', 'realAnswers', 'realPaste']) await runPart(part);
 const lane = async () => {

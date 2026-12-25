@@ -3,6 +3,7 @@
 
 import type { Editor } from '@tiptap/core';
 import { AllSelection, TextSelection } from '@tiptap/pm/state';
+import { penKey } from '../pen/penLayer';
 
 export const SIZES = [12, 14, 16, 18, 20, 24, 28, 32];
 /** The size of the words at the caret, on the 16 px scale every note uses. */
@@ -63,3 +64,8 @@ export const commentable = (e: Editor) => {
   return words && !selection.empty && e.can().setMark('comment', { id: '' });
 };
 export const inList = (e: Editor) => (e.isActive('taskItem') ? 'taskItem' : 'listItem');
+/** After a press in a menu the keys go back into the note, so that Ctrl+Z is heard. While the pen is on, its
+    own keys are heard wherever they are. */
+export const keysBack = (e: Editor) => {
+  if (!penKey.getState(e.state)?.on) e.view.focus();
+};

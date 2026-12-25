@@ -6,6 +6,7 @@ import { dropAtEnd } from '../../editor/plugins/paste';
 import { EditorContent, useEditorState } from '@tiptap/react';
 import { useEffect, useRef, useState } from 'react';
 import { penKey } from '../../editor/pen/penLayer';
+import { COMMANDS } from '../../editor/commands/registry';
 import type { Note } from '../../main/library/library';
 import { keyName } from '../../shared/text/keyName';
 import { useApp } from '../state/app';
@@ -239,6 +240,7 @@ function Footer({ editor, note, reload, write }: FootProps) {
         </Popover>
       )}
       <span className="grow" />
+      <HiddenMarks editor={editor} />
       <WordCount editor={editor} noteId={note.id} />
       <span className={`save-state is-${saving}`} role="status">
         {saving === 'saved' ? (
@@ -256,6 +258,18 @@ function Footer({ editor, note, reload, write }: FootProps) {
         )}
       </span>
     </footer>
+  );
+}
+
+/** Said while pen marks are hidden, so that one does not think them gone. */
+function HiddenMarks({ editor }: { editor: Editor }) {
+  const hidden = useEditorState({ editor, selector: ({ editor: e }) => Boolean(penKey.getState(e.state)?.hide) });
+  if (!hidden) return null;
+  return (
+    <button type="button" className="chip chip-add" onClick={() => COMMANDS.hideMarks.run(editor)}>
+      <Icon name="eye" size={14} />
+      Pen marks hidden. Show
+    </button>
   );
 }
 

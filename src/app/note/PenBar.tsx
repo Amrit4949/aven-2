@@ -39,6 +39,38 @@ function usePenKeys(editor: Editor): void {
   }, [editor]);
 }
 
+/** "Hide pen marks" and "Clear pen marks", greyed where there is nothing for them. */
+function Marks({ editor }: { editor: Editor }) {
+  const can = useEditorState({
+    editor,
+    selector: ({ editor: e }) => ({
+      hidden: COMMANDS.hideMarks.on!(e),
+      hide: COMMANDS.hideMarks.can(e),
+      clear: COMMANDS.clearMarks.can(e),
+    }),
+  });
+  const none = 'There are no pen marks on the words or pictures';
+  return (
+    <>
+      <IconButton
+        icon={COMMANDS.hideMarks.icon}
+        label={COMMANDS.hideMarks.label}
+        on={can.hidden}
+        disabled={!can.hide}
+        {...(can.hide ? {} : { 'data-tip': none })}
+        onClick={() => COMMANDS.hideMarks.run(editor)}
+      />
+      <IconButton
+        icon={COMMANDS.clearMarks.icon}
+        label={COMMANDS.clearMarks.label}
+        disabled={!can.clear}
+        {...(can.clear ? {} : { 'data-tip': none })}
+        onClick={() => COMMANDS.clearMarks.run(editor)}
+      />
+    </>
+  );
+}
+
 export function PenBar({ editor }: { editor: Editor }) {
   const pen = useEditorState({ editor, selector: ({ editor: e }) => penKey.getState(e.state) as PenState });
   const setLook = useApp((s) => s.setLook);
@@ -102,6 +134,9 @@ export function PenBar({ editor }: { editor: Editor }) {
           }}
         />
         <span data-tip="A line under words becomes a real underline, a loop becomes a ring">Smart lines</span>
+      </div>
+      <div className="tool-group">
+        <Marks editor={editor} />
       </div>
       <div className="tool-group">
         <IconButton icon="undo" label="Undo" keys="Ctrl+Z" onClick={() => COMMANDS.undo.run(editor)} />

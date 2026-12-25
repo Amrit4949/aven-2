@@ -14,7 +14,7 @@ import { allShown, answersIn } from '../plugins/hiddenAnswer';
 import { answerTables } from './answers';
 import { clearPenMarks, hasPenMarks } from './penMarks';
 import { tidyChange } from './tidy';
-import { ask, commentable, heading, inList, last, mark, sizeAt, step, today } from './kinds';
+import { ask, commentable, heading, inList, keysBack, last, mark, sizeAt, step, today } from './kinds';
 
 export type CommandId =
   | 'undo'
@@ -412,6 +412,7 @@ export const COMMANDS: Record<CommandId, Command> = Object.fromEntries(
         on: (e) => Boolean(penKey.getState(e.state)?.hide),
         can: (e) => Boolean(penKey.getState(e.state)?.hide) || hasPenMarks(e.state.doc),
         run: (e) => {
+          keysBack(e);
           e.commands.setPen({ hide: !penKey.getState(e.state)?.hide });
         },
       },
@@ -424,6 +425,7 @@ export const COMMANDS: Record<CommandId, Command> = Object.fromEntries(
         run: (e) => {
           const tr = clearPenMarks(e.state);
           if (!tr) return;
+          keysBack(e);
           e.view.dispatch(closeHistory(tr));
           e.view.dispatch(closeHistory(e.state.tr));
         },

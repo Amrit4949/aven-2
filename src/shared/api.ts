@@ -48,6 +48,7 @@ export const LIBRARY_CALLS = [
   'saveSetting',
   'addFile',
   'filesInfo',
+  'drawingOf',
   'putPictures',
   'appendBlocks',
   'linkChoices',

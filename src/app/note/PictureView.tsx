@@ -4,6 +4,7 @@
 
 import type { Editor } from '@tiptap/core';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { penKey } from '../../editor/pen/penLayer';
 import { pathsOf, type Stroke } from '../../shared/ink/draw';
 import { fileUrl } from '../../shared/files';
 import { IconButton } from '../ui/controls';
@@ -26,7 +27,7 @@ export function picturesOf(editor: Editor, pos: number): { list: Shown[]; at: nu
     list.push({
       id: String(node.attrs.id),
       caption: String(node.attrs.caption ?? ''),
-      ink: (node.attrs.ink as Shown['ink'] | null) ?? [],
+      ink: penKey.getState(editor.state)?.hide ? [] : ((node.attrs.ink as Shown['ink'] | null) ?? []),
     });
   });
   return { list, at };

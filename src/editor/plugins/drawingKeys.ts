@@ -1,7 +1,8 @@
 /* Words come first beside a drawing box: no key that writes or rubs out ever takes a box by the way.
      - Backspace at the start of the line after a box, Delete at the end of the line before it: the box is
        chosen, so it is seen; the words stay. Pressed again, the chosen box goes, and one undo brings it back.
-     - With a box chosen, a letter, a paste or a Hindi word goes into a line after it, never over it. */
+     - With a box chosen, a letter or a Hindi word goes into a line after it, never over it (a paste too:
+       see paste.ts). */
 
 import { Extension } from '@tiptap/core';
 import { NodeSelection, Plugin, type EditorState } from '@tiptap/pm/state';
@@ -74,10 +75,6 @@ export const DrawingKeys = Extension.create({
               if (chosen(view.state)) past(view);
               return false;
             },
-          },
-          handlePaste(view) {
-            if (view.editable) past(view);
-            return false;
           },
         },
       }),

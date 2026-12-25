@@ -118,7 +118,8 @@ function putInVisibleLine(tr: Transaction, nodes: PMNode[]) {
 /** Puts blocks over the selection. `apart`: as blocks of their own, never joined to the words at the caret. */
 function put(view: EditorView, nodes: PMNode[], apart: boolean, range?: { from: number; to: number }) {
   const { state } = view;
-  const tr = closeHistory(state.tr);
+  // With a drawing box chosen it goes after the box, in the same step.
+  const tr = closeHistory((!range && stepPastBox(state)) || state.tr);
   if (range) tr.setSelection(TextSelection.between(tr.doc.resolve(range.from), tr.doc.resolve(range.to)));
   if (tr.selection.$from.parent.type.name === 'detailsSummary') putInVisibleLine(tr, nodes);
   else if (nodes.length === 1 && nodes[0]!.type.name === 'paragraph' && !apart)
@@ -362,6 +363,16 @@ function handlePaste(view: EditorView, host: PasteHost, data: DataTransfer, slic
   const text = data.getData('text/plain');
   const files = [...data.files];
   if (inCode(view.state)) return !text; // the editor puts plain text into code by itself
+  const past = stepPastBox(view.state);
+  if (past) {
+    // The editor's own way would put it over the chosen box. What it would take is put after it here.
+    const oneLine = text && !isMarkdown(text) && plainBlocks(text).length < 2;
+    if (own(html)) return (view.dispatch(past.replaceSelection(slice).scrollIntoView()), true);
+    if (oneLine && !files.length && (asPlain || !html))
+      return (view.dispatch(past.insertText(text).scrollIntoView()), true);
+    // Pictures and files are written first: their place is made now, after the box.
+    if ((files.length && !html) || html.includes('data:')) view.dispatch(past);
+  }
   if (asPlain) {
     if (!text) return true;
     const blocks = plainBlocks(text);
@@ -504,8 +515,6 @@ export function insertTaken(editor: Editor, taken: TakeResult, say: PasteHost['s
   const nodes = nodesOf(editor.view, paragraphs(taken.files.map(nodeFor)));
   if (!nodes?.length) return;
   editor.view.focus();
-  const past = stepPastBox(editor.state);
-  if (past) editor.view.dispatch(past);
   put(editor.view, nodes, false);
   editor.view.dispatch(closeHistory(editor.state.tr));
 }
