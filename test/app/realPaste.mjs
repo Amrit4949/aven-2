@@ -1,0 +1,204 @@
+/* Runs only when REAL_NOTES names a folder shaped like the old Aven's copy in Drive, like `realAnswers.mjs`. It
+   brings a copy of it into a scratch library, then in each note: counts the pictures, looks at one large, tries
+   "Tidy up" and takes it back, and copies the whole note and pastes it into an empty one. It prints numbers only:
+   no title, no word, no id, no path and no web address, not even when something goes wrong. It fetches nothing from
+   the web ("Get it" is never pressed). The folder itself is only read. It uses this computer's clipboard. */
+import { cpSync, existsSync, mkdirSync, readdirSync, statSync } from 'node:fs';
+import path from 'node:path';
+import { tsImport } from 'tsx/esm/api';
+import { clean, scratch, startApp, until } from './app.mjs';
+import { ask } from './library.mjs';
+
+const from = process.env.REAL_NOTES;
+const say = (line) => process.stdout.write(`${line}\n`);
+if (!from || !existsSync(from)) {
+  say('REAL_NOTES is not set: passed over');
+  process.exit(0);
+}
+const root = scratch();
+let bad = 0;
+let doing = 'copying the folder';
+let app = null;
+const wrong = (what) => {
+  bad += 1;
+  say(`  BAD: ${what}`);
+};
+try {
+  const { letters, visible } = await tsImport('../../src/shared/legacy/check.ts', import.meta.url);
+  const folder = path.join(root, 'Aven Notes');
+  mkdirSync(path.join(folder, 'notes'), { recursive: true });
+  for (const name of readdirSync(from)) {
+    const file = path.join(from, name);
+    const inside = statSync(file).isDirectory();
+    if (inside && ['notes', 'ink', 'attachments'].includes(name))
+      cpSync(file, path.join(folder, name), { recursive: true });
+    else if (!inside && /\.md$/i.test(name)) cpSync(file, path.join(folder, 'notes', name));
+    else if (!inside && /\.json$/i.test(name)) cpSync(file, path.join(folder, name));
+  }
+  const profile = path.join(root, 'one');
+  doing = 'starting Aven';
+  const run = await startApp(profile);
+  const { page } = run;
+  ({ app } = run);
+  await app.evaluate(({ dialog }, f) => {
+    dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [f] });
+  }, folder);
+  await page.keyboard.press('Control+,');
+  await page.locator('.set-groups .side-row', { hasText: 'Import and export' }).click();
+  await page.getByRole('button', { name: 'Choose folder' }).click();
+  const dialog = page.locator('.dialog.bring');
+  doing = 'bringing the notes in';
+  await dialog.getByRole('button', { name: 'Bring them in' }).click({ timeout: 60_000 });
+  await dialog.getByRole('button', { name: 'Copy report' }).waitFor({ timeout: 600_000 });
+  await page.keyboard.press('Escape');
+  await dialog.waitFor({ state: 'detached' });
+  if (await page.locator('.scrim').count()) await page.keyboard.press('Escape');
+
+  doing = 'reading the notes';
+  const notes = ask(profile, 'SELECT id, doc FROM notes WHERE trashedAt IS NULL ORDER BY length(doc) DESC');
+  const wait = (ms) => page.waitForTimeout(ms);
+  const docOf = (id) => JSON.parse(ask(profile, 'SELECT doc FROM notes WHERE id = ?', id)[0].doc);
+  const all = (doc, type) => {
+    const out = [];
+    const visit = (n) => {
+      if (n.type === type) out.push(n);
+      (n.content ?? []).forEach(visit);
+    };
+    visit(doc);
+    return out;
+  };
+  /** A note without its ids and without what is only said when it is not the usual; empty lines at the end left out. */
+  const bare = (node) => {
+    const usual = { colspan: 1, rowspan: 1, folded: false };
+    const attrs = Object.entries(node.attrs ?? {})
+      .filter(([k, v]) => k !== 'bid' && k !== 'open' && v !== null && v !== '' && v !== usual[k])
+      .sort();
+    const marks = (node.marks ?? []).map(bare).sort((a, b) => (JSON.stringify(a) < JSON.stringify(b) ? -1 : 1));
+    return [node.type, attrs, marks, node.text ?? '', (node.content ?? []).map(bare)];
+  };
+  const shape = (doc) => {
+    const blocks = [...doc.content];
+    while (blocks.at(-1)?.type === 'paragraph' && !blocks.at(-1).content) blocks.pop();
+    return blocks.map((b) => JSON.stringify(bare(b)));
+  };
+  const make = (title) =>
+    page.evaluate((note) => window.aven.call('createNote', [note]).then((n) => n.id), { title });
+  const targets = [];
+  for (let i = 0; i < notes.length; i += 1) targets.push(await make(`Pasted copy ${i + 1}`));
+  await page.locator('.side-row', { hasText: /^Notes/ }).first().click(); // prettier-ignore
+  const open = async (id) => {
+    await page.locator(`.list-row[data-note="${id}"]`).click();
+    await wait(600);
+  };
+  const state = () =>
+    JSON.stringify([
+      ask(profile, 'SELECT id, title, doc, rev, updatedAt FROM notes ORDER BY id'),
+      ask(profile, 'SELECT noteId, at FROM versions ORDER BY noteId, at'),
+    ]);
+  say(`${process.platform}; notes that came and are not in the trash: ${notes.length}`);
+
+  const looking = state();
+  let n = 0;
+  for (const { id, doc } of notes) {
+    n += 1;
+    doing = `looking at note ${n}`;
+    const json = JSON.parse(doc);
+    const pictures = all(json, 'picture');
+    const chips = pictures.filter((p) => !p.attrs.id && p.attrs.src);
+    const sized = chips.filter((p) => p.attrs.px !== undefined && p.attrs.px !== null);
+    say(
+      `note ${n}: ${Math.round(JSON.stringify(json).length / 1000)} KB; pictures here ${pictures.length - chips.length}, on the web ${chips.length} (with a size ${sized.length}, known small ${sized.filter((p) => p.attrs.px < 32).length}); files ${all(json, 'attachment').length}, recordings ${all(json, 'recording').length}`,
+    );
+    await open(id);
+    const shownChips = await page.locator('.note .pic.is-web').count();
+    if (shownChips !== chips.length) wrong(`${shownChips} chips are shown of ${chips.length}`);
+    const local = page.locator('.note .pic img');
+    if (await local.count()) {
+      const first = local.first();
+      await first.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+      if (await first.evaluate((i) => i.naturalWidth)) {
+        await first.dblclick();
+        const big = page.locator('.big-picture');
+        const t0 = Date.now();
+        await big.waitFor({ timeout: 10_000 });
+        for (let k = 0; k < Math.min(5, pictures.length); k += 1) await page.keyboard.press('ArrowRight');
+        await page.keyboard.press('Escape');
+        say(`  the large view opened in ${Date.now() - t0} ms and closed`);
+      }
+    }
+  }
+  await wait(2000);
+  if (state() !== looking) wrong('opening and looking large changed a note or its versions');
+  else say('opening and looking large changed no note, no time and no version');
+
+  let i = 0;
+  for (const { id, doc } of notes) {
+    i += 1;
+    const json = JSON.parse(doc);
+    doing = `tidying note ${i}`;
+    await open(id);
+    await page.locator('.toolbar [aria-label="More tools"]').click();
+    const tidy = page.locator('[role="menu"][aria-label="More tools"] button', { hasText: 'Tidy up' });
+    if (await tidy.isDisabled()) {
+      await page.keyboard.press('Escape');
+      say(`note ${i}: nothing to tidy`);
+    } else {
+      await tidy.click();
+      await wait(1500);
+      const tidied = docOf(id);
+      const kept = letters(visible(tidied)) === letters(visible(json));
+      // Bullet signs are no letters; a note's words must be the same, letter by letter.
+      const marks = (d) => JSON.stringify(all(d, 'text').flatMap((t) => (t.marks ?? []).map((m) => m.type)).reduce((c, m) => ({ ...c, [m]: (c[m] ?? 0) + 1 }), {}));
+      say(
+        `note ${i}: "Tidy up": blocks ${json.content.length} to ${tidied.content.length}, list items ${all(json, 'listItem').length} to ${all(tidied, 'listItem').length}, every letter kept ${kept ? 'yes' : 'NO'}, marks ${marks(json) === marks(tidied) ? 'the same kinds' : `${marks(json)} to ${marks(tidied)}`}`,
+      );
+      if (!kept) wrong('tidying lost or changed letters');
+      await page.locator('.note').focus();
+      await page.keyboard.press('Control+z');
+      await wait(1500);
+      const back = shape(docOf(id)).join() === shape(json).join();
+      say(`  one undo brought ${back ? 'exactly what was there' : 'SOMETHING ELSE'}`);
+      if (!back) bad += 1;
+    }
+  }
+
+  let c = 0;
+  for (const { id, doc } of notes) {
+    c += 1;
+    doing = `copying note ${c}`;
+    const json = JSON.parse(doc);
+    await open(id);
+    await page.locator('.note').focus();
+    await page.keyboard.press('Control+a');
+    const t0 = Date.now();
+    await page.keyboard.press('Control+c');
+    await wait(300);
+    const copied = Date.now() - t0 - 300;
+    await open(targets[c - 1]);
+    await page.locator('.note p').first().click();
+    await page.keyboard.press('Control+v');
+    await until(async () => (await page.locator('.paste-wait').count()) === 0, 30_000);
+    await wait(2000);
+    const got = docOf(targets[c - 1]);
+    const want = shape(json);
+    const have = shape(got);
+    const same = want.filter((b) => have.includes(b)).length;
+    const words = letters(visible(got)) === letters(visible(json));
+    say(
+      `note ${c}: copied whole in ${copied} ms and pasted: ${same} of ${want.length} blocks exactly as they were (${have.length} came), every letter ${words ? 'there' : 'NOT the same'}`,
+    );
+    if (!words) wrong('copying and pasting lost or changed letters');
+  }
+  const gone = run.trouble.filter((line) => line.includes('Failed to load resource')).length;
+  say(`pictures asked for in vain ${gone} times; other errors in the window: ${run.trouble.length - gone}`);
+  if (run.trouble.length > gone) bad += 1;
+} catch (e) {
+  // The words of an error may name a file or a note.
+  bad += 1;
+  say(`it went wrong while ${doing} (${e instanceof Error ? e.name : 'error'})`);
+} finally {
+  await app?.close().catch(() => undefined);
+  clean(root);
+}
+say(bad ? `${bad} BAD` : 'all good');
+process.exit(bad ? 1 : 0);

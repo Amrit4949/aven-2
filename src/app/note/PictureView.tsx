@@ -42,6 +42,7 @@ export function PictureView({ list, start, onClose }: { list: Shown[]; start: nu
   const [at, setAt] = useState(start);
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
   const [view, setView] = useState<View>({ k: 1, x: 0, y: 0 });
+  const [gone, setGone] = useState<string | null>(null);
   const stage = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const picture = list[at];
@@ -148,6 +149,7 @@ export function PictureView({ list, start, onClose }: { list: Shown[]; start: nu
         <IconButton icon="close" label="Close" keys="Esc" onClick={onClose} />
       </div>
       <div className="big-stage" ref={stage} onPointerDown={drag}>
+        {gone === picture.id && <p className="big-gone">This picture is not on this computer</p>}
         <div
           className="big-frame"
           style={{
@@ -162,6 +164,7 @@ export function PictureView({ list, start, onClose }: { list: Shown[]; start: nu
             src={fileUrl(picture.id)}
             alt={picture.caption || 'Picture'}
             draggable={false}
+            onError={() => setGone(picture.id)}
             onLoad={(e) => {
               const { naturalWidth: w, naturalHeight: h } = e.currentTarget;
               setSize({ w: w || 1, h: h || 1 });

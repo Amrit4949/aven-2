@@ -73,7 +73,7 @@ await runPart('held');
    its five seconds for the window. */
 await runPart('old-ink');
 // Only on a computer that has real notes: they print numbers and nothing else.
-if (process.env.REAL_NOTES) for (const part of ['realInk', 'realAnswers']) await runPart(part);
+if (process.env.REAL_NOTES) for (const part of ['realInk', 'realAnswers', 'realPaste']) await runPart(part);
 const lane = async () => {
   for (let part = parts.shift(); part; part = parts.shift()) await runPart(part);
 };

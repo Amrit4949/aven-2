@@ -172,6 +172,12 @@
 .big-stage:active {
   cursor: grabbing;
 }
+.big-gone {
+  position: absolute;
+  inset: 40% 0 auto;
+  text-align: center;
+  color: var(--text-2);
+}
 .big-frame {
   position: absolute;
   left: 0;

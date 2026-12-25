@@ -37,7 +37,7 @@ Name of the place, number of notes, filter, sort, new note here. A row: notebook
 | Part | From left to right |
 | --- | --- |
 | Top | list on or off, full screen, notebook (press to move the note), name, pinned, ⋯ |
-| Tools | Insert, undo, redo, kind of text, letter size, B I U S, highlight and its colours, key term, x² x₂, bullets, numbers, to-do, link, hidden answer, quote, code; what does not fit is in More; Draw stands at the end |
+| Tools | Insert, undo, redo, kind of text, letter size, B I U S, highlight and its colours, key term, x² x₂, bullets, numbers, to-do, link, hidden answer, show all, quote, code; More (with Tidy up) always; Draw stands at the end. When the row is narrow, undo leaves it first, then letter size, x² x₂, quote and code; B I U S, highlight, bullets and the kind of text stay longest |
 | Page | title, then the note |
 | Foot | tags, add tag, how many words ("132 of 1,240 words" while some are chosen), whether it is saved |
 
@@ -51,9 +51,14 @@ Name of the place, number of notes, filter, sort, new note here. A row: notebook
 - **Comments** (`Ctrl+Shift+M`, or the button over chosen words; Ctrl+A chooses all of them): a small box beside them; Enter or Save. The words get a dotted line; a press shows the comment with Edit and Done. A done one has no line. What was typed is kept however the box goes (a press elsewhere, another note, closing Aven); only Escape throws it away. ⋯, Comments lists all of the note, also done ones and those whose words are gone, with the words as they were, and "Go to words". In the trash they are only read.
 - **Linked from**: under the note, folded with its number: each note that points here, with the words round the link. Nothing when there are none.
 - **Over chosen words**: B I U S, highlight, key term, size, x² x₂, link; comment; *make a task (8), ask the helper (11)*.
-- **Insert**: table, hidden answer, callout, to-do, code block, divider, link; date; *picture and file (6), drawing (7), recording (12)*.
+- **Insert**: picture, file, table, hidden answer, callout, to-do, code block, divider, link; date; *drawing (7), recording (12)*.
 - **Table**: a + between any two rows or columns; the grips open a menu: insert, move, colour, fit to words, same widths, header, merge, delete. Drag a line to change widths. It never gets wider than the page.
-- **Picture**: drag its corner; *press twice to see it large, menu with sizes, caption, copy, save, words in it (6, 9)*.
+- **Picture**: drag its corner, or press it for its tools: 25, 50, 75, 100 %, caption, look at it large, draw on it, copy, save as, Delete. A right press offers the same. The caption is typed under the picture; Enter or Escape leaves it. Press twice to see it large: the whole window, the wheel zooms at the pointer, drag to move, ← → to the other pictures, Escape back. *Words in it (9)*.
+- **Web picture**: a small chip "Picture from example.org. Get it". Nothing is fetched without a press; got, it is kept in the library and its address stays in the note. If it cannot be got, the chip says why, also the next time, with "Try again". With two or more, a line above the note: "Get all" (leaves out what is under 32 px high or wide) and "Remove all chips".
+- **File**: a chip with its name and size. A press opens a copy of it (from the folder "Opened", emptied at each start); right press: open, save as, delete. A program or script is only saved.
+- **Pasting** (`Ctrl+V`, or dropping): from Aven as it was; a page from the web, Word, Excel, a chat or a mail with its headings, lists, tables, bold and highlights; a screenshot or picture file as a picture (a grey box holds its place); other files as chips; Markdown read as such; else a line each. `Ctrl+Shift+V` always plain. Text that a PDF broke is tidied by itself, with "Undo" in the toast (Settings, Writing).
+- **Copying** keeps the looks for Word, Docs and mail; as plain text, bullets are "-" and table cells are set apart by tabs.
+- **Right press in the words**: Cut, Copy, Paste, Paste as plain text.
 - **Draw**: pen, highlighter, eraser, colours, three thicknesses, smart lines, undo, redo, Done. A line under words becomes an underline; through them, strikes them; the highlighter marks; a loop becomes a ring. Anything else stays as drawn, on the nearest word or on the picture under it.
 - **Heading**: the little arrow left of it folds its part.
 
@@ -87,7 +92,7 @@ Greeting and date. Recent notes (six cards), My tasks with a field to add, Quick
 | Group | What is in it | Phase |
 | --- | --- | --- |
 | Appearance | theme, app text size | starter |
-| Writing | usual size, width, paper, font of new notes; smart lines (also on the pen's bar); tidy after paste (6); words in pictures (9) | 5 |
+| Writing | usual size, width, paper, font of new notes; smart lines (also on the pen's bar); tidy text pasted from a PDF; *words in pictures (9)* | 5, 6 |
 | Library and trash | trash, safety copies, where the library is | 1 |
 | Drive copy | on or off, folder, state, bring back | 10 |
 | AI helper | key, model, language | 11 |

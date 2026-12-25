@@ -38,7 +38,7 @@ A stroke is `{ tool: 'pen' | 'highlighter', size: 1 | 2 | 3, pts }`. `pts` is pa
 
 | Item | Attributes |
 | --- | --- |
-| `picture` | `id` (file), `width` in percent, `px`, `caption`, `ink`; `src` only for a web picture not fetched yet |
+| `picture` | `id` (file), `width` in percent, `px`, `caption`, `ink`; `src` the web address of a picture from the web: alone until it is got (a chip), and kept beside `id` afterwards |
 | `recording`, `attachment` | `id` (file), `name` |
 | `noteLink` | `id` of the note, `title` as it was, `anchor` (the `bid` of a heading; from the old app, its words), `label` |
 | `hardBreak` | |

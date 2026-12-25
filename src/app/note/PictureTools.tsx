@@ -169,7 +169,7 @@ export function PictureTools({ editor, readOnly }: { editor: Editor; readOnly: b
     : [];
   return (
     <>
-      {!big && <PictureBar editor={editor} readOnly={readOnly} large={large} />}
+      {!big && !menu && <PictureBar editor={editor} readOnly={readOnly} large={large} />}
       {menu && menuRows && (
         <Popover at={menu.at} onClose={() => setMenu(null)}>
           <Menu

@@ -43,6 +43,16 @@ Each of these cost time once. Read the part that belongs to your phase.
 - A step that only maps the caret sets no `selectionSet`: ask for `docChanged` too, or a joined block lands in a fold out of sight.
 - To show something without changing the note (a fold, a hidden answer), use a decoration and state in the plugin, never an attribute: an attribute is the note, and is saved.
 
+## Pasting, files and pictures (phase 06)
+
+- Prettier reformats HTML: the clipboard texts in `test/fixtures/paste/` must stay as other programs write them (`.prettierignore`).
+- `UniqueID` gives new blocks their ids a moment after they are put in, as new objects: to find what was inserted, look in the transaction, not in the state.
+- A press on a button outside the note takes the keys from it, and Ctrl+Z then does nothing: keep them there (`onMouseDown` with `preventDefault`).
+- Two siblings with the same React `key` are both drawn, and can be drawn twice: one press then puts in two pictures.
+- TipTap has an extension of its own called `paste`.
+- A web picture that arrives must go through the editor whenever it holds the note, also while the pen has it read-only: written past it, the next save makes a second copy.
+- A file's place on the disk is read by the bridge (`webUtils.getPathForFile`), never given to the window.
+
 ## React and the window
 
 - A `querySelector` with two selectors answers the first in the page, not the first named: ask twice.
