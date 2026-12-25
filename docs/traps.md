@@ -50,6 +50,7 @@ Each of these cost time once. Read the part that belongs to your phase.
 - A press on a button outside the note takes the keys from it, and Ctrl+Z then does nothing: keep them there (`onMouseDown` with `preventDefault`).
 - Two siblings with the same React `key` are both drawn, and can be drawn twice: one press then puts in two pictures.
 - TipTap has an extension of its own called `paste`.
+- Whatever Aven puts on the clipboard it reads back itself: a link inside a link (or anything else HTML forbids) is taken apart by the parser, and words put there for Word or Docs come into the note. Copy and paste every kind of thing and compare (`test/app/figures.mjs`).
 - A web picture that arrives must go through the editor whenever it holds the note, also while the pen has it read-only: written past it, the next save makes a second copy.
 - A file's place on the disk is read by the bridge (`webUtils.getPathForFile`), never given to the window.
 
