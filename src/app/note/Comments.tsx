@@ -33,7 +33,6 @@ export function Comments({ editor, noteId, readOnly }: { editor: Editor; noteId:
       if ((e as CustomEvent<Ask>).detail !== 'comment') return;
       const { from, to } = editor.state.selection;
       // At once: the box must have the caret before the next key, which would else write over the chosen words.
-      // At once: the box must have the caret before the next key, which would else write over the chosen words.
       flushSync(() => setBox({ kind: 'new', from, to, quote: wordsAt(editor, from, to) }));
     };
     const press = (e: MouseEvent) => {

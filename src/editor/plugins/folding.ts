@@ -191,8 +191,10 @@ export const Folding = Extension.create({
           },
         },
         appendTransaction: (trs, _old, state) => {
-          if (!trs.some((t) => t.selectionSet)) return null;
-          const { from, to } = state.selection; // moving in by the keyboard, by a search or by a link opens the fold
+          // Moving in by the keyboard, by a search or by a link opens the fold. So does writing that takes the caret
+          // in: the heading after a folded part, joined to it with Backspace, would else be gone from sight.
+          if (!trs.some((t) => t.selectionSet || t.docChanged)) return null;
+          const { from, to } = state.selection;
           const hit = foldingKey.getState(state)?.hidden.some(([a, b]) => from > a && to < b);
           return hit ? reveal(state, from) : null;
         },

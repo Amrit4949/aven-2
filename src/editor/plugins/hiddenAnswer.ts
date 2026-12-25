@@ -6,7 +6,7 @@
    The nodes are TipTap's, with their keys. Only what draws them and what they keep is ours: TipTap's own view
    writes "open" into the note, or else forgets it at the next change. */
 
-import type { NodeViewRenderer } from '@tiptap/core';
+import type { Editor, NodeViewRenderer } from '@tiptap/core';
 import { Details } from '@tiptap/extension-details';
 import type { Node as PMNode } from '@tiptap/pm/model';
 import { Plugin, PluginKey, Selection, TextSelection, type EditorState, type Transaction } from '@tiptap/pm/state';
@@ -171,7 +171,56 @@ const view: NodeViewRenderer = ({ node: first, view: editorView, getPos, decorat
   };
 };
 
+const letters = new Intl.Segmenter();
+/** How much one Backspace takes away at the end of `text`: an emoji as a whole, of a letter of Hindi the last sign,
+    as everywhere else in a note. Never half a sign. */
+export function lastSign(text: string): number {
+  const last = Array.from(letters.segment(text)).at(-1)?.segment ?? '';
+  if (/[\p{Extended_Pictographic}\p{Regional_Indicator}\u20e3]/u.test(last)) return last.length;
+  return Array.from(last).at(-1)?.length ?? 0;
+}
+
+/** Backspace in the visible line. TipTap's own takes one unit of the text, which is half of an emoji. */
+function backInLine({ state, view: page }: Editor): boolean {
+  const { $from, empty } = state.selection;
+  if (!empty || $from.parent.type.name !== 'detailsSummary' || !$from.parentOffset) return false;
+  const size = lastSign($from.parent.textBetween(0, $from.parentOffset));
+  page.dispatch(state.tr.delete($from.pos - size, $from.pos).scrollIntoView());
+  return true;
+}
+
+/** Backspace after an answer, or Delete before one, goes into it; an empty line it came from is taken away. The
+    editor's own way is to choose the whole answer, and the next letter would be written over all of it. */
+function besideAnswer({ state, view: page }: Editor, back: boolean): boolean {
+  const { $from, empty } = state.selection;
+  const { parent, depth } = $from;
+  if (!empty || !depth || !parent.isTextblock) return false;
+  if ($from.parentOffset !== (back ? 0 : parent.content.size)) return false;
+  const edge = back ? $from.before() : $from.after();
+  const $edge = state.doc.resolve(edge);
+  const box = back ? $edge.nodeBefore : $edge.nodeAfter;
+  if (box?.type.name !== 'details') return false;
+  const { tr } = state;
+  const index = $from.index(depth - 1);
+  if (!parent.content.size && $from.node(depth - 1).canReplace(index, index + 1))
+    tr.delete($from.before(), $from.after());
+  const at = back ? edge - box.nodeSize : tr.mapping.map(edge);
+  const open = isOpen(answersKey.getState(state)?.open ?? new Set(), String(box.attrs.bid ?? ''));
+  const lineEnd = at + box.child(0).nodeSize;
+  const into = back && open ? Selection.near(tr.doc.resolve(at + box.nodeSize - 1), -1) : TextSelection.create(tr.doc, back ? lineEnd : at + 2); // prettier-ignore
+  page.dispatch(tr.setSelection(into).scrollIntoView());
+  return true;
+}
+
 export const HiddenAnswer = Details.extend({
   addNodeView: () => view,
+  addKeyboardShortcuts() {
+    return {
+      ...this.parent?.(),
+      Backspace: ({ editor }) =>
+        backInLine(editor) || besideAnswer(editor, true) || (this.parent?.().Backspace?.({ editor }) ?? false),
+      Delete: ({ editor }) => besideAnswer(editor, false),
+    };
+  },
   addProseMirrorPlugins: () => [plugin()],
 }).configure({ persist: false });

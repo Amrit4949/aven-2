@@ -226,6 +226,46 @@ await wait(2000);
 check('a note that ends in one is not written by any of this', snapshot() === ended);
 await pick('Quiz on the Houses');
 
+// ---- keys beside a closed answer: nothing goes or changes out of sight -------------------------------------
+const h = (text, folded = false) => ({ type: 'heading', attrs: { level: 2, folded }, content: [t(text)] });
+const edges = await make('Edges', [
+  answer('Smile 😀', false, p(t('Under it.'))),
+  p(t('Line after.')),
+  h('Folded part'),
+  p(t('In the fold.')),
+  h('Next part'),
+  p(t('Its words.')),
+]);
+await pick('Edges');
+const lineOne = () => page.locator('.note summary').textContent();
+await page.locator('.note summary').click();
+await page.keyboard.press('End');
+await page.keyboard.press('Backspace');
+check('Backspace takes an emoji as a whole, not half of it', (await lineOne()) === 'Smile ', await lineOne());
+await page.keyboard.press('Control+z');
+await page.locator('.note p', { hasText: 'Line after' }).click();
+await page.keyboard.press('Home');
+await page.keyboard.press('Backspace');
+await page.keyboard.type('!');
+check(
+  'Backspace after a closed answer goes to the end of its line',
+  (await lineOne()) === 'Smile 😀!',
+  await lineOne(),
+);
+check('and what is typed then is not written over the answer', (await page.locator('.note').textContent()).includes('Under it.')); // prettier-ignore
+await page.locator('.note h2', { hasText: 'Folded part' }).click({ position: { x: 8, y: 12 } });
+await until(async () => !(await seen('In the fold')));
+await page.locator('.note h2', { hasText: 'Next part' }).click();
+await page.keyboard.press('Home');
+await page.keyboard.press('Backspace');
+check(
+  'a heading joined to the folded part before it stays in sight, and so does the part',
+  await until(async () => (await seen('In the fold.Next part')) && (await seen('Its words'))),
+);
+await page.keyboard.press('Control+z');
+await wait(800);
+await pick('Quiz on the Houses');
+
 // ---- old notes: opening and closing changes none -----------------------------------------------------
 const withBoxes = sql(
   `SELECT DISTINCT title FROM notes WHERE trashedAt IS NULL AND id IN (SELECT newId FROM legacy)
@@ -242,7 +282,6 @@ await wait(2500);
 check('old notes are read without a change', snapshot() === still && withBoxes.length > 0, String(withBoxes.length));
 
 // ---- folding -----------------------------------------------------------------------------------------
-const h = (text, folded = false) => ({ type: 'heading', attrs: { level: 2, folded }, content: [t(text)] });
 // The first was folded by the version before, which wrote it into the note.
 const parts = await make('Parts', [
   h('Folded before', true),
@@ -309,4 +348,4 @@ for (const note of headed) {
 await wait(2500);
 check('old notes fold without a change', snapshot() === unfolded && headed.length > 0, String(headed.length));
 
-await kit.end([], [quiz, old, parts, ending]);
+await kit.end([], [quiz, old, parts, ending, edges]);

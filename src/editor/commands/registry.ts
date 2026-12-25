@@ -6,7 +6,7 @@
 
 import { Extension, type Editor } from '@tiptap/core';
 import { closeHistory } from '@tiptap/pm/history';
-import { TextSelection } from '@tiptap/pm/state';
+import { AllSelection, TextSelection } from '@tiptap/pm/state';
 import type { IconName } from '../../app/ui/icons';
 import { penKey } from '../pen/penLayer';
 import { allShown, answersIn } from '../plugins/hiddenAnswer';
@@ -112,10 +112,11 @@ const ask = (e: Editor, what: Ask) => {
 /** As it is written in the notes: "22 December 2026". */
 export const today = (at = new Date()): string =>
   at.toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
-/** A comment is put on chosen words, and words in code take none. */
+/** A comment is put on chosen words, also on all of them (Ctrl+A), and words in code take none. */
 const commentable = (e: Editor) => {
   const { selection } = e.state;
-  return selection instanceof TextSelection && !selection.empty && e.can().setMark('comment', { id: '' });
+  const words = selection instanceof TextSelection || selection instanceof AllSelection;
+  return words && !selection.empty && e.can().setMark('comment', { id: '' });
 };
 const inList = (e: Editor) => (e.isActive('taskItem') ? 'taskItem' : 'listItem');
 

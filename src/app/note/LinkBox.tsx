@@ -2,6 +2,7 @@
 
 import { getMarkRange, posToDOMRect, type Editor } from '@tiptap/core';
 import { useEffect, useState } from 'react';
+import { flushSync } from 'react-dom';
 import type { Ask } from '../../editor/commands/registry';
 import { Button } from '../ui/controls';
 import { Popover, type Anchor } from '../ui/layers';
@@ -26,8 +27,11 @@ export function LinkBox({ editor }: { editor: Editor }) {
       const whole = link && selection.empty ? getMarkRange(selection.$from, schema.marks.link!, link.attrs) : undefined;
       const { from, to } = whole ?? selection;
       const now = (editor.getAttributes('link').href as string | undefined) ?? '';
-      setTyped(now);
-      setAt({ anchor: { getBoundingClientRect: () => posToDOMRect(editor.view, from, to) }, from, to, now });
+      // At once: the box must have the caret before the next key, which would else write over the chosen words.
+      flushSync(() => {
+        setTyped(now);
+        setAt({ anchor: { getBoundingClientRect: () => posToDOMRect(editor.view, from, to) }, from, to, now });
+      });
     };
     el.addEventListener('note-ask', ask);
     return () => el.removeEventListener('note-ask', ask);

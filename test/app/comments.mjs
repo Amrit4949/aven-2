@@ -142,6 +142,16 @@ check('the box has the caret at once', held === 'TEXTAREA', held);
 await kit.page.keyboard.press('Escape');
 await line('Members serve').click();
 
+await choose('Council of States');
+const linked = await kit.page.evaluate(() => {
+  const key = { key: 'L', code: 'KeyL', keyCode: 76, ctrlKey: true, shiftKey: true, bubbles: true, cancelable: true };
+  document.querySelector('.note').dispatchEvent(new KeyboardEvent('keydown', key));
+  return document.activeElement.getAttribute('aria-label');
+});
+check('and so has the box for the address of a link', linked === 'Web address', linked);
+await kit.page.keyboard.press('Escape');
+await line('Members serve').click();
+
 // ---- words in code take none ------------------------------------------------------------------------------
 await kit.page.locator('.note pre').click({ clickCount: 3 });
 await wait();
@@ -276,4 +286,33 @@ for (const note of old) {
 }
 await wait(2500);
 
-await kit.end([], [main, other]);
+// ---- on the whole note ------------------------------------------------------------------------------------
+// Refused, what is typed as a comment would be written over all of the note.
+const short = await kit.page.evaluate(() =>
+  window.aven
+    .call('createNote', [
+      {
+        title: 'All of a note',
+        doc: { type: 'doc', content: ['One line.', 'Another.'].map((text) => ({ type: 'paragraph', content: [{ type: 'text', text }] })) },
+      },
+    ])
+    .then((n) => n.id),
+); // prettier-ignore
+await kit.side('Notes').click();
+await kit.row('All of a note').click();
+await line('One line').click();
+await kit.page.keyboard.press('Control+a');
+await kit.page.keyboard.press('Control+Shift+M');
+await kit.page.keyboard.type('On all of it');
+await kit.page.keyboard.press('Enter');
+check(
+  'all words of a note, chosen with Ctrl+A, take a comment and stay as they are',
+  await until(() => {
+    const row = kit.one('SELECT quote, text FROM comments WHERE noteId = ?', short);
+    return row?.text === 'On all of it' && row.quote === 'One line. Another.';
+  }),
+  await kit.page.locator('.note').textContent(),
+);
+await wait(800);
+
+await kit.end([], [main, other, short]);

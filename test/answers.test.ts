@@ -4,6 +4,7 @@ import { getSchema } from '@tiptap/core';
 import { EditorState } from '@tiptap/pm/state';
 import { describe, expect, it } from 'vitest';
 import { answerTables, turnTables } from '../src/editor/commands/answers';
+import { lastSign } from '../src/editor/plugins/hiddenAnswer';
 import { noteSchema } from '../src/editor/schema';
 import type { DocNode } from '../src/shared/doc/types';
 
@@ -77,5 +78,16 @@ describe('tables that hold an answer', () => {
         },
       ]),
     );
+  });
+});
+
+describe('one Backspace in the visible line', () => {
+  it('takes an emoji as a whole, and of Hindi the last sign', () => {
+    const takes = (text: string) => text.slice(0, text.length - lastSign(text));
+    for (const emoji of ['😀', '❤️', '👍🏽', '👨‍👩‍👧', '🇮🇳', '1️⃣']) expect(takes(`a ${emoji}`), emoji).toBe('a ');
+    expect(takes('क्षेत्र')).toBe('क्षेत्');
+    expect(takes('राज्य सभा')).toBe('राज्य सभ');
+    expect(takes('ab')).toBe('a');
+    expect(lastSign('')).toBe(0);
   });
 });
