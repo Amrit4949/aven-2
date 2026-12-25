@@ -1,11 +1,24 @@
 /* npm run test:app, second part. It reads Settings > Shortcuts and presses every key shown
    there, then picks every row of the writing menus. Each one must do something, and one
    undo must take it back. A new command without a check here fails the run. */
-import { clean, fill, scratch, startApp } from './app.mjs';
+import { writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { pngOf } from '../fixtures/pictures.ts';
+import { clean, fill, scratch, startApp, until } from './app.mjs';
 
 const profile = scratch();
 fill(profile);
 const { app, page, trouble } = await startApp(profile);
+// Insert, Picture and File ask for a file: the dialog answers with one of these.
+const chosen = [path.join(profile, 'one.png'), path.join(profile, 'notes.pdf')];
+writeFileSync(chosen[0], pngOf(40, 40));
+writeFileSync(chosen[1], '%PDF-1.4 made up');
+await app.evaluate(({ dialog }, files) => {
+  dialog.showOpenDialog = async (win, options) => {
+    const picture = (options ?? win).title === 'Choose pictures';
+    return { canceled: false, filePaths: [files[picture ? 0 : 1]] };
+  };
+}, chosen);
 let bad = 0;
 let heard = 0;
 const check = (name, ok, more = '') => {
@@ -212,6 +225,8 @@ for (const [button, menu] of [
     await page.click(button);
     await page.locator(`[role="menu"][aria-label="${menu}"] .menu-label`, { hasText: new RegExp(`^${name}$`) }).click();
     await wait();
+    if (name === 'Picture' || name === 'File')
+      await until(async () => (await page.locator(name === 'File' ? '.note .file-chip' : '.note .pic img').count()) > 0);
     if (name === 'Link') {
       check(`${menu}: ${name}`, await seen('.link-box'));
       await page.keyboard.press('Escape');

@@ -146,8 +146,8 @@ export function NoteView() {
       {note && <Comments key={note.id} editor={editor} noteId={note.id} readOnly={trashed} />}
       {note && dialog === 'comments' && <CommentList editor={editor} noteId={note.id} readOnly={trashed} />}
       {note && dialog === 'outline' && <Outline editor={editor} />}
-      {note && <PictureTools key={note.id} editor={editor} readOnly={trashed} />}
-      {note && <EditMenu key={note.id} editor={editor} readOnly={trashed} />}
+      {note && <PictureTools key={`pictures-${note.id}`} editor={editor} readOnly={trashed} />}
+      {note && <EditMenu key={`edit-${note.id}`} editor={editor} readOnly={trashed} />}
       <Lit editor={editor} />
       {!trashed && (
         <>
