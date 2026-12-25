@@ -21,6 +21,7 @@ Each was made with a reason, and each can be changed by the owner. A phase follo
 | 13 | The AI helper is Google's Gemini with the owner's own key, kept locked by Windows | They have a key and use it. In the old app the key lay open in a settings file |
 | 14 | No sign-in, no server, no counting of use | It is a private notebook |
 | 15 | Hindi and English are equals: bundled fonts, search, input method | UPSC material is in both, and the old app could read Hindi in pictures. None was seen in the notes read |
+| 16 | Which headings are folded is kept beside the notes (the setting `folds`), never in a note | Folding is reading. In the note, each fold would write the whole note anew, give it a new `rev`, and could make a second copy of it or bring it into the Drive copy as changed. Beside it, the worst that can go wrong is a fold that is open again. It is not lost to the Drive copy or to "Everything" (phases 10, 13): both hold the settings, and every safety copy does. The PDF or Markdown of one note shows all its words, folded or not |
 
 ## Left out at first
 

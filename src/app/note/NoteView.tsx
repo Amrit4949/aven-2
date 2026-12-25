@@ -62,6 +62,12 @@ export function NoteView() {
         setFinding((f) => (f?.id === note.id ? f : { id: note.id, replace: name === 'ctrl+h' }));
         return;
       }
+      // In the note the editor hears it. A note just opened from the list, or one in the trash, has not got the focus.
+      if (name === 'ctrl+shift+a' && !e.defaultPrevented && !useApp.getState().dialog) {
+        e.preventDefault();
+        editor.commands.toggleAnswers();
+        return;
+      }
       // Ctrl+= and Ctrl+- change this note's letters, never the zoom of the page: the lines always fit the window.
       if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey) return;
       const by = e.key === '=' || e.key === '+' ? 1 : e.key === '-' ? -1 : e.key === '0' ? 0 : null;
@@ -71,7 +77,7 @@ export function NoteView() {
     };
     window.addEventListener('keydown', keys);
     return () => window.removeEventListener('keydown', keys);
-  }, [note, change]);
+  }, [editor, note, change]);
 
   return (
     <section className="note-view" aria-label="Note" data-empty={note ? undefined : ''}>

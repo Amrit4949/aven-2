@@ -539,7 +539,7 @@ button.chip:hover {
 }
 .outline-list {
   margin: 0;
-  padding: 0 12px 12px;
+  padding: 4px 12px 12px;
   list-style: none;
   overflow-y: auto;
 }

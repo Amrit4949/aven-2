@@ -126,7 +126,8 @@ export function useRows() {
       const at = list.notes.findIndex((n) => n.id === (e.target as HTMLElement).dataset.note);
       if (at < 0) return;
       const step = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a') {
+      // Not with Shift: that is "Show or hide all answers" of the open note.
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'a') {
         e.preventDefault();
         if (spot.place.view !== 'notes') return;
         // All of this list, also the rows that are not loaded yet.

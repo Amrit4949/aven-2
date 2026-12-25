@@ -96,7 +96,13 @@ check(
 await arrow(0).click();
 check('and closes it', await until(async () => (await both()) === 'false,false'));
 
+// The focus is still in the list, where the note was pressed.
+await kit.row('Quiz on the Houses').focus();
 await page.keyboard.press('Control+Shift+A');
+check('Ctrl+Shift+A shows all, straight from the list', await until(async () => (await both()) === 'true,true'));
+check('and chooses no notes there', (await page.locator('.several-count').count()) === 0);
+await page.keyboard.press('Control+Shift+A');
+await until(async () => (await both()) === 'false,false');
 await page.locator('.note p', { hasText: 'Test yourself' }).click();
 await page.keyboard.press('Control+Shift+A');
 check('Ctrl+Shift+A shows all', await until(async () => (await both()) === 'true,true'), await both());

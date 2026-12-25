@@ -29,7 +29,7 @@
    - Command `answers`, Ctrl+Shift+A, "Show or hide all answers": in the toolbar beside Hidden answer, lit while they are shown.
    - "Turn answer tables into hidden answers (12)" in Note options, only when there are tables of one cell that begin with Answer, Ans, Explanation or उत्तर: the line before becomes the visible line if it ends with a question mark or is an option line, else "Answer". One undo step.
 
-7. **Quiet changes.** Folding is kept in the note, but is not writing. `toggleFold` and `foldAll` set the meta `quiet` and `addToHistory: false`. If all that is unsaved is quiet, `saveNote(id, { doc, quiet: true }, rev)` changes neither `updatedAt` nor the versions. In `test/app/keys.mjs`, "Fold this part" is taken back by pressing it again, not by undo.
+7. **Quiet changes.** *Built otherwise, on the owner's word: folds are kept beside the note, and no quiet save exists (`docs/decisions.md`, 16).* Folding is kept in the note, but is not writing. `toggleFold` and `foldAll` set the meta `quiet` and `addToHistory: false`. If all that is unsaved is quiet, `saveNote(id, { doc, quiet: true }, rev)` changes neither `updatedAt` nor the versions. In `test/app/keys.mjs`, "Fold this part" is taken back by pressing it again, not by undo.
 
 8. **Outline and words.** "Outline" in Note options: the headings as a list, a press goes there and opens its folds. In the foot: "1,240 words"; with words chosen "132 of 1,240 words". Counted 300 ms after the last key, not at each.
 

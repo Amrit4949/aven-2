@@ -54,7 +54,7 @@ Aven Library/
 
 ## Tests
 
-`test/drive.test.ts` on a plain folder in scratch: names (Hindi, 200 letters, `CON`, `a.`, two that differ in capitals); every step of the writer broken off at each write (throw in the middle, start again, compare); a file changed from outside; the folder gone and back; a note renamed twice before the writer ran. **There and back:** library, folder, new library: every note equal in `doc`, tags, times, comments. App: switch on, write, look into the folder, switch off.
+`test/drive.test.ts` on a plain folder in scratch: names (Hindi, 200 letters, `CON`, `a.`, two that differ in capitals); every step of the writer broken off at each write (throw in the middle, start again, compare); a file changed from outside; the folder gone and back; a note renamed twice before the writer ran. **There and back:** library, folder, new library: every note equal in `doc`, tags, times, comments; its folds too, which are in the settings (`folds`, by the id of the note). App: switch on, write, look into the folder, switch off.
 
 ## On the owner's computer
 
