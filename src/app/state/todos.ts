@@ -74,9 +74,13 @@ async function write(noteId: string, place: number, text: string, done: boolean)
     useApp.getState().set({ news: 'Not ticked: words of that note are not saved yet. Try again once they are.' });
     return null;
   }
-  // The editor's words of it are old from here on; it reads the note anew.
-  if (open.id === noteId) letGo();
-  return (await library.tickTodo(noteId, place, text, done)) ? again : gone();
+  // The editor's words of it are old from here on. Out of sight it lets go of them; a note that was opened in
+  // this very moment is read anew, never blanked under the eyes.
+  const inSight = () => useApp.getState().spot.noteId === noteId;
+  if (open.id === noteId && !inSight()) letGo();
+  if (!(await library.tickTodo(noteId, place, text, done))) return gone();
+  if (inSight()) useApp.getState().reopen();
+  return again;
 }
 
 function gone(): null {

@@ -354,6 +354,30 @@ await go('Tasks');
 await wait(400);
 check('ticked in the note, it is not on the page', (await inNote('Economy plan').count()) === 0);
 
+// ---- the note opened in the same moment as the tick --------------------------------------------------
+const hasty = await make('Hasty plan', [p(t('Quick as it comes')), list(todo('Tick and go'))]);
+await go('Home');
+await go('Tasks');
+await inNote('Hasty plan').waitFor();
+// Both presses at once, before anything has answered.
+await page.evaluate(() => {
+  const card = [...document.querySelectorAll('.note-todos')].find((c) => c.textContent.includes('Hasty plan'));
+  card.querySelector('.tick').click();
+  card.querySelector('.note-todos-name').click();
+});
+await page.locator('.note', { hasText: 'Quick as it comes' }).waitFor();
+check(
+  'the note opened at once shows the tick',
+  await until(async () => (await page.locator('.note li[data-checked="true"]').count()) === 1),
+);
+await page.locator('.note p').first().click();
+await page.keyboard.press('End');
+await page.keyboard.type(' and stays');
+check('and takes what is typed', await until(() => note(hasty).text.startsWith('Quick as it comes and stays')));
+check('with no second copy', !one("SELECT 1 FROM notes WHERE title LIKE '%(second copy)%'"));
+check('and its tick', note(hasty).doc.includes('"checked":true'));
+await go('Tasks');
+
 // ---- a task made from words of a note ---------------------------------------------------------------
 await inNote('Polity plan').locator('.note-todos-name').click();
 await page.locator('.note', { hasText: 'Before the break' }).waitFor();

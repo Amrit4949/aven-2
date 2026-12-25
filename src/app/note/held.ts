@@ -76,6 +76,8 @@ export async function tickHeld(noteId: string, place: number, text: string, done
   if (saver.clean) {
     const stored = await library.readNote(noteId);
     // Changed past the window meanwhile (brought in, mended): the editor's words are old.
+    // Another note may have been opened while it was read: the editor's words are then that note's.
+    if (open.id !== noteId || open.saver !== saver) return null;
     if (stored.rev !== saver.rev || stored.trashedAt !== null) return null;
     if (!undoDepth(editor.state)) return null;
   }
