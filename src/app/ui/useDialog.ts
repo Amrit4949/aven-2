@@ -1,12 +1,17 @@
 /* What every dialog does for the keyboard: it takes the focus when it opens, keeps Tab inside,
-   and gives the focus back to what had it before. */
+   and gives the focus back to what had it before. `gone` says that one went somewhere else from the dialog:
+   then the focus does not go back. */
 
 import { useEffect, useRef } from 'react';
 
 const REACHABLE = 'button, input, textarea, select, a[href], [tabindex]';
 
-export function useDialog<T extends HTMLElement = HTMLElement>() {
+export function useDialog<T extends HTMLElement = HTMLElement>(gone?: () => boolean) {
   const box = useRef<T>(null);
+  const left = useRef(gone);
+  useEffect(() => {
+    left.current = gone;
+  });
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;
     const el = box.current as T;
@@ -27,7 +32,7 @@ export function useDialog<T extends HTMLElement = HTMLElement>() {
     el.addEventListener('keydown', tab);
     return () => {
       el.removeEventListener('keydown', tab);
-      if (before?.isConnected) before.focus();
+      if (before?.isConnected && !left.current?.()) before.focus();
     };
   }, []);
   return box;

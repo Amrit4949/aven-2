@@ -39,7 +39,8 @@ interface Asked {
 const BEST = `(SELECT noteId, bm25(find, 0, 8, 1, 0.5) AS score, bm25(find, 0, 1, 0, 0) AS inTitle,
   bm25(find, 0, 0, 1, 0) AS inBody FROM find WHERE find MATCH ?) f JOIN notes n ON n.id = f.noteId`;
 const BEST_FIRST = 'f.inTitle >= 0, f.inBody >= 0, f.score, n.updatedAt DESC';
-const marks = (n: number) => Array.from({ length: n }, () => '?').join();
+/** "One of these", however many they are: a list loaded to its end names every note. */
+const ONE_OF = '(SELECT value FROM json_each(?))';
 /** So much of each note's words is read at first. */
 const START = 3000;
 
@@ -47,7 +48,7 @@ export class Lists extends Notes {
   list(where: Where = {}, sort: Sort = 'updated', limit = 200, offset = 0): Listed {
     const asked = this.asked(where, sort);
     const ids = asked.page(limit, offset);
-    const heads = this.all<Row>(`SELECT ${HEAD} FROM notes n WHERE n.id IN (${marks(ids.length)})`, ...ids);
+    const heads = this.all<Row>(`SELECT ${HEAD} FROM notes n WHERE n.id IN ${ONE_OF}`, JSON.stringify(ids));
     const of = new Map(heads.map((r) => [String(r.id), r]));
     const notes = ids.flatMap((id) => (of.has(id) ? [this.head(of.get(id)!)] : []));
     if (asked.how) this.why(notes, asked.q, asked.how === 'inside');
@@ -122,15 +123,15 @@ export class Lists extends Notes {
     // Most words are found near the top, and copying every note whole would take most of the search's time.
     const rows = this.all<Indexed & { more: number }>(
       `SELECT noteId, title, substr(body, 1, ${START}) AS body, length(body) > ${START} AS more, extra
-       FROM find WHERE noteId IN (${marks(ids.length)})`,
-      ...ids,
+       FROM find WHERE noteId IN ${ONE_OF}`,
+      JSON.stringify(ids),
     );
     const of = new Map(rows.map((r) => [r.noteId, r]));
     const deeper = rows.filter((r) => r.more && excerpt(r.body, sought, true) === null).map((r) => r.noteId);
     if (deeper.length)
       for (const { noteId, body } of this.all<Indexed>(
-        `SELECT noteId, body FROM find WHERE noteId IN (${marks(deeper.length)})`,
-        ...deeper,
+        `SELECT noteId, body FROM find WHERE noteId IN ${ONE_OF}`,
+        JSON.stringify(deeper),
       ))
         of.get(noteId)!.body = body;
     const unseen: NoteHead[] = [];
@@ -145,9 +146,9 @@ export class Lists extends Notes {
     const marked = this.all<Indexed>(
       `SELECT noteId, highlight(find, 1, char(2), char(3)) AS title, highlight(find, 2, char(2), char(3)) AS body,
          highlight(find, 3, char(2), char(3)) AS extra
-       FROM find WHERE find MATCH ? AND noteId IN (${marks(unseen.length)})`,
+       FROM find WHERE find MATCH ? AND noteId IN ${ONE_OF}`,
       q.match,
-      ...unseen.map((n) => n.id),
+      JSON.stringify(unseen.map((n) => n.id)),
     );
     const theirs = new Map(marked.map((r) => [r.noteId, r]));
     for (const note of unseen) {

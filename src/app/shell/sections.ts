@@ -1,7 +1,7 @@
 /* The sections of the sidebar below Home, Notes and Tasks: their order and which are hidden, kept in the
    library as the setting `sections`. */
 
-export const SECTIONS = { pinned: 'Pinned', notebooks: 'Notebooks', tags: 'Tags' } as const;
+export const SECTIONS = { pinned: 'Pinned', notebooks: 'Notebooks', tags: 'Tags', searches: 'Searches' } as const;
 export type SectionId = keyof typeof SECTIONS;
 export interface Sections {
   order: SectionId[];

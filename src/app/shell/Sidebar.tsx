@@ -4,8 +4,19 @@ import { useState, type ReactNode } from 'react';
 import type { Notebook, Tag } from '../../main/library/places';
 import { dayOf } from '../../shared/text/days';
 import { NoteMenu } from '../list/NoteMenu';
-import { newNotebook, renameNotebook, renameSpace, renameTag } from '../state/actions';
-import { ALL, CLIPS, HOME, inNotebook, inSpace, samePlace, useApp, withTag, type Place } from '../state/app';
+import { newNotebook, renameNotebook, renameSearch, renameSpace, renameTag } from '../state/actions';
+import {
+  ALL,
+  CLIPS,
+  HOME,
+  inNotebook,
+  inSpace,
+  samePlace,
+  searchPlace,
+  useApp,
+  withTag,
+  type Place,
+} from '../state/app';
 import { Button, IconButton, Kbd } from '../ui/controls';
 import { Icon } from '../ui/Icon';
 import { menuAt, Popover, type Anchor } from '../ui/layers';
@@ -66,7 +77,7 @@ export function tagRows(tags: Tag[]): (Tag & { label: string; inner: boolean })[
 
 export function Sidebar() {
   const app = useApp();
-  const { spot, spaces, notebooks, tags, tasks, pinned, clips, list, editing, settings, go, set } = app;
+  const { spot, spaces, notebooks, tags, tasks, searches, pinned, clips, list, editing, settings, go, set } = app;
   const [menu, setMenu] = useState<Open>(null);
   const today = dayOf(useNow());
   /** What waits: late, and due today. */
@@ -184,6 +195,33 @@ export function Sidebar() {
                 onClick={() => go(withTag(t.path))}
                 onMenu={open({ kind: 'tag', path: t.path, count: t.count })}
                 drag={tagDrop(t.path)}
+              />
+            ),
+          )}
+        </Section>
+      ),
+    searches: () =>
+      searches.length > 0 && (
+        <Section key="searches" id="searches" onMenu={open({ kind: 'section', id: 'searches' })}>
+          {searches.map((s) =>
+            editing === `search:${s.id}` ? (
+              <RenameRow
+                key={s.id}
+                id={`search:${s.id}`}
+                icon="search"
+                name={s.name}
+                label="Name of the search"
+                onKeep={(typed) => void renameSearch(s, typed)}
+              />
+            ) : (
+              <Row
+                key={s.id}
+                id={`search:${s.id}`}
+                icon="search"
+                label={s.name}
+                on={at(searchPlace(s.query, s.name))}
+                onClick={() => go(searchPlace(s.query, s.name))}
+                onMenu={open({ kind: 'search', search: s })}
               />
             ),
           )}

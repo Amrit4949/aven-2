@@ -63,6 +63,9 @@ await runPart('tasks');
 await runPart('kept');
 /* Times the Tasks page: by itself. */
 await runPart('tasksSpeed');
+/* The search box, the found words and the saved searches, with Hindi composed; then the time they take. */
+await runPart('search');
+await runPart('searchSpeed');
 /* Times a letter typed in the find bar. Beside two other parts, on a machine with two processors, it measured them
    as much as Aven. */
 await runPart('find');
@@ -97,7 +100,7 @@ await runPart('oldDrawings');
 await runPart('penFrames');
 // Only on a computer that has real notes: they print numbers and nothing else.
 if (process.env.REAL_NOTES)
-  for (const part of ['realInk', 'realAnswers', 'realPaste', 'realTasks']) await runPart(part);
+  for (const part of ['realInk', 'realAnswers', 'realPaste', 'realTasks', 'realSearch']) await runPart(part);
 const lane = async () => {
   for (let part = parts.shift(); part; part = parts.shift()) await runPart(part);
 };

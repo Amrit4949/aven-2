@@ -157,23 +157,27 @@ check('Undo gives it back to its notes', await until(() => tagged('revise') === 
 
 // ---- sections --------------------------------------------------------------------------------------
 const titles = () => page.locator('.side-title').allTextContents();
-check('the sections stand as at first', (await titles()).join() === 'Pinned,Notebooks,Tags', (await titles()).join());
+check(
+  'the sections stand as at first',
+  (await titles()).join() === 'Pinned,Notebooks,Tags,Searches',
+  (await titles()).join(),
+);
 await page.locator('.side-title', { hasText: 'Tags' }).click({ button: 'right' });
 await menuRow('Move up').click();
-check('a section moves up', await until(async () => (await titles()).join() === 'Pinned,Tags,Notebooks'));
+check('a section moves up', await until(async () => (await titles()).join() === 'Pinned,Tags,Notebooks,Searches'));
 await undo();
-check('Undo puts it back', await until(async () => (await titles()).join() === 'Pinned,Notebooks,Tags'));
+check('Undo puts it back', await until(async () => (await titles()).join() === 'Pinned,Notebooks,Tags,Searches'));
 await drag(page.locator('.side-head', { hasText: 'Tags' }), page.locator('.side-head', { hasText: 'Pinned' }), {
   x: 30,
   y: 4,
 });
 check(
   'sections can be dragged among each other',
-  await until(async () => (await titles()).join() === 'Tags,Pinned,Notebooks'),
+  await until(async () => (await titles()).join() === 'Tags,Pinned,Notebooks,Searches'),
   (await titles()).join(),
 );
 await undo();
-await until(async () => (await titles()).join() === 'Pinned,Notebooks,Tags');
+await until(async () => (await titles()).join() === 'Pinned,Notebooks,Tags,Searches');
 await page.locator('.side-head [aria-label="Options for Tags"]').focus();
 await page.keyboard.press('Enter');
 for (let i = 0; i < 5 && (await focused()).trim() !== 'Hide'; i += 1) await page.keyboard.press('ArrowDown');

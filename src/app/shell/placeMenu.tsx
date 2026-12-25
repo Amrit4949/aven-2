@@ -2,11 +2,14 @@
    opens with the right button, with the menu key and with ⋯. */
 
 import { useState } from 'react';
+import type { SavedSearch } from '../../main/library/library';
 import type { Notebook, Space } from '../../main/library/places';
 import {
   arrangeNotebooks,
+  arrangeSearches,
   arrangeSpaces,
   deleteNotebook,
+  deleteSearch,
   deleteSpace,
   deleteTag,
   lastStep,
@@ -26,6 +29,7 @@ export type Target =
   | { kind: 'notebook'; book: Notebook }
   | { kind: 'space'; space: Space }
   | { kind: 'tag'; path: string; count: number }
+  | { kind: 'search'; search: SavedSearch }
   | { kind: 'section'; id: SectionId }
   | { kind: 'sidebar' };
 
@@ -56,7 +60,7 @@ function steps<T>(list: T[], item: T, move: (by: 1 | -1) => void): MenuRow[] {
 }
 
 export function PlaceMenu({ target, close }: { target: Target; close: () => void }) {
-  const { spaces, notebooks, settings, go, newNote, set } = useApp();
+  const { spaces, notebooks, searches, settings, go, newNote, set } = useApp();
   const [toSpace, setToSpace] = useState(false);
   const pick =
     (run: () => void): (() => void) =>
@@ -134,6 +138,35 @@ export function PlaceMenu({ target, close }: { target: Target; close: () => void
                 hint: count ? `Taken off ${many(count)}` : 'No note has it',
                 danger: true,
                 onPick: () => void deleteTag(path),
+              },
+            ]),
+          },
+        ]}
+      />
+    );
+  }
+
+  if (target.kind === 'search') {
+    const { search } = target;
+    const all = searches.map((s) => s.id);
+    return (
+      <Menu
+        label={search.name}
+        sections={[
+          {
+            rows: picked([
+              { icon: 'pen', label: 'Rename', onPick: () => set({ editing: `search:${search.id}` }) },
+              ...steps(all, search.id, (by) => void arrangeSearches(stepped(all, search.id, by), search)),
+            ]),
+          },
+          {
+            rows: picked([
+              {
+                icon: 'trash',
+                label: 'Delete search',
+                hint: 'Its notes stay',
+                danger: true,
+                onPick: () => void deleteSearch(search),
               },
             ]),
           },

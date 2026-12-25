@@ -14,6 +14,8 @@ export interface Look {
   recentBooks: string[];
   /** The notes opened last on this computer, the last first, each with when. */
   opened: { id: string; at: number }[];
+  /** The searches made last in the search box, the last first. */
+  searched: string[];
 }
 const OPENED = 30;
 export const opened = (was: Look['opened'], id: string, at: number): Look['opened'] =>
@@ -28,6 +30,7 @@ const START: Look = {
   folded: [],
   recentBooks: [],
   opened: [],
+  searched: [],
 };
 
 export function readLook(): Look {

@@ -3,7 +3,8 @@
 
 import { memo, useRef } from 'react';
 import type { Sort } from '../../main/library/search';
-import { inTrash, placeKey, placeName, useApp } from '../state/app';
+import { hasWords, inTrash, isSearch, placeKey, placeName, useApp } from '../state/app';
+import { UnknownWords } from '../search/found';
 import { IconButton } from '../ui/controls';
 import { Icon } from '../ui/Icon';
 import { Popover, useMenu } from '../ui/layers';
@@ -45,6 +46,9 @@ export const NoteList = memo(function NoteList() {
   const now = useNow();
   if (place.view !== 'notes') return null;
   const trash = inTrash(place);
+  const search = isSearch(place);
+  const ranked = search && hasWords(place.where.query!);
+  const shown = listOf === placeKey(place);
   const name = placeName(place, notebooks, spaces);
   const named = place.where.notebookId ? null : new Map(notebooks.map((b) => [b.id, b.name]));
   const marked = new Set(chosen);
@@ -65,7 +69,7 @@ export const NoteList = memo(function NoteList() {
           <h1 className="cut" data-cut={name}>
             {name}
           </h1>
-          <span className="list-count tnum">{listOf === placeKey(place) && list.total.toLocaleString('en-IN')}</span>
+          <span className="list-count tnum">{shown && list.total.toLocaleString('en-IN')}</span>
           <span className="grow" />
           <div ref={filterButton}>
             <IconButton
@@ -76,8 +80,15 @@ export const NoteList = memo(function NoteList() {
               onClick={() => (filter === null ? setFilter('') : closeFilter())}
             />
           </div>
-          <IconButton icon="sort" label="Sort" small onClick={sorting.toggle} />
-          {!trash && <IconButton icon="plus" label="New note here" small onClick={newNote} />}
+          <IconButton
+            icon="sort"
+            label="Sort"
+            small
+            onClick={sorting.toggle}
+            disabled={ranked}
+            data-tip={ranked ? 'Found notes stand best match first' : 'Sort'}
+          />
+          {!trash && !search && <IconButton icon="plus" label="New note here" small onClick={newNote} />}
         </header>
       )}
       {filter !== null && (
@@ -104,6 +115,7 @@ export const NoteList = memo(function NoteList() {
           />
         </div>
       )}
+      {shown && <UnknownWords unknown={list.unknown} leftOut={list.leftOut} total={list.total} />}
       {sorting.anchor && (
         <Popover at={sorting.anchor} onClose={sorting.close} placement="bottom-end">
           <Menu
@@ -152,9 +164,15 @@ export const NoteList = memo(function NoteList() {
             actions={rows.actions}
           />
         ))}
-        {!list.notes.length && listOf === placeKey(place) && (
+        {!list.notes.length && shown && (
           <p className="list-empty">
-            {filter?.trim() ? 'Nothing here has these words.' : trash ? 'Nothing in the trash.' : 'No notes here yet.'}
+            {filter?.trim()
+              ? 'Nothing here has these words.'
+              : search
+                ? 'No note has what this search looks for.'
+                : trash
+                  ? 'Nothing in the trash.'
+                  : 'No notes here yet.'}
           </p>
         )}
       </div>

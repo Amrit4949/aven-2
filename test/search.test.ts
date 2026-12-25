@@ -176,6 +176,16 @@ describe('why a note was found', () => {
   });
 });
 
+it('a list of more notes than one question can name is still read whole', () => {
+  lib.tx(() => {
+    for (let i = 0; i < 33_000; i += 1)
+      lib.db
+        .prepare("INSERT INTO notes (id, notebookId, doc, createdAt, updatedAt) VALUES (?, 'inbox', ?, ?, ?)")
+        .run(`n${i}`, '{"type":"doc","content":[]}', i, i);
+  });
+  expect(lib.list({}, 'updated', 100_000).notes).toHaveLength(33_000);
+}, 60_000);
+
 describe('special words the search does not know', () => {
   beforeEach(() => {
     lib.createNote({ title: 'Polity', doc: doc('money bill'), tags: ['polity'] });

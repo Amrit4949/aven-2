@@ -2,12 +2,12 @@
    what happened in the toast and can be taken back there, and also when the toast is gone: with Ctrl+Z in the
    list or the sidebar, or from the sidebar's own menu. None of it changes the words of a note or its time. */
 
-import type { TagChange } from '../../main/library/library';
+import type { SavedSearch, TagChange } from '../../main/library/library';
 import type { Notebook, Space } from '../../main/library/places';
 import { tagName } from '../../shared/text/tagName';
-import { readSections } from '../shell/sections';
+import { readSections, type SectionId } from '../shell/sections';
 import type { Destination } from '../ui/pickers';
-import { ALL, inNotebook, inSpace, useApp, withTag, type Place } from './app';
+import { ALL, inNotebook, inSpace, samePlace, searchPlace, useApp, withTag, type Place } from './app';
 import { library } from './library';
 import { flushAll } from './savers';
 
@@ -270,12 +270,12 @@ export function setSections(next: unknown, text: string): void {
 }
 
 /** Opens the section a new row will stand in, and starts typing its name. */
-function name(row: string): void {
+function name(row: string, section: SectionId = 'notebooks'): void {
   const { look, settings, setLook, setSetting, set } = app();
-  setLook({ folded: look.folded.filter((id) => id !== 'notebooks') });
+  setLook({ folded: look.folded.filter((id) => id !== section) });
   const sections = readSections(settings.sections);
-  if (sections.hidden.includes('notebooks'))
-    setSetting('sections', { ...sections, hidden: sections.hidden.filter((id) => id !== 'notebooks') });
+  if (sections.hidden.includes(section))
+    setSetting('sections', { ...sections, hidden: sections.hidden.filter((id) => id !== section) });
   set({ editing: row });
 }
 
@@ -289,4 +289,54 @@ export async function newSpace(): Promise<void> {
   const space = await library.saveSpace({ name: 'New space' });
   await app().refresh();
   name(`space:${space.id}`);
+}
+
+// ---- saved searches ------------------------------------------------------------------------------
+
+/** Keeps a search in the sidebar, opens it and starts typing its name. One that is there already is opened. */
+export async function saveSearch(query: string): Promise<void> {
+  const known = app().searches.some((s) => s.query === query.trim());
+  const saved = await library.saveSearch({ query });
+  await app().refresh();
+  app().go(searchPlace(saved.query, saved.name));
+  if (!known) name(`search:${saved.id}`, 'searches');
+}
+
+/** The places of a search under its old name take the new one. */
+function renamed(search: SavedSearch, from: string, to: string): void {
+  const old = searchPlace(search.query, from);
+  app().movePlaces((p) => (samePlace(p, old) ? searchPlace(search.query, to) : p));
+}
+
+export async function renameSearch(search: SavedSearch, typed: string): Promise<void> {
+  const next = typed.trim();
+  if (!next || next === search.name) return;
+  await library.saveSearch({ ...search, name: next });
+  renamed(search, search.name, next);
+  await done(`Renamed to “${next}”`, async () => {
+    await library.saveSearch(search);
+    renamed(search, next, search.name);
+  });
+}
+
+export async function deleteSearch(search: SavedSearch): Promise<void> {
+  const place = searchPlace(search.query, search.name);
+  const here = samePlace(app().spot.place, place);
+  await library.removeSearch(search.id);
+  app().movePlaces((p) => (samePlace(p, place) ? ALL : p));
+  await done(
+    `“${search.name}” deleted. Its notes stay`,
+    async () => {
+      await library.saveSearch(search);
+      if (here) app().go(place);
+    },
+    `“${search.name}” deleted`,
+  );
+}
+
+export async function arrangeSearches(ids: string[], search: SavedSearch): Promise<void> {
+  const before = app().searches.map((s) => s.id);
+  if (ids.join() === before.join()) return;
+  await library.order('searches', ids);
+  await done(`“${search.name}” moved`, () => library.order('searches', before));
 }

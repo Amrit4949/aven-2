@@ -774,7 +774,8 @@ body,
 /* why a note was found */
 mark.found {
   background: var(--hl-yellow);
-  color: inherit;
+  /* The full colour of words: the grey of the line round it is hard to read on the mark in Dark. */
+  color: var(--text);
   border-radius: var(--r-xs);
 }
 .found-in {

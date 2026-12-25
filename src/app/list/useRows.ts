@@ -3,7 +3,7 @@
 import { useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
 import type { NoteHead } from '../../main/library/library';
 import { trashNotes } from '../state/actions';
-import { inTrash, listWhere, placeKey, useApp } from '../state/app';
+import { hasWords, inTrash, listWhere, placeKey, useApp } from '../state/app';
 import { library } from '../state/library';
 import { dragged } from '../ui/drag';
 import { menuAt, type Anchor } from '../ui/layers';
@@ -27,8 +27,10 @@ const focusRow = (id: string) => {
 
 function open(note: NoteHead): void {
   const { spot, go, openNote } = app();
+  const query = spot.place.view === 'notes' ? spot.place.where.query : undefined;
   if (inTrash(spot.place)) go(spot.place, note.id);
-  else openNote(note.id);
+  // From a search, the words looked for are lit in the note that opens.
+  else openNote(note.id, query && hasWords(query) ? { find: query } : undefined);
 }
 
 export function useRows() {

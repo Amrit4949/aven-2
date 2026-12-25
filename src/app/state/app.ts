@@ -2,10 +2,11 @@
    a copy of a note or a list: the library holds the truth, this holds what is shown. */
 
 import { create } from 'zustand';
-import type { NoteHead } from '../../main/library/library';
+import type { Listed, NoteHead, SavedSearch } from '../../main/library/library';
 import type { Notebook, Space, Tag, Task } from '../../main/library/places';
 import type { Sort, Where } from '../../main/library/search';
 import type { Why } from '../../shared/api';
+import { parseQuery } from '../../shared/search/parse';
 import { couldNot } from '../../shared/trouble';
 import { library } from './library';
 import { applyLook, keepLook, opened, readLook, type Look } from './look';
@@ -37,11 +38,27 @@ export const inSpace = (s: Space): Place => ({ view: 'notes', name: s.name, wher
 export const withTag = (tag: string): Place => ({ view: 'notes', name: `#${tag}`, where: { tag } });
 export const CLIPS: Place = { view: 'notes', name: 'Clips', where: { clips: true } };
 export const TRASH: Place = { view: 'notes', name: 'Trash', where: { trashed: true } };
+/** The notes a search finds, as a list of its own. */
+export const searchPlace = (query: string, name = `“${query}”`): Place => ({
+  view: 'notes',
+  name,
+  where: { query, ...(parseQuery(query).is.includes('trashed') ? { trashed: true } : {}) },
+});
+export const isSearch = (p: Place): boolean => p.view === 'notes' && p.where.query !== undefined;
+/** Whether words are typed in it: then its notes stand best match first, and they are lit in an opened note. */
+export const hasWords = (query: string): boolean => {
+  const { words, phrases } = parseQuery(query);
+  return words.length + phrases.length > 0;
+};
 /** A list shows this many notes at first, and this many more each time its end comes near. */
 export const PAGE = 200;
 /** What a list asks the library for: the place, narrowed by what is typed in its filter. */
-export const listWhere = (where: Where, filter: string | null): Where =>
-  filter?.trim() ? { ...where, query: filter, keepOrder: true } : where;
+export const listWhere = (where: Where, filter: string | null): Where => {
+  if (!filter?.trim()) return where;
+  // A search narrowed stays in its order; another list keeps the order it has.
+  if (where.query) return { ...where, query: `${where.query} ${filter}` };
+  return { ...where, query: filter, keepOrder: true };
+};
 /** The name of a place as it is now: a notebook or space may have been renamed since one went there. */
 export function placeName(place: Place & { view: 'notes' }, notebooks: Notebook[], spaces: Space[]): string {
   const { notebookId, spaceId } = place.where;
@@ -65,10 +82,11 @@ interface App {
   notebooks: Notebook[];
   tags: Tag[];
   tasks: Task[];
+  searches: SavedSearch[];
   pinned: NoteHead[];
   recent: NoteHead[];
   settings: Record<string, unknown>;
-  list: { notes: NoteHead[]; total: number };
+  list: Listed;
   /** The place the list was read for. Until the answer for another place is here, its rows are not shown:
       they are other notes. */
   listOf: string;
@@ -192,6 +210,7 @@ export const useApp = create<App>((set, get) => {
     notebooks: [],
     tags: [],
     tasks: [],
+    searches: [],
     pinned: [],
     recent: [],
     settings: {},
@@ -248,7 +267,8 @@ export const useApp = create<App>((set, get) => {
     },
     newNote: () => {
       const { place } = get().spot;
-      const here = place.view === 'notes' && !inTrash(place) ? place : ALL;
+      // Not in the trash, nor in a search: a new note would not be seen there.
+      const here = place.view === 'notes' && !inTrash(place) && !isSearch(place) ? place : ALL;
       const { notebookId, spaceId } = here.where;
       const inside = spaceId ? get().notebooks.find((b) => b.spaceId === spaceId)?.id : undefined;
       visit({ place: here, noteId: crypto.randomUUID(), draft: { notebookId: notebookId ?? inside ?? 'inbox' } });
@@ -259,7 +279,7 @@ export const useApp = create<App>((set, get) => {
       const mine = (asked += 1);
       const changes = settingsChanged;
       const { place } = get().spot;
-      const [list, all, pinned, clipped, spaces, notebooks, tags, tasks, settings] = await Promise.all([
+      const [list, all, pinned, clipped, spaces, notebooks, tags, tasks, settings, searches] = await Promise.all([
         place.view === 'notes'
           ? library.list(listWhere(place.where, get().filter), get().sort, get().limit)
           : get().list,
@@ -271,11 +291,12 @@ export const useApp = create<App>((set, get) => {
         library.tags(),
         library.tasks(),
         library.settings(),
+        library.searches(),
       ]);
       // Only the newest answer counts: a slow one must never put an old list back.
       if (mine !== asked) return;
       if (place.view === 'notes') set({ listOf: placeKey(place) });
-      set({ list, recent: all, pinned: pinned.notes, clips: clipped.total, spaces, notebooks, tags, tasks });
+      set({ list, recent: all, pinned: pinned.notes, clips: clipped.total, spaces, notebooks, tags, tasks, searches });
       // Nor may it put back a setting that was changed here while it was on its way.
       // Nor may it hide words that could not be written and are only in this window.
       if (changes === settingsChanged) set({ settings: { ...settings, ...unkeptSettings() } });
@@ -307,7 +328,7 @@ export const useApp = create<App>((set, get) => {
         if (before !== asked || mine !== freshened) return;
         if (now) rest = rest.map((n) => (n.id === saved ? now : n));
       }
-      set({ list: { total: first.total, notes: [...first.notes, ...rest] } });
+      set({ list: { ...first, notes: [...first.notes, ...rest] } });
     },
     loadMore: async () => {
       const { limit, list } = get();
