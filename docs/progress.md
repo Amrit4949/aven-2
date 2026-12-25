@@ -4,7 +4,7 @@ Newest first. One entry per session: what works now, what was decided, what is o
 
 ## Next
 
-Review phase 08 with `docs/review.md`, with the stronger model. The owner's real library has not been brought in yet: "On the owner's computer" in the review of phase 03 does it for phases 02 and 03 together.
+Phase 09, `docs/phases/09-search-and-picture-words.md`. The owner's real library has not been brought in yet: "On the owner's computer" in the review of phase 03 does it for phases 02 and 03 together.
 
 ## Open points
 
@@ -15,11 +15,45 @@ Review phase 08 with `docs/review.md`, with the stronger model. The owner's real
 - After mending a damaged library a tag may be back that was renamed or taken off since the safety copy: the tags of both files are joined, and nothing is taken off (`adopt`). No word is touched. Seen in the code, not tried.
 - In the sidebar, the focus goes back to a row a moment after its name is typed with Enter (`RenameRow`). Phase 08 found that such a moment can take the focus out of the field one has gone to, and end a Hindi word being composed there; it mended its own, this one was not tried (phase 08).
 - Tasks without a day are ordered by dragging only, not by keys (phase 08).
+- "Choose a day" shows its day in the order of Windows' language (month first on an English (United States) one). The day set is named in words beside the task (phase 08).
 - Not built yet, though the plan speaks of it: printing, the Drive copy, the AI helper, recording, words in pictures.
 - A duplicate of a note starts with its headings folded as the note itself says, not as they were folded here.
 - A link cannot stand in the visible line of a hidden answer: that line holds words only (phase 05).
 - Words are lit after `Ctrl+K`, not after the filter of the list (phase 05).
 - Comments cannot be put on cells chosen in a table, nor on a picture: no button is shown then, and the key does nothing (phase 05).
+
+## Review of phase 08 (25 December 2026)
+
+**It holds, after the mends below.** Each line of "Done when" was seen to work, on Linux and on Windows:
+
+- A to-do ticked on the Tasks page is ticked in the note, and the other way round, also with letters typed in the note right before and after (`tasks.mjs`, `kept.mjs`).
+- 2,000 notes, 300 with to-dos: under 200 ms, then under 50 (numbers below).
+- Every part of Home can be hidden, and Home then says how to bring them back.
+- Late is right at five past midnight without a restart, in a window whose own clock is India's (`getTimezoneOffset()` is -330, checked there and then).
+
+**Mended, those that can cost ticks or words first.** The first three were seen going wrong on the code before; each has a check now in `test/app/kept.mjs`.
+
+- **On a slow disk, a note opened while its tick was on its way lost the tick, got a second copy, and the caret jumped to its start while one typed.** To see it: hold up the library for 0.6 s, tick a to-do on Tasks, at once press the note's name and type. Now a tick waits for a note that is being opened and goes into the editor, and a note opened while a tick is being written is read after it. The older text was always kept in History, so no word was lost for good.
+- **A picture still being written when one went to Tasks and ticked a to-do of that note** came to the end of the note, not to its place. Now the tick goes into the editor while a picture is on its way.
+- **A tick that could not be written (a full disk) opened its box again without a word.** Now the bar says why.
+- A note that is only kept is let go of whenever the library changed notes past the window (old notes brought in, a late picture put at the end), so that the editor can never save older words over them.
+- Two quick presses on one box are two steps of undo.
+- "In your notes" says in words when more than 200 notes have open to-dos, how many more, and how to find them (`has:open-todo`).
+
+**Decided.** A day written with "/" and no year counts only after "on" or "by". "Revise chapter 3/4", "GS 2/3" and "Unit 5/6" stay as typed; "Essay by 3/4" is 3 April; "3 apr" and "3/4/2027" count as before. Chosen because in the tasks of a UPSC student "3/4" is nearly always chapters or papers, and a wrong day takes words away, while a day not seen is one press on the calendar (`days.test.ts`).
+
+**Seen to be right, without a change.** Nothing typed, ticked on Tasks, typed, started again: tick and letters are there, and Ctrl+Z in the note changes nothing. The same from "My tasks" on Home. With a made-up note of 111 KB, 300 blocks and 37 tables kept, a letter in "Add a task" is on the screen in 2 to 5 ms, at most 16, the same as with none kept. Old tasks keep their words, day and state, and one typed over, moved or removed here stays so when the old notes come again (`oldAgain.test.ts`). Removing a task removes no row. Reading to-dos and opening Home, Tasks and notes changes no `doc`, `rev`, `updatedAt` or version. No new address is asked.
+
+**Windows.** Its machine now stands in India's time zone for the whole run, as the owner's computer does. Its own Hindi keyboard (InScript) is also pressed in "Add a task" on Tasks and on Home, and in a task typed over (`keyboard.mjs`).
+
+**Not proven.** Microsoft's "Hindi Phonetic" (it composes nothing on GitHub's machine); a drag with a real mouse or pen on the Tasks page; the owner's real notes on the code of this review (`realTasks.mjs` and `realPaste.mjs` should be run again: opening, ticking and late pictures were changed); nothing on the owner's computer.
+
+**Checks, with their real results.**
+
+- d42be2d from a clean copy, Linux, with the old Electron and the old page's letters: `npm run check` green, 315 quick tests and 1 skipped, all app parts.
+- The mended code from a clean copy, Linux: still running when this was written; the result follows here.
+- Looked at: Home, Customize, Tasks, its menus, the typed day and "Make a task" in White and Dark at 1360 and 683 px, Paper at 683; the line about more notes in all three at both widths.
+- The Windows run of this commit, which keeps its installer 5 days: the result follows here.
 
 ## Phase 08: Home and tasks (25 December 2026)
 
@@ -46,7 +80,7 @@ Review phase 08 with `docs/review.md`, with the stronger model. The owner's real
 - A tick and at once a press on the note's name could have blanked the note that was opening.
 - Words typed into "Add a task" on Home did not show on the Tasks page when one went there within half a second.
 
-**Open, small.** A to-do ticked changes the note's time, so the note stands first in the list, as after any change. "Revise chapter 3/4" is read as 3 April (the × is there for it). The Tasks page lists the to-dos of 200 notes, the last changed first, and does not say when there are more.
+**Open, small.** A to-do ticked changes the note's time, so the note stands first in the list, as after any change. (Two more that stood here were mended in the review.)
 
 **Not proven.** A drag with a real mouse or pen (the tests move the browser's own pointer); Microsoft's input methods for Hindi in the new fields (composed through the browser); ticking a to-do of a real note and bringing in real old tasks (the real notes hold neither, see below); screens at 125 or 150 per cent on Windows; nothing on the owner's computer.
 
