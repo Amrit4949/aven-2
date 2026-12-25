@@ -248,6 +248,48 @@ await write('the line after a drawing box', 'ऊपर|[box]|', 'संविध
 await at('ऊपर', true);
 await write('the line before a drawing box', 'ऊपर', '|[box]|संविधान', RAJYA);
 
+// The word is ended by going elsewhere, while it still is composed.
+const link2 = p(text('संघ '), text('कड़ी', link));
+const mixed = [p(text('संविधान')), answer, box, link2, heading('अंत'), p()];
+const rest = '|संविधान क्या है?|संसद उत्तर|[box]|संघ कड़ी|अंत|';
+for (const [name, go] of [
+  ['a press in another line', () => page.locator('.note p', { hasText: 'संघ' }).click({ position: { x: 4, y: 8 } })],
+  ['the arrow of a hidden answer', () => page.locator('.note [aria-label="Show the answer"]').click()],
+  ['a press on a drawing box', () => page.locator('.note .drawing').click()],
+  ['a press in the title', () => page.locator('.note-title').click()],
+  [
+    'the arrow of a heading',
+    () =>
+      page
+        .locator('.note h2')
+        .hover()
+        .then(() => page.locator('.note h2').click()),
+  ],
+]) {
+  await fresh('Left', mixed);
+  await at('संविधान');
+  for (const step of RAJYA) await compose(step);
+  await go();
+  // A press that leaves the keys in the note ends no word by itself: Windows ends it then, before it tells of the press.
+  if (await page.evaluate(() => document.querySelector('.note').editor.view.composing)) await commit('राज्य');
+  await wait(150);
+  check(`ended by ${name}: the word is there and nothing else is gone`, (await words()).held === `राज्यसंविधान${rest}`, (await words()).held); // prettier-ignore
+}
+const leftId = await fresh('Left for another', [p(text('संविधान'))]);
+const other = await kit.make('Another one', [p(text('संविधान'))]);
+await at('संविधान');
+for (const step of RAJYA) await compose(step);
+await page.locator('.list-row', { hasText: 'Another one' }).click();
+await until(async () => (await kit.title()) === 'Another one');
+await wait(900);
+const textIn = (id) =>
+  kit
+    .doc(id)[0]
+    .content.map((n) => n.text)
+    .join('');
+check('ended by opening another note: it is saved whole', textIn(leftId) === 'राज्यसंविधान', textIn(leftId));
+check('and the other one is as it was', textIn(other) === 'संविधान' && !(await wrongIn('संविधान')), textIn(other));
+
 const cell = (...content) => ({ type: 'tableCell', content });
 await fresh('Places', [
   { type: 'bulletList', content: [{ type: 'listItem', content: [p(text('संघ'))] }] },
