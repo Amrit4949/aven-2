@@ -69,7 +69,7 @@ export async function readerFiles() {
     } else if (name === 'tesseract.js') {
       for (const file of ['package.json', 'LICENSE.md', 'src'])
         await cp(path.join(from, file), path.join(to, file), { recursive: true });
-    } else await cp(from, to, { recursive: true });
+    } else await cp(from, to, { recursive: true, filter: (file) => !/[\\/]test$/.test(file) });
   }
 }
 

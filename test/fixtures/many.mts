@@ -9,7 +9,8 @@ if (!folder) throw new Error('Give the folder of a scratch profile');
 const lib = new Library(path.join(folder, 'Library'));
 /** How many of the notes hold a read picture. */
 const PICTURES = process.argv[3] === 'pictures' ? 1000 : 0;
-const slide = 'Panchayati Raj पंचायती राज\nThree tiers तीन स्तर\nGram Sabha ग्राम सभा\nThe cartography of rivers मानचित्र\n';
+const slide =
+  'Panchayati Raj पंचायती राज\nThree tiers तीन स्तर\nGram Sabha ग्राम सभा\nThe cartography of rivers मानचित्र\n';
 const sentence = 'The council of ministers is collectively responsible to the House of the People. संविधान का भाग पाँच। ';
 const p = (text: string): DocNode => ({ type: 'paragraph', content: [{ type: 'text', text }] });
 const item = (text: string, checked: boolean): DocNode => ({

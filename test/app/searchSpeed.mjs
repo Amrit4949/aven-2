@@ -10,9 +10,13 @@ const check = (name, ok, more = '') => {
   process.stdout.write(`${ok ? 'ok  ' : 'BAD '} ${name}${ok ? '' : `  ${more}`}\n`);
 };
 const many = scratch();
-const made = spawnSync(process.execPath, ['node_modules/tsx/dist/cli.mjs', 'test/fixtures/many.mts', many, 'pictures'], {
-  encoding: 'utf8',
-});
+const made = spawnSync(
+  process.execPath,
+  ['node_modules/tsx/dist/cli.mjs', 'test/fixtures/many.mts', many, 'pictures'],
+  {
+    encoding: 'utf8',
+  },
+);
 if (made.status !== 0) throw new Error(made.stderr);
 const { app, page, trouble } = await startApp(many, { patience: 30_000 });
 await page.waitForTimeout(1000);
@@ -25,7 +29,18 @@ const untouched = all();
 /* Words every note has, in English and Hindi, a short beginning, a phrase, the inside of a word, words that stand
    only in pictures, and words that only stand at the end of some notes. The list asks for 200, the box for 20. A limit is for the fastest of
    three goes: the machines of the checks stand still now and then. */
-const sought = ['council', 'संविधान', 'co', '"ministers is"', 'ouncil', 'practise', 'zzzz', 'cartography', 'मानचित्र', 'artograph'];
+const sought = [
+  'council',
+  'संविधान',
+  'co',
+  '"ministers is"',
+  'ouncil',
+  'practise',
+  'zzzz',
+  'cartography',
+  'मानचित्र',
+  'artograph',
+];
 const pictured = ask(many, 'SELECT count(*) AS n FROM files WHERE readAt IS NOT NULL')[0].n;
 check('the library holds 1,000 read pictures', pictured === 1000, String(pictured));
 for (const limit of [200, 20]) {

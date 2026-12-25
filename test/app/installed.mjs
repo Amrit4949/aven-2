@@ -8,8 +8,9 @@ import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { startApp } from './app.mjs';
+import { startApp, until } from './app.mjs';
 import { powershell, screenTo } from './screen.mjs';
+import { notFound, slide, SLIDES } from './slideKit.mjs';
 
 const stop = (why) => {
   process.stdout.write(`BAD  ${why}\n`);
@@ -89,11 +90,23 @@ const saved = () => {
 /** Starts the installed app on the owner's folder, runs `does`, and closes its window the way a person does. */
 const session = async (does) => {
   const { app, page, trouble } = await startApp(null, { program });
-  await does(page);
+  await does(page, app);
   check('no error in the window', trouble.length === 0, trouble.join(' | '));
   const closed = app.waitForEvent('close');
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].close());
   await closed;
+};
+/** The newest picture of the library, once it has been read; undefined until then. */
+const readPicture = () => {
+  const db = new DatabaseSync(path.join(home, 'Library', 'library.db'), { readOnly: true });
+  const file = db
+    .prepare(
+      `SELECT f.readAt, u.noteId FROM files f JOIN note_files u ON u.fileId = f.id JOIN notes n ON n.id = u.noteId
+     WHERE n.title = 'A slide' AND f.readAt > 0`,
+    )
+    .get();
+  db.close();
+  return file;
 };
 const seen = async (page) => {
   await page.locator('.side-label', { hasText: /^Notes$/ }).click();
@@ -131,7 +144,7 @@ check(
   !hasMark(path.resolve('node_modules/electron/dist/electron.exe'), 'standard'),
 );
 
-await session(async (page) => {
+await session(async (page, app) => {
   // It finds the old library in the true folder by itself.
   const dialog = page.locator('.dialog.bring');
   await dialog.getByRole('button', { name: 'Bring them in' }).waitFor({ timeout: 60_000 });
@@ -154,6 +167,24 @@ await session(async (page) => {
   await page.waitForTimeout(1000);
   const wrong = screenTo(path.resolve('look', 'screen-installed.png'));
   process.stdout.write(wrong ? `     no picture of the screen: ${wrong}\n` : '     took the screen: installed\n');
+
+  // The reader of words in pictures, from the installed app: a made-up slide is pasted and found by its words.
+  await page.keyboard.press('Control+n');
+  await page.locator('.note-view .note').waitFor();
+  await page.waitForTimeout(400);
+  await page.locator('.note-title').fill('A slide');
+  const png = await slide(app, SLIDES.both);
+  await app.evaluate(async ({ clipboard, ClipboardItem }, data) => {
+    const blob = new Blob([Buffer.from(data, 'base64')], { type: 'image/png' });
+    await clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+  }, png.toString('base64'));
+  await page.locator('.note > *').last().click();
+  await page.keyboard.press('Control+v');
+  const read = await until(() => Boolean(readPicture()), 120_000);
+  check('the installed app reads a pasted slide', read);
+  // Numbers of words only: what was read is never printed.
+  const missed = read ? await notFound(page, SLIDES.both.words, readPicture().noteId) : ['all'];
+  check('and finds it by each word on it, English and Hindi', !missed.length, `not found: ${missed}`);
 });
 check("the note is in the library file, in the owner's folder", saved());
 oldIsAsItWas('started');

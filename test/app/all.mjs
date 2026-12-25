@@ -79,6 +79,8 @@ await runPart('pasteWords');
 await runPart('moreTools');
 /* Reads the words in made-up slides with the real reader, and pastes one from the clipboard. */
 await runPart('slides');
+/* Times each letter typed while 50 slides are read. */
+await runPart('readSpeed');
 /* Times how long a slow web picture is waited for. */
 await runPart('webPictures');
 /* Uses the clipboard, drags and zooms with the pointer, and starts Aven again. */
@@ -102,7 +104,8 @@ await runPart('oldDrawings');
 await runPart('penFrames');
 // Only on a computer that has real notes: they print numbers and nothing else.
 if (process.env.REAL_NOTES)
-  for (const part of ['realInk', 'realAnswers', 'realPaste', 'realTasks', 'realSearch']) await runPart(part);
+  for (const part of ['realInk', 'realAnswers', 'realPaste', 'realTasks', 'realSearch', 'realPictures'])
+    await runPart(part);
 const lane = async () => {
   for (let part = parts.shift(); part; part = parts.shift()) await runPart(part);
 };
