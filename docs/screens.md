@@ -14,10 +14,10 @@ Title bar (40 px): the mark, back, forward, room to drag, the Windows buttons. B
 
 ## Sidebar
 
-Search (opens the box, `Ctrl+K`), New note. Home, Notes, Tasks, and Clips when there are any. Then Pinned, Notebooks by space (with a count each; the Inbox is first) and Tags, one inside the other. *Saved searches (9).* At the foot Settings and ⋯ for the sidebar's own menu.
+Search (opens the box, `Ctrl+K`), New note. Home, Notes, Tasks, and Clips when there are any. Then Pinned, Notebooks by space (with a count each; the Inbox is first) and Tags, one inside the other, and Searches (the saved ones). At the foot Settings and ⋯ for the sidebar's own menu.
 
 - A press opens the place; on a space it shows all its notes. The name of a section folds it, and that is remembered. The + makes a notebook, whose name is typed in its row.
-- Right press, the menu key, or the ⋯ that shows on hover. A notebook: new note here, rename, move to a space, move up or down, delete (its notes go to the Inbox). The Inbox: new note only. A space: new notebook here, rename, move up or down, delete (its notebooks stay). A tag: rename (also the tags inside it; two of one name become one), delete (the tags inside it stay).
+- Right press, the menu key, or the ⋯ that shows on hover. A notebook: new note here, rename, move to a space, move up or down, delete (its notes go to the Inbox). The Inbox: new note only. A space: new notebook here, rename, move up or down, delete (its notebooks stay). A tag: rename (also the tags inside it; two of one name become one), delete (the tags inside it stay). A saved search: rename, move up or down, delete (its notes stay).
 - A section title: move up or down, hide, and which are shown. New notebook and new space are in the menu of the Notebooks title and of the sidebar itself.
 - Drag notes onto a notebook (they move) or a tag (they get it). Drag a notebook between two others, or onto a space. Drag sections among each other. Escape leaves everything as it was.
 - Each of these says what it did, with Undo for 6 seconds. After that, until Aven is closed: Ctrl+Z in the list or the sidebar, or Undo in the ⋯ menu at the foot, which says what it would take back. Pressed again it takes back the step before.
@@ -25,6 +25,8 @@ Search (opens the box, `Ctrl+K`), New note. Home, Notes, Tasks, and Clips when t
 ## List
 
 Name of the place, number of notes, filter, sort, new note here. A row: notebook (when the place mixes several) and time, name in bold, two lines of words, a small picture. Pinned notes first. 200 rows, and 200 more as the end comes near.
+
+A list made by a search ("Show all in the list", or a saved search) marks the found words in each row. With typed words the best matches stand first (title, then the note's words, then tags and pictures), so Sort is greyed; there is no "new note here".
 
 - **Filter**: a field that knows the words of the search; Escape empties it, then closes it.
 - **Several**: Ctrl+press adds one, Shift+press or Shift and the arrows a row of them, Ctrl+A all of the list. A bar takes the head's place: how many, move, tag, pin, trash, close. In a very narrow list these stand behind ⋯.
@@ -80,7 +82,7 @@ Name of the place, number of notes, filter, sort, new note here. A row: notebook
 
 ## Search (`Ctrl+K`)
 
-One field. Empty: opened last, and actions. Typed: notes, notebooks, actions. Arrows choose, Enter opens. In the note that opens, the words and phrases typed are lit and the first is scrolled to, until something is written or Escape is pressed. Below: the special words one can type. *Saved and recent searches (9).*
+One field. Empty: opened last, the last eight searches ("Forget these" forgets them), and actions. Typed: notes, notebooks, actions, and a last row "Show all 34 in the list" (`Ctrl+Enter`) beside "Save this search". Arrows choose, Enter opens. A note shows the words round the found one with the word marked; a small sign says when it was found in a picture or a tag. In the note that opens, the words and phrases typed are lit and the first is scrolled to, until something is written or Escape is pressed. Below: the special words; a press puts one into the field. While `#`, `tag:`, `in:` or `has:` is typed, what fits is offered first. A special word the search does not know is named in a line: it is looked for as written, and left out if nothing would be found with it.
 
 ## Home
 

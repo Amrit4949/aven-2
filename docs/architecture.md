@@ -21,12 +21,12 @@ The window shows and edits. It has no Node, no network and no file access; a str
 | `src/shared/doc/` | `types.ts` the note as JSON, `read.ts` `readFacts(doc)`: words, links, files, what it has; `todos.ts` which to-do a press means; `ids.ts` |
 | `src/shared/ink/` | `box.ts` the sizes of a drawing box, `points.ts` packing, `match.ts` what a stroke means, `draw.ts` strokes to a picture, `settle.ts` where the strokes of an old page belong and whether that is sure, `oldPage.ts` what main and the hidden page tell each other |
 | `src/shared/legacy/` | Reads the old app's Markdown and Drive files: `readBody`, `readInline`, `readNoteFile`; `check.ts` compares letter by letter, `strokes.ts` old pen strokes |
-| `src/shared/search/parse.ts` | Typed words to a `Query` |
+| `src/shared/search/` | `parse.ts` typed words to a `Query`, with the special words it does not know; `found.ts` why a note was found: the words round the found one, marked with `char(2)` and `char(3)`, whole words, cut between whole letters |
 | `src/shared/text/` | `days.ts` days of this computer's clock (never from `toISOString()`), `dayIn.ts` a day typed at the end of a task, `tidy.ts` mends pasted text, `keyName.ts` names a key press, `clusters.ts` letters the browser takes for one (a halant and what follows), and what a key does between them |
 | `src/shared/paste/` | What is pasted, as a note's blocks, without a browser: `html.ts` and `tables.ts` from a tree of the HTML, `plain.ts` plain text and Markdown, `broken.ts` what a PDF broke, `colour.ts` |
 | `src/shared/files.ts` | Limits, which names are programs, the words of a web picture that did not come |
 | `src/main/` | `main.ts` start, `window.ts` the window and how it closes, `doors.ts` the two doors, checked |
-| `src/main/library/` | `schema.ts` tables, `base.ts` database, `places.ts` spaces, notebooks, tags, tasks, settings, `notes.ts` notes, versions, files, lists, `order.ts` tags on many notes, renamed and taken off, a second copy, `links.ts` what links can point at, their names, rows by id and what points here, `todos.ts` the to-dos of all notes (kept in memory by note and `rev`) and the ticking of one, `comments.ts` remarks on words, `attach.ts` files written beside the database and pictures put into a note that is not open, `ink.ts` old records and the pen marks made from them, `library.ts` the `Library` itself, with all that takes in old notes, `search.ts`, `safety.ts` safety copies, `trouble.ts` why something failed, `recover.ts` mending, `lend.ts` a list of tables for a file that lost its own, `whole.ts` files written whole or not at all |
+| `src/main/library/` | `schema.ts` tables, `base.ts` database, `places.ts` spaces, notebooks, tags, tasks, settings, `notes.ts` notes, versions, files, `lists.ts` the lists, the search with what each note was found by, saved searches, `order.ts` tags on many notes, renamed and taken off, a second copy, `links.ts` what links can point at, their names, rows by id and what points here, `todos.ts` the to-dos of all notes (kept in memory by note and `rev`) and the ticking of one, `comments.ts` remarks on words, `attach.ts` files written beside the database and pictures put into a note that is not open, `ink.ts` old records and the pen marks made from them, `library.ts` the `Library` itself, with all that takes in old notes, `search.ts` "which notes" as SQL, `safety.ts` safety copies, `trouble.ts` why something failed, `recover.ts` mending, `lend.ts` a list of tables for a file that lost its own, `whole.ts` files written whole or not at all |
 | `src/main/keeper/` | `keeper.ts` opens and checks the library, copies, mending, looking into a copy; `rescue.ts` words kept aside at closing |
 | `src/main/files/` | `files.ts` keeping, opening and saving files, the clipboard, getting a web picture; `web.ts` the fetch itself, `sniff.ts` a picture by its first bytes, `names.ts` safe names. Large files are read and written in parts, first into `Library/files/parts`, which is cleared at each start |
 | `src/main/old/` | The old Aven's notes. `old.ts` answers the door; `profile.ts` (the old folder), `drive.ts`, `bundle.ts` read, all into the shape of `types.ts`; `turn.ts` one note, `files.ts` what stands beside it, `bring.ts` the run, `numbers.ts` its report; `ink.ts` places old pen marks, `oldPage.ts` opens the hidden page for it |
@@ -42,6 +42,7 @@ The window shows and edits. It has no Node, no network and no file access; a str
 | `src/app/note/` | The open note: `held.ts` the one editor of the window and the note it holds, `NoteView.tsx`, `useOpenNote.ts`, `PictureTools.tsx` with `pictureActions.ts` and `PictureView.tsx` the large view, `DrawingTools.tsx` a box's bar and menu, `WebBar.tsx`, `EditMenu.tsx`, `pasteHost.ts`, `FindBar.tsx`, `Lit.tsx` words lit after a search, `LinkPicker.tsx`, `LinkedFrom.tsx`, `Outline.tsx`, `WordCount.tsx`, `folds.ts` what is kept of folds, `Comments.tsx` the box beside the words, `CommentList.tsx` all of a note, `typed.tsx` a field whose words are kept, `commentRows.ts`, `useNoteLinks.ts`, `useArrive.ts` what is done once a note is open, tools and menus |
 | `src/app/{home,search,settings}/` | The other screens; `home/widgets.ts` and `Customize.tsx` which parts Home shows |
 | `src/app/tasks/` | The Tasks page: `TasksPage.tsx`, `TaskRow.tsx`, `NoteTodoList.tsx`, `AddTask.tsx` (also on Home), `DayMenu.tsx` |
+| `src/app/search/` | `SearchDialog.tsx` the box, `offers.ts` what fits the special word being typed, `found.tsx` the marks and the words about unknown ones |
 | `src/app/list/` | `NoteList.tsx`, `ListRow.tsx`, `useRows.ts` what pointer and keys do, `NoteMenu.tsx`, `SeveralBar.tsx`, `Resizer.tsx` |
 | `src/app/shell/` | `Sidebar.tsx`, `SideRow.tsx` a row and its renaming, `placeMenu.tsx` what a right press offers, `sideDrag.ts`, `sections.ts` |
 | `src/app/ui/` | Shared parts: `Menu.tsx` (with a field that filters), `pickers.tsx` (notebook, tag), `drag.ts`, `controls.tsx` (Button, IconButton, Segmented, Switch, Tick, Stepper, Dialog, Kbd), `layers.tsx` (Popover, useMenu, useLayer), `onlyWindowLeft.ts` for a field that keeps its words when it is left, `hindiFields.ts` Hindi before other letters in every field, `icons.ts`, `Tips.tsx` |
@@ -55,13 +56,13 @@ The window shows and edits. It has no Node, no network and no file access; a str
 | `notes` | One row per note: `title`, `doc` (JSON), `text` and `has` (made from the doc), `page` (look), `pinnedAt`, `trashedAt`, `rev` |
 | `notebooks`, `spaces`, `tags`, `note_tags` | Places. A notebook may stand in a space. A tag is a path: `polity/constitution` |
 | `links`, `note_files` | Made again from the doc at every save |
-| `tasks`, `comments`, `searches` | Beside the notes |
+| `tasks`, `comments`, `searches` | Beside the notes. A removed task or saved search keeps its row (`deletedAt`) |
 | `files` | Pictures, recordings, documents. The id is the hash of the bytes, so the same picture is kept once and never changes. `words` holds what was read in it |
 | `versions` | Older texts, packed |
 | `settings` | `key` to JSON |
 | `legacy` | Every record of the old app, exactly as it was. The first under its id, each later one under `id@time`. `newId` is what it became here (null: left out, or a file that is missing), `rev` that of the new note at that moment. Kinds: `note`, `file` (pictures, recordings, documents, drawings), `pageInk` and `revisions` (by the id of the note), `notebook`, `space`, `task`, `search`, `scratchpad`, `meta` |
 | `outbox` | What the Drive copy still has to write |
-| `find` | Search words (FTS5): title, body, extra (tags and words in pictures) |
+| `find` | Search words (FTS5), all in NFC and without `char(2)` and `char(3)`: title, body, extra (the first line the tags, then the words in pictures). Made from the notes |
 
 `has` is a list of words with spaces around each: ` picture hl:green open-todo `. Search uses it for `has:` and `hl:`.
 
@@ -81,7 +82,7 @@ Rules that keep this safe:
 
 ## Recipes
 
-**A new thing the window can ask for.** Write the method in `Library` or `Places` (a new file with `class Safety extends Places` if one grows past 400 lines; put it into the chain `Library extends Comments extends Links extends Order extends OldInk extends Notes extends Places extends Base`). Add its name to `LIBRARY_CALLS`. Test it in `test/library.test.ts`. Now `library.name(...)` works in the window, typed.
+**A new thing the window can ask for.** Write the method in `Library` or `Places` (a new file with `class Safety extends Places` if one grows past 400 lines; put it into the chain `Library extends Todos extends Attach extends Comments extends Links extends Order extends OldInk extends Lists extends Notes extends Places extends Base`). Add its name to `LIBRARY_CALLS`. Test it in `test/library.test.ts`. Now `library.name(...)` works in the window, typed.
 
 **Something that is not the library** (old notes, Drive, AI, printing). The second door. A folder in `src/main/` with one class; one line per call in `AppApi` and `APP_CALLS` in `src/shared/api.ts`, named like `'old.find'`; give it its answer in the list in `main.ts`, which the types insist on. In the window: `ask('old.find')`. What main has to tell by itself goes out as `News` (`{ about: 'trouble', text }`, more kinds as needed), heard with `onNews`.
 
