@@ -1,6 +1,6 @@
 /* Starts the real app on a scratch folder, for tests and pictures. Never on anyone's real library. */
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import electronPath from 'electron';
@@ -32,6 +32,19 @@ export function fill(profile) {
   if (made.status !== 0) throw new Error(made.stderr);
 }
 
+/** For how long the disk stood still between two moments, as `plainDisk` saw it from outside of Aven. */
+function stoodStill(from, to) {
+  let lines = [];
+  try {
+    lines = readFileSync(process.env.AVEN_DISK_LOG, 'utf8').trim().split('\n').filter(Boolean);
+  } catch {
+    // Not once.
+  }
+  return lines
+    .map((line) => line.split(' ').map(Number))
+    .reduce((sum, [end, ms]) => sum + Math.max(0, Math.min(end, to) - Math.max(end - ms, from)), 0);
+}
+
 /** `program` starts an installed Aven in place of this project's own code. With it, and only on the Windows
     machine of the checks, `profile` may be null: Aven then uses the folder it uses for the owner. */
 export async function startApp(
@@ -60,7 +73,17 @@ export async function startApp(
   page.on('console', (m) => {
     if (['error', 'warning'].includes(m.type())) trouble.push(`${m.type()}: ${m.text()}`);
   });
-  await page.waitForSelector('.window', { timeout: patience });
+  const began = Date.now();
+  await page.waitForSelector('.window', { timeout: patience }).catch(async (late) => {
+    if (!process.env.AVEN_DISK_LOG) throw late;
+    await page.waitForSelector('.window', { timeout: 25_000 });
+    const took = Date.now() - began;
+    // A pause is noted when it ends.
+    await page.waitForTimeout(500);
+    const still = stoodStill(began, began + took);
+    process.stdout.write(`the window took ${took} ms to come; the disk stood still for ${still} ms of them\n`);
+    if (took - still > patience) throw late;
+  });
   return { app, page, trouble };
 }
 

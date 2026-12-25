@@ -2,11 +2,13 @@
    time than the machine can carry. */
 import { fork, spawn } from 'node:child_process';
 import { availableParallelism } from 'node:os';
+import path from 'node:path';
 import { clean, scratch, startApp } from './app.mjs';
 
 /* On a machine that has never run Aven the first start reads all of it from the disk. On GitHub's Linux
    machine that has taken more than five seconds, for every part that was starting then. So one start is
-   made alone and its time is written down; each part after it still has five seconds and no more. */
+   made alone and its time is written down; each part after it still has five seconds, and besides only the time for which
+   `plainDisk` saw the disk itself stand still. */
 const profile = scratch();
 const began = Date.now();
 const { app } = await startApp(profile, { patience: 30_000 });
@@ -18,6 +20,8 @@ clean(profile);
 const parts = ['oldStop', 'old', 'safety', 'writing', 'run', 'keys', 'quiet'];
 let bad = 0;
 const clock = () => new Date().toISOString().slice(11, 19);
+const notes = scratch();
+process.env.AVEN_DISK_LOG = path.join(notes, 'disk.txt');
 const disk = fork('test/app/plainDisk.mjs');
 const runPart = (part) =>
   new Promise((done) => {
@@ -86,4 +90,5 @@ await new Promise((done) => {
   disk.once('exit', done);
   disk.send('end');
 });
+clean(notes);
 process.exit(bad ? 1 : 0);

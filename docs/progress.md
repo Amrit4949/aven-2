@@ -48,11 +48,13 @@ Phase 07, `docs/phases/07-drawing.md`. Phase 06 is reviewed. The owner's real li
 
 **Still open.** `Ctrl+X` on a picture gives only its HTML. A table pasted into a cell stands inside that cell and does not fill the cells beside it.
 
-**Not proven.** No real Word, Excel, PDF reader or chat; Win+Shift+S and the real Explorer; Windows' own Hindi input method (the browser composed the words as it does for one); a real web site; nothing on the owner's computer. The owner's session was asked to run `realPaste.mjs` and `realInk.mjs` again on the reviewed state; the answer was not waited for.
+**Not proven.** No real Word, Excel, PDF reader or chat; Win+Shift+S and the real Explorer; Windows' own Hindi input method (the browser composed the words as it does for one); a real web site; nothing on the owner's computer.
 
 **Checks, with their real results.**
 
 - Clean copy of 61da9d6, as it was built, on Linux with the old Electron and the old page's letters: format, types, lint, 243 quick tests and 1 skipped, all app parts good.
+- **The owner's 11 real notes**, by the owner's session at 45f849e, numbers only: `realPaste.mjs` and `realInk.mjs` all good. Opening and looking large changed nothing. "Tidy up" changes 3 notes and kept every letter; it was 6, three of them for nothing. All 9 notes that are not in the trash copied whole and pasted: every block exactly as it was, also the two that differed in one block before. The pen marks as before.
+- Run 51751932103 (a7c8436): Linux green, Windows red. The app needed more than its 5 s to start in `pasteWords.mjs` while the disk stood still for 1.1 and 1.2 s, so that part did not run at all; every other part was green. The large picture took 297, 419 and 781 ms there, and the disk stood still for up to 2.2 s in that run. Since then a start is given the time for which `plainDisk.mjs`, which writes beside the tests, saw the disk stand still, and no more: a start that is slow by itself is red as before (tried).
 - The last run, with Windows: its result is added when it is done.
 
 ## Phase 06: pasting, pictures and files (25 December 2026)
