@@ -6,12 +6,12 @@
 import { app, clipboard, ClipboardItem, dialog, session, shell, type BrowserWindow } from 'electron';
 import { createHash, randomUUID } from 'node:crypto';
 import { createReadStream } from 'node:fs';
-import { copyFile, mkdir, open, readFile, rename, rm, rmdir, stat, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, open, readdir, readFile, rename, rm, rmdir, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { isProgram, MAX_FILE, type Taken, type TakeResult, type WebPicture } from '../../shared/files';
 import type { Library } from '../library/library';
 import type { NewFile } from '../library/notes';
-import { safeName } from './names';
+import { safeName, within } from './names';
 import { imageOf, mimeByName, type ImageFacts } from './sniff';
 import { getPicture } from './web';
 
@@ -21,6 +21,9 @@ const PICTURES = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'svg'];
 
 export class Files {
   private readonly opened: string;
+  /** Files on their way into the library. The power may go while one is written. */
+  private readonly parts: string;
+  private readonly started = Date.now();
   private web: Electron.Session | null = null;
 
   constructor(
@@ -29,6 +32,23 @@ export class Files {
     private readonly win: () => BrowserWindow | null,
   ) {
     this.opened = path.join(userData, 'Opened');
+    this.parts = path.join(userData, 'Library', 'files', 'parts');
+  }
+
+  /** At each start: what is left of files that were cut off half-way goes. No note knows of them, and they
+      would keep up to 200 MB each. Only what Aven names so itself, and nothing written since this start. */
+  async clearParts(): Promise<void> {
+    for (const name of await readdir(this.parts).catch(() => [])) {
+      if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\.part$/.test(name)) continue;
+      const part = path.join(this.parts, name);
+      const facts = await stat(part).catch(() => null);
+      if (facts?.isFile() && facts.mtimeMs < this.started) await rm(part, { force: true }).catch(() => undefined);
+    }
+  }
+
+  private async newPart(): Promise<string> {
+    await mkdir(this.parts, { recursive: true });
+    return path.join(this.parts, `${randomUUID()}.part`);
   }
 
   // ---- keeping -------------------------------------------------------------------------------
@@ -71,7 +91,7 @@ export class Files {
     const there = await stat(target).catch(() => null);
     // One of another size is a file that was cut off: it is put right.
     if (there?.size !== bytes.length) {
-      const part = `${target}.${randomUUID()}.part`;
+      const part = await this.newPart();
       await mkdir(path.dirname(target), { recursive: true });
       try {
         const handle = await open(part, 'w');
@@ -96,9 +116,7 @@ export class Files {
     if (!facts.isFile()) throw new Error('Not a file');
     if (facts.size > MAX_FILE) return 'large';
     const name = path.basename(from);
-    const folder = path.join(this.library().files, 'parts');
-    await mkdir(folder, { recursive: true });
-    const part = path.join(folder, `${randomUUID()}.part`);
+    const part = await this.newPart();
     try {
       const hash = createHash('sha256');
       let size = 0;
@@ -238,8 +256,7 @@ export class Files {
     const { canceled, filePath } = await (win ? dialog.showSaveDialog(win, ask) : dialog.showSaveDialog(ask));
     if (canceled || !filePath) return false;
     // Never over a file of the library.
-    const inside = path.resolve(filePath).startsWith(path.resolve(this.userData, 'Library') + path.sep);
-    if (inside) throw new Error('[other] not into the library');
+    if (within(filePath, path.join(this.userData, 'Library'))) throw new Error('[other] not into the library');
     await copyFile(from, filePath);
     return true;
   }

@@ -57,6 +57,10 @@ await runPart('find');
 await runPart('links');
 /* Pastes from the clipboard, and times a large picture. */
 await runPart('paste');
+/* The clipboard, and Hindi composed while pictures come in. */
+await runPart('pasteWords');
+/* Presses every tool that went into More, at two widths. */
+await runPart('moreTools');
 /* Times how long a slow web picture is waited for. */
 await runPart('webPictures');
 /* Uses the clipboard, drags and zooms with the pointer, and starts Aven again. */

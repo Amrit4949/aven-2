@@ -6,6 +6,7 @@ import { closeHistory } from '@tiptap/pm/history';
 import type { Node as PMNode } from '@tiptap/pm/model';
 import { NodeSelection } from '@tiptap/pm/state';
 import { penKey } from '../../editor/pen/penLayer';
+import { chosenPicture } from '../../editor/plugins/pictureView';
 import { pathsOf, type Stroke } from '../../shared/ink/draw';
 import { couldNot } from '../../shared/trouble';
 import { ask } from '../state/ask';
@@ -78,13 +79,27 @@ async function pngOf(editor: Editor, pos: number, node: PMNode): Promise<Uint8Ar
   return new Uint8Array(await blob.arrayBuffer());
 }
 
-export async function copy(editor: Editor, pos: number): Promise<void> {
+/** Counts what was copied in the window: a picture that is ready late never takes the place of something newer. */
+let copies = 0;
+
+/** After Ctrl+C on a chosen picture. Its HTML is on the clipboard already; the picture itself joins it a moment
+    later, for programs that take pictures only. */
+export async function copyToo(editor: Editor): Promise<void> {
+  const mine = (copies += 1);
+  const chosen = chosenPicture(editor.state.selection);
+  if (!chosen?.node.attrs.id) return;
+  await copy(editor, chosen.pos, () => mine === copies);
+}
+
+export async function copy(editor: Editor, pos: number, wanted = () => true): Promise<void> {
   const node = editor.state.doc.nodeAt(pos);
   if (!node) return;
   try {
     // With the HTML too, so that pasted into a note it is the same picture, with its caption and marks.
     const { dom } = editor.view.serializeForClipboard(NodeSelection.create(editor.state.doc, pos).content());
-    await ask('clip.picture', await pngOf(editor, pos, node), dom.innerHTML);
+    const png = await pngOf(editor, pos, node);
+    if (!wanted()) return;
+    await ask('clip.picture', png, dom.innerHTML);
     say('Picture copied');
   } catch (e) {
     failed(e);

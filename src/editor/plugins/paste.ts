@@ -9,13 +9,14 @@
 import { Extension, type Editor } from '@tiptap/core';
 import { closeHistory, undo } from '@tiptap/pm/history';
 import { Fragment, Node as PMNode, Slice } from '@tiptap/pm/model';
-import { Plugin, PluginKey, TextSelection, type EditorState } from '@tiptap/pm/state';
+import { Plugin, PluginKey, TextSelection, type EditorState, type Transaction } from '@tiptap/pm/state';
 import { Decoration, DecorationSet, type EditorView } from '@tiptap/pm/view';
 import type { DocNode } from '../../shared/doc/types';
 import { MAX_FILE, type Taken, type TakeResult } from '../../shared/files';
 import { mended } from '../../shared/paste/broken';
 import { convert } from '../../shared/paste/html';
 import { markdownBlocks, isMarkdown, plainBlocks } from '../../shared/paste/plain';
+import { letter, wordDone } from '../composing';
 import { readDom } from './readDom';
 
 export interface PasteHost {
@@ -37,7 +38,7 @@ interface Waiting {
   /** The grey boxes, by their size in px. */
   boxes: { width: number; height: number }[];
 }
-type Ask = { add: Waiting } | { done: number } | { plain: true };
+type Ask = { add: Waiting } | { done: number } | { sized: number; boxes: Waiting['boxes'] };
 interface PasteState {
   waiting: Waiting[];
 }
@@ -48,12 +49,13 @@ const pending = new Set<Promise<unknown>>();
 export const pastesDone = (): Promise<unknown> => Promise.allSettled(pending);
 
 let number = 0;
-/** The next paste is plain: Ctrl+Shift+V, or "Paste as plain text". */
+/** Whether the next paste is plain: Ctrl+Shift+V, or "Paste as plain text". */
 let plain = false;
-export const pastePlain = (): void => {
-  plain = true;
+export const pastePlain = (yes: boolean): void => {
+  plain = yes;
 };
 
+const inVisibleLine = (state: EditorState) => state.selection.$from.parent.type.name === 'detailsSummary';
 const inCode = (state: EditorState) => Boolean(state.selection.$from.parent.type.spec.code);
 
 /** The blocks as the editor's nodes, or null if it would not take them: then the words come as plain text. */
@@ -83,24 +85,38 @@ function placeOf(doc: PMNode, nodes: PMNode[]): { from: number; to: number } | n
   return { from, to };
 }
 
+/** The visible line of a hidden answer holds words only. A picture put into it would tear the answer from its
+    question, so pictures, files and links to notes go into a line of their own above it. */
+function putInVisibleLine(tr: Transaction, nodes: PMNode[]) {
+  const { schema } = tr.doc.type;
+  const lines: PMNode[][] = [];
+  const others: PMNode[] = [];
+  const visit = (n: PMNode) => {
+    if (!n.isTextblock) return n.forEach(visit);
+    const line: PMNode[] = [];
+    n.forEach((c) => {
+      if (c.isText) line.push(schema.text(c.text!.replace(/\s*\n\s*/g, ' '), c.marks));
+      else if (c.type.name === 'hardBreak') line.push(schema.text(' '));
+      else others.push(c);
+    });
+    if (line.some((c) => c.text!.trim())) lines.push(line);
+  };
+  nodes.forEach(visit);
+  const { $from } = tr.selection;
+  const above = $from.before($from.depth - 1);
+  const words = lines.flatMap((line, i) => (i ? [schema.text(' '), ...line] : line));
+  // With no words among it, the chosen ones stay.
+  if (words.length) tr.replaceSelection(new Slice(Fragment.from(words), 0, 0));
+  if (others.length) tr.insert(above, schema.nodes.paragraph!.create(null, others));
+}
+
 /** Puts blocks over the selection. `apart`: as blocks of their own, never joined to the words at the caret. */
 function put(view: EditorView, nodes: PMNode[], apart: boolean, range?: { from: number; to: number }) {
   const { state } = view;
   const tr = closeHistory(state.tr);
   if (range) tr.setSelection(TextSelection.between(tr.doc.resolve(range.from), tr.doc.resolve(range.to)));
-  const $from = tr.selection.$from;
-  // A visible line of a hidden answer holds one line of words.
-  if ($from.parent.type.name === 'detailsSummary') {
-    const inline: PMNode[] = [];
-    for (const node of nodes)
-      node.descendants((n) => {
-        if (!n.isInline) return true;
-        if (inline.length) inline.push(state.schema.text(' '));
-        inline.push(n);
-        return false;
-      });
-    tr.replaceSelection(new Slice(Fragment.from(inline), 0, 0));
-  } else if (nodes.length === 1 && nodes[0]!.type.name === 'paragraph' && !apart)
+  if (tr.selection.$from.parent.type.name === 'detailsSummary') putInVisibleLine(tr, nodes);
+  else if (nodes.length === 1 && nodes[0]!.type.name === 'paragraph' && !apart)
     tr.replaceSelection(new Slice(Fragment.from(nodes[0]!.content), 0, 0));
   else {
     const open = (n: PMNode) => (!apart && n.type.name === 'paragraph' ? 1 : 0);
@@ -184,7 +200,7 @@ function later(
   range: { from: number; to: number },
   boxes: Waiting['boxes'],
   work: () => Promise<DocNode[]>,
-) {
+): number {
   const note = host.note();
   const id = (number += 1);
   const was = view.state.doc.slice(range.from, range.to);
@@ -194,6 +210,7 @@ function later(
   view.dispatch(tr);
   const run = work()
     .then(async (blocks) => {
+      await wordDone(view);
       const held = pasteKey.getState(view.state)?.waiting.find((w) => w.id === id);
       if (!held) {
         if (note && blocks.length) {
@@ -227,6 +244,7 @@ function later(
     });
   pending.add(run);
   void run.finally(() => pending.delete(run));
+  return id;
 }
 
 const paragraphs = (nodes: DocNode[]): DocNode[] =>
@@ -241,26 +259,31 @@ const nodeFor = (f: Taken): DocNode =>
 
 /** Files of the clipboard or of a drop, kept and put at `range`. */
 function insertFiles(view: EditorView, host: PasteHost, files: File[], range: { from: number; to: number }) {
+  // Its place is held at once. How large a picture is takes a moment to know, and meanwhile one may type, or go
+  // to another note.
+  const id = later(view, host, range, [{ width: 160, height: 24 }], async () => {
+    const taken = await host.takeFiles(files);
+    const tooLarge = [...taken.tooLarge];
+    const failed = [...taken.failed];
+    const all = [...taken.files];
+    for (const i of taken.without) {
+      const file = files[i]!;
+      if (file.size > MAX_FILE) tooLarge.push(file.name);
+      else
+        await host
+          .addBytes(new Uint8Array(await file.arrayBuffer()), file.name || 'picture.png')
+          .then((t) => all.push(t))
+          .catch(() => failed.push(file.name));
+    }
+    if (tooLarge.length) host.say(`Larger than 200 MB, so not added: ${tooLarge.join(', ')}`);
+    else if (failed.length) host.say(`Could not be added: ${failed.join(', ')}`);
+    return paragraphs(all.map(nodeFor));
+  });
   const images = files.filter((f) => f.type.startsWith('image/'));
   void Promise.all(images.slice(0, 20).map((f) => boxOf(view, f))).then((boxes) => {
-    later(view, host, range, boxes.length ? boxes : [{ width: 160, height: 24 }], async () => {
-      const taken = await host.takeFiles(files);
-      const tooLarge = [...taken.tooLarge];
-      const failed = [...taken.failed];
-      const all = [...taken.files];
-      for (const i of taken.without) {
-        const file = files[i]!;
-        if (file.size > MAX_FILE) tooLarge.push(file.name);
-        else
-          await host
-            .addBytes(new Uint8Array(await file.arrayBuffer()), file.name || 'picture.png')
-            .then((t) => all.push(t))
-            .catch(() => failed.push(file.name));
-      }
-      if (tooLarge.length) host.say(`Larger than 200 MB, so not added: ${tooLarge.join(', ')}`);
-      else if (failed.length) host.say(`Could not be added: ${failed.join(', ')}`);
-      return paragraphs(all.map(nodeFor));
-    });
+    const waits = pasteKey.getState(view.state)?.waiting.some((w) => w.id === id);
+    if (boxes.length && waits && !view.composing)
+      view.dispatch(view.state.tr.setMeta(pasteKey, { sized: id, boxes } satisfies Ask));
   });
 }
 
@@ -327,7 +350,7 @@ function insertHtml(view: EditorView, host: PasteHost, html: string, files: File
 
 const own = (html: string) => html.includes('data-aven') || html.includes('data-chip="noteLink"');
 
-function handlePaste(view: EditorView, host: PasteHost, data: DataTransfer): boolean {
+function handlePaste(view: EditorView, host: PasteHost, data: DataTransfer, slice: Slice): boolean {
   const asPlain = plain;
   plain = false;
   const html = data.getData('text/html');
@@ -338,9 +361,16 @@ function handlePaste(view: EditorView, host: PasteHost, data: DataTransfer): boo
     if (!text) return true;
     const blocks = plainBlocks(text);
     if (blocks.length > 1) return insertRead(view, host, blocks, { tidy: 'offer' });
-    return false;
+    // Not left to the editor: it would take the HTML when this came from the menu.
+    return view.pasteText(text);
   }
-  if (own(html)) return false;
+  if (own(html)) {
+    if (!inVisibleLine(view.state) || !slice.content.childCount) return false;
+    const inline = slice.content.firstChild!.isInline;
+    const { paragraph } = view.state.schema.nodes;
+    put(view, inline ? [paragraph!.create(null, slice.content)] : [...slice.content.content], false);
+    return true;
+  }
   if (html && insertHtml(view, host, html, files)) return true;
   if (files.length) {
     const { from, to } = view.state.selection;
@@ -387,9 +417,14 @@ function draw(state: PasteState, doc: PMNode): DecorationSet {
             el.style.width = `${box.width}px`;
             el.style.height = `${box.height}px`;
           }
+          row.appendChild(letter());
           return row;
         },
-        { side: -1, key: `paste-${w.id}`, ignoreSelection: true },
+        {
+          side: -1,
+          key: `paste-${w.id}-${w.boxes.map((b) => `${b.width}x${b.height}`).join()}`,
+          ignoreSelection: true,
+        },
       ),
     ),
   );
@@ -418,6 +453,8 @@ export const Paste = Extension.create<{ host: PasteHost | null }>({
                 to: tr.mapping.map(w.to, -1),
               }));
             if (ask && 'add' in ask) waiting = [...waiting, ask.add];
+            if (ask && 'sized' in ask)
+              waiting = waiting.map((w) => (w.id === ask.sized ? { ...w, boxes: ask.boxes } : w));
             if (ask && 'done' in ask) waiting = waiting.filter((w) => w.id !== ask.done);
             return waiting === old.waiting ? old : { waiting };
           },
@@ -429,16 +466,13 @@ export const Paste = Extension.create<{ host: PasteHost | null }>({
           },
           handleDOMEvents: {
             keydown: (_view, event) => {
-              if (event.ctrlKey && event.shiftKey && event.key.toLowerCase() === 'v') plain = true;
-              return false;
-            },
-            keyup: () => {
-              plain = false;
+              // By its place too: on a Hindi keyboard that key says "न".
+              plain = event.ctrlKey && event.shiftKey && (event.code === 'KeyV' || event.key.toLowerCase() === 'v');
               return false;
             },
           },
-          handlePaste: (view, event) =>
-            view.editable && event.clipboardData ? handlePaste(view, host, event.clipboardData) : false,
+          handlePaste: (view, event, slice) =>
+            view.editable && event.clipboardData ? handlePaste(view, host, event.clipboardData, slice) : false,
           handleDrop: (view, event, _slice, moved) => (moved ? false : handleDrop(view, host, event)),
         },
       }),

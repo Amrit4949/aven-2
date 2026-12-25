@@ -120,11 +120,19 @@ export function PictureTools({ editor, readOnly }: { editor: Editor; readOnly: b
       editor.view.dispatch(editor.state.tr.setSelection(NodeSelection.create(editor.state.doc, pos)));
       setMenu({ at: pointAnchor(e.clientX, e.clientY), pos });
     };
+    // Heard after the editor has put its own HTML there. A field in the note copies its own words.
+    const copied = (e: Event) => {
+      if (!(e.target as Element).closest('textarea')) void actions.copyToo(editor);
+    };
+    el.addEventListener('copy', copied);
+    el.addEventListener('cut', copied);
     el.addEventListener('picture-ask', picture);
     el.addEventListener('file-ask', file);
     el.addEventListener('note-ask', insert);
     el.addEventListener('contextmenu', context);
     return () => {
+      el.removeEventListener('copy', copied);
+      el.removeEventListener('cut', copied);
       el.removeEventListener('picture-ask', picture);
       el.removeEventListener('file-ask', file);
       el.removeEventListener('note-ask', insert);

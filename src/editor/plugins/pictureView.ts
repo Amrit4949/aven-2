@@ -7,6 +7,7 @@ import type { Node as PMNode } from '@tiptap/pm/model';
 import { NodeSelection, TextSelection } from '@tiptap/pm/state';
 import { pathElements, type Stroke } from '../../shared/ink/draw';
 import { WEB_SAYS, type WebWhy } from '../../shared/files';
+import { letter } from '../composing';
 
 export interface PictureSource {
   url: (id: string) => Promise<string | null>;
@@ -66,6 +67,7 @@ export function pictureView(source: PictureSource) {
     marks.setAttribute('class', 'pic-ink');
     marks.setAttribute('fill', 'none');
     frame.append(img, marks, grab);
+    const sign = letter();
     let field: HTMLTextAreaElement | null = null;
     let gone = false;
     const drawInk = () => {
@@ -180,7 +182,7 @@ export function pictureView(source: PictureSource) {
         field = null;
         dom.textContent = 'This picture is not on this computer';
       } else {
-        if (frame.parentNode !== dom) dom.replaceChildren(frame);
+        if (frame.parentNode !== dom) dom.replaceChildren(frame, sign);
         img.alt = (node.attrs.caption as string) || 'Picture';
         drawCaption();
       }

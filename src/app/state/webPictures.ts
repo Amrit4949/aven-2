@@ -8,6 +8,7 @@ import { create } from 'zustand';
 import type { Node as PMNode } from '@tiptap/pm/model';
 import { SMALL, type WebPicture, type WebWhy } from '../../shared/files';
 import { useApp } from './app';
+import { wordDone } from '../../editor/composing';
 import { ask } from './ask';
 import { library } from './library';
 import { written } from './savers';
@@ -98,6 +99,7 @@ async function get(editor: Editor, addresses: string[], all: boolean): Promise<v
 
 async function place(editor: Editor, noteId: string, got: { src: string; id: string }[]) {
   const ids = new Map(got.map((g) => [g.src, g.id]));
+  await wordDone(editor.view);
   // Also while the pen is on: written past the editor, its next save would make a second copy of the note.
   if (shown.note?.id === noteId) {
     const tr = closeHistory(editor.state.tr);

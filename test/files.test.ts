@@ -6,7 +6,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { safeName } from '../src/main/files/names';
+import { safeName, within } from '../src/main/files/names';
 import { imageOf, mimeByName } from '../src/main/files/sniff';
 import { getPicture } from '../src/main/files/web';
 import { Library } from '../src/main/library/library';
@@ -38,6 +38,13 @@ describe('a name and a program', () => {
     expect(safeName('gpj.\u202eexe')).toBe('gpj.exe');
     expect(safeName(`${'क'.repeat(200)}.pdf`)).toBe(`${'क'.repeat(60)}.pdf`);
     expect(safeName('report.pdf. . ')).toBe('report.pdf');
+  });
+  it('knows what lies in the library, on Windows in small letters too', () => {
+    const library = path.join(tmpdir(), 'Aven 2', 'Library');
+    expect(within(path.join(library, 'files', 'a.png'), library)).toBe(true);
+    expect(within(path.join(library, '..', 'Library copy', 'a.png'), library)).toBe(false);
+    expect(within(path.join(library, 'x').toLowerCase(), library, true)).toBe(true);
+    expect(within(path.join(library, 'x').toLowerCase(), library, false)).toBe(library.toLowerCase() === library);
   });
   it('knows a program, also with dots and spaces after its ending', () => {
     for (const name of ['a.exe', 'a.EXE', 'a.bat', 'a.ps1', 'a.lnk', 'a.hta', 'a.exe.', 'a.cmd ', 'a.tar.js'])

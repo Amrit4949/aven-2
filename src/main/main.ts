@@ -101,6 +101,7 @@ else {
     );
     // Copies that were opened last time are not wanted any more.
     void files.emptyOpened().catch(() => undefined);
+    void files.clearParts().catch(() => undefined);
     serve();
     session.defaultSession.setPermissionRequestHandler((_w, what, answer) =>
       answer(what === 'media' || what === 'clipboard-sanitized-write'),

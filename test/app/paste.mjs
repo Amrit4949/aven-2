@@ -197,39 +197,29 @@ await kit.saved();
 check('and redo brings it again', all(kit.doc(shot), 'picture').length === 2);
 check('no waiting box is left', (await page.locator('.paste-wait').count()) === 0);
 
-// A big one, about 10 MB, as a screenshot of a large screen is.
-const big = await kit.fresh('A large picture');
-await page.evaluate(async () => {
-  const canvas = document.createElement('canvas');
-  canvas.width = 2400;
-  canvas.height = 1400;
-  const g = canvas.getContext('2d');
-  const data = g.createImageData(canvas.width, canvas.height);
-  for (let i = 0; i < data.data.length; i += 4) {
-    data.data[i] = Math.random() * 256;
-    data.data[i + 1] = Math.random() * 256;
-    data.data[i + 2] = Math.random() * 256;
-    data.data[i + 3] = 255;
-  }
-  g.putImageData(data, 0, 0);
-  const blob = await new Promise((done) => canvas.toBlob(done, 'image/png'));
-  window.bigSize = blob.size;
-  await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
-});
-const size = await page.evaluate(() => window.bigSize);
-const began = Date.now();
-await kit.paste();
-await page.keyboard.type('after');
-await until(async () => (await page.locator('.note .pic img').count()) === 1, 10_000);
-const took = Date.now() - began;
-check(
-  `a picture of ${(size / 1024 / 1024).toFixed(1)} MB appears within a second`,
-  size > 8 * 1024 * 1024 && took < 1500,
-  `${took} ms`,
-);
-process.stdout.write(`     it took ${took} ms, with "after" typed meanwhile\n`);
-await kit.saved();
-check('typing went on meanwhile', words({ content: kit.doc(big) }).includes('after'), JSON.stringify(kit.doc(big)));
+// A big one, about 10 MB, as a screenshot of a large screen is. The disk of GitHub's Windows machine stands still for
+// up to 1.5 s now and then, whoever writes. So it is done three times, each with a picture that was never written,
+// and the middle time counts; if a pause fell into two of them, two more. What is slow in Aven is slow every time.
+const middle = (all) => [...all].sort((x, y) => x - y)[Math.floor(all.length / 2)];
+const times = [];
+for (let round = 1; round <= 3 || (round <= 5 && middle(times) >= 1000); round += 1) {
+  const big = await kit.fresh(`A large picture ${round}`);
+  const size = await kit.copyNoise(2400, 1400);
+  const began = Date.now();
+  await kit.paste();
+  await page.keyboard.type('after');
+  await until(async () => (await page.locator('.note .pic img').count()) === 1, 10_000);
+  times.push(Date.now() - began);
+  await kit.saved();
+  const doc = kit.doc(big);
+  check(
+    `a picture of ${(size / 1024 / 1024).toFixed(1)} MB comes, and typing goes on meanwhile`,
+    size > 8 * 1024 * 1024 && all(doc, 'picture').length === 1 && words({ content: doc }).includes('after'),
+    JSON.stringify(doc),
+  );
+}
+check('it appears within a second', middle(times) < 1000, `${times.join(', ')} ms`);
+process.stdout.write(`     it took ${times.join(', ')} ms\n`);
 
 // ---- copying out, and back in -----------------------------------------------------------------------
 const rich = await kit.fresh('To be copied', [

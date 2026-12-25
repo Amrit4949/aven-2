@@ -1,5 +1,7 @@
 /* A file's own name, as it may be written to the disk: the name comes from a note, so it could be anything. */
 
+import path from 'node:path';
+
 /** Signs that turn a name round on screen, so that "gpj.exe" looks like "exe.jpg". */
 const TURNING = /[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g;
 const DEVICES = /^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i;
@@ -20,4 +22,10 @@ export function safeName(name: string, fallback = 'file'): string {
   // A name of 200 letters of Hindi is 600 bytes, and too long for a disk.
   const short = [...stem].slice(0, 60).join('');
   return `${short}${ext}`;
+}
+
+/** Whether `file` lies in `folder`. Windows takes "library" and "Library" for the same. */
+export function within(file: string, folder: string, windows = process.platform === 'win32'): boolean {
+  const as = (p: string) => (windows ? path.resolve(p).toLowerCase() : path.resolve(p));
+  return as(file).startsWith(as(folder) + path.sep);
 }

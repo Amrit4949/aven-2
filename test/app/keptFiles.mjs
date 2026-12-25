@@ -1,7 +1,7 @@
 /* npm run test:app: files kept with a note: Insert and dropping, chips, opening a copy, programs, the 200 MB
    limit, and the copies that go at the next start. Opening and saving change no note.
    Runs by itself: it starts Aven again. */
-import { existsSync, mkdirSync, readdirSync, readFileSync, truncateSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, truncateSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { pngOf } from '../fixtures/pictures.ts';
 import { start, until } from './placesKit.mjs';
@@ -234,6 +234,19 @@ writeFileSync(path.join(profile, 'Opened', 'notes of another program.txt'), 'not
 const made = readdirSync(path.join(profile, 'Opened'), { recursive: true }).filter((f) => String(f).endsWith('.pdf'));
 mkdirSync(path.dirname(changedCopy), { recursive: true });
 check('(a copy lies in Opened)', made.length === 1, made.join());
+// The power went while a file of 200 MB was being kept: its part is left, and no note knows of it.
+const parts = path.join(profile, 'Library', 'files', 'parts');
+check('no part is left of the files that were kept', readdirSync(parts).length === 0, readdirSync(parts).join());
+const cutOff = path.join(parts, '0f8fad5b-d9cb-469f-a165-70867728950e.part');
+const notOurs = path.join(parts, 'something else.part');
+for (const f of [cutOff, notOurs]) writeFileSync(f, 'half of a file');
+const whole = () =>
+  readdirSync(path.join(profile, 'Library', 'files'), { recursive: true })
+    .map(String)
+    .filter((f) => /\.(png|pdf|bin|zip|jpg)$/.test(f))
+    .sort()
+    .join();
+const filesBefore = whole();
 await kit.again();
 page = kit.page;
 await wait(800);
@@ -243,6 +256,9 @@ check(
     String(f).endsWith('Fundamental rights.pdf'),
   ),
 );
+check('and the part of a file that was cut off', !existsSync(cutOff));
+check('but nothing else in the library', existsSync(notOurs) && whole() === filesBefore, whole());
+rmSync(notOurs);
 check('and another program’s file is left', existsSync(path.join(profile, 'Opened', 'notes of another program.txt')));
 await answer({ open: [], save: target });
 await open('Files here');

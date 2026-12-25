@@ -49,6 +49,18 @@ export async function start({ netLog = false } = {}) {
     await kit.wait(700);
     await until(async () => (await page().locator('.save-state').textContent()) === 'All changes saved');
   };
+  /** Puts the caret at a place of the note, or chooses from there to `to`: the same in the editor and the page. */
+  kit.caret = async (from, to = from) => {
+    await page().evaluate(
+      (range) => {
+        const { editor } = document.querySelector('.note');
+        editor.view.focus();
+        editor.commands.setTextSelection(range);
+      },
+      { from, to },
+    );
+    await kit.wait(120);
+  };
   kit.clear = () => kit.app.evaluate(({ clipboard }) => clipboard.clear());
   kit.copyHtml = (html, text = '') =>
     kit.app.evaluate(
@@ -63,6 +75,23 @@ export async function start({ netLog = false } = {}) {
       const blob = new Blob([Buffer.from(data, 'base64')], { type: 'image/png' });
       await clipboard.write([new ClipboardItem({ 'image/png': blob })]);
     }, Buffer.from(bytes).toString('base64'));
+  /** A picture that no other is like, put there by the page; answers its size in bytes. */
+  kit.copyNoise = (width, height) =>
+    page().evaluate(
+      async ([width, height]) => {
+        const canvas = document.createElement('canvas');
+        [canvas.width, canvas.height] = [width, height];
+        const g = canvas.getContext('2d');
+        const image = g.createImageData(width, height);
+        const { data } = image;
+        for (let i = 0; i < data.length; i += 1) data[i] = i % 4 === 3 ? 255 : Math.random() * 256;
+        g.putImageData(image, 0, 0);
+        const blob = await new Promise((done) => canvas.toBlob(done, 'image/png'));
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+        return blob.size;
+      },
+      [width, height],
+    );
   kit.paste = () => page().keyboard.press('Control+v');
   kit.fixture = (name) => readFileSync(`test/fixtures/paste/${name}`, 'utf8');
   kit.toast = () =>

@@ -102,6 +102,14 @@ export function Tool({
     />
   );
 }
+/** Why a tool of the More menu cannot act now. In the row it is greyed the same way. */
+const WHY: Partial<Record<CommandId, string>> = {
+  undo: 'Nothing to take back',
+  redo: 'Nothing was taken back',
+  answers: 'This note has no hidden answers',
+  bigger: 'It is as large as it can be',
+  smaller: 'It is as small as it can be',
+};
 export const rowsOf = (editor: Editor, ids: CommandId[], done: () => void, tools?: Tools): MenuRow[] =>
   ids.map((id) => {
     const c = COMMANDS[id];
@@ -111,6 +119,7 @@ export const rowsOf = (editor: Editor, ids: CommandId[], done: () => void, tools
       wrap: true,
       ...(c.keys ? { keys: c.keys } : {}),
       ...(tools?.[id as keyof Tools] ? { on: true } : {}),
+      ...(WHY[id] && !c.can(editor) ? { off: true, why: WHY[id] } : {}),
       onPick: () => {
         c.run(editor);
         done();
@@ -315,7 +324,7 @@ export function Toolbar({ editor }: { editor: Editor }) {
             id="answers"
             on={tools.answers as boolean}
             disabled={!tools.answerable}
-            why="This note has no hidden answers"
+            why={WHY.answers as string}
           />
         </>
       ),
