@@ -39,6 +39,8 @@ Each of these cost time once. Read the part that belongs to your phase.
 
 - Every inline decoration is a piece of the page. With 5,000 of them one change made Chromium lay out a whole 60 KB note, 75 ms. Draw those near the screen (`find.ts`).
 - Blocks of a note brought in or made by a program hold no `bid` until it is written in; `openDoc` gives new ones each time. What is remembered of a block needs an id that comes out the same (`headingId`).
+- Backspace or Delete beside a box chooses the whole box, unseen, and the next letter is written over all of it. Go into it instead (`besideAnswer`). TipTap's own Backspace in a visible line takes one unit of text, which is half of an emoji.
+- A step that only maps the caret sets no `selectionSet`: ask for `docChanged` too, or a joined block lands in a fold out of sight.
 - To show something without changing the note (a fold, a hidden answer), use a decoration and state in the plugin, never an attribute: an attribute is the note, and is saved.
 
 ## React and the window
@@ -95,7 +97,11 @@ Each of these cost time once. Read the part that belongs to your phase.
 
 - On Windows Playwright starts the app through a shell: `app.process().kill()` ends the shell, and Aven goes on. Ask the app for `process.pid`, kill that, and see that it is gone.
 - All app tests share one screen. When any window opens or closes, the window below gets a real mouse event, and what `hover()` held is let go. A test that rests the pointer somewhere runs alone (`trash` in `all.mjs`).
+- Playwright tells every page that it has the focus, always. What Aven does when another window takes it is not tested unless `realFocus(page)` (`app.mjs`) is called: a name being typed was kept half done, and no test saw it.
+- `blur` also comes when another window takes the focus. The field still is `document.activeElement` then (`onlyWindowLeft.ts`).
+- A pointer moved by Playwright loses its drag and its tip at one move of the real mouse, which says "no button is down". Only `hand.mjs` moves the real one.
 - When another window takes the focus, the browser ends the word that is being composed, in any field, and what comes after begins a new one: "रा" and "राज" become "राराज". A test that composes runs alone (`hindi` in `all.mjs`).
+- GitHub's Windows disk needs 7 ms for one write, and stands still for up to a second now and then. A test that is stopped by its time while a safety copy is being made leaves the copy's file open: removing its folder then tries for 23 s and fails with `EPERM`. The time that is shown is mostly that (`vitest.config.ts`).
 - The quick tests run side by side on one disk, and GitHub's Windows has a slow one. A test that writes without a pause makes others pass their 5 s. Fill a big library in one `tx` or with `PRAGMA synchronous = OFF`, where the test does not ask about the disk.
 - A system may give a letter of its own for "Segoe UI": the cloud machines give Inter, 6 % wider, whatever else is installed. Old pages then break their lines at other words. Never believe a name of letters: measure a sentence in the page (`lettersOf` in `oldFonts.mjs`).
 - Strokes that a program draws are too good. A bar chosen with them was sure of pages with 10 of 100 wrong once the strokes were as uneven as a hand's (`oldHand.ts`).

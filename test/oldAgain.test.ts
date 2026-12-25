@@ -242,23 +242,12 @@ describe('again', () => {
         ...l.db.prepare('SELECT id, noteId FROM comments ORDER BY id').all(),
       ].map((r) => JSON.stringify(r));
     const once = whole(lib);
-    /* This test once ran 28 s on GitHub's Windows, where it takes 1.2 s: if it is slow again, the steps that
-       waited are named. */
-    let last = performance.now();
-    const took = (step: string) => {
-      const ms = Math.round(performance.now() - last);
-      last = performance.now();
-      if (ms > 1000) process.stdout.write(`     slow: ${step} took ${ms} ms\n`);
-    };
     for (let stopAt = 1; stopAt <= 7; stopAt += 1) {
       openAt(`stop-${stopAt}`);
-      took(`opening library ${stopAt}`);
       let asked = 0;
       const half = await bring(full(), { stop: () => (asked += 1) >= stopAt });
-      took(`bringing until stop ${stopAt}`);
       expect(half.stopped).toBe(true);
       const r = await bring(full());
-      took(`going on after stop ${stopAt}`);
       expect(r.stopped).toBe(false);
       expect(r.notes).toMatchObject({ added: 2, checked: 2, here: 0 });
       expect(whole(lib)).toEqual(once);

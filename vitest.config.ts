@@ -1,3 +1,11 @@
 import { defineConfig } from 'vitest/config';
 
-export default defineConfig({ test: { root: '.', include: ['test/*.test.ts'], environment: 'node' } });
+/* A test may take 5 s, and what makes Aven slower shows on Linux. GitHub's Windows machine has a disk on which one
+   write waits 7 ms, and that stands still for up to a second now and then, also for a program that has nothing to do
+   with Aven (measured in the review of phase 05). Tests that write some hundred times need 3 to 6 s there. Stopped
+   in the middle, one leaves a file open, and its folder cannot be removed. */
+const testTimeout = process.platform === 'win32' ? 30_000 : 5000;
+
+export default defineConfig({
+  test: { root: '.', include: ['test/*.test.ts'], environment: 'node', testTimeout },
+});
