@@ -100,6 +100,7 @@ Rules that keep this safe:
 | --- | --- | --- |
 | `scratchPad` | text; only read while there is no `scratchPads` yet | starter |
 | `quickNote` | what is typed in the quick note and not saved yet | starter |
+| `newTask` | what is typed into "Add a task" and not added yet | 8 |
 | `scratchPads` | `[{ id, title, text }]` | 2 |
 | `broughtIn` | the last report of the import (`BroughtIn`): numbers, ids of notes worth a look, names of documents | 2 |
 | `oldInk` | what became of the pen marks of each old note (`OldInkReport`): ids and numbers | 3 |

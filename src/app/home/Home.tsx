@@ -1,15 +1,14 @@
 /* The first page: what was open last, what is to be done, and a place to write at once. */
 
-import { useState } from 'react';
 import { textDoc } from '../../shared/doc/types';
 import { fileUrl } from '../../shared/files';
 import { when } from '../list/when';
 import { ALL, useApp } from '../state/app';
 import { library } from '../state/library';
 import { Button, Tick } from '../ui/controls';
-import { Icon } from '../ui/Icon';
 import { useNow } from '../ui/useNow';
 import { ScratchPads } from './ScratchPads';
+import { AddTask } from '../tasks/AddTask';
 import { useKept } from './useKept';
 import { writingPage } from '../state/writing';
 
@@ -64,37 +63,12 @@ export function TasksPage() {
 
 function Tasks({ most = Infinity }: { most?: number }) {
   const { tasks, refresh } = useApp();
-  const [typed, setTyped] = useState('');
   const today = new Date(useNow()).toLocaleDateString('en-CA');
-  const add = () => {
-    const words = typed;
-    setTyped('');
-    // A task that could not be written comes back into the field, unless a new one is being typed there.
-    if (words.trim())
-      void library.addTask(words).then(refresh, (e: unknown) => {
-        setTyped((now) => now || words);
-        throw e;
-      });
-  };
   return (
     <section className="widget" aria-label="My tasks">
       <h2>My tasks</h2>
       <div className="card">
-        <form
-          className="task-add"
-          onSubmit={(e) => {
-            e.preventDefault();
-            add();
-          }}
-        >
-          <Icon name="plus" size={16} />
-          <input
-            value={typed}
-            onChange={(e) => setTyped(e.target.value)}
-            placeholder="Add a task"
-            aria-label="Add a task"
-          />
-        </form>
+        <AddTask />
         {tasks.slice(0, most).map((t) => (
           <div className={`task${t.doneAt ? ' is-done' : ''}`} key={t.id}>
             <Tick

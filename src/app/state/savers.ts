@@ -106,7 +106,7 @@ export async function flushAll(): Promise<boolean> {
 export const allSaved = (): boolean => holding.size === 0 && unkept.size === 0;
 
 /** What a setting is called when its words have to be kept aside. */
-const PADS: Record<string, string> = { scratchPads: 'Scratch pads', quickNote: 'Quick note' };
+const PADS: Record<string, string> = { scratchPads: 'Scratch pads', quickNote: 'Quick note', newTask: 'A new task' };
 
 const wordsOf = (value: unknown): string => {
   if (Array.isArray(value)) return (value as Pad[]).map((p) => `${p.title}\n${p.text}`).join('\n\n');

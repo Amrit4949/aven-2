@@ -33,6 +33,8 @@ export const groupOf = (dueOn: string | null, today: string): DayGroup =>
 
 const SHORT = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short' });
 const LONG = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+/** "28 Dec". */
+export const shortDay = (day: string): string => SHORT.format(noon(day));
 /** "Today", "Tomorrow", "Yesterday", "28 Dec", "28 Dec 2027". */
 export function dayLabel(day: string, today: string): string {
   if (day === today) return 'Today';
