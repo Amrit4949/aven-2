@@ -300,6 +300,57 @@ check('the words arrive whole', (await line()).endsWith(' नीति'), await 
 check('and then the lights go out', await until(async () => (await page.locator('.note .find-hit').count()) === 0));
 await wait(1500);
 
+// ---- the caption under a picture ------------------------------------------------------------------------
+const map = await page.evaluate(async () => {
+  const canvas = document.createElement('canvas');
+  canvas.width = 320;
+  canvas.height = 200;
+  const blob = await new Promise((done) => canvas.toBlob(done, 'image/png'));
+  const file = await window.aven.ask('file.add', [new Uint8Array(await blob.arrayBuffer()), 'map.png']);
+  return window.aven
+    .call('createNote', [
+      {
+        title: 'A map with a caption',
+        doc: { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'picture', attrs: { id: file.id } }] }] },
+      },
+    ])
+    .then((n) => n.id);
+});
+await side('Notes').click();
+await page.locator('.list-row', { hasText: 'A map with a caption' }).click();
+await wait(400);
+await page.locator('.note .pic img').click();
+await page.locator('.picture-bar [aria-label="Caption"]').click();
+const caption = page.locator('.note .pic-caption');
+await caption.waitFor();
+const captioned = () =>
+  JSON.parse(one('SELECT doc FROM notes WHERE id = ?', map).doc).content[0].content[0].attrs.caption;
+quiet('caption', await write('राज्य सभा', RAJYA));
+check('the caption holds the whole word', (await value()) === 'राज्य सभा', await value());
+await compose('अ');
+await imeKey('Escape');
+await imeKey('Enter');
+check(
+  'Escape and Enter meanwhile leave the caret in the caption',
+  await caption.evaluate((f) => document.activeElement === f),
+);
+await commit('');
+await page.keyboard.press('Enter');
+check('and the caption arrives whole', await until(() => captioned() === 'राज्य सभा'), captioned());
+await caption.click();
+await page.keyboard.press('End');
+await page.keyboard.type(' ');
+quiet('writing on in a caption', await write('नीति', NITI));
+// Leaving the field while the last word is still composed.
+await compose('संवि');
+await side('Home').click();
+check(
+  'a word still composed when the caption is left is kept too',
+  await until(() => captioned() === 'राज्य सभा नीतिसंवि'),
+  captioned(),
+);
+await wait(1500);
+
 const heard = await page.evaluate(() => window.composed);
 check(
   'the browser did compose these words',
@@ -308,4 +359,4 @@ check(
     heard.includes('compositionend नीति'),
   heard.join(' | '),
 );
-await kit.end([], [mine, preamble, writer]);
+await kit.end([], [mine, preamble, writer, map]);

@@ -54,6 +54,7 @@
   border-block: 1px solid var(--border);
   position: relative;
   z-index: 5;
+  container-type: inline-size;
 }
 .tool-groups {
   flex: 1;
@@ -101,6 +102,20 @@
 }
 .tool-text:hover {
   background: var(--hover);
+}
+/* In a narrow row the kind of text takes less room, so that bullets stay in it; a long kind is cut with "…". */
+@container (max-width: 720px) {
+  .tool-group {
+    padding: 0 3px;
+  }
+  .tool-text {
+    width: 100px;
+    min-width: 0;
+  }
+}
+.tool-text > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .toolbar .icon-btn {
   width: 30px;
