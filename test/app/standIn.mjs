@@ -68,11 +68,13 @@ export async function open(profile) {
       try {
         await what.waitFor({ timeout });
       } catch (e) {
-        process.stdout.write(
-          `the dialog shows: ${await dialog()
-            .innerText({ timeout: 2000 })
-            .catch(() => 'nothing')}\n`,
-        );
+        const shown = await Promise.race([
+          page.evaluate(() => document.querySelector('.dialog.bring')?.innerText ?? 'nothing, it is gone'),
+          new Promise((done) => {
+            setTimeout(done, 5000, 'no answer: Aven gave none within 5 s');
+          }),
+        ]);
+        process.stdout.write(`the dialog shows: ${shown}\n`);
         throw e;
       }
     },

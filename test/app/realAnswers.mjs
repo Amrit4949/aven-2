@@ -171,8 +171,13 @@ try {
     say(`note ${i}: ${made} of ${here} tables turned in the app, saved ${saved ? 'yes' : 'no'}, one undo brought ${back ? 'exactly what was there' : 'SOMETHING ELSE'}`); // prettier-ignore
     if (made !== here || !saved || !back) bad += 1;
   }
-  say(`answer tables in all: ${tables}; errors in the window: ${run.trouble.length}`);
-  if (run.trouble.length) bad += 1;
+  // A copy of the folder may come without its pictures. Each shows an empty place, and the window asks for it in vain.
+  const gone = run.trouble.filter((line) => line.includes('Failed to load resource')).length;
+  const missing = JSON.parse(ask(profile, "SELECT value FROM settings WHERE key = 'broughtIn'")[0].value).files.missing;
+  say(
+    `answer tables in all: ${tables}; pictures the report calls missing: ${missing}, asked for in vain ${gone} times; other errors in the window: ${run.trouble.length - gone}`,
+  );
+  if (run.trouble.length > gone || (gone && !missing)) bad += 1;
 } catch (e) {
   // The words of an error may name a file or a note.
   bad += 1;

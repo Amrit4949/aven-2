@@ -1,6 +1,6 @@
 /* Runs the parts of the app test side by side, each on a scratch library of its own, and no more at a
    time than the machine can carry. */
-import { spawn } from 'node:child_process';
+import { fork, spawn } from 'node:child_process';
 import { availableParallelism } from 'node:os';
 import { clean, scratch, startApp } from './app.mjs';
 
@@ -15,18 +15,21 @@ await app.close();
 clean(profile);
 
 // The longest first, so that the short ones fill the gaps.
-const parts = ['oldStop', 'old', 'held', 'safety', 'writing', 'run', 'keys', 'quiet'];
+const parts = ['oldStop', 'old', 'safety', 'writing', 'run', 'keys', 'quiet'];
 let bad = 0;
+const clock = () => new Date().toISOString().slice(11, 19);
+const disk = fork('test/app/plainDisk.mjs');
 const runPart = (part) =>
   new Promise((done) => {
     const child = spawn(process.execPath, [`test/app/${part}.mjs`], { env: process.env });
+    const began = clock();
     let out = '';
     for (const s of [child.stdout, child.stderr])
       s.on('data', (d) => {
         out += d;
       });
     child.on('exit', (code) => {
-      process.stdout.write(`\n${part}\n${out}`);
+      process.stdout.write(`\n${part}, ${began} to ${clock()}\n${out}`);
       if (code !== 0) bad += 1;
       done();
     });
@@ -56,6 +59,9 @@ await runPart('links');
 await runPart('comments');
 /* Presses the arrows of hidden answers and headings, and starts Aven again. */
 await runPart('answers');
+/* Measures how long the window stands still while a save waits. Beside two parts that bring in old notes it measured
+   the disk of GitHub's Windows machine too. */
+await runPart('held');
 /* Lays out and draws hundreds of pages. Beside it, on a machine with two processors, `held` once waited more than
    its five seconds for the window. */
 await runPart('old-ink');
@@ -65,4 +71,8 @@ const lane = async () => {
   for (let part = parts.shift(); part; part = parts.shift()) await runPart(part);
 };
 await Promise.all(Array.from({ length: availableParallelism() + 1 }, lane));
+await new Promise((done) => {
+  disk.once('exit', done);
+  disk.send('end');
+});
 process.exit(bad ? 1 : 0);
