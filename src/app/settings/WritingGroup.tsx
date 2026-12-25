@@ -5,6 +5,7 @@ import type { PageLook } from '../../main/library/library';
 import { useApp } from '../state/app';
 import { writingOf } from '../state/writing';
 import { Segmented, Stepper, Switch } from '../ui/controls';
+import { PicturesSetting } from './PicturesSetting';
 import { SettingRow } from './SettingRow';
 
 export function WritingGroup() {
@@ -71,6 +72,7 @@ export function WritingGroup() {
       <SettingRow name="Smart lines" note="A pen line under words becomes a real underline, a loop becomes a ring.">
         <Switch on={look.penSmart} label="Smart lines" onToggle={(penSmart) => setLook({ penSmart })} />
       </SettingRow>
+      <PicturesSetting />
     </>
   );
 }

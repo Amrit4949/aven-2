@@ -23,6 +23,7 @@ import { pointAnchor, Popover, type Anchor } from '../ui/layers';
 import { say } from './pasteHost';
 import * as actions from './pictureActions';
 import { PictureView, picturesOf, type Shown } from './PictureView';
+import { WordsBox } from './WordsBox';
 
 const WIDTHS = [25, 50, 75, 100];
 
@@ -48,7 +49,14 @@ function useOldDrawing(editor: Editor, pos: number | null): boolean {
 }
 
 /** The rows for one picture, the same in its bar and its menu. */
-function rowsFor(editor: Editor, pos: number, readOnly: boolean, large: () => void, done: () => void, old = false) {
+function rowsFor(
+  editor: Editor,
+  pos: number,
+  readOnly: boolean,
+  show: { large: () => void; words: (id: string) => void },
+  done: () => void,
+  old = false,
+) {
   const node = editor.state.doc.nodeAt(pos);
   if (!node || node.type.name !== 'picture') return null;
   const { id, src, width, caption } = node.attrs as { id: string; src: string; width: number; caption: string };
@@ -70,7 +78,7 @@ function rowsFor(editor: Editor, pos: number, readOnly: boolean, large: () => vo
     ? []
     : WIDTHS.map((w) => ({ width: w, on: width === w, pick: run(() => actions.resize(editor, pos, w)) }));
   const rows: MenuRow[] = [
-    { icon: 'expand', label: 'Look at it large', onPick: run(large) },
+    { icon: 'expand', label: 'Look at it large', onPick: run(show.large) },
     ...(readOnly
       ? []
       : ([
@@ -81,6 +89,12 @@ function rowsFor(editor: Editor, pos: number, readOnly: boolean, large: () => vo
             : []),
         ] as MenuRow[])),
     { icon: 'copy', label: 'Copy', onPick: run(() => void actions.copy(editor, pos)) },
+    {
+      icon: 'readText',
+      label: 'Copy text',
+      onPick: run(() => show.words(id)),
+      ...(old ? { off: true, why: 'Handwriting cannot be read' } : {}),
+    },
     { icon: 'bringIn', label: 'Save as…', onPick: run(() => void actions.saveAs(id, caption)) },
   ];
   return { sizes, rows, remove: readOnly ? null : remove };
@@ -99,6 +113,7 @@ export function PictureTools({ editor, readOnly }: { editor: Editor; readOnly: b
   const [menu, setMenu] = useState<Open | null>(null);
   const [fileMenu, setFileMenu] = useState<FileOpen | null>(null);
   const [big, setBig] = useState<{ list: Shown[]; at: number } | null>(null);
+  const [words, setWords] = useState<{ id: string; over: 'words' | 'picture' } | null>(null);
   const dialog = useApp((s) => s.dialog);
   const set = useApp((s) => s.set);
 
@@ -167,6 +182,18 @@ export function PictureTools({ editor, readOnly }: { editor: Editor; readOnly: b
 
   // Gone with the dialog, however it was closed.
   if (big && dialog !== 'picture') setBig(null);
+  if (words && dialog !== words.over) setWords(null);
+  // Over the large view the box lies on it, and leaves it open.
+  const showWords = (id: string) => {
+    setWords({ id, over: big ? 'picture' : 'words' });
+    if (!big) set({ dialog: 'words' });
+  };
+  const closeWords = () => {
+    setWords(null);
+    if (words?.over !== 'words') return;
+    set({ dialog: null });
+    if (!readOnly) editor.view.focus();
+  };
   const close = () => {
     setBig(null);
     set({ dialog: null });
@@ -177,7 +204,9 @@ export function PictureTools({ editor, readOnly }: { editor: Editor; readOnly: b
     set({ dialog: 'picture' });
   };
   const menuIsOld = useOldDrawing(editor, menu ? menu.pos : null);
-  const menuRows = menu && rowsFor(editor, menu.pos, readOnly, large(menu.pos), () => setMenu(null), menuIsOld);
+  const menuRows =
+    menu &&
+    rowsFor(editor, menu.pos, readOnly, { large: large(menu.pos), words: showWords }, () => setMenu(null), menuIsOld);
   const file = fileMenu?.file;
   const fileRows: MenuRow[] = file
     ? [
@@ -203,7 +232,7 @@ export function PictureTools({ editor, readOnly }: { editor: Editor; readOnly: b
     : [];
   return (
     <>
-      {!big && !menu && <PictureBar editor={editor} readOnly={readOnly} large={large} />}
+      {!big && !menu && !words && <PictureBar editor={editor} readOnly={readOnly} large={large} words={showWords} />}
       {menu && menuRows && (
         <Popover at={menu.at} onClose={() => setMenu(null)}>
           <Menu
@@ -249,7 +278,8 @@ export function PictureTools({ editor, readOnly }: { editor: Editor; readOnly: b
           />
         </Popover>
       )}
-      {big && <PictureView list={big.list} start={big.at} onClose={close} />}
+      {big && <PictureView list={big.list} start={big.at} onClose={close} onWords={showWords} />}
+      {words && <WordsBox key={words.id} id={words.id} onClose={closeWords} />}
     </>
   );
 }
@@ -259,10 +289,12 @@ function PictureBar({
   editor,
   readOnly,
   large,
+  words,
 }: {
   editor: Editor;
   readOnly: boolean;
   large: (pos: number) => () => void;
+  words: (id: string) => void;
 }) {
   const chosen = useEditorState({
     editor,
@@ -271,10 +303,22 @@ function PictureBar({
       return picture && e.isFocused ? { pos: picture.pos, attrs: JSON.stringify(picture.node.attrs) } : null;
     },
   });
-  return chosen ? <Bar editor={editor} pos={chosen.pos} readOnly={readOnly} large={large(chosen.pos)} /> : null;
+  return chosen ? (
+    <Bar editor={editor} pos={chosen.pos} readOnly={readOnly} show={{ large: large(chosen.pos), words }} />
+  ) : null;
 }
 
-function Bar({ editor, pos, readOnly, large }: { editor: Editor; pos: number; readOnly: boolean; large: () => void }) {
+function Bar({
+  editor,
+  pos,
+  readOnly,
+  show,
+}: {
+  editor: Editor;
+  pos: number;
+  readOnly: boolean;
+  show: { large: () => void; words: (id: string) => void };
+}) {
   const box = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const el = box.current as HTMLDivElement;
@@ -289,7 +333,7 @@ function Bar({ editor, pos, readOnly, large }: { editor: Editor; pos: number; re
     });
   });
   const old = useOldDrawing(editor, pos);
-  const rows = rowsFor(editor, pos, readOnly, large, () => undefined, old);
+  const rows = rowsFor(editor, pos, readOnly, show, () => undefined, old);
   if (!rows) return null;
   return (
     <div
@@ -318,7 +362,14 @@ function Bar({ editor, pos, readOnly, large }: { editor: Editor; pos: number; re
       )}
       <div className="tool-group">
         {rows.rows.map((r) => (
-          <IconButton key={r.label} icon={r.icon!} label={r.label.replace('…', '')} onClick={r.onPick} />
+          <IconButton
+            key={r.label}
+            icon={r.icon!}
+            label={r.label.replace('…', '')}
+            disabled={r.off}
+            {...(r.off ? { 'data-tip': r.why } : {})}
+            onClick={r.onPick}
+          />
         ))}
       </div>
       {rows.remove && (

@@ -40,18 +40,83 @@ await until(async () => (await page.locator('.note-title').inputValue()) === 'Le
 await page.waitForTimeout(400);
 await page.keyboard.press('Escape');
 await page.locator('.note > *').last().click();
+const began = Date.now();
 await page.keyboard.press('Control+v');
 await until(() => sql('SELECT count(*) AS n FROM note_files WHERE noteId = ?', pasted)[0].n === 1, 10_000);
 const file = sql('SELECT fileId FROM note_files WHERE noteId = ?', pasted)[0].fileId;
 await page.waitForTimeout(700);
 await until(async () => (await page.locator('.save-state').textContent()) === 'All changes saved');
 const before = note(pasted);
-const began = Date.now();
 check('a pasted slide is read without a press, while it is being looked at', await wait(file));
-process.stdout.write(`     read within ${Date.now() - began} ms of the save\n`);
+process.stdout.write(`     saved and read ${Date.now() - began} ms after Ctrl+V\n`);
 let missed = await notFound(page, SLIDES.english.words, pasted);
 check('each English word on it finds the note, as found in a picture', !missed.length, `not found: ${missed}`);
 check('and reading it changed no word, time or revision of the note', note(pasted) === before);
+
+// "Copy text": from the right button on the picture. The words are on the clipboard and in the box.
+await app.evaluate(({ clipboard }) => clipboard.clear());
+await page.locator('.note .pic img').first().click({ button: 'right' });
+await page.getByRole('menuitem', { name: 'Copy text' }).click();
+const box = page.getByRole('dialog', { name: 'Words in this picture' });
+const field = box.locator('textarea');
+await field.waitFor();
+const shown = await field.inputValue();
+const clip = () => app.evaluate(({ clipboard }) => clipboard.readText());
+check('“Copy text” shows the words read', shown.length > 20 && shown === read(file).words);
+check('and puts them on the clipboard', await until(async () => (await clip()) === shown));
+// Typed over: kept, found, and the note as it was. Hindi is typed too.
+await field.press('Control+End');
+await page.keyboard.type(' zyxcorrected शुद्धि');
+await box.getByRole('button', { name: 'Done' }).click();
+check('words typed over them are kept', await until(() => read(file).words.endsWith(' zyxcorrected शुद्धि')));
+missed = await notFound(page, ['zyxcorrected', 'शुद्धि', 'equality'], pasted);
+check('and found, with what was read', !missed.length, `not found: ${missed}`);
+check('and the note is still as it was', note(pasted) === before);
+// The bar over a chosen picture, and Escape, which throws what was typed away.
+await page.locator('.note .pic img').first().click();
+await page.locator('.picture-bar').getByRole('button', { name: 'Copy text' }).click();
+await field.waitFor();
+await field.press('Control+End');
+await page.keyboard.type(' thrownaway');
+await page.keyboard.press('Escape');
+await page.waitForTimeout(600);
+check('Escape closes the box and keeps nothing', (await box.count()) === 0 && !read(file).words.includes('thrownaway'));
+// The large view: the box lies over it, its arrows move the caret and not the pictures, Escape leaves the view.
+await page.locator('.note .pic img').first().dblclick();
+await page.locator('.big-picture').getByRole('button', { name: 'Copy text' }).click();
+await field.waitFor();
+await field.press('ArrowLeft');
+await page.keyboard.press('Escape');
+check('over the large view Escape closes the box only', (await box.count()) === 0 && (await page.locator('.big-picture').count()) === 1); // prettier-ignore
+await page.keyboard.press('Escape');
+check('and then the view', await until(async () => (await page.locator('.big-picture').count()) === 0));
+
+// A picture that was not read yet is read when it is asked for, with reading turned off.
+const setting = page.getByRole('switch', { name: 'Read the words in pictures' });
+const row = page.locator('.set-row', { has: setting });
+const openWriting = async () => {
+  await page.keyboard.press('Control+,');
+  await page.getByRole('button', { name: 'Writing' }).click();
+  await setting.waitFor();
+};
+const stored = () => sql("SELECT value FROM settings WHERE key = 'pictures'")[0]?.value;
+await openWriting();
+check('reading is on to begin with', (await setting.getAttribute('aria-checked')) === 'true');
+await setting.click();
+check('and the switch turns it off', await until(() => stored() === '{"read":false}'));
+await page.keyboard.press('Escape');
+const unread = await slideNote(app, page, { ...SLIDES.english, title: 'Asked for' }, 'Asked for');
+await page.waitForTimeout(6000);
+check('with reading turned off a new picture is left unread', read(unread.file).readAt === null);
+await openWriting();
+const counts = sql('SELECT count(readAt) AS read, count(*) - count(readAt) AS waiting FROM files f WHERE EXISTS (SELECT 1 FROM note_files u JOIN notes n ON n.id = u.noteId WHERE u.fileId = f.id AND n.trashedAt IS NULL)')[0]; // prettier-ignore
+check('Settings says how many are read and how many wait', await until(async () => (await row.innerText()).includes(`${counts.read} read, ${counts.waiting} waiting`))); // prettier-ignore
+check('and that nothing is sent', (await row.innerText()).includes('On this computer. Nothing is sent.'));
+const answer = await page.evaluate((id) => window.aven.ask('picture.words', [id]), unread.file);
+check('but it is read when its text is asked for', !answer.failed && answer.words.length > 20);
+await setting.click();
+check('the switch turns reading on again', await until(() => stored() === '{"read":true}'));
+await page.keyboard.press('Escape');
 
 for (const [what, title] of [
   ['hindi', 'Lecture two'],

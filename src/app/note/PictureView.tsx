@@ -40,7 +40,17 @@ interface View {
 }
 const MOST = 8;
 
-export function PictureView({ list, start, onClose }: { list: Shown[]; start: number; onClose: () => void }) {
+export function PictureView({
+  list,
+  start,
+  onClose,
+  onWords,
+}: {
+  list: Shown[];
+  start: number;
+  onClose: () => void;
+  onWords: (id: string) => void;
+}) {
   const [at, setAt] = useState(start);
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
   const [view, setView] = useState<View>({ k: 1, x: 0, y: 0 });
@@ -144,6 +154,7 @@ export function PictureView({ list, start, onClose }: { list: Shown[]; start: nu
           onClick={() => go(1)}
         />
         <span className="grow" />
+        <IconButton icon="readText" label="Copy text" onClick={() => onWords(picture.id)} />
         <span className="tnum big-zoom">{Math.round(view.k * 100)} %</span>
         <IconButton icon="close" label="Close" keys="Esc" onClick={onClose} />
       </div>

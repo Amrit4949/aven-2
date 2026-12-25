@@ -61,6 +61,10 @@ export interface TypedComment {
 }
 const COMMENT = 'comment-';
 const TASK = 'task-';
+const PICTURE = 'picture-';
+/** Words typed over what was read in a picture. */
+export const keepPictureWords = (id: string, words: string): Promise<void> =>
+  keep(`${PICTURE}${id}`, words, () => library.savePictureWords(id, words));
 /** The words of a task as typed over. They wait here like a setting until they are written. */
 export const keepTaskText = (id: string, text: string): Promise<void> =>
   keep(`${TASK}${id}`, text, () => library.saveTask(id, { text }));
@@ -99,7 +103,7 @@ function retry(): void {
 export const unkeptSettings = (): Record<string, unknown> =>
   Object.fromEntries(
     [...unkept]
-      .filter(([key]) => !key.startsWith(COMMENT) && !key.startsWith(TASK))
+      .filter(([key]) => ![COMMENT, TASK, PICTURE].some((p) => key.startsWith(p)))
       .map(([key, { value }]) => [key, value]),
   );
 
@@ -128,7 +132,13 @@ const wordsOf = (value: unknown): string => {
 export async function keepAside(): Promise<boolean> {
   const notes = [...holding].map(async ([id, h]) => ask('note.rescue', id, h.notebookId, h.saver.unsaved()));
   const pads = [...unkept].flatMap(([key, { value }]) => {
-    const title = key.startsWith(COMMENT) ? 'Comment' : key.startsWith(TASK) ? 'Task' : PADS[key];
+    const title = key.startsWith(COMMENT)
+      ? 'Comment'
+      : key.startsWith(TASK)
+        ? 'Task'
+        : key.startsWith(PICTURE)
+          ? 'Words of a picture'
+          : PADS[key];
     return title ? [ask('note.rescue', key, 'inbox', { title, doc: textDoc(wordsOf(value)) })] : [];
   });
   // One that fails must not stop the others.
