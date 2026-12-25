@@ -1,5 +1,5 @@
 import type { Editor } from '@tiptap/core';
-import { EditorState } from '@tiptap/pm/state';
+import { EditorState, Selection } from '@tiptap/pm/state';
 import type { DocNode, NoteDoc } from '../shared/doc/types';
 import { shortId, WITH_ID } from '../shared/doc/ids';
 
@@ -39,7 +39,10 @@ const openNow = new WeakMap<Editor, symbol>();
    way is closed: it throws, so one note's words can never be saved as another's. */
 export function openDoc(editor: Editor, doc: NoteDoc): () => NoteDoc {
   const { schema, plugins } = editor.state;
-  editor.view.updateState(EditorState.create({ schema, doc: schema.nodeFromJSON(withIds(doc)), plugins }));
+  const node = schema.nodeFromJSON(withIds(doc));
+  // The caret begins in words. A note that begins with a drawing box would else open with that box chosen, unseen.
+  const selection = Selection.findFrom(node.resolve(0), 1, true) ?? undefined;
+  editor.view.updateState(EditorState.create({ schema, doc: node, plugins, ...(selection ? { selection } : {}) }));
   // Tells the toolbar to look again. It changes nothing in the note, so nothing is saved.
   editor.view.dispatch(editor.state.tr.setMeta('addToHistory', false));
   const mine = Symbol('open note');

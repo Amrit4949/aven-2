@@ -12,7 +12,27 @@ const { kit, page, app, check, wait, stroke, json, doc, boxes, word, rect, marks
   await startPen();
 
 const box1 = (over = {}) => ({ type: 'drawing', attrs: { height: 200, paper: 'blank', ink: [{ tool: 'pen', size: 1, color: 'red', pts: packPoints([{ x: 100, y: 50, p: 0.5 }, { x: 300, y: 90, p: 0.5 }], 10) }], ...over } }); // prettier-ignore
-await kit.fresh('Insert', [box1({ height: 260 })]);
+await kit.fresh('Insert', [box1({ height: 260 }), p('')]);
+// A note that begins with a box: it opens with nothing chosen, and one press chooses the box.
+await kit.make('Elsewhere', [p('other words')]);
+await kit.open('Elsewhere');
+await page.locator('.side-label', { hasText: /^Notes$/ }).click();
+await page.locator('.list-row', { hasText: 'Insert' }).first().click();
+await wait(600);
+const chosenNow = () =>
+  page.evaluate(() => document.querySelector('.note').editor.state.selection.node?.type.name ?? '');
+check('a note that begins with a box opens with the box not chosen', (await chosenNow()) === '', await chosenNow());
+const first = await rect('.drawing');
+await page.mouse.click(first.left + 100, first.top + 60);
+await wait(200);
+check('and one press chooses it', (await page.locator('.drawing.ProseMirror-selectednode').count()) === 1);
+// The bar over the box lies over the title, as a picture's bar does: the keys are sent there instead.
+await page.locator('.note-title').focus();
+await page.mouse.click(first.left + 100, first.top + 60);
+await wait(200);
+check('also after the keys were in the title', (await page.locator('.drawing.ProseMirror-selectednode').count()) === 1);
+await page.keyboard.press('Home');
+
 // ---- its menu and its lower edge ------------------------------------------------------------------------
 const menu = async (label) => {
   const at = await rect('.drawing');

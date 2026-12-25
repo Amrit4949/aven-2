@@ -9,6 +9,7 @@
   user-select: none;
   -webkit-user-select: none;
 }
+.note .drawing.is-chosen,
 .note .drawing.ProseMirror-selectednode {
   outline: 2px solid var(--select);
   outline-offset: 1px;

@@ -351,6 +351,64 @@ check(
 );
 await wait(1500);
 
+// ---- beside a drawing box -----------------------------------------------------------------------------
+const boxed = (title, after) =>
+  page.evaluate(
+    ([title, after]) => {
+      const ink = [{ tool: 'pen', size: 1, color: 'red', pts: '0A_oB2SgH6AGAA' }];
+      const content = [{ type: 'drawing', attrs: { height: 160, ink } }, after];
+      return window.aven.call('createNote', [{ title, doc: { type: 'doc', content } }]).then((n) => n.id);
+    },
+    [title, after],
+  );
+const map2 = await boxed('Words round a box', { type: 'paragraph', content: [{ type: 'text', text: 'नीचे' }] });
+const map3 = await boxed('A line after a box', { type: 'paragraph' });
+const blocksOf = (id) =>
+  JSON.parse(one('SELECT doc FROM notes WHERE id = ?', id).doc)
+    .content.map((n) =>
+      n.type === 'drawing' ? `[box ${n.attrs.ink.length}]` : (n.content ?? []).map((c) => c.text).join(''),
+    )
+    .join('|');
+const openRow = async (title) => {
+  await side('Notes').click();
+  await page.locator('.list-row', { hasText: title }).click();
+  await wait(400);
+};
+// The box chosen: what an input method writes goes after it, never over it. Its key comes first, as on Windows.
+await openRow('Words round a box');
+await page.locator('.note .drawing').click();
+await wait(150);
+check('the box is chosen', (await page.locator('.note .drawing.ProseMirror-selectednode').count()) === 1);
+await imeKey('Process');
+quiet(
+  'beside a box',
+  await (async () => {
+    const acted = [];
+    for (const step of SAMVIDHAN) {
+      await compose(step);
+      for (const key of KEYS) if ((await imeKey(key)).taken) acted.push(key);
+    }
+    await commit('संविधान');
+    return acted;
+  })(),
+);
+check(
+  'Hindi typed with a box chosen arrives whole in a line after it, and the box stays',
+  await until(() => blocksOf(map2) === '[box 1]|संविधान|नीचे'),
+  blocksOf(map2),
+);
+// Right after a box, in an empty line.
+await openRow('A line after a box');
+await page.locator('.note > p').last().click();
+for (const step of RAJYA) await compose(step);
+await commit('राज्य सभा');
+check(
+  'and whole at the start of the line after a box',
+  await until(() => blocksOf(map3) === '[box 1]|राज्य सभा'),
+  blocksOf(map3),
+);
+await wait(1500);
+
 const heard = await page.evaluate(() => window.composed);
 check(
   'the browser did compose these words',
@@ -359,4 +417,4 @@ check(
     heard.includes('compositionend नीति'),
   heard.join(' | '),
 );
-await kit.end([], [mine, preamble, writer, map]);
+await kit.end([], [mine, preamble, writer, map, map2, map3]);

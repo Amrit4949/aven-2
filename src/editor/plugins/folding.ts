@@ -195,7 +195,8 @@ export const Folding = Extension.create({
           // in: the heading after a folded part, joined to it with Backspace, would else be gone from sight.
           if (!trs.some((t) => t.selectionSet || t.docChanged)) return null;
           const { from, to } = state.selection;
-          const hit = foldingKey.getState(state)?.hidden.some(([a, b]) => from > a && to < b);
+          // "Or at its edge": a drawing box chosen as a whole stands right at the edge of what is hidden.
+          const hit = foldingKey.getState(state)?.hidden.some(([a, b]) => from >= a && to <= b);
           return hit ? reveal(state, from) : null;
         },
         props: {

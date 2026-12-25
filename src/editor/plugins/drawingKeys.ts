@@ -6,7 +6,7 @@
 
 import { Extension } from '@tiptap/core';
 import { NodeSelection, Plugin, type EditorState } from '@tiptap/pm/state';
-import type { EditorView } from '@tiptap/pm/view';
+import { Decoration, DecorationSet, type EditorView } from '@tiptap/pm/view';
 import { stepPastBox } from '../pen/boxes';
 
 function besideBox(view: EditorView, back: boolean): boolean {
@@ -31,6 +31,19 @@ function besideBox(view: EditorView, back: boolean): boolean {
 const chosen = (state: EditorState) =>
   state.selection instanceof NodeSelection && state.selection.node.type.name === 'drawing';
 
+/** A box that lies inside chosen words is marked, so that it is not written over unseen. */
+function insideChosen(state: EditorState): DecorationSet | null {
+  const { from, to, empty } = state.selection;
+  if (empty || state.selection instanceof NodeSelection) return null;
+  const marked: Decoration[] = [];
+  state.doc.nodesBetween(from, to, (node, pos) => {
+    if (node.type.name === 'drawing' && pos >= from && pos + node.nodeSize <= to)
+      marked.push(Decoration.node(pos, pos + node.nodeSize, { class: 'is-chosen' }));
+    return !node.isTextblock;
+  });
+  return marked.length ? DecorationSet.create(state.doc, marked) : null;
+}
+
 export const DrawingKeys = Extension.create({
   name: 'drawingKeys',
   priority: 1100,
@@ -53,28 +66,28 @@ export const DrawingKeys = Extension.create({
     };
   },
   addProseMirrorPlugins() {
-    const past = (view: EditorView) => {
-      const tr = stepPastBox(view.state);
-      if (tr) view.dispatch(tr.scrollIntoView());
-    };
     return [
       new Plugin({
         props: {
+          decorations: insideChosen,
+          // One press chooses a box, also one that was chosen already while the keys were elsewhere: the editor's
+          // own way would let it go then.
+          handleClickOn(view, _pos, node, nodePos, _event, direct) {
+            if (!direct || node.type.name !== 'drawing' || !view.editable) return false;
+            view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, nodePos)));
+            view.focus();
+            return true;
+          },
           handleKeyDown(view, e) {
             if (!chosen(view.state) || !view.editable) return false;
+            const tr = () => stepPastBox(view.state)!.scrollIntoView();
             // An input method is about to write: the caret is moved first, and it writes there.
-            if (e.key === 'Process' || e.keyCode === 229) past(view);
+            if (e.key === 'Process' || e.keyCode === 229) view.dispatch(tr());
             else if (e.key.length === 1 && !e.metaKey && (!e.ctrlKey || e.getModifierState('AltGraph'))) {
-              view.dispatch(stepPastBox(view.state)!.insertText(e.key).scrollIntoView());
+              view.dispatch(tr().insertText(e.key));
               return true;
             }
             return false;
-          },
-          handleDOMEvents: {
-            compositionstart: (view) => {
-              if (chosen(view.state)) past(view);
-              return false;
-            },
           },
         },
       }),
