@@ -53,6 +53,8 @@ Review phase 07 with `docs/review.md`. It is built and not reviewed. The owner's
 - Linux, here, on e0b5495: `npm run check` with the old Electron and the old page's letters: types, lint, 247 quick tests and 1 skipped, all app parts with `pen` and `drawing`, new, among them. `prettier --check` good. Not run here: the really full disk, `hand` (it moves the real mouse).
 - A move of the pen in a box of 500 strokes: 0.1 ms in the middle, 0.6 ms at the 99th of 100, in the window's handler with the page's layout. The frame on the screen was not measured.
 - Looked at: the box, its bar, its menu and the pen's bar in White, Paper and Dark at 1360 and 683.
+- **Run 51771985058 (625d0cc, the last with code or tests): Linux, Windows and report green, the first Windows run of this phase.** 247 quick tests and 1 skipped, all app parts with `hand`, `pen` and `drawing` on Windows, installer, installed app; on Linux also the really full disk. A move in a box of 500 strokes 0.5 ms at the 99th there. Of its pictures the pen's bar (White, 683) and a box's bar (Dark, 1360) were looked at. The installer is there for 1 day only.
+- About 90 GitHub minutes were used, Windows counted twice: one Windows run, and the Linux jobs after the pushes of code (some cancelled by the next push).
 
 **Not proven.**
 
