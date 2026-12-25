@@ -48,6 +48,7 @@ export const LIBRARY_CALLS = [
   'removeTask',
   'restoreTask',
   'noteTodos',
+  'moreTodoNotes',
   'tickTodo',
   'heads',
   'settings',

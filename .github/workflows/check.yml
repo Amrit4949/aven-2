@@ -118,6 +118,13 @@ jobs:
           try { Set-DisplayResolution -Width 1920 -Height 1080 -Force } catch { "the screen keeps its size: $_" }
           Add-Type -AssemblyName System.Windows.Forms
           "screen: $([System.Windows.Forms.Screen]::PrimaryScreen.Bounds)" | Tee-Object -Append look/log.txt
+      # The owner's computer stands in India. Late, today and tomorrow are counted by its clock, and a window on
+      # Windows takes its zone from there, not from a variable.
+      - name: The clock of India
+        shell: pwsh
+        run: |
+          Set-TimeZone -Id "India Standard Time"
+          "time zone: $((Get-TimeZone).Id)" | Tee-Object -Append look/log.txt
       - run: npm ci 2>&1 | tee -a look/log.txt
       - run: node node_modules/electron/install.js 2>&1 | tee -a look/log.txt
       # The old Aven was Electron 33. The tests' stand-in for its folder is written by that one. It is kept

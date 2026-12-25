@@ -483,6 +483,17 @@ describe('to-dos in notes', () => {
     lib.tickTodo(n.id, 1, 'same', true);
     expect(lib.noteTodos()[0]!.items).toEqual([{ place: 0, text: 'same' }]);
   });
+  it('says how many notes with open to-dos are not listed', () => {
+    lib.tx(() => {
+      for (let i = 0; i < 200; i += 1) lib.createNote({ doc: { type: 'doc', content: [list(todo(`Read ${i}`))] } });
+    });
+    expect([lib.noteTodos().length, lib.moreTodoNotes()]).toEqual([200, 0]);
+    const [first] = [1, 2].map(() => lib.createNote({ doc: { type: 'doc', content: [list(todo('One more'))] } }));
+    lib.createNote({ doc: { type: 'doc', content: [list(todo('Done', true))] } });
+    expect([lib.noteTodos().length, lib.moreTodoNotes()]).toEqual([200, 2]);
+    lib.trash([first!.id]);
+    expect(lib.moreTodoNotes()).toBe(1);
+  });
   it('gives the rows of notes by their ids, without those in the trash', () => {
     const a = lib.createNote({ title: 'A' });
     const b = lib.createNote({ title: 'B' });

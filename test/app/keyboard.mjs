@@ -58,7 +58,7 @@ const tell = async (line) => {
 };
 const say = (text) => process.stdout.write(`     ${text}\n`);
 /** Where the keys lie on every keyboard. */
-const SCAN = { d: 32, e: 18, j: 36, p: 25, '/': 53, back: 14 };
+const SCAN = { d: 32, e: 18, j: 36, p: 25, '/': 53, back: 14, enter: 28 };
 
 async function withAven(run) {
   const kit = await start();
@@ -109,6 +109,41 @@ const kit = await withAven(async ({ kit, handle, line, press }) => {
   await kit.page.locator('.note-title').evaluate((el) => (el.focus(), el.setSelectionRange(0, 0)));
   await press('jepd/');
   kit.check('the same in the title', (await kit.title()) === 'राज्यसंविधान', await kit.title());
+  // The fields of Home and Tasks.
+  const { page } = kit;
+  const atStart = (field) => field.evaluate((el) => (el.focus(), el.setSelectionRange(0, 0)));
+  const tasks = () =>
+    kit
+      .sql('SELECT text FROM tasks ORDER BY position')
+      .map((r) => r.text)
+      .join(' | ');
+  for (const [place, words] of [
+    ['Tasks', 'संविधान'],
+    ['Home', 'सभा'],
+  ]) {
+    await page.locator('.side-row', { hasText: place }).first().click();
+    const add = page.locator('input[aria-label="Add a task"]');
+    await add.fill(words);
+    await atStart(add);
+    await press('jepd/');
+    kit.check(
+      `the same in "Add a task" on ${place}`,
+      (await add.inputValue()) === `राज्य${words}`,
+      await add.inputValue(),
+    );
+    await press(['back']);
+    await press('/');
+    await press(['enter']);
+    kit.check('and Enter adds it whole', await until(() => tasks().endsWith(`राज्य${words}`)), tasks());
+  }
+  await page.locator('.side-row', { hasText: 'Tasks' }).first().click();
+  await page.locator('.task-text', { hasText: 'राज्यसंविधान' }).click();
+  const edit = page.locator('.task-edit');
+  await atStart(edit);
+  await press('jepd/');
+  kit.check('the same in a task typed over', (await edit.inputValue()) === 'राज्यराज्यसंविधान', await edit.inputValue());
+  await press(['enter']);
+  kit.check('and Enter keeps it whole', await until(() => tasks().startsWith('राज्यराज्यसंविधान')), tasks());
   if (!seen[0].includes('र')) say((await kit.page.evaluate(() => window.heard)).join(' | '));
 });
 

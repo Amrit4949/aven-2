@@ -6,7 +6,7 @@ import { readTodos, tickTodo, useTodos } from '../state/todos';
 import { Tick } from '../ui/controls';
 
 export function NoteTodoList() {
-  const notes = useTodos((s) => s.notes);
+  const { notes, more } = useTodos();
   const openNote = useApp((s) => s.openNote);
   useEffect(() => void readTodos(true), []);
   // Something was done to notes while the page is open.
@@ -18,6 +18,12 @@ export function NoteTodoList() {
       <h2>
         In your notes <span className="tnum">{count}</span>
       </h2>
+      {more > 0 && (
+        <p className="todos-more">
+          From the 200 notes changed last. {more === 1 ? '1 more note has' : `${more} more notes have`} open to-dos: to
+          see them all, search for has:open-todo.
+        </p>
+      )}
       {notes.map((note) => (
         <div className="card note-todos" key={note.noteId}>
           <button type="button" className="note-todos-name" onClick={() => openNote(note.noteId)}>

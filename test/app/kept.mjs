@@ -123,6 +123,34 @@ check(
   JSON.stringify([row(home).text, boxes(home)]),
 );
 
+// ---- the other way round: ticked in the note while one types in it ----------------------------------------
+await kit.open('Economy plan');
+const box = page().locator('.note li', { hasText: 'Read the budget' }).locator('input[type="checkbox"]');
+await atEndOf('Money and banking');
+await page().keyboard.type(' and');
+await box.click(); // at once, before the letters are on disk
+await go('Tasks');
+check(
+  'opened again in the note, it is on the page',
+  await until(async () => (await card('Economy plan').count()) === 1),
+);
+await back('Economy plan');
+await atEndOf('Money and banking');
+await page().keyboard.type(' trade');
+await box.click();
+await page().locator('.note p', { hasText: 'Money and banking' }).click();
+await page().keyboard.press('End');
+await page().keyboard.type(' too');
+await go('Tasks');
+await card('Polity plan').waitFor();
+await wait(300);
+check('ticked in the note, it is not on the page', (await card('Economy plan').count()) === 0);
+check(
+  'and what was typed before and after it is stored',
+  row(home).text.startsWith('Money and banking in India today and trade too\n') && boxes(home) === 'x Read the budget',
+  JSON.stringify([row(home).text, boxes(home)]),
+);
+
 // ---- the words of the to-do typed and at once ticked: two steps ------------------------------------------
 const quick = await kit.make('Quick plan', [p(t('Quick')), list(todo('Read'))]);
 await kit.open('Quick plan');
@@ -210,7 +238,7 @@ for (const calls of [['tickTodo'], ['readNote'], ['readNote', 'tickTodo', 'saveN
 // ---- a large note is kept, and one types a task ----------------------------------------------------------
 const cell = (text) => ({ type: 'tableCell', content: [p(t(text))] });
 const sentence =
-  'The governor acts on the advice of the council of ministers, save in a few. राज्यपाल सामान्यतः मंत्रिपरिषद की सलाह पर कार्य करता है।';
+  'The governor acts on the advice of the council of ministers, save in a few matters (Article 163). राज्यपाल सामान्यतः मंत्रिपरिषद की सलाह पर कार्य करता है।';
 const table = (i) => ({
   type: 'table',
   content: [0, 1, 2, 3].map((r) => ({

@@ -12,10 +12,19 @@ const check = (name, ok, more = '') => {
   if (!ok) bad += 1;
   process.stdout.write(`${ok ? 'ok  ' : 'BAD '} ${name}${ok ? '' : `  ${more}`}\n`);
 };
-/** The clock of the window is India's, whatever the machine's. */
+/** The clock of the window is India's: that of the machine where it stands there (GitHub's Windows machine is put
+    there for the tests, as the owner's computer is), else as the browser is told. */
+const offset = () => page.evaluate(() => new Date().getTimezoneOffset());
 const inIndia = async () => {
-  const session = await page.context().newCDPSession(page);
-  await session.send('Emulation.setTimezoneOverride', { timezoneId: 'Asia/Kolkata' });
+  const own = await offset();
+  if (process.env.GITHUB_ACTIONS && process.platform === 'win32')
+    check('the window follows the clock of Windows, which stands in India', own === -330, String(own));
+  if (own !== -330) {
+    process.stdout.write(`     the window's own clock was ${own} minutes from London; it is told to be in India\n`);
+    const session = await page.context().newCDPSession(page);
+    await session.send('Emulation.setTimezoneOverride', { timezoneId: 'Asia/Kolkata' });
+  }
+  check('the clock of the window is that of India', (await offset()) === -330, String(await offset()));
 };
 await inIndia();
 
@@ -91,6 +100,8 @@ check(
 );
 await add('Money bill 110');
 check('what only looks like a day stays', stored('Money bill 110')?.dueOn === null);
+await add('Revise chapter 3/4');
+check('chapters 3 and 4 are no day', stored('Revise chapter 3/4')?.dueOn === null);
 await field.fill('Practice set 5');
 await page.locator('.tasks-page [aria-label="Day"]').first().click();
 await page.locator('.day-menu [role^="menuitem"]', { hasText: 'Today' }).click();
@@ -499,6 +510,7 @@ check(
   await textsOf('Today'),
 );
 await clock('2027-01-01T00:05:00+05:30');
+check('and the window still runs on the clock of India', (await offset()) === -330);
 check(
   'at five past midnight it is late',
   await until(async () => (await textsOf('Late')).includes('Due on the last day'), 8000),

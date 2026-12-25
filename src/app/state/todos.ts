@@ -14,7 +14,8 @@ export interface TodoNote {
   title: string;
   items: (NoteTodos['items'][number] & { done: boolean })[];
 }
-export const useTodos = create<{ notes: TodoNote[] | null }>(() => ({ notes: null }));
+/** `more`: so many notes with open to-dos are not listed, because the page reads those changed last. */
+export const useTodos = create<{ notes: TodoNote[] | null; more: number }>(() => ({ notes: null, more: 0 }));
 
 const same = (a: TodoNote['items'][number], b: TodoNote['items'][number]) => a.place === b.place && a.text === b.text;
 
@@ -45,10 +46,10 @@ export async function readTodos(opened: boolean): Promise<void> {
   }
   // What was typed a moment ago is read too.
   await flushAll();
-  const now = await library.noteTodos();
+  const [now, more] = await Promise.all([library.noteTodos(), library.moreTodoNotes()]);
   if (mine !== asked) return;
   const was = useTodos.getState().notes;
-  useTodos.setState({ notes: merged(opened ? [] : (was ?? []), now) });
+  useTodos.setState({ notes: merged(opened ? [] : (was ?? []), now), more });
 }
 
 function mark(noteId: string, place: number, text: string, done: boolean): void {

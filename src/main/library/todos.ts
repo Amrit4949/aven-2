@@ -44,6 +44,14 @@ export class Todos extends Attach {
       .filter((n) => n.items.length);
   }
 
+  /** How many more notes have open to-dos than `noteTodos` reads. */
+  moreTodoNotes(): number {
+    const { n } = this.one<{ n: number }>(
+      "SELECT count(*) AS n FROM notes WHERE trashedAt IS NULL AND has LIKE '% open-todo %'",
+    )!;
+    return Math.max(0, n - MOST);
+  }
+
   /** Ticks a to-do, or takes its tick off. False: it is not to be found any more, and nothing was changed. */
   tickTodo(noteId: string, place: number, text: string, done: boolean): boolean {
     return this.tx(() => {

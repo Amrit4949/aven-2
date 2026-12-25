@@ -90,6 +90,11 @@
 .task-day:hover {
   background: var(--hover);
 }
+.todos-more {
+  margin: 0 0 8px;
+  font-size: 12px;
+  color: var(--text-2);
+}
 .note-todos + .note-todos {
   margin-top: 12px;
 }

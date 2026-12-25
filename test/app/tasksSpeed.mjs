@@ -55,6 +55,10 @@ process.stdout.write(`     the Tasks page: ${first} ms the first time, then ${ag
 check('the page opens in under 200 ms', first < 200, `${first} ms`);
 check('and the second time under 50', Math.min(...again) < 50, `${again.join()} ms`);
 check('200 notes are listed at the most', (await page.locator('.note-todos').count()) === 200);
+check(
+  'and the page says how many notes more have some',
+  (await page.locator('.todos-more').textContent()).includes('100 more notes have open to-dos'),
+);
 check('and reading them changed nothing', all() === untouched);
 check('no error in the window', trouble.length === 0, trouble.join(' | ').slice(0, 600));
 await app.close();
