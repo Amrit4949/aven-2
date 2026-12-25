@@ -34,7 +34,7 @@ Phase 09 is built, steps 1 to 7, on the branch `phase-09`, and waits for its rev
 **Decided, where the phase text left room, two rules clashed, or it did not work as written.**
 
 - **A picture of more than 25 million dots is made smaller in a hidden window, not with `nativeImage`.** That works only in the main process and held it for 0.6 to 0.9 s, typed letters with it, against the 50 ms rule. Now 8 to 17 ms.
-- **Only the plain SIMD core is shipped, not the "relaxed" one.** The relaxed one may work out other numbers on another processor. On GitHub's Linux machine a heading word of two made-up slides was not found, while every word was found here; that this core was the cause is likely and not proven.
+- **Only the plain SIMD core is shipped, not the "relaxed" one,** whose results may differ from one processor to another. It was first thought to be why two words were missed on GitHub's Linux machine; it is not.
 - `tesseract.js` 7.0.0 loads the large core under Node whatever it is told. A one-line stand-in under each of those names hands on to the `-lstm` one, so that only those are shipped. The installer is 119.9 MB, 7 MB more than before.
 - Two columns beside `readAt`: `tries` (three failures and a picture is given up) and `fixedAt` (words the owner typed, which no reading, later import or mending with an older row writes over).
 - Words the old Aven had read count as read and stay as they are, signs and all. Only what is read now is cleaned.

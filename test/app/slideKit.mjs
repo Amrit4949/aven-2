@@ -58,18 +58,20 @@ export async function slide(app, what, size = [1100, 620]) {
     ids of both. */
 export async function slideNote(app, page, what, title, more = {}) {
   const png = await slide(app, what);
-  return page.evaluate(
-    async ([data, name, more]) => {
-      const bytes = Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
-      const file = await window.aven.ask('file.add', [bytes, 'slide.png']);
-      const picture = { type: 'picture', attrs: { id: file.id } };
-      const note = await window.aven.call('createNote', [
-        { title: name, doc: { type: 'doc', content: [{ type: 'paragraph', content: [picture] }] }, ...more },
-      ]);
-      return { note: note.id, file: file.id };
-    },
-    [png.toString('base64'), title, more],
-  );
+  return page
+    .evaluate(
+      async ([data, name, more]) => {
+        const bytes = Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
+        const file = await window.aven.ask('file.add', [bytes, 'slide.png']);
+        const picture = { type: 'picture', attrs: { id: file.id } };
+        const note = await window.aven.call('createNote', [
+          { title: name, doc: { type: 'doc', content: [{ type: 'paragraph', content: [picture] }] }, ...more },
+        ]);
+        return { note: note.id, file: file.id };
+      },
+      [png.toString('base64'), title, more],
+    )
+    .then((ids) => ({ ...ids, png }));
 }
 
 /** Which of these words do not find the note: their numbers only, never a word. */

@@ -61,7 +61,8 @@ const box = page.getByRole('dialog', { name: 'Words in this picture' });
 const field = box.locator('textarea');
 await field.waitFor();
 const shown = await field.inputValue();
-const clip = () => app.evaluate(({ clipboard }) => clipboard.readText());
+// Windows ends each line on its clipboard with two signs, as its programs expect.
+const clip = () => app.evaluate(async ({ clipboard }) => (await clipboard.readText()).replaceAll('\r\n', '\n'));
 check('“Copy text” shows the words read', shown.length > 20 && shown === read(file).words);
 check('and puts them on the clipboard', await until(async () => (await clip()) === shown));
 // Typed over: kept, found, and the note as it was. Hindi is typed too.
@@ -181,6 +182,9 @@ for (const [what, title] of [
   const made = note(ids.note);
   check(`the ${what} slide is read`, await wait(ids.file));
   missed = await notFound(page, SLIDES[what].words, ids.note);
+  // For one run: the made-up slide as this machine drew it, to read it again elsewhere. Never what was read.
+  if (missed.length && process.env.GITHUB_ACTIONS)
+    process.stdout.write(`SLIDE ${what} ${ids.png.toString('base64')}\n`);
   check(`each word on it finds its note`, !missed.length, `not found: ${missed}`);
   check('and its note is as it was', note(ids.note) === made);
 }

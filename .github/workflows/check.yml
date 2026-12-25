@@ -22,7 +22,8 @@ defaults:
 jobs:
   linux:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # The app tests take about 15 minutes, with the reading of pictures among them.
+    timeout-minutes: 25
     steps:
       # Nothing is run for a push that changes only docs/ or .md files. On main, by hand, and with
       # [windows] or [keep] in the message everything runs. The commit before the push must have
@@ -103,7 +104,7 @@ jobs:
   windows:
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[windows]')
     runs-on: windows-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
