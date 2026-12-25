@@ -34,7 +34,7 @@ Phase 09 is built, steps 1 to 7, on the branch `phase-09`, and waits for its rev
 **Decided, where the phase text left room, two rules clashed, or it did not work as written.**
 
 - **A picture of more than 25 million dots is made smaller in a hidden window, not with `nativeImage`.** That works only in the main process and held it for 0.6 to 0.9 s, typed letters with it, against the 50 ms rule. Now 8 to 17 ms.
-- **Only the plain SIMD core is shipped, not the "relaxed" one,** whose results may differ from one processor to another. It was first thought to be why two words were missed on GitHub's Linux machine; it is not.
+- **Only the plain SIMD core is shipped, not the "relaxed" one,** whose results may differ from one processor to another. Here both gave the same words on the made-up slides, as fast.
 - `tesseract.js` 7.0.0 loads the large core under Node whatever it is told. A one-line stand-in under each of those names hands on to the `-lstm` one, so that only those are shipped. The installer is 119.9 MB, 7 MB more than before.
 - Two columns beside `readAt`: `tries` (three failures and a picture is given up) and `fixedAt` (words the owner typed, which no reading, later import or mending with an older row writes over).
 - Words the old Aven had read count as read and stay as they are, signs and all. Only what is read now is cleaned.
@@ -62,7 +62,7 @@ Phase 09 is built, steps 1 to 7, on the branch `phase-09`, and waits for its rev
 **Checks, with their real results.**
 
 - 52dfc61 on Linux here, with the old Electron and the old page's letters: `npm run check` green, 369 quick tests and 1 skipped, all app parts with `slides` and `readSpeed`, new.
-- The same code on GitHub's Linux (run 51836677039) was red in `slides.mjs`: one heading word on each of two slides was not found (see "Decided"). The code after it has 370 quick tests, and `slides`, `quiet`, `readSpeed`, `hindi` and `realSearch` (made-up folder) were run here, green.
+- The same code and the two after it were red on GitHub's Linux in `slides.mjs`: one heading word on each of two slides was not found. **The cause was the test:** the slide was photographed before its bold Hindi letters had loaded, and on that machine, which has no other Hindi font, the heading showed empty boxes. Seen in the picture that machine drew, which gave the same misses here. The helper loads every font now.
 - 2,000 notes with 1,000 read pictures (`searchSpeed.mjs`), Linux here: a list of 200 in 11 to 34 ms, the box's 20 in 4 to 22, also for words that only pictures hold.
 - Typing while 50 slides are read (`readSpeed.mjs`), here: 455 letters, the slowest 19 ms, the main process busy 28 ms at most, the reader 168 MB at most.
 - The installed program was stood in for by a Linux copy packed with `app.asar` and the reader outside it: it read a slide and found every word.

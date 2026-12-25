@@ -41,7 +41,9 @@ export async function slide(app, what, size = [1100, 620]) {
       const win = new BrowserWindow({ show: false, width, height, webPreferences: { offscreen: true } });
       try {
         await win.loadURL(`data:text/html;base64,${Buffer.from(page).toString('base64')}`);
-        await win.webContents.executeJavaScript('document.fonts.ready.then(() => 1)');
+        // Each of the slide's own fonts, whether anything was laid out with it yet or not: a picture taken before
+        // the bold Hindi letters had come showed empty boxes in the heading, on a machine with no other Hindi font.
+        await win.webContents.executeJavaScript('Promise.all([...document.fonts].map((f) => f.load())).then(() => 1)');
         win.webContents.debugger.attach();
         const shot = await win.webContents.debugger.sendCommand('Page.captureScreenshot', { format: 'png' });
         return shot.data;
@@ -58,20 +60,18 @@ export async function slide(app, what, size = [1100, 620]) {
     ids of both. */
 export async function slideNote(app, page, what, title, more = {}) {
   const png = await slide(app, what);
-  return page
-    .evaluate(
-      async ([data, name, more]) => {
-        const bytes = Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
-        const file = await window.aven.ask('file.add', [bytes, 'slide.png']);
-        const picture = { type: 'picture', attrs: { id: file.id } };
-        const note = await window.aven.call('createNote', [
-          { title: name, doc: { type: 'doc', content: [{ type: 'paragraph', content: [picture] }] }, ...more },
-        ]);
-        return { note: note.id, file: file.id };
-      },
-      [png.toString('base64'), title, more],
-    )
-    .then((ids) => ({ ...ids, png }));
+  return page.evaluate(
+    async ([data, name, more]) => {
+      const bytes = Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
+      const file = await window.aven.ask('file.add', [bytes, 'slide.png']);
+      const picture = { type: 'picture', attrs: { id: file.id } };
+      const note = await window.aven.call('createNote', [
+        { title: name, doc: { type: 'doc', content: [{ type: 'paragraph', content: [picture] }] }, ...more },
+      ]);
+      return { note: note.id, file: file.id };
+    },
+    [png.toString('base64'), title, more],
+  );
 }
 
 /** Which of these words do not find the note: their numbers only, never a word. */

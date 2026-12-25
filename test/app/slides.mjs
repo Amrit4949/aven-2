@@ -182,9 +182,6 @@ for (const [what, title] of [
   const made = note(ids.note);
   check(`the ${what} slide is read`, await wait(ids.file));
   missed = await notFound(page, SLIDES[what].words, ids.note);
-  // For one run: the made-up slide as this machine drew it, to read it again elsewhere. Never what was read.
-  if (missed.length && process.env.GITHUB_ACTIONS)
-    process.stdout.write(`SLIDE ${what} ${ids.png.toString('base64')}\n`);
   check(`each word on it finds its note`, !missed.length, `not found: ${missed}`);
   check('and its note is as it was', note(ids.note) === made);
 }
