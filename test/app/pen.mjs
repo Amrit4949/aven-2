@@ -150,6 +150,17 @@ await one(
   () => stroke(line([inside[0] + 80, inside[1] - 20], [inside[0] + 80, inside[1] + 40], 20), { kind: 'pen' }),
   async () => (await boxes())[0].attrs.ink.length === 1,
 );
+// Three lines, rubbed out in one go.
+await tool('Pen');
+const rows = [0, 1, 2].map((i) => inside[1] + 60 + i * 30);
+for (const y of rows) await stroke(line([inside[0] + 300, y], [inside[0] + 420, y + 4]), { kind: 'pen' });
+await tool('Eraser');
+await one(
+  'what one press rubs out',
+  () => stroke(line([inside[0] + 360, rows[0] - 20], [inside[0] + 364, rows[2] + 20], 60), { kind: 'pen' }),
+  async () => (await boxes())[0].attrs.ink.length === 2,
+);
+for (let i = 0; i < 3; i += 1) await undo();
 await tool('Pen');
 await one(
   'the other end of the pen rubs out while it is turned',

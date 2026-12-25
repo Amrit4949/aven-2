@@ -1,5 +1,7 @@
 /* The clear sheet that lies over the note while the pen is on, and takes the pointer. */
 
+import type { Node as PMNode } from '@tiptap/pm/model';
+import type { Transaction } from '@tiptap/pm/state';
 import type { EditorView } from '@tiptap/pm/view';
 import { meaningOf } from '../../shared/ink/match';
 import { MOST_STROKES, UNIT, WIDE } from '../../shared/ink/box';
@@ -19,6 +21,8 @@ interface Stroke {
   touch: boolean;
   /** Rubbing out: the eraser, or the pen turned round. */
   rub: boolean;
+  /** The first change it made as it rubbed, and the note after the last one. */
+  rubbed?: { first: Transaction; doc: PMNode };
   /** The box it began in; it stays in it. */
   box: string | null;
   points: Point[];
@@ -88,7 +92,12 @@ export function penSheet(view: EditorView, say: Say) {
       : pen().hide
         ? null
         : eraseAt(view, x, y);
-    if (tr) view.dispatch(tr);
+    if (!tr) return;
+    // All that goes in one press comes back with one undo.
+    const before = now?.rubbed?.doc === view.state.doc ? now.rubbed.first : null;
+    if (before) tr.setMeta('appendedTransaction', before).setMeta('joined', true);
+    view.dispatch(tr);
+    if (now) now.rubbed = { first: before ?? tr, doc: view.state.doc };
   };
 
   /** A box that holds very many strokes: said, with a new one below it. */
