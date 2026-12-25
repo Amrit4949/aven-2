@@ -1,11 +1,12 @@
 /* Places to write a few words down that belong to no note. With more than one, small tabs stand over them. */
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { PAD, padsOf, type Pad } from '../../shared/pads';
 import { useApp } from '../state/app';
 import { IconButton } from '../ui/controls';
 import { Menu } from '../ui/Menu';
 import { Popover, useLayer, useMenu } from '../ui/layers';
+import { onlyWindowLeft } from '../ui/onlyWindowLeft';
 import { useKept } from './useKept';
 
 /** Changes the pads as they are at this moment, not as they were when the page was drawn. */
@@ -126,6 +127,11 @@ function Words({ pad }: { pad: Pad }) {
 
 function Name({ pad, done }: { pad: Pad; done: () => void }) {
   const [title, setTitle] = useState(pad.title);
+  const field = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    field.current?.focus();
+    field.current?.select();
+  }, []);
   useLayer(done); // Escape leaves the name as it was
   const keep = () => {
     if (title.trim()) put(pad.id, { title: title.trim() });
@@ -134,12 +140,13 @@ function Name({ pad, done }: { pad: Pad; done: () => void }) {
   return (
     <input
       className="pad-tab"
-      autoFocus
-      onFocus={(e) => e.target.select()}
+      ref={field}
       value={title}
       aria-label="Name of this scratch pad"
       onChange={(e) => setTitle(e.target.value)}
-      onBlur={keep}
+      onBlur={(e) => {
+        if (!onlyWindowLeft(e)) keep();
+      }}
       onKeyDown={(e) => {
         e.stopPropagation();
         if (e.key === 'Enter' && !e.nativeEvent.isComposing) keep();

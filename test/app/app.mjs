@@ -63,3 +63,10 @@ export async function startApp(
   await page.waitForSelector('.window', { timeout: patience });
   return { app, page, trouble };
 }
+
+/** Playwright tells every page that it has the focus, always: a page under test never hears that another window
+    took it. After this call it hears it, as on the owner's computer. */
+export async function realFocus(page) {
+  const session = await page.context().newCDPSession(page);
+  await session.send('Emulation.setFocusEmulationEnabled', { enabled: false });
+}

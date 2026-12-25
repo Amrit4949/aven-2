@@ -7,6 +7,7 @@ import { IconButton } from '../ui/controls';
 import { Icon } from '../ui/Icon';
 import type { IconName } from '../ui/icons';
 import { menuAt, useLayer, type Anchor } from '../ui/layers';
+import { onlyWindowLeft } from '../ui/onlyWindowLeft';
 
 interface Props {
   icon: IconName;
@@ -101,7 +102,9 @@ export function RenameRow({
             e.preventDefault();
             end(true, true);
           }}
-          onBlur={() => end(true, false)}
+          onBlur={(e) => {
+            if (!onlyWindowLeft(e)) end(true, false);
+          }}
         />
       </div>
     </div>

@@ -1,0 +1,38 @@
+name: probe
+
+# For the review of phase 05 only: why a quick test once took 28 s on this machine. Taken away again after it.
+on:
+  push:
+    branches: [phase-05]
+
+permissions:
+  contents: read
+
+jobs:
+  slow:
+    if: contains(github.event.head_commit.message, '[probe]')
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: What watches the disk
+        shell: pwsh
+        run: |
+          try { Get-MpComputerStatus | Format-List AntivirusEnabled, RealTimeProtectionEnabled, OnAccessProtectionEnabled } catch { "$_" }
+          try { Get-MpPreference | Format-List DisableRealtimeMonitoring, ExclusionPath } catch { "$_" }
+          "$env:TEMP"
+          Get-PhysicalDisk | Format-Table FriendlyName, MediaType, Size
+      - run: npx tsx test/probe.mts
+      - if: ${{ !cancelled() }}
+        run: |
+          npx tsx test/probe.mts watch 400 &
+          for i in 1 2 3; do date -u +%T.%N; npx vitest run 2>&1 | grep -E 'Duration|✓ test/|❯ test/|×|slow:|Error' | sed "s/^/$(date -u +%T) /"; done
+          wait
