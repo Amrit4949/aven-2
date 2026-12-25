@@ -4,7 +4,7 @@ Newest first. One entry per session: what works now, what was decided, what is o
 
 ## Next
 
-Phase 06, `docs/phases/06-paste-and-pictures.md`. Phase 05 is reviewed and in `main`. The owner's real library has not been brought in yet: "On the owner's computer" in the review of phase 03 does it for phases 02 and 03 together.
+Review phase 06 with `docs/review.md`, with the stronger model. It is built, on the branch `phase-06`, and not yet in `main`. Then phase 07, `docs/phases/07-drawing.md`. The owner's real library has not been brought in yet: "On the owner's computer" in the review of phase 03 does it for phases 02 and 03 together.
 
 ## Open points
 
@@ -19,6 +19,64 @@ Phase 06, `docs/phases/06-paste-and-pictures.md`. Phase 05 is reviewed and in `m
 - A link cannot stand in the visible line of a hidden answer: that line holds words only (phase 05).
 - Words are lit after `Ctrl+K`, not after the filter of the list (phase 05).
 - Comments cannot be put on cells chosen in a table, nor on a picture: no button is shown then, and the key does nothing (phase 05).
+
+## Phase 06: pasting, pictures and files (25 December 2026)
+
+**Works now.** Steps 1 to 7.
+
+- `Ctrl+V`: from Aven as it was; HTML (web, Word, Excel, chats, mail) cleaned into headings, lists, tables, bold, highlights and links; a screenshot or picture file as a picture, with a grey box while it is written; other files as chips; Markdown read as such; else a line each. `Ctrl+Shift+V` always plain. Dropping does the same, also on the empty page below the words.
+- Text that a PDF broke is tidied as a step of its own, with "Undo" in the toast; with the setting off (Settings, Writing) the toast offers "Tidy up". "Tidy up" also under the toolbar's More.
+- Copying keeps highlights, colours, sizes, table borders, open answers and up to ten pictures for Word, Docs and mail; as plain text "-" and tabs. Right press: Cut, Copy, Paste, Paste as plain text.
+- A chosen picture: 25 to 100 %, caption, large view (wheel, drag, arrows, Escape), draw on it, copy, save as, delete; the same by right press.
+- Web pictures, pasted or in old notes, are chips. "Get it", "Get all" and "Remove all chips"; nothing is fetched without a press. Each got one is kept in the library and keeps its address; a chip says why one did not come.
+- Files: Insert, "Picture" and "File"; a chip with name and size; a press opens a copy from `userData/Opened`; programs are only saved; up to 200 MB.
+- A push of text only runs no tests (`check.yml`). Seen: the push of da6d5a2 skipped every step.
+
+**Words, times, versions.** Opening notes with web pictures, looking large, going to the next picture, opening a file, copying and saving were held against `doc`, `rev`, `updatedAt` and versions, also on about 500 notes brought in from a made-up old library (`figures.mjs`, `webPictures.mjs`, `keptFiles.mjs`): nothing changed. A picture that could not be got changes no note.
+
+**On the owner's real notes** (run by the owner's session, `test/app/realPaste.mjs`, numbers only, 9 of 11 notes; 2 are in the trash). At 063857a: opening and looking large changed nothing; "Tidy up" kept every letter in 6 notes it changed, and one undo brought exactly what was there; all 9 copied whole and pasted into an empty note with every letter there, the newspaper note with its 35 web pictures in 140 of 140 blocks as they were. Two notes differ in one block each: a numbered list comes back saying "starts at 1", which it did. `realInk.mjs` there: the 34 strokes placed as in phase 03 (0.92, sure). "Get it" was not pressed: it would have asked the newspaper's site.
+
+**Decided, where the phase text left room or two rules clashed.**
+
+- More kinds count as programs than the phase lists (`src/shared/files.ts`), since each can run something.
+- "Opened" is emptied of the copies Aven made, but not of one that was changed there: it holds someone's work.
+- Why a web picture did not come is kept beside the notes (setting `pictureFails`), not in the note, so that failing changes no note. It is still said after a new start.
+- "Get all" puts all that came in together, as one step of undo, when the last has answered (15 seconds at most for a slow one). A picture known from its width to be under 32 px is not asked for; one found small after getting it stays a chip and is not kept.
+- "Remove all chips" stands with "Get all" in a line above the note, when there are two or more.
+- Plain text is Markdown with two kinds of sign, or with a table's line of dashes.
+- Tidying by itself is for plain text and short pasted paragraphs, never for `Ctrl+Shift+V` (the toast offers it).
+- A coloured table cell keeps a cell colour, not a highlight.
+- The toolbar's More is always there. In a window 1360 wide, undo, redo, letter size, x² x₂, quote and code are now in it (the phase's ranks); their keys are unchanged.
+- "Copy" of a picture includes its pen marks; "Save as" writes the file as it came.
+
+**Found and mended on the way.**
+
+- Two parts of the note view had one React key: one press put in two pictures.
+- A press on a button above the note took the keys, so `Ctrl+Z` did nothing.
+- A web picture that came while the pen was on would have been written past the editor, and the next save would have made a second copy of the note.
+- **Found by the real notes:** copying a picture that is a link and pasting it added "Picture" and the caption to the note as words. `figures.mjs` now copies, pastes and compares every kind of thing and every made-up old note.
+
+**Checks, with their real results.**
+
+- Linux, here, on the state of 063857a with one note added to the docs: `npm run check` with the old page's letters (types, lint, 243 quick tests and 1 skipped, all app parts) and `prettier --check`, all good. Without those letters one check of `old-ink` is red on this kind of machine (403 of 412), as written before.
+- Run 51733106646 (6a25777): Linux green. Windows red in one test, `hand.mjs`: it waited for Undo in the toolbar, which is under More now. It rests the mouse on Bold since; the check is the same. The installer steps had not run.
+- **Run 51735245421 (be392be, the last with code or tests): Linux, Windows and report green.** 243 quick tests and 1 skipped, all app parts, the new `paste`, `webPictures`, `figures` and `keptFiles` among them and `hand`, installer, installed app. Its installer is there until 26 December 2026 only.
+- A picture of 11 MB appeared after 196 ms here, and on Windows after 396 ms in one run and 1,278 ms in the other; in that one the machine's disk stood still for up to 1.5 s. The test allows 1.5 s, so it can be red on a slow day there.
+- Of the pictures of the new screens, White at 1360 and 683, Dark at 683 and 1360 and Paper at 1360 were looked at here, and three of the first Windows run.
+- About 150 GitHub minutes were used, Windows counted twice: 16 Linux jobs, most after a push of code, and the two Windows runs.
+
+**Not proven.**
+
+- No real Word, Excel, browser, PDF reader or chat: the clipboard texts in `test/fixtures/paste` are made up.
+- Win+Shift+S; files dragged or copied from the real Explorer (the tests make the events); opening a file with the computer's own program (answered by the test); a real web site (a server of the test).
+- Windows' own Hindi input method, and screens at 125 or 150 per cent.
+- Nothing on the owner's computer, and no real old library brought in there.
+
+**Left open.**
+
+- `Ctrl+C` on a chosen picture gives HTML with the picture inside; a program that takes pictures only needs "Copy" from the picture's own bar.
+- A picture Word names by a file on its disk cannot come with the text; a toast says so.
+- A part file of a large file may stay in `Library/files` if the power goes while it is written.
 
 ## Review of phase 05 (25 December 2026)
 
