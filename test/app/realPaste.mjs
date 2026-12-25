@@ -77,7 +77,14 @@ try {
   /** A note without its ids and without what is only said when it is not the usual; empty lines at the end left out.
       A link also says how it opens, once the editor has saved it. */
   const bare = (node) => {
-    const usual = { colspan: 1, rowspan: 1, folded: false, target: '_blank', rel: 'noopener noreferrer nofollow' };
+    const usual = {
+      colspan: 1,
+      rowspan: 1,
+      folded: false,
+      target: '_blank',
+      rel: 'noopener noreferrer nofollow',
+      start: 1,
+    };
     const attrs = Object.entries(node.attrs ?? {})
       .filter(([k, v]) => k !== 'bid' && k !== 'open' && v !== null && v !== '' && v !== usual[k])
       .sort();

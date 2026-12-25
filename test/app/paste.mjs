@@ -286,7 +286,8 @@ await page.keyboard.press('Control+c');
 const clip = await kit.app.evaluate(async ({ clipboard }) => {
   const [item] = await clipboard.read();
   const html = item?.types.includes('text/html') ? await (await item.getType('text/html')).text() : '';
-  return { html, text: await clipboard.readText() };
+  // Windows ends the lines of its clipboard its own way.
+  return { html, text: (await clipboard.readText()).replace(/\r\n/g, '\n') };
 });
 check(
   'the HTML has the looks as styles, table borders, the answer open and the picture inside',
