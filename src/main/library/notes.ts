@@ -11,11 +11,11 @@ import type { SQLInputValue } from 'node:sqlite';
 import { deflateRawSync, inflateRawSync } from 'node:zlib';
 import { cutsPenWork, readFacts } from '../../shared/doc/read';
 import { emptyDoc, type NoteDoc } from '../../shared/doc/types';
+import { withoutSigns, type Found } from '../../shared/search/found';
 import { NO_NOTE } from '../../shared/trouble';
 import { INBOX, type Row } from './base';
 import { Places } from './places';
 import { copyName, makeCopy } from './safety';
-import { likeInside, question, type Sort, type Where } from './search';
 import { writeWhole } from './whole';
 
 /** How one note's page looks. `size` is the text size in px on the 16 px scale. */
@@ -39,6 +39,8 @@ export interface NoteHead {
   trashedAt: number | null;
   rev: number;
   tags: string[];
+  /** Why the note was found; only in the answer to typed words. */
+  found?: Found;
 }
 export interface Note extends NoteHead {
   doc: NoteDoc;
@@ -272,9 +274,9 @@ export class Notes extends Places {
     this.run(
       'INSERT INTO find (noteId, title, body, extra) VALUES (?, ?, ?, ?)',
       id,
-      title.normalize('NFC'),
-      f.text.normalize('NFC'),
-      extra,
+      withoutSigns(title.normalize('NFC')),
+      withoutSigns(f.text.normalize('NFC')),
+      withoutSigns(extra),
     );
     this.changed('note', id);
   }
@@ -475,48 +477,6 @@ export class Notes extends Places {
       this.keepVersion(noteId, now.updatedAt, now.title, JSON.stringify(now.doc), 'before going back');
       return this.saveNote(noteId, { doc, title }, now.rev);
     });
-  }
-
-  // ---- lists and search ----------------------------------------------------------------------
-
-  list(where: Where = {}, sort: Sort = 'updated', limit = 200, offset = 0): { notes: NoteHead[]; total: number } {
-    const q = this.found(where, sort);
-    const rows = this.all<Row>(
-      `SELECT ${HEAD} FROM ${q.from} WHERE ${q.cond} ORDER BY ${q.order} LIMIT ? OFFSET ?`,
-      ...q.values,
-      limit,
-      offset,
-    );
-    return { notes: rows.map((r) => this.head(r)), total: q.total };
-  }
-
-  /** Every note of a list, also those not shown yet: what "choose all" chooses. */
-  listIds(where: Where = {}, sort: Sort = 'updated'): string[] {
-    const q = this.found(where, sort);
-    return this.all<{ id: string }>(`SELECT n.id FROM ${q.from} WHERE ${q.cond} ORDER BY ${q.order}`, ...q.values).map(
-      (r) => r.id,
-    );
-  }
-
-  /** The one question behind a list: from where, with what, in which order, and how many there are. */
-  private found(where: Where, sort: Sort) {
-    const q = question(where, sort, this.now());
-    const listed = where.byTimeOnly || where.trashed ? q.order : `n.pinnedAt IS NULL, ${q.order}`;
-    const ask = (from: string, and: string[], values: SQLInputValue[], order: string) => {
-      const cond = and.join(' AND ');
-      // Counted by itself: counted beside the rows, every row's words were read, only to be left out again.
-      const total = this.one<{ n: number }>(`SELECT count(*) AS n FROM ${from} WHERE ${cond}`, ...values)?.n ?? 0;
-      return { from, cond, values, order, total };
-    };
-    if (!q.match) return ask('notes n', q.and, q.values, listed);
-    const best =
-      '(SELECT noteId, bm25(find, 0, 8, 1, 0.5) AS score FROM find WHERE find MATCH ?) f JOIN notes n ON n.id = f.noteId';
-    const found = ask(best, q.and, [q.match, ...q.values], where.keepOrder ? listed : 'f.score, n.updatedAt DESC');
-    if (found.total) return found;
-    // Nothing begins with these words: look inside words too ("stitution" finds "constitution").
-    const inside = q.insideWords.map(() => "(n.text LIKE ? ESCAPE '\\' OR n.title LIKE ? ESCAPE '\\')");
-    const likes = q.insideWords.flatMap((w) => [likeInside(w), likeInside(w)]);
-    return ask('notes n', [...q.and, ...inside], [...q.values, ...likes], where.keepOrder ? listed : q.order);
   }
 
   // ---- files ---------------------------------------------------------------------------------

@@ -25,6 +25,9 @@ export interface Question {
   order: string;
   match: string;
   insideWords: string[];
+  unknown: string[];
+  /** Whether anything typed narrows the notes down. */
+  narrows: boolean;
 }
 
 const ORDER: Record<Sort, string> = {
@@ -36,8 +39,15 @@ const quote = (s: string) => `"${s.replace(/"/g, '""')}"`;
 const hasLetter = (s: string) => /[\p{L}\p{N}]/u.test(s);
 export const likeInside = (word: string) => `%${word.replace(/[\\%_]/g, '\\$&')}%`;
 
-export function question(where: Where, sort: Sort, now: number): Question {
+/** With `known`, words the search does not know are left out. */
+export function question(where: Where, sort: Sort, now: number, known = false): Question {
   const q = parseQuery(where.query ?? '', now);
+  if (known) {
+    const understood = (w: string) => !q.unknown.includes(w);
+    q.words = q.words.filter(understood);
+    q.phrases = q.phrases.filter(understood);
+    q.not = q.not.filter(understood);
+  }
   const trashed = where.trashed || q.is.includes('trashed');
   const and = [`n.trashedAt IS ${trashed ? 'NOT ' : ''}NULL`];
   const values: SQLInputValue[] = [];
@@ -52,6 +62,7 @@ export function question(where: Where, sort: Sort, now: number): Question {
   if (where.clips) need("n.kind = 'clip'");
   if (where.tag)
     need("n.id IN (SELECT noteId FROM note_tags WHERE tag = ? OR tag LIKE ? || '/%')", where.tag, where.tag);
+  const given = and.length;
   if (where.pinned || q.is.includes('pinned')) need('n.pinnedAt IS NOT NULL');
   if (q.is.includes('untagged')) need('n.id NOT IN (SELECT noteId FROM note_tags)');
   if (q.is.includes('clip')) need("n.kind = 'clip'");
@@ -59,10 +70,10 @@ export function question(where: Where, sort: Sort, now: number): Question {
   for (const w of q.not)
     need('n.id NOT IN (SELECT noteId FROM find WHERE find MATCH ?)', hasLetter(w) ? quote(w) : '"\u0001"');
   for (const t of q.tags)
-    need("n.id IN (SELECT noteId FROM note_tags WHERE lower(tag) = ? OR lower(tag) LIKE ? || '/%')", t, t);
-  for (const t of q.notTags) need('n.id NOT IN (SELECT noteId FROM note_tags WHERE lower(tag) = ?)', t);
+    need("n.id IN (SELECT noteId FROM note_tags WHERE fold(tag) = ? OR fold(tag) LIKE ? || '/%')", t, t);
+  for (const t of q.notTags) need('n.id NOT IN (SELECT noteId FROM note_tags WHERE fold(tag) = ?)', t);
   for (const n of q.notebooks)
-    need("n.notebookId IN (SELECT id FROM notebooks WHERE lower(name) LIKE '%' || ? || '%')", n);
+    need("n.notebookId IN (SELECT id FROM notebooks WHERE fold(name) LIKE '%' || ? || '%')", n);
   for (const h of [...q.has, ...q.highlight.map((c) => `hl:${c}`)]) need("n.has LIKE '% ' || ? || ' %'", h);
   for (const [column, span] of [
     ['updatedAt', q.updated],
@@ -74,5 +85,14 @@ export function question(where: Where, sort: Sort, now: number): Question {
   const terms = [...q.words.map((w) => `${quote(w)}*`), ...q.phrases.map(quote)].filter(hasLetter);
   // In the trash the last time of a note is when it was put there: what went together stands together, on top.
   const order = where.trashed && sort === 'updated' ? `n.trashedAt DESC, ${ORDER.updated}` : ORDER[sort];
-  return { and, values, order, match: terms.join(' AND '), insideWords: [...q.words, ...q.phrases] };
+  const match = terms.join(' AND ');
+  return {
+    and,
+    values,
+    order,
+    match,
+    insideWords: [...q.words, ...q.phrases].filter(hasLetter),
+    unknown: q.unknown,
+    narrows: Boolean(match) || and.length > given || q.is.includes('trashed'),
+  };
 }

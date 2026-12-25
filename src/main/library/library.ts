@@ -15,6 +15,7 @@ import { bareTag, type NewFile, type NewNote } from './notes';
 import { copyAs } from './safety';
 
 export * from './notes';
+export type { Listed, SavedSearch } from './lists';
 export type { InkCase, OldRow } from './ink';
 export type { TagChange } from './order';
 export type { LinkChoice, LinkFrom, LinkName } from './links';
@@ -306,6 +307,7 @@ export class Library extends Todos {
         }
         this.keepOld('search', query, JSON.stringify(query));
       }
+      if (added) this.changed('places');
       return added;
     });
   }

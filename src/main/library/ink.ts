@@ -8,7 +8,7 @@
 import type { DocNode, NoteDoc } from '../../shared/doc/types';
 import { letters, visible } from '../../shared/legacy/check';
 import { OLD_PAGE, type InkResult, type OldInkReport } from '../../shared/old';
-import { Notes } from './notes';
+import { Lists } from './lists';
 
 export interface OldRow {
   oldId: string;
@@ -35,7 +35,7 @@ export interface InkCase {
   done: boolean;
 }
 
-export class OldInk extends Notes {
+export class OldInk extends Lists {
   /** What is known of one old record: the first time it came, and each later time, the newest last. */
   oldRows(kind: string, oldId: string): OldRow[] {
     // One stretch of the key, so that not every old record is read; "A" is the sign after "@".

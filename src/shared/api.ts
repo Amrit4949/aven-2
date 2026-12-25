@@ -10,6 +10,9 @@ import type { BroughtIn, InkDone, LeaveOut, OldFrom, OldLook } from './old';
 export const LIBRARY_CALLS = [
   'list',
   'listIds',
+  'searches',
+  'saveSearch',
+  'removeSearch',
   'readNote',
   'createNote',
   'saveNote',

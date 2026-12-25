@@ -44,6 +44,14 @@ export const MIGRATIONS: string[] = [
   /* 2: the `rev` of the new note when it was brought, which tells whether it was changed here since. */ `
   ALTER TABLE legacy ADD COLUMN rev INTEGER;
   `,
+  /* 3: a removed saved search keeps its row. And the search index, made from the notes, loses the two signs that
+     mark found words: from here on they are never put into it. */ `
+  ALTER TABLE searches ADD COLUMN deletedAt INTEGER;
+  UPDATE find SET title = replace(replace(title, char(2), ' '), char(3), ' '),
+    body = replace(replace(body, char(2), ' '), char(3), ' '),
+    extra = replace(replace(extra, char(2), ' '), char(3), ' ')
+    WHERE instr(title || body || extra, char(2)) OR instr(title || body || extra, char(3));
+  `,
 ];
 
 /** The library was made by a later Aven than this one. Nothing in it may be touched. */

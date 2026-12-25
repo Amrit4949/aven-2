@@ -156,11 +156,12 @@ export class Places extends Base {
     });
   }
 
-  /** Puts spaces, notebooks or tags in this order. The Inbox always stands first. */
-  order(what: 'spaces' | 'notebooks' | 'tags', ids: string[]): void {
+  /** Puts spaces, notebooks, tags or saved searches in this order. The Inbox always stands first. */
+  order(what: 'spaces' | 'notebooks' | 'tags' | 'searches', ids: string[]): void {
     this.tx(() => {
       ids.forEach((id, i) => {
         if (what === 'tags') this.run('UPDATE tags SET position = ? WHERE path = ?', i + 1, id);
+        else if (what === 'searches') this.run('UPDATE searches SET position = ? WHERE id = ?', i + 1, id);
         else if (id !== INBOX)
           this.run(
             `UPDATE ${what === 'spaces' ? 'spaces' : 'notebooks'} SET position = ?, updatedAt = ? WHERE id = ?`,
@@ -279,8 +280,9 @@ export class Places extends Base {
       if (table === 'settings') {
         JSON.parse(String(row.value)); // one that cannot be read is left as the copy has it
         this.run(`INSERT OR REPLACE INTO settings ${list}`, ...values);
-      } else if (table === 'comments' && typeof row.text === 'string' && row.text) {
-        // Edited or finished since the copy was made. A row with no words never takes the place of one with them.
+      } else if ((table === 'comments' && typeof row.text === 'string' && row.text) || table === 'searches') {
+        // Edited, finished or removed since the copy was made. A comment with no words never takes the place of
+        // one with them.
         this.run(`INSERT OR REPLACE INTO comments ${list}`, ...values);
       } else {
         const added = this.run(`INSERT OR IGNORE INTO ${table} ${list}`, ...values).changes;

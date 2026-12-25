@@ -3,6 +3,7 @@
 import { memo, type DragEvent, type MouseEvent } from 'react';
 import type { NoteHead } from '../../main/library/library';
 import { fileUrl } from '../../shared/files';
+import { FoundText, Marked } from '../search/found';
 import { Icon } from '../ui/Icon';
 
 export interface RowActions {
@@ -28,6 +29,7 @@ interface Props {
 
 function Row({ note, open, chosen, choosing, tabStop, time, notebook, draggable, actions }: Props) {
   const title = note.title || note.firstLine || 'Untitled';
+  const { found } = note;
   return (
     <button
       type="button"
@@ -52,16 +54,21 @@ function Row({ note, open, chosen, choosing, tabStop, time, notebook, draggable,
         )}
         {time}
       </span>
-      <span className="list-title cut">{title}</span>
-      <span className="list-text">{note.snippet}</span>
+      <span className="list-title cut">{found?.title ? <Marked text={found.title} /> : title}</span>
+      <span className="list-text">
+        {found?.text ? <FoundText found={{ ...found, text: found.text }} /> : note.snippet}
+      </span>
       {note.cover && <img className="list-cover" src={fileUrl(note.cover)} alt="" loading="lazy" draggable={false} />}
     </button>
   );
 }
 
 const SHOWN = ['id', 'title', 'firstLine', 'snippet', 'cover', 'pinnedAt'] as const;
+const why = ({ found }: NoteHead) => (found ? `${found.title}\n${found.text}\n${found.in}` : '');
 export const ListRow = memo(Row, (a, b) =>
   (Object.keys(b) as (keyof Props)[]).every((key) =>
-    key === 'note' ? SHOWN.every((part) => a.note[part] === b.note[part]) : a[key] === b[key],
+    key === 'note'
+      ? why(a.note) === why(b.note) && SHOWN.every((part) => a.note[part] === b.note[part])
+      : a[key] === b[key],
   ),
 );

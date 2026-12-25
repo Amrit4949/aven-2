@@ -1,5 +1,5 @@
 /* What a person types in the search box, read into parts. It never throws: anything
-   it does not understand is simply searched for as words.
+   it does not understand is simply searched for as words, and named in `unknown`.
      word   "exact phrase"   -word   tag:polity   in:"Science & Tech"
      is:pinned   has:picture|todo|open-todo|table|recording|drawing|link|comment
      hl:green   updated:week   created:2026-12   source:example.org */
@@ -17,9 +17,23 @@ export interface Query {
   updated: [number, number] | null;
   created: [number, number] | null;
   source: string[];
+  /** Words written like a special word ("kind:clip", "is:favourite") that the search does not know. They are
+      also among the words and phrases, to be looked for as written. */
+  unknown: string[];
 }
 
-const HAS = ['picture', 'todo', 'open-todo', 'table', 'recording', 'drawing', 'link', 'comment', 'file'];
+const KEYS = ['tag', 'in', 'nb', 'notebook', 'is', 'has', 'hl', 'updated', 'created', 'source'];
+export const HAS = [
+  'picture',
+  'todo',
+  'open-todo',
+  'table',
+  'recording',
+  'drawing',
+  'link',
+  'comment',
+  'file',
+] as const;
 const IS = ['pinned', 'trashed', 'untagged', 'clip'];
 const COLOURS = ['yellow', 'green', 'blue', 'pink', 'orange'];
 const DAY = 86_400_000;
@@ -62,6 +76,7 @@ export function parseQuery(input: string, now = Date.now()): Query {
     updated: null,
     created: null,
     source: [],
+    unknown: [],
   };
   const text = input.normalize('NFC').slice(0, 500);
   for (const m of text.matchAll(/(-?)(?:([a-z]+):)?(?:"([^"]*)"?|([^\s"]+))/gi)) {
@@ -69,12 +84,13 @@ export function parseQuery(input: string, now = Date.now()): Query {
     const key = (m[2] ?? '').toLowerCase();
     const quoted = m[3] !== undefined;
     const value = (m[3] ?? m[4] ?? '').trim();
-    if (!value) continue;
+    // A special word still waiting for what comes after its colon, as while it is typed.
+    if (!value || (!key && !quoted && value.endsWith(':') && KEYS.includes(value.slice(0, -1).toLowerCase()))) continue;
     const low = value.toLowerCase();
     if (key === 'tag') (no ? q.notTags : q.tags).push(low.replace(/^#/, ''));
     else if (['in', 'nb', 'notebook'].includes(key)) q.notebooks.push(low);
     else if (key === 'is' && IS.includes(low)) q.is.push(low);
-    else if (key === 'has' && HAS.includes(low)) q.has.push(low);
+    else if (key === 'has' && (HAS as readonly string[]).includes(low)) q.has.push(low);
     else if (key === 'hl' && COLOURS.includes(low)) q.highlight.push(low);
     else if (key === 'updated' && spanOf(low, now)) q.updated = spanOf(low, now);
     else if (key === 'created' && spanOf(low, now)) q.created = spanOf(low, now);
@@ -82,6 +98,8 @@ export function parseQuery(input: string, now = Date.now()): Query {
     else if (/^#[\p{L}\p{M}\p{N}/_-]+$/u.test(value) && !quoted) (no ? q.notTags : q.tags).push(low.slice(1));
     else {
       const word = key ? `${m[2]}:${value}` : value;
+      // Not an address: "https://…" is meant as it stands.
+      if (key && !value.startsWith('//')) q.unknown.push(word);
       if (no) q.not.push(word);
       else if (quoted) q.phrases.push(word);
       else q.words.push(word);

@@ -550,7 +550,7 @@ body,
   border-top: 1px solid var(--border);
   flex-wrap: wrap;
 }
-.palette-foot code {
+.palette-foot button {
   font:
     12px/1 ui-monospace,
     Consolas,
@@ -559,6 +559,10 @@ body,
   color: var(--text-2);
   padding: 5px 7px;
   border-radius: var(--r-xs);
+}
+.palette-foot button:hover {
+  background: var(--pressed);
+  color: var(--text);
 }
 .settings {
   width: min(880px, calc(100vw - 48px));
@@ -765,4 +769,36 @@ body,
 }
 .trouble-bar b {
   font-weight: 600;
+}
+
+/* why a note was found */
+mark.found {
+  background: var(--hl-yellow);
+  color: inherit;
+  border-radius: var(--r-xs);
+}
+.found-in {
+  display: inline-block;
+  margin-right: 4px;
+  vertical-align: -2px;
+  color: var(--text-3);
+}
+.unknown-words {
+  margin: 0;
+  padding: 8px 12px;
+  font-size: 13px;
+  color: var(--text-2);
+}
+.palette-last {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  border-top: 1px solid var(--border);
+  margin-top: 4px;
+  padding-top: 4px;
+}
+.palette-last .palette-end {
+  width: auto;
+  flex: 1 1 200px;
+  min-height: 32px;
 }
