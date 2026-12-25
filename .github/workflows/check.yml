@@ -1,6 +1,7 @@
 name: check
 
-# Linux checks every push. Windows costs more, so it runs by hand or when the newest commit says [windows].
+# Linux checks every push that changes more than text. Windows costs more, so it runs by hand or when
+# the newest commit says [windows].
 on:
   push:
     branches-ignore: [windows-results]
@@ -8,6 +9,7 @@ on:
 
 permissions:
   contents: read
+  checks: read
 
 concurrency:
   group: check-${{ github.ref }}
@@ -22,16 +24,48 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
+      # Nothing is run for a push that changes only docs/ or .md files. On main, by hand, and with
+      # [windows] or [keep] in the message everything runs. The commit before the push must have
+      # passed: else a push of text would stop the run of the code (cancel-in-progress) and test nothing.
+      # The notes under test/ are test data, not text.
+      - name: Is there anything to test?
+        id: what
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BEFORE: ${{ github.event.before }}
+          MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          run=true
+          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" != refs/heads/main &&
+            "$MESSAGE" != *'[windows]'* && "$MESSAGE" != *'[keep]'* ]]; then
+            if [[ "$BEFORE" =~ ^0+$ ]]; then BEFORE=main; fi
+            passed=$(gh api "repos/$GITHUB_REPOSITORY/commits/$BEFORE/check-runs?check_name=linux" \
+              --jq '[.check_runs[] | select(.conclusion == "success")] | length') || passed=0
+            if ((passed > 0)) &&
+              files=$(gh api "repos/$GITHUB_REPOSITORY/compare/$BEFORE...$GITHUB_SHA" \
+                --jq '.files[] | .filename, (.previous_filename // empty)') &&
+              (($(wc -l <<< "$files") < 300)) &&
+              ! grep -qvE '^docs/|^(reference/)?[^/]*\.md$' <<< "$files"; then
+              run=false
+              echo "Only text changed: nothing to test."
+            fi
+          fi
+          echo "run=$run" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v7
+        if: steps.what.outputs.run == 'true'
       - uses: actions/setup-node@v7
+        if: steps.what.outputs.run == 'true'
         with:
           node-version: 24
           cache: npm
       - run: npm ci
+        if: steps.what.outputs.run == 'true'
       - run: node node_modules/electron/install.js
+        if: steps.what.outputs.run == 'true'
       # The old Aven was Electron 33. The tests' stand-in for its folder is written by that one. It is kept
       # outside the project, so that nothing of it can get into the app.
       - name: The old Aven's Electron
+        if: steps.what.outputs.run == 'true'
         run: |
           mkdir "$RUNNER_TEMP/old-electron" && cd "$RUNNER_TEMP/old-electron"
           npm init -y > /dev/null
@@ -41,18 +75,25 @@ jobs:
       # The old page was set in Segoe UI and Georgia, which only Windows has. These two have the same widths.
       # They are for the tests on this machine and are not shipped.
       - name: Letters like those of the old page
+        if: steps.what.outputs.run == 'true'
         run: |
           mkdir "$RUNNER_TEMP/old-fonts" && cd "$RUNNER_TEMP/old-fonts"
           npm init -y > /dev/null
           npm install --no-audit --no-fund --ignore-scripts @fontsource/selawik@5.2.1 @fontsource/gelasio@5.3.1
           echo "AVEN_OLD_FONTS=$RUNNER_TEMP/old-fonts" >> "$GITHUB_ENV"
       - run: npm run types
+        if: steps.what.outputs.run == 'true'
       - run: npm run lint
+        if: steps.what.outputs.run == 'true'
       - run: npx prettier --check .
+        if: steps.what.outputs.run == 'true'
       - run: npm test
+        if: steps.what.outputs.run == 'true'
       - run: scripts/app-test.sh npm run test:app
+        if: steps.what.outputs.run == 'true'
       # A small disk of its own, in memory, that the test may fill to the last byte.
       - name: A disk that is really full
+        if: steps.what.outputs.run == 'true'
         run: |
           mkdir "$RUNNER_TEMP/small"
           sudo mount -t tmpfs -o "size=60m,uid=$(id -u)" tmpfs "$RUNNER_TEMP/small"
