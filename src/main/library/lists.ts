@@ -32,11 +32,13 @@ interface Asked {
   leftOut: boolean;
   /** The part of them asked for. */
   page: (limit: number, offset: number) => string[];
+  /** With typed words, where each note stands in the search index: read by that, it is not searched for again. */
+  rowOf?: Map<string, number>;
 }
 
 /** Title first, then the words of the note, then tags and pictures; within each by how well they match. A column
     that is weighed with nothing gives a note a mark of 0 unless the words are in that very column. */
-const BEST = `(SELECT noteId, bm25(find, 0, 8, 1, 0.5) AS score, bm25(find, 0, 1, 0, 0) AS inTitle,
+const BEST = `(SELECT rowid AS r, noteId, bm25(find, 0, 8, 1, 0.5) AS score, bm25(find, 0, 1, 0, 0) AS inTitle,
   bm25(find, 0, 0, 1, 0) AS inBody FROM find WHERE find MATCH ?) f JOIN notes n ON n.id = f.noteId`;
 const BEST_FIRST = 'f.inTitle >= 0, f.inBody >= 0, f.score, n.updatedAt DESC';
 /** "One of these", however many they are: a list loaded to its end names every note. */
@@ -51,7 +53,7 @@ export class Lists extends Notes {
     const heads = this.all<Row>(`SELECT ${HEAD} FROM notes n WHERE n.id IN ${ONE_OF}`, JSON.stringify(ids));
     const of = new Map(heads.map((r) => [String(r.id), r]));
     const notes = ids.flatMap((id) => (of.has(id) ? [this.head(of.get(id)!)] : []));
-    if (asked.how) this.why(notes, asked.q, asked.how === 'inside');
+    if (asked.how) this.why(notes, asked, asked.how === 'inside');
     const { unknown } = asked.q;
     return { notes, total: asked.total, ...(unknown.length ? { unknown, leftOut: asked.leftOut } : {}) };
   }
@@ -86,59 +88,70 @@ export class Lists extends Notes {
       return { total, how: null, q, leftOut: false, page };
     }
     const named = (how: 'words' | 'inside', sql: string, values: SQLInputValue[]): Asked => {
-      const ids = this.all<{ id: string }>(sql, ...values).map((r) => r.id);
+      const all = this.all<{ id: string; r: number }>(sql, ...values);
+      const ids = all.map((x) => x.id);
       const page = (limit: number, offset: number) => ids.slice(offset, offset + limit);
-      return { total: ids.length, how, q, leftOut: false, page };
+      return { total: ids.length, how, q, leftOut: false, page, rowOf: new Map(all.map((x) => [x.id, x.r])) };
     };
-    const best = named('words', `SELECT n.id FROM ${BEST} WHERE ${cond} ORDER BY ${where.keepOrder ? listed : BEST_FIRST}`, [q.match, ...q.values]); // prettier-ignore
+    const best = named('words', `SELECT n.id, f.r FROM ${BEST} WHERE ${cond} ORDER BY ${where.keepOrder ? listed : BEST_FIRST}`, [q.match, ...q.values]); // prettier-ignore
     if (best.total) return best;
     // Nothing begins with these words: look inside words too ("stitution" finds "constitution"), in the title, the
     // words and the words of pictures, not in tags. The index holds every text in NFC, so a letter written in two
-    // parts finds the same letter written in one.
-    const holds = (columns: string[]) => {
+    // parts finds the same letter written in one. One pass over the index answers all of it.
+    const like = q.insideWords.map(likeInside);
+    // Every word in one of these columns.
+    const holds = (...columns: string[]) => {
       const one = columns.map((c) => `${c} LIKE ? ESCAPE '\\'`).join(' OR ');
       return {
-        sql: q.insideWords.map(() => `n.id IN (SELECT noteId FROM find WHERE ${one})`).join(' AND '),
-        values: q.insideWords.flatMap((w) => columns.map(() => likeInside(w))),
+        sql: like.map(() => `(${one})`).join(' AND '),
+        values: like.flatMap((w) => columns.map(() => w)),
       };
     };
     // The first line of `extra` is the tags; what was read in pictures follows.
-    const any = holds(['title', 'body', 'substr(extra, instr(extra, char(10)) + 1)']);
-    const [title, body] = [holds(['title']), holds(['body'])];
-    const order = where.keepOrder ? listed : `NOT (${title.sql}), NOT (${body.sql}), ${q.order}`;
-    const ordered = where.keepOrder ? [] : [...title.values, ...body.values];
-    return named('inside', `SELECT n.id FROM notes n WHERE ${cond} AND ${any.sql} ORDER BY ${order}`, [
-      ...q.values,
+    const any = holds('title', 'body', 'substr(extra, instr(extra, char(10)) + 1)');
+    const [title, body] = [holds('title'), holds('body')];
+    const inside = `(SELECT rowid AS r, noteId, ${title.sql} AS inTitle, ${body.sql} AS inBody FROM find
+      WHERE ${any.sql}) f JOIN notes n ON n.id = f.noteId`;
+    const order = where.keepOrder ? listed : `f.inTitle DESC, f.inBody DESC, ${q.order}`;
+    return named('inside', `SELECT n.id, f.r FROM ${inside} WHERE ${cond} ORDER BY ${order}`, [
+      ...title.values,
+      ...body.values,
       ...any.values,
-      ...ordered,
+      ...q.values,
     ]);
   }
 
   /** Why each of these notes was found. The index's own `snippet` is not used: on long notes it takes many times
       as long as the whole search may (measured), and it can cut a joined letter in two. */
-  private why(notes: NoteHead[], q: Question, inside: boolean): void {
+  private why(notes: NoteHead[], { q, rowOf }: Asked, inside: boolean): void {
     const sought = inside ? finder(q.insideWords, [], true) : finder(q.words, q.phrases);
     if (!sought || !notes.length) return;
-    const ids = notes.map((n) => n.id);
     // Most words are found near the top, and copying every note whole would take most of the search's time.
-    const rows = this.all<Indexed & { more: number }>(
-      `SELECT noteId, title, substr(body, 1, ${START}) AS body, length(body) > ${START} AS more, extra
-       FROM find WHERE noteId IN ${ONE_OF}`,
-      JSON.stringify(ids),
+    const rows = this.all<Indexed>(
+      `SELECT noteId, title, substr(body, 1, ${START}) AS body, extra FROM find WHERE rowid IN ${ONE_OF}`,
+      JSON.stringify(notes.map((n) => rowOf?.get(n.id))),
     );
     const of = new Map(rows.map((r) => [r.noteId, r]));
-    const deeper = rows.filter((r) => r.more && excerpt(r.body, sought, true) === null).map((r) => r.noteId);
+    const near = new Map<string, string | null>();
+    const deeper: string[] = [];
+    for (const row of rows) {
+      // A text this long may be only the start of its note.
+      const cut = row.body.length >= START;
+      const body = excerpt(row.body, sought, cut);
+      if (body === null && cut) deeper.push(row.noteId);
+      else near.set(row.noteId, body);
+    }
     if (deeper.length)
       for (const { noteId, body } of this.all<Indexed>(
-        `SELECT noteId, body FROM find WHERE noteId IN ${ONE_OF}`,
-        JSON.stringify(deeper),
+        `SELECT noteId, body FROM find WHERE rowid IN ${ONE_OF}`,
+        JSON.stringify(deeper.map((id) => rowOf?.get(id))),
       ))
-        of.get(noteId)!.body = body;
+        near.set(noteId, excerpt(body, sought));
     const unseen: NoteHead[] = [];
     for (const note of notes) {
       const row = of.get(note.id);
       if (!row) continue;
-      note.found = found(note, row, sought);
+      note.found = found(note, row, near.get(note.id) ?? null, sought);
       if (!note.found) unseen.push(note);
     }
     // The index knows "resume" for "résumé", which the search above does not: for those few it marks them itself.
@@ -210,11 +223,11 @@ function parts(extra: string): { tags: string; pictures: string } {
   return at < 0 ? { tags: extra, pictures: '' } : { tags: extra.slice(0, at), pictures: extra.slice(at + 1) };
 }
 
-/** What one note was found by; nothing when none of its texts holds a word as `sought` reads them. */
-function found(note: NoteHead, row: Indexed, sought: RegExp): Found | undefined {
+/** What one note was found by, `body` being the stretch of its words round the first one; nothing when none of
+    its texts holds a word as `sought` reads them. */
+function found(note: NoteHead, row: Indexed, body: string | null, sought: RegExp): Found | undefined {
   const { tags, pictures } = parts(row.extra);
   const title = note.title ? markAll(row.title, sought) : null;
-  const body = excerpt(row.body, sought);
   if (body) return { title, text: body, in: 'words' };
   const read = excerpt(pictures.replaceAll('\n', ' '), sought);
   if (read) return { title, text: read, in: 'picture' };
