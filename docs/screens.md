@@ -90,7 +90,7 @@ Customize Home: a switch for each part, a grip to drag, up and down for the keyb
 
 ## Tasks
 
-A field to add a task, with the day typed at its end shown beside it (× keeps the words as typed) and a calendar (today, tomorrow, next Monday, a chosen day, no day). Then, each with its number and only when it has something: Late, Today, Coming (by day), No day, In your notes (the open to-dos, by note; the name is the link), Done (last 30 days, folded).
+A field to add a task, with the day typed at its end shown beside it (× keeps the words as typed; "3/4" without a year is a day only after "on" or "by", else it is chapters) and a calendar (today, tomorrow, next Monday, a chosen day, no day). Then, each with its number and only when it has something: Late, Today, Coming (by day), No day, In your notes (the open to-dos, by note; the name is the link; it reads the 200 notes changed last and says how many more have some), Done (last 30 days, folded).
 
 A task: tick, words (press to type over; Enter keeps, Escape does not), day, ⋯ (Edit, Day, Open its note, Delete with Undo). A drag orders the tasks without a day; onto Today or Coming it sets the day. A ticked one stays where it is, struck through, until the page is opened again. Ctrl+Z takes back the last change. The sidebar shows beside "Tasks" how many are late or due today.
 

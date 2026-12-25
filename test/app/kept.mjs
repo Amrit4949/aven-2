@@ -207,6 +207,57 @@ for (const typed of [false, true]) {
   );
 }
 
+// ---- two pictures on their way, and the note opened again between them ------------------------------------
+const two = await kit.make('Two pictures', [p(t('one two')), p(t('last')), list(todo('Draw both'))]);
+await kit.open('Two pictures');
+await slow(['take', 'file.add'], 2500);
+await atEndOf('one two');
+await kit.paste();
+await go('Home');
+await kit.open('Two pictures');
+await slow(['take', 'file.add'], 3000);
+await atEndOf('last');
+await page().keyboard.type(' words');
+await kit.paste();
+await go('Home');
+await until(() => kit.doc(two).filter((b) => JSON.stringify(b).includes('"picture"')).length === 2, 9000);
+await slow([], 0);
+await go('Tasks');
+await tick('Two pictures', 'Draw both');
+await until(() => boxes(two) === 'x Draw both');
+await wait(600);
+check(
+  'both pictures, the words and the tick are there, with no second copy',
+  row(two).doc.split('"picture"').length === 3 &&
+    row(two).text.includes('last words') &&
+    boxes(two) === 'x Draw both' &&
+    copies() === 0,
+  JSON.stringify([kit.doc(two), copies()]),
+);
+
+// ---- a tick that cannot be written -----------------------------------------------------------------------
+const stuck = await kit.make('Stuck plan', [p(t('Cannot be written')), list(todo('Try 🙂 it'))]);
+await go('Home');
+await go('Tasks');
+await card('Stuck plan').waitFor();
+const unstuck = row(stuck);
+await kit.app.evaluate(({ ipcMain }) => {
+  const all = ipcMain._invokeHandlers;
+  const plain = global.plain.get('library');
+  all.set('library', async (event, name, args) => {
+    if (name === 'tickTodo') throw new Error('[full] database or disk is full');
+    return plain(event, name, args);
+  });
+});
+await tick('Stuck plan', 'Try 🙂 it');
+check('a tick that cannot be written says so', await until(() => page().locator('.trouble-bar').isVisible()));
+check('its box is open again', (await card('Stuck plan').locator('.is-done').count()) === 0);
+check('and the note is as it was', JSON.stringify(row(stuck)) === JSON.stringify(unstuck));
+await slow([], 0);
+await tick('Stuck plan', 'Try 🙂 it');
+check('pressed again later, it is ticked', await until(() => boxes(stuck) === 'x Try 🙂 it'));
+kit.trouble.length = 0; // that error was made on purpose
+
 // ---- a slow library: the note is opened and typed in while the tick is on its way ------------------------
 for (const calls of [['tickTodo'], ['readNote'], ['readNote', 'tickTodo', 'saveNote']]) {
   const name = `Slow ${calls.join(' ')}`;

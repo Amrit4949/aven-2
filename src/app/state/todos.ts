@@ -100,7 +100,8 @@ let queue: Promise<unknown> = Promise.resolve();
 function inTurn(work: () => Promise<void>): Promise<void> {
   const next = queue.then(work);
   queue = next.catch(() => undefined);
-  return next;
+  // A promise of its own: the queue has dealt with `next`, and a failure nobody waits for would never be said.
+  return next.then(() => undefined);
 }
 export function tickTodo(noteId: string, place: number, text: string, done: boolean): Promise<void> {
   return inTurn(async () => {

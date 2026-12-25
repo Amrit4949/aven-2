@@ -101,6 +101,25 @@ describe('beside the notes', () => {
       ['Other', true],
     ]);
   });
+  it('a task that was typed over, given a day or removed here stays so, and no row goes', async () => {
+    const old = ['t1', 't2', 't3', 't4'].map((t) => ({ id: t, text: `Old ${t}`, done: false, dueDate: '2026-12-24' }));
+    const s = { ...shape(), tasks: old };
+    await bring(s);
+    lib.saveTask('t1', { text: 'Typed over' });
+    lib.saveTask('t2', { dueOn: '2027-01-05' });
+    lib.removeTask('t3');
+    s.tasks = old.map((t) => ({ ...t, text: `${t.text}, changed there` }));
+    await bring(s);
+    expect(lib.tasks().map((t) => [t.id, t.text, t.dueOn])).toEqual([
+      ['t1', 'Typed over', '2026-12-24'],
+      ['t2', 'Old t2', '2027-01-05'],
+      ['t4', 'Old t4, changed there', '2026-12-24'],
+    ]);
+    expect(lib.db.prepare('SELECT text, deletedAt IS NOT NULL AS gone FROM tasks WHERE id = ?').get('t3')).toEqual({
+      text: 'Old t3',
+      gone: 1,
+    });
+  });
 });
 
 describe('again', () => {
