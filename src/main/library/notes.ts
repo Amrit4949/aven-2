@@ -116,7 +116,7 @@ export type SaveResult =
   { ok: true; rev: number; updatedAt: number } | { ok: false; reason: 'newer-copy'; rev: number };
 
 /** Everything a list row needs, and no more: the note's content itself is never read for a list. */
-const HEAD = `n.id, n.notebookId, n.title, substr(n.text, 1, 600) AS text, n.cover, n.kind, n.pinnedAt, n.createdAt,
+export const HEAD = `n.id, n.notebookId, n.title, substr(n.text, 1, 600) AS text, n.cover, n.kind, n.pinnedAt, n.createdAt,
   n.updatedAt, n.trashedAt, n.rev, (SELECT group_concat(tag, char(31)) FROM note_tags WHERE noteId = n.id) AS tags`;
 /** A tag as it came, without its "#" and the space round it. */
 export const bareTag = (tag: string): string => tag.replace(/^#/, '').trim();
@@ -216,7 +216,7 @@ export class Notes extends Places {
     };
   }
 
-  private head(r: Row): NoteHead {
+  protected head(r: Row): NoteHead {
     const text = String(r.text ?? '');
     const [first = '', ...rest] = text.split('\n');
     const title = String(r.title ?? '');

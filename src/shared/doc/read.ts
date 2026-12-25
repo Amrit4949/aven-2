@@ -9,7 +9,8 @@ export interface NoteFacts {
   noteLinks: string[];
   files: string[];
   cover: string | null;
-  todos: { done: boolean; text: string }[];
+  /** Every to-do in the order it stands in the note; `node` is its own place in the `doc` that was read. */
+  todos: { done: boolean; text: string; node: DocNode }[];
   words: number;
   /** What the note holds, for searches such as has:table or hl:green. */
   has: string[];
@@ -78,7 +79,7 @@ export function readFacts(doc: DocNode): NoteFacts {
       if (!n.attrs?.checked) has.add('open-todo');
       const at = lines.length;
       (n.content ?? []).slice(0, 1).forEach(visit);
-      todos.push({ done: Boolean(n.attrs?.checked), text: lines.slice(at).join(' ') });
+      todos.push({ done: Boolean(n.attrs?.checked), text: lines.slice(at).join(' '), node: n });
       (n.content ?? []).slice(1).forEach(visit);
       return;
     }

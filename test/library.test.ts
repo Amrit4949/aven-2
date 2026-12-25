@@ -394,3 +394,100 @@ describe('tasks', () => {
     expect(at()).toEqual(was);
   });
 });
+
+describe('to-dos in notes', () => {
+  const todo = (text: string, checked = false) => ({
+    type: 'taskItem',
+    attrs: { checked },
+    content: [{ type: 'paragraph', content: [{ type: 'text', text }] }],
+  });
+  const list = (...items: ReturnType<typeof todo>[]) => ({ type: 'taskList', content: items });
+  const cell = (content: ReturnType<typeof list>) => ({ type: 'tableCell', content: [content] });
+  const nested = (): NoteDoc => ({
+    type: 'doc',
+    content: [
+      list(todo('Revise schedules', true), todo('Revise schedules'), todo('')),
+      { type: 'table', content: [{ type: 'tableRow', content: [cell(list(todo('नक्शा बनाएँ')))] }] },
+      {
+        type: 'details',
+        content: [
+          { type: 'detailsSummary', content: [{ type: 'text', text: 'Answer' }] },
+          { type: 'detailsContent', content: [list(todo('Revise schedules'), todo('Read two editorials', true))] },
+        ],
+      },
+    ],
+  });
+  const stored = (id: string) =>
+    lib.db.prepare('SELECT * FROM notes WHERE id = ?').get(id) as Record<string, unknown> & { doc: string };
+
+  it('are found in tables and in answers, by their place among all of them', () => {
+    const n = lib.createNote({ title: 'Plan', doc: nested() });
+    const untitled = lib.createNote({ doc: { type: 'doc', content: [list(todo('Buy paper'))] } });
+    lib.createNote({ doc: { type: 'doc', content: [list(todo('All done', true))] } });
+    lib.trash([lib.createNote({ doc: { type: 'doc', content: [list(todo('In the trash'))] } }).id]);
+    tick(1000);
+    lib.saveNote(untitled.id, { title: '', page: { paper: 'ruled' } }, 1);
+    expect(lib.noteTodos()).toEqual([
+      { noteId: untitled.id, title: 'Buy paper', items: [{ place: 0, text: 'Buy paper' }] },
+      {
+        noteId: n.id,
+        title: 'Plan',
+        items: [
+          { place: 1, text: 'Revise schedules' },
+          { place: 3, text: 'नक्शा बनाएँ' },
+          { place: 4, text: 'Revise schedules' },
+        ],
+      },
+    ]);
+  });
+  it('reading them changes nothing', () => {
+    const n = lib.createNote({ doc: nested() });
+    const was = stored(n.id);
+    tick(60 * 60_000);
+    lib.noteTodos();
+    lib.noteTodos();
+    lib.heads([n.id]);
+    expect(stored(n.id)).toEqual(was);
+    expect(lib.versions(n.id)).toEqual([]);
+  });
+  it('ticking one changes that tick and nothing else, with its rev', () => {
+    const n = lib.createNote({ doc: nested() });
+    const was = stored(n.id).doc;
+    tick(1000);
+    expect(lib.tickTodo(n.id, 4, 'Revise schedules', true)).toBe(true);
+    const expected = JSON.parse(was) as NoteDoc;
+    expected.content[2]!.content![1]!.content![0]!.content![0]!.attrs = { checked: true };
+    expect(stored(n.id).doc).toBe(JSON.stringify(expected));
+    expect(stored(n.id).rev).toBe(2);
+    // Taken off again, the note is as it was, letter for letter.
+    expect(lib.tickTodo(n.id, 4, 'Revise schedules', false)).toBe(true);
+    expect(stored(n.id).doc).toBe(was);
+  });
+  it('finds it again in a note that changed meanwhile, or answers that it cannot', () => {
+    const n = lib.createNote({ doc: nested() });
+    const moved = nested();
+    moved.content.unshift(list(todo('A new first one'), todo('नक्शा बनाएँ', true)));
+    lib.saveNote(n.id, { doc: moved }, 1);
+    // The one with these words that is still open, not the ticked one that stands at that place now.
+    expect(lib.tickTodo(n.id, 3, 'नक्शा बनाएँ', true)).toBe(true);
+    expect(lib.noteTodos()[0]!.items.map((i) => i.text)).not.toContain('नक्शा बनाएँ');
+    const rev = stored(n.id).rev;
+    expect(lib.tickTodo(n.id, 0, 'Words that are gone', true)).toBe(false);
+    expect(lib.tickTodo('no such note', 0, 'A new first one', true)).toBe(false);
+    expect(stored(n.id).rev).toBe(rev);
+    lib.trash([n.id]);
+    expect(lib.tickTodo(n.id, 0, 'A new first one', true)).toBe(false);
+  });
+  it('of two with the same words, the one at its place is ticked', () => {
+    const n = lib.createNote({ doc: { type: 'doc', content: [list(todo('same'), todo('same'))] } });
+    lib.tickTodo(n.id, 1, 'same', true);
+    expect(lib.noteTodos()[0]!.items).toEqual([{ place: 0, text: 'same' }]);
+  });
+  it('gives the rows of notes by their ids, without those in the trash', () => {
+    const a = lib.createNote({ title: 'A' });
+    const b = lib.createNote({ title: 'B' });
+    const c = lib.createNote({ title: 'C' });
+    lib.trash([b.id]);
+    expect(lib.heads([c.id, b.id, 'never written', a.id]).map((n) => n.title)).toEqual(['C', 'A']);
+  });
+});

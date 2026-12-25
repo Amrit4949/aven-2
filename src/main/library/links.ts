@@ -2,6 +2,8 @@
    point at one. All of it only reads. A link holds the id of its note, so a new name breaks nothing. */
 
 import type { DocNode } from '../../shared/doc/types';
+import type { Row } from './base';
+import { HEAD, type NoteHead } from './notes';
 import { Order } from './order';
 
 export interface LinkChoice {
@@ -102,6 +104,13 @@ export class Links extends Order {
   }
 
   /** The notes that point at this one, the last written first. Those in the trash are left out. */
+  /** The rows of these notes, in this order. One that is in the trash, or was never written, is left out. */
+  heads(ids: string[]): NoteHead[] {
+    return ids.flatMap((id) =>
+      this.all<Row>(`SELECT ${HEAD} FROM notes n WHERE n.id = ? AND n.trashedAt IS NULL`, id).map((r) => this.head(r)),
+    );
+  }
+
   linksTo(id: string): LinkFrom[] {
     const [target] = this.titles([id]);
     return this.all<{ id: string; title: string; text: string; doc: string }>(
