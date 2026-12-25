@@ -1,5 +1,5 @@
-/* npm run test:app: searching 2,000 made-up notes. An answer with its found words is there in under 60 ms, and a
-   letter typed in the box is on the screen at once. Reading them changes nothing. */
+/* npm run test:app: searching 2,000 made-up notes with 1,000 read pictures. An answer with its found words is there
+   in under 60 ms, and a letter typed in the box is on the screen at once. Reading them changes nothing. */
 import { spawnSync } from 'node:child_process';
 import { clean, scratch, startApp } from './app.mjs';
 import { ask } from './library.mjs';
@@ -10,7 +10,7 @@ const check = (name, ok, more = '') => {
   process.stdout.write(`${ok ? 'ok  ' : 'BAD '} ${name}${ok ? '' : `  ${more}`}\n`);
 };
 const many = scratch();
-const made = spawnSync(process.execPath, ['node_modules/tsx/dist/cli.mjs', 'test/fixtures/many.mts', many], {
+const made = spawnSync(process.execPath, ['node_modules/tsx/dist/cli.mjs', 'test/fixtures/many.mts', many, 'pictures'], {
   encoding: 'utf8',
 });
 if (made.status !== 0) throw new Error(made.stderr);
@@ -22,10 +22,12 @@ const all = () =>
   );
 const untouched = all();
 
-/* Words every note has, in English and Hindi, a short beginning, a phrase, the inside of a word, and words that
-   only stand at the end of some notes. The list asks for 200, the box for 20. A limit is for the fastest of
+/* Words every note has, in English and Hindi, a short beginning, a phrase, the inside of a word, words that stand
+   only in pictures, and words that only stand at the end of some notes. The list asks for 200, the box for 20. A limit is for the fastest of
    three goes: the machines of the checks stand still now and then. */
-const sought = ['council', 'संविधान', 'co', '"ministers is"', 'ouncil', 'practise', 'zzzz'];
+const sought = ['council', 'संविधान', 'co', '"ministers is"', 'ouncil', 'practise', 'zzzz', 'cartography', 'मानचित्र', 'artograph'];
+const pictured = ask(many, 'SELECT count(*) AS n FROM files WHERE readAt IS NOT NULL')[0].n;
+check('the library holds 1,000 read pictures', pictured === 1000, String(pictured));
 for (const limit of [200, 20]) {
   const took = [];
   for (const query of sought) {

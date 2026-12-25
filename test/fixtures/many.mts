@@ -1,4 +1,5 @@
-/* npx tsx test/fixtures/many.mts <folder>: 2,000 made-up notes, 300 of them with to-dos, for timing. */
+/* npx tsx test/fixtures/many.mts <folder> [pictures]: 2,000 made-up notes, 300 of them with to-dos, for timing.
+   With `pictures`, the first 1,000 notes also hold a picture each whose words were read. */
 import path from 'node:path';
 import type { DocNode } from '../../src/shared/doc/types';
 import { Library } from '../../src/main/library/library';
@@ -6,6 +7,9 @@ import { Library } from '../../src/main/library/library';
 const folder = process.argv[2];
 if (!folder) throw new Error('Give the folder of a scratch profile');
 const lib = new Library(path.join(folder, 'Library'));
+/** How many of the notes hold a read picture. */
+const PICTURES = process.argv[3] === 'pictures' ? 1000 : 0;
+const slide = 'Panchayati Raj पंचायती राज\nThree tiers तीन स्तर\nGram Sabha ग्राम सभा\nThe cartography of rivers मानचित्र\n';
 const sentence = 'The council of ministers is collectively responsible to the House of the People. संविधान का भाग पाँच। ';
 const p = (text: string): DocNode => ({ type: 'paragraph', content: [{ type: 'text', text }] });
 const item = (text: string, checked: boolean): DocNode => ({
@@ -23,6 +27,15 @@ lib.tx(() => {
         type: 'taskList',
         content: [item(`Revise part ${i}`, false), item(`Practise ${i}`, false), item(`Read ${i}`, true)],
       });
+    if (i < PICTURES) {
+      // Not a real picture: it is never looked at, only its words are searched.
+      const { id } = lib.addFile(Uint8Array.from(Buffer.from(`made-up picture ${i}`)), {
+        kind: 'picture',
+        mime: 'image/png',
+        words: `Slide ${i}\n${slide.repeat(4)}`,
+      });
+      content.push({ type: 'paragraph', content: [{ type: 'picture', attrs: { id } }] });
+    }
     lib.createNote({
       title: `Note ${i}`,
       doc: { type: 'doc', content },
