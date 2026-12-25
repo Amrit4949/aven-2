@@ -51,9 +51,9 @@ Phase 09, `docs/phases/09-search-and-picture-words.md`. The owner's real library
 **Checks, with their real results.**
 
 - d42be2d from a clean copy, Linux, with the old Electron and the old page's letters: `npm run check` green, 315 quick tests and 1 skipped, all app parts.
-- The mended code from a clean copy, Linux: still running when this was written; the result follows here.
+- b7eb4bb, the mended code, the same way from a clean copy: green, 326 quick tests and 1 skipped, all app parts with `kept`, new. The Tasks page of 2,000 notes in 91 ms, then 16 to 24.
 - Looked at: Home, Customize, Tasks, its menus, the typed day and "Make a task" in White and Dark at 1360 and 683 px, Paper at 683; the line about more notes in all three at both widths.
-- The Windows run of this commit, which keeps its installer 5 days: the result follows here.
+- **Run 51815540119 (677f7d2, the same code): Linux, Windows and report green.** Windows in India's time zone, its Hindi keyboard in the new fields, `kept` and `tasks` whole, the installer and the installed app. The Tasks page in 146 ms, then 14 to 22; a letter in "Add a task" 2 to 12 ms with the large note kept. Its pictures of Home and Tasks were looked at. "Aven-Setup" is there until 30 December 2026.
 
 ## Phase 08: Home and tasks (25 December 2026)
 
