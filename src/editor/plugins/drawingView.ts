@@ -4,7 +4,17 @@
 import type { NodeViewRendererProps } from '@tiptap/core';
 import type { Node as PMNode } from '@tiptap/pm/model';
 import type { EditorView } from '@tiptap/pm/view';
-import { leastHeight, paperPath, STEP, UNIT, WIDE, type BoxStroke, type Paper } from '../../shared/ink/box';
+import {
+  heightOf,
+  leastHeight,
+  paperPath,
+  STEP,
+  strokesOf,
+  UNIT,
+  WIDE,
+  type BoxStroke,
+  type Paper,
+} from '../../shared/ink/box';
 import { pathElements } from '../../shared/ink/draw';
 
 const SVG = 'http://www.w3.org/2000/svg';
@@ -35,7 +45,8 @@ export function dragEdge(view: EditorView, bid: string, down: PointerEvent, hold
   const dom = box && (view.nodeDOM(box.pos) as HTMLElement | null);
   const svg = dom?.querySelector<SVGSVGElement>('svg.drawing-ink');
   if (!box || !svg) return;
-  const { height, paper, ink } = box.node.attrs as { height: number; paper: Paper; ink: BoxStroke[] };
+  const { paper, ink } = box.node.attrs as { paper: Paper; ink: BoxStroke[] };
+  const height = heightOf(box.node.attrs.height);
   const scale = WIDE / (svg.getBoundingClientRect().width || 1);
   const least = leastHeight(ink);
   let next = height;
@@ -92,7 +103,8 @@ export function drawingView({ node: start, editor, view, getPos }: NodeViewRende
   const made = new Map<BoxStroke, SVGPathElement>();
 
   const draw = () => {
-    const { height, paper, ink, bid } = node.attrs as { height: number; paper: Paper; ink: BoxStroke[]; bid: string };
+    const { paper, bid } = node.attrs as { paper: Paper; bid: string };
+    const [height, ink] = [heightOf(node.attrs.height), strokesOf(node.attrs.ink)];
     dom.dataset.bid = bid;
     dom.toggleAttribute('data-empty', !ink.length);
     size(svg, paper, height);

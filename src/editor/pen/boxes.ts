@@ -5,7 +5,7 @@ import type { Node as PMNode } from '@tiptap/pm/model';
 import { TextSelection, type EditorState, type Transaction } from '@tiptap/pm/state';
 import type { EditorView } from '@tiptap/pm/view';
 import { shortId } from '../../shared/doc/ids';
-import { grown, NEW_HEIGHT, STEP, WIDE, type BoxStroke } from '../../shared/ink/box';
+import { grown, heightOf, NEW_HEIGHT, readable, STEP, WIDE, type BoxStroke } from '../../shared/ink/box';
 import { packPoints, unpackPoints, type Point } from '../../shared/ink/points';
 import { findBox } from '../plugins/drawingView';
 import { showHere } from '../plugins/folding';
@@ -49,7 +49,7 @@ export function addToBox(state: EditorState, bid: string, look: Look, points: Po
   if (!box) return null;
   const stroke = strokeOf(look, into(points, rect));
   const ink = [...(box.node.attrs.ink as BoxStroke[]), stroke];
-  const height = grown(box.node.attrs.height as number, stroke);
+  const height = grown(heightOf(box.node.attrs.height), stroke);
   return { tr: state.tr.setNodeMarkup(box.pos, null, { ...box.node.attrs, ink, height }), strokes: ink.length };
 }
 
@@ -66,6 +66,7 @@ export function eraseInBox(
   const k = rect.width / WIDE;
   const ink = box.node.attrs.ink as BoxStroke[];
   const keep = ink.filter((s) => {
+    if (!readable(s)) return true;
     let points = unpacked.get(s);
     if (!points) unpacked.set(s, (points = unpackPoints(s.pts, STEP)));
     return !hits(points.map((p) => ({ x: rect.left + p.x * k, y: rect.top + p.y * k, p: p.p })));

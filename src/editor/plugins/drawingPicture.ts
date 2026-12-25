@@ -1,7 +1,7 @@
 /* A drawing box as a picture, for other programs: on white paper, with the colours of the White theme, whatever
    theme is on here. */
 
-import { paperPath, STEP, UNIT, WIDE, type BoxStroke, type Paper } from '../../shared/ink/box';
+import { heightOf, paperPath, STEP, strokesOf, UNIT, WIDE, type BoxStroke, type Paper } from '../../shared/ink/box';
 import { pathsOf } from '../../shared/ink/draw';
 
 /** How many px wide the picture is made. */
@@ -14,13 +14,15 @@ export interface BoxLook {
 }
 
 /** The box as PNG, in a data address. */
-export function boxPng({ height, paper, ink }: BoxLook): string {
+export function boxPng(look: BoxLook): string {
+  const { paper } = look;
+  const [height, ink] = [heightOf(look.height), strokesOf(look.ink)];
   const canvas = document.createElement('canvas');
   canvas.width = PX;
   canvas.height = Math.max(1, Math.round((height * PX) / WIDE));
   const g = canvas.getContext('2d') as CanvasRenderingContext2D;
-  const look = getComputedStyle(document.documentElement);
-  const token = (name: string) => look.getPropertyValue(name).trim();
+  const style = getComputedStyle(document.documentElement);
+  const token = (name: string) => style.getPropertyValue(name).trim();
   g.fillStyle = token('--out-paper');
   g.fillRect(0, 0, canvas.width, canvas.height);
   g.scale(PX / WIDE, PX / WIDE);

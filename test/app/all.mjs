@@ -84,6 +84,7 @@ await runPart('old-ink');
 /* Real pointer events of mouse, pen and touch, the clipboard, and drags: by themselves. */
 await runPart('pen');
 await runPart('drawing');
+await runPart('oldDrawings');
 /* Measures the frames that show a line being drawn. */
 await runPart('penFrames');
 // Only on a computer that has real notes: they print numbers and nothing else.

@@ -1,7 +1,8 @@
 /* The sizes of a drawing box. All of them are in thousandths of the box's width, so that a box looks the same
    on a narrow page and a wide one, and nothing in it ever moves against anything else. */
 
-import { pathsOf, type Stroke } from './draw';
+import { pathsOf, WIDTH, type Stroke } from './draw';
+import { unpackPoints } from './points';
 
 export type BoxStroke = Stroke & { color: string };
 export type Paper = 'blank' | 'ruled' | 'grid';
@@ -23,11 +24,32 @@ export const MOST_STROKES = 2000;
 /** How far apart the lines of ruled and grid paper are. */
 export const RULE = 40;
 
+const seen = new WeakMap<Stroke, boolean>();
+/** Whether a stroke can be drawn. One that is damaged stays in the note and is passed over: it must never keep the
+    words round it from being shown. */
+export function readable(stroke: Stroke | null | undefined): boolean {
+  if (!stroke || typeof stroke !== 'object') return false;
+  let good = seen.get(stroke);
+  if (good === undefined) {
+    try {
+      good = unpackPoints(stroke.pts, STEP).length > 0 && WIDTH[stroke.tool][stroke.size] > 0;
+    } catch {
+      good = false;
+    }
+    seen.set(stroke, good);
+  }
+  return good;
+}
+export const strokesOf = (ink: unknown): BoxStroke[] => (Array.isArray(ink) ? ink.filter(readable) : []);
+/** A height that can be drawn, whatever is written there. */
+export const heightOf = (height: unknown): number => (Number(height) > 0 && Number.isFinite(Number(height)) ? Number(height) : NEW_HEIGHT); // prettier-ignore
+
 const lows = new WeakMap<Stroke, number>();
 /** The lowest point any of these strokes reaches, with its width. */
 export function lowestOf(ink: readonly Stroke[]): number {
   let low = 0;
   for (const s of ink) {
+    if (!readable(s)) continue;
     let own = lows.get(s);
     if (own === undefined) {
       const { box } = pathsOf([s], UNIT, STEP);
