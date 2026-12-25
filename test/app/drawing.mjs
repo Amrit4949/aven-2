@@ -390,6 +390,31 @@ await one(
   async () => (await doc())[0].content[0].attrs.ink?.length === 1,
 );
 await off();
+// ---- copied whole and pasted: every box comes over as it was --------------------------------------------
+const place = (content) => ({ type: 'listItem', content });
+const everywhere = [
+  p('Start.'),
+  box1({ paper: 'grid' }),
+  { type: 'bulletList', content: [place([p('In a list'), box1({ paper: 'ruled' })])] },
+  { type: 'blockquote', content: [p('Quoted'), box1()] },
+  { type: 'table', content: [{ type: 'tableRow', content: [{ type: 'tableCell', content: [p('cell'), box1()] }, { type: 'tableCell', content: [p('other')] }] }] }, // prettier-ignore
+  { type: 'details', content: [{ type: 'detailsSummary', content: [t('Q?')] }, { type: 'detailsContent', content: [box1({ ink: [] })] }] }, // prettier-ignore
+  p('End.'),
+];
+await kit.fresh('Everywhere', everywhere);
+const shape = async () => JSON.stringify(await doc(), (key, value) => (key === 'bid' || key === 'colwidth' ? undefined : value)); // prettier-ignore
+const whole = await shape();
+await kit.clear();
+await page.keyboard.press('Control+a');
+await page.keyboard.press('Control+c');
+await wait(400);
+await kit.fresh('Into', [p('')]);
+await page.keyboard.press('Control+v');
+await wait(400);
+const pasted = await shape();
+const bare = (json) => JSON.parse(json).filter((n) => !(n.type === 'paragraph' && !n.content));
+check('a note with boxes in every place, copied whole and pasted, is the same', JSON.stringify(bare(pasted)) === JSON.stringify(bare(whole)), `${whole}\n  ${pasted}`); // prettier-ignore
+
 // ---- the pen's bar fits a narrow window ------------------------------------------------------------------
 await on();
 for (const width of [683, 480]) {

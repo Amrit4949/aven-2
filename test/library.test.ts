@@ -328,3 +328,33 @@ describe('notebooks', () => {
     expect(waiting.map((w) => w.id).sort()).toEqual([...ids].sort());
   });
 });
+
+describe('drawing', () => {
+  const box = (strokes: number): NoteDoc => ({
+    type: 'doc',
+    content: [
+      { type: 'drawing', attrs: { height: 200, ink: Array.from({ length: strokes }, () => ({ pts: 'x' })) } },
+      { type: 'paragraph' },
+    ],
+  });
+  it('a note that loses most of its drawing keeps a version of how it was, however soon', () => {
+    const n = lib.createNote({ doc: box(25) });
+    lib.saveNote(n.id, { doc: box(26) }, 1); // the first change keeps a version
+    tick(1000);
+    const before = lib.versions(n.id).length;
+    lib.saveNote(n.id, { doc: box(20) }, 2); // a few strokes rubbed out: nothing to keep yet
+    expect(lib.versions(n.id)).toHaveLength(before);
+    tick(1000);
+    lib.saveNote(n.id, { doc: doc('the box is gone') }, 3);
+    expect(lib.versions(n.id)[0]).toMatchObject({ why: 'before a big cut' });
+    expect(lib.readVersion(n.id, lib.versions(n.id)[0]!.at).content[0]?.attrs?.ink).toHaveLength(20);
+  });
+  it('gives the strokes kept beside an old drawing, and nothing for any other file', () => {
+    const strokes = [{ tool: 'pen', colour: 'red', size: 2, pts: 'AAA' }];
+    lib.keepFile('a'.repeat(32), 4, { kind: 'picture', mime: 'image/svg+xml', data: { strokes, width: 4, height: 3 } });
+    lib.keepFile('b'.repeat(32), 4, { kind: 'picture', mime: 'image/png' });
+    expect(lib.drawingOf('a'.repeat(32))).toEqual({ strokes, width: 4, height: 3 });
+    expect(lib.drawingOf('b'.repeat(32))).toBeNull();
+    expect(lib.drawingOf('c'.repeat(32))).toBeNull();
+  });
+});
