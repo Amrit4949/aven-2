@@ -61,6 +61,16 @@ Each of these cost time once. Read the part that belongs to your phase.
 - A copy event can give words and HTML only. A picture joins them a moment later, through the main process.
 - A file's place on the disk is read by the bridge (`webUtils.getPathForFile`), never given to the window.
 
+## The pen and the drawing box (phase 07)
+
+- ProseMirror's own Backspace after a block with no words in it (a box, an atom) **deletes that block** if the line has words. Anything of that kind needs its own keys (`drawingKeys.ts`), tried with Ctrl and Shift too.
+- With such a block chosen, a letter, Shift+Enter, a paste or an Insert command replaces it. Each has to go after it.
+- A note that begins with such a block opened with it chosen, unseen (`openDoc` puts the caret in words now). A press on a node that is chosen already lets it go again, unless `handleClickOn` says otherwise.
+- "Chosen" is not "seen": a box inside a fold can be chosen by the arrows. `folding.ts` opens the fold for a choice at its edge too.
+- An input method changes the caret before `compositionstart` can be answered. What must happen first belongs to the key before it (`keyCode` 229), which Windows sends and `imeSetComposition` of a test does not.
+- Two changes for one press (a box, then its stroke) is one step of undo only if the second change carries `appendedTransaction` and `UndoSteps` is told with `joined`.
+- A pointer event made by the test for the other end of a pen has no capture: `setPointerCapture` throws, and is caught.
+
 ## React and the window
 
 - A `querySelector` with two selectors answers the first in the page, not the first named: ask twice.

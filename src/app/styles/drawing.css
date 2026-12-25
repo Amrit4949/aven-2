@@ -45,11 +45,16 @@
 .drawing.ProseMirror-selectednode .drawing-grab {
   opacity: 1;
 }
+/* A note that is only read (the trash, an older text) has no handle. */
+.note[contenteditable='false']:not(.pen-on) .drawing-grab {
+  display: none;
+}
 /* While the pen is on, the sheet lies over the box: its handle is shown, faintly. */
 .note.pen-on .drawing-grab {
   opacity: 0.55;
 }
-.note .drawing[data-empty]::after {
+.note[contenteditable='true'] .drawing[data-empty]::after,
+.note.pen-on .drawing[data-empty]::after {
   content: 'Press twice to draw here';
   position: absolute;
   inset: 0;
