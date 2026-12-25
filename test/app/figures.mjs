@@ -10,7 +10,7 @@ import { start, until } from './placesKit.mjs';
 const kit = await start();
 const { check, wait, sql, one } = kit;
 let { page } = kit;
-const profile = path.dirname(kit.sql('PRAGMA database_list')[0].file.replace(/[/\\]library\.db$/, ''));
+const { profile } = kit;
 const files = path.join(profile, 'made-up');
 mkdirSync(files, { recursive: true });
 const make = (name, bytes) => {

@@ -26,7 +26,8 @@ export async function start() {
   if (made.status !== 0) throw new Error(`No stand-in: ${made.stdout}${made.stderr}`);
   process.env.AVEN_OLD = oldFolder;
 
-  const kit = {};
+  // As the app was given it: on Windows a path asked back from the database may be written another way.
+  const kit = { profile };
   let bad = 0;
   kit.check = (name, ok, more = '') => {
     if (!ok) bad += 1;
