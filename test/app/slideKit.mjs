@@ -5,10 +5,20 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 
 const fonts = path.dirname(createRequire(import.meta.url).resolve('@fontsource/noto-sans-devanagari/package.json'));
+/* The app's own letters for both scripts, and no others: what a machine has of its own must not decide how a
+   slide looks. */
+const RANGES = {
+  devanagari: 'U+0900-097F,U+200C-200D,U+20B9,U+25CC,U+A830-A839,U+A8E0-A8FF',
+  latin: 'U+0000-024F,U+2000-206F',
+};
 const face = (weight) =>
-  `@font-face{font-family:Slide;font-weight:${weight};src:url(data:font/woff2;base64,${readFileSync(
-    path.join(fonts, 'files', `noto-sans-devanagari-devanagari-${weight}-normal.woff2`),
-  ).toString('base64')})}`;
+  Object.entries(RANGES)
+    .map(([script, range]) => {
+      const file = path.join(fonts, 'files', `noto-sans-devanagari-${script}-${weight}-normal.woff2`);
+      const data = readFileSync(file).toString('base64');
+      return `@font-face{font-family:Slide;font-weight:${weight};unicode-range:${range};src:url(data:font/woff2;base64,${data})}`;
+    })
+    .join('');
 
 /* Each with the words that must be found on it. All made up. */
 export const SLIDES = {
@@ -30,13 +40,13 @@ export const SLIDES = {
 };
 
 const html = ({ title, lines }) => `<meta charset="utf-8"><style>${face(400)}${face(700)}
-  body{margin:0;padding:40px 60px;font-family:Arial,Slide,sans-serif;background:#fff;color:#111}
+  body{margin:0;padding:40px 60px;font-family:Slide;background:#fff;color:#111}
   h1{font-size:44px;margin:0 0 24px}li{font-size:30px;line-height:1.8}</style>
   <h1>${title}</h1><ul>${lines.map((l) => `<li>${l}</li>`).join('')}</ul>`;
 
 /** The screenshot of one slide, as PNG. */
 export async function slide(app, what, size = [1100, 620]) {
-  const data = await app.evaluate(
+  const { png, drawn } = await app.evaluate(
     async ({ BrowserWindow }, [page, [width, height]]) => {
       const win = new BrowserWindow({ show: false, width, height, webPreferences: { offscreen: true } });
       try {
@@ -44,23 +54,36 @@ export async function slide(app, what, size = [1100, 620]) {
         // Each of the slide's own fonts, whether anything was laid out with it yet or not: a picture taken before
         // the bold Hindi letters had come showed empty boxes in the heading, on a machine with no other Hindi font.
         await win.webContents.executeJavaScript('Promise.all([...document.fonts].map((f) => f.load())).then(() => 1)');
+        const ask = (method, params) => win.webContents.debugger.sendCommand(method, params);
         win.webContents.debugger.attach();
-        const shot = await win.webContents.debugger.sendCommand('Page.captureScreenshot', { format: 'png' });
-        return shot.data;
+        const shot = await ask('Page.captureScreenshot', { format: 'png' });
+        // Which fonts drew the heading and the lines: any but the slide's own, and the picture is not the slide.
+        await ask('DOM.enable');
+        await ask('CSS.enable');
+        const { root } = await ask('DOM.getDocument');
+        const drawn = [];
+        for (const selector of ['h1', 'ul li']) {
+          const { nodeId } = await ask('DOM.querySelector', { nodeId: root.nodeId, selector });
+          const used = await ask('CSS.getPlatformFontsForNode', { nodeId });
+          drawn.push(...used.fonts.map((f) => `${selector} ${f.familyName} ${f.isCustomFont ? 'own' : 'machine'}`));
+        }
+        return { png: shot.data, drawn };
       } finally {
         win.destroy();
       }
     },
     [html(what), size],
   );
-  return Buffer.from(data, 'base64');
+  const theirs = drawn.filter((f) => !f.endsWith(' own'));
+  if (theirs.length || !drawn.length) throw new Error(`the slide was drawn with other letters: ${drawn.join(', ')}`);
+  return Buffer.from(png, 'base64');
 }
 
 /** Puts a slide into a new note, as a picture that just came in; `more`: further fields of that note. Answers the
     ids of both. */
 export async function slideNote(app, page, what, title, more = {}) {
   const png = await slide(app, what);
-  return page.evaluate(
+  const ids = await page.evaluate(
     async ([data, name, more]) => {
       const bytes = Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
       const file = await window.aven.ask('file.add', [bytes, 'slide.png']);
@@ -72,6 +95,7 @@ export async function slideNote(app, page, what, title, more = {}) {
     },
     [png.toString('base64'), title, more],
   );
+  return { ...ids, png };
 }
 
 /** Which of these words do not find the note: their numbers only, never a word. */
