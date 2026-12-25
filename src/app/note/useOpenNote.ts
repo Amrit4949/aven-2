@@ -2,17 +2,19 @@
      - The old note stays live until the new one has been read, so no key press is ever lost.
      - The old note's saver is let go BEFORE the new words come in. The editor tidies a note as it
        opens (it adds a last empty line, for one), and that must never be saved into the old note.
-     - Opening a note never changes it: only what a person does after it is open is saved. */
+     - Opening a note never changes it: only what a person does after it is open is saved.
+   The editor and the saving of what is typed outlive this view (`held.ts`). */
 
 import type { Editor } from '@tiptap/core';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Note, PageLook } from '../../main/library/library';
 import { openDoc } from '../../editor/openDoc';
-import { emptyDoc, type NoteDoc } from '../../shared/doc/types';
+import { emptyDoc } from '../../shared/doc/types';
 import { useApp } from '../state/app';
 import { shown } from '../state/shown';
 import { library } from '../state/library';
 import { loadFolds, useKeptFolds } from './folds';
+import { open, putAway } from './held';
 import { Saver } from '../state/saver';
 import { holder, noted } from '../state/savers';
 import { asTrouble, noSuchNote } from '../state/trouble';
@@ -86,12 +88,10 @@ export function useOpenNote(editor: Editor) {
   const opened = useApp((s) => s.opened);
   const notebookId = useApp((s) => s.spot.draft?.notebookId);
   const [note, setNote] = useState<Note | null>(null);
-  const saver = useRef<Saver | null>(null);
   const latest = useRef<Note | null>(null);
   useEffect(() => {
     latest.current = note;
   }, [note]);
-  const readWords = useRef<() => NoteDoc>(emptyDoc);
 
   useEffect(() => {
     let left = false;
@@ -99,17 +99,29 @@ export function useOpenNote(editor: Editor) {
     void read(noteId, notebookId).then(
       (next) => {
         if (left) return;
-        void saver.current?.flush();
-        saver.current = null;
-        // A note in the trash is only read. Set before it is put in, so that no part of it is made writable.
-        editor.setEditable(next.trashedAt === null, false);
-        const readDoc = openDoc(editor, next.doc);
+        // A to-do of this note was ticked from another page: the editor has it, with the undo of that tick.
+        const kept =
+          open.ticked &&
+          open.id === next.id &&
+          open.saver?.rev === next.rev &&
+          next.trashedAt === null &&
+          editor.isEditable;
+        open.ticked = false;
+        if (!kept) {
+          void open.saver?.flush();
+          open.saver = null;
+          // A note in the trash is only read. Set before it is put in, so that no part of it is made writable.
+          editor.setEditable(next.trashedAt === null, false);
+          const readDoc = openDoc(editor, next.doc);
+          open.id = next.id;
+          loadFolds(editor, next.id);
+          // A note that still holds unsaved words goes on with the saver that holds them. A note in the
+          // trash has none, so nothing done while reading it (a fold, a tick) is ever written.
+          if (next.trashedAt === null) open.saver = holder(next.id)?.saver ?? saverFor(next);
+          open.read = readDoc;
+        }
         shown.note = { id: next.id, notebookId: next.notebookId };
-        loadFolds(editor, next.id);
-        // A note that still holds unsaved words goes on with the saver that holds them. A note in the
-        // trash has none, so nothing done while reading it (a fold, a tick) is ever written.
-        if (next.trashedAt === null) saver.current = holder(next.id)?.saver ?? saverFor(next);
-        readWords.current = readDoc;
+        useApp.getState().noteOpened(next.id);
         setNote(next);
       },
       (e: unknown) => {
@@ -124,23 +136,16 @@ export function useOpenNote(editor: Editor) {
   }, [editor, noteId, notebookId, opened]);
 
   useKeptFolds(editor);
-  useEffect(() => {
-    const typed = () => saver.current?.change({ doc: readWords.current });
-    editor.on('update', typed);
-    return () => {
-      editor.off('update', typed);
-      void saver.current?.flush();
-    };
-  }, [editor]);
+  useEffect(() => () => putAway(editor), [editor]);
 
   const change = useCallback((part: { title?: string; page?: PageLook }) => {
-    if (!saver.current) return;
+    if (!open.saver) return;
     setNote((n) => n && { ...n, ...part });
-    saver.current.change(part);
+    open.saver.change(part);
   }, []);
   /** Tags, notebook and pin are kept beside the words; this shows their new state. */
   const reload = useCallback(async () => {
-    await saver.current?.flush();
+    await open.saver?.flush();
     const id = useApp.getState().spot.noteId;
     if (!id) return;
     const now = await library.readNote(id).catch(() => null);
@@ -157,10 +162,10 @@ export function useOpenNote(editor: Editor) {
   }, []);
   /** A tag, a pin or a move needs the note to be in the library, also before a word is typed. */
   const write = useCallback(async () => {
-    if (saver.current?.rev !== 0) return;
+    if (open.saver?.rev !== 0) return;
     // An empty change is enough: the first write makes the note. A title already typed goes with it.
-    saver.current.change({});
-    await saver.current.flush();
+    open.saver.change({});
+    await open.saver.flush();
   }, []);
   // A move, a tag or a pin made somewhere else: the strip and the foot show it. The words, the caret and
   // the undo history stay as they are.

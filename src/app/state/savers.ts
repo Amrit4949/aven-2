@@ -60,6 +60,10 @@ export interface TypedComment {
   text: string;
 }
 const COMMENT = 'comment-';
+const TASK = 'task-';
+/** The words of a task as typed over. They wait here like a setting until they are written. */
+export const keepTaskText = (id: string, text: string): Promise<void> =>
+  keep(`${TASK}${id}`, text, () => library.saveTask(id, { text }));
 export const keepComment = ({ noteId, ...comment }: TypedComment): Promise<void> =>
   keep(`${COMMENT}${comment.id}`, comment, async () => {
     // A note that was never written must be in the library before its comment.
@@ -93,7 +97,11 @@ function retry(): void {
   for (const [key, { value, write }] of unkept) void keep(key, value, write);
 }
 export const unkeptSettings = (): Record<string, unknown> =>
-  Object.fromEntries([...unkept].filter(([key]) => !key.startsWith(COMMENT)).map(([key, { value }]) => [key, value]));
+  Object.fromEntries(
+    [...unkept]
+      .filter(([key]) => !key.startsWith(COMMENT) && !key.startsWith(TASK))
+      .map(([key, { value }]) => [key, value]),
+  );
 
 /** Saves everything now. Answers whether nothing is left that exists only in this window. */
 export async function flushAll(): Promise<boolean> {
@@ -120,7 +128,7 @@ const wordsOf = (value: unknown): string => {
 export async function keepAside(): Promise<boolean> {
   const notes = [...holding].map(async ([id, h]) => ask('note.rescue', id, h.notebookId, h.saver.unsaved()));
   const pads = [...unkept].flatMap(([key, { value }]) => {
-    const title = key.startsWith(COMMENT) ? 'Comment' : PADS[key];
+    const title = key.startsWith(COMMENT) ? 'Comment' : key.startsWith(TASK) ? 'Task' : PADS[key];
     return title ? [ask('note.rescue', key, 'inbox', { title, doc: textDoc(wordsOf(value)) })] : [];
   });
   // One that fails must not stop the others.

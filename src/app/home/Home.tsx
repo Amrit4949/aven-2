@@ -1,92 +1,113 @@
-/* The first page: what was open last, what is to be done, and a place to write at once. */
+/* The first page: what was open last, what is to be done, and a place to write at once. Which of these it shows,
+   and in which order, is the person's own choice. */
 
+import { useState, type ReactNode } from 'react';
+import type { NoteHead } from '../../main/library/library';
 import { textDoc } from '../../shared/doc/types';
 import { fileUrl } from '../../shared/files';
+import { NoteMenu } from '../list/NoteMenu';
 import { when } from '../list/when';
 import { ALL, useApp } from '../state/app';
 import { library } from '../state/library';
-import { Button, Tick } from '../ui/controls';
-import { useNow } from '../ui/useNow';
-import { ScratchPads } from './ScratchPads';
-import { AddTask } from '../tasks/AddTask';
-import { useKept } from './useKept';
 import { writingPage } from '../state/writing';
+import { Button } from '../ui/controls';
+import { menuAt, Popover, type Anchor } from '../ui/layers';
+import { useNow } from '../ui/useNow';
+import { Customize } from './Customize';
+import { HomeTasks } from './HomeTasks';
+import { ScratchPads } from './ScratchPads';
+import { useKept } from './useKept';
+import { readHome, type WidgetId } from './widgets';
 
 export function greeting(hour: number): string {
   return hour < 5 ? 'Good night' : hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
 }
 export function Home() {
-  const { recent, openNote, go } = useApp();
-  const time = useNow();
-  const now = new Date(time);
+  const { settings, dialog, set } = useApp();
+  const now = new Date(useNow());
+  const look = readHome(settings.home);
+  const shown = look.order.filter((id) => !look.hidden.includes(id));
+  const parts: Record<WidgetId, () => ReactNode> = {
+    recent: () => <Recent key="recent" />,
+    pinned: () => <Pinned key="pinned" />,
+    tasks: () => <HomeTasks key="tasks" />,
+    quick: () => <QuickNote key="quick" />,
+    scratch: () => <ScratchPads key="scratch" />,
+  };
   return (
     <div className="home">
       <header className="home-head">
         <h1>{greeting(now.getHours())}</h1>
         <span>{now.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}</span>
+        <Button
+          kind="quiet"
+          icon="settings"
+          label="Customize"
+          className="home-custom"
+          onClick={() => set({ dialog: 'customize' })}
+        />
       </header>
-      <section className="widget widget-wide" aria-label="Recent notes">
-        <h2>
-          Recent notes
-          <button type="button" className="widget-all" onClick={() => go(ALL)}>
-            See all
-          </button>
-        </h2>
-        <div className="cards">
-          {recent.slice(0, 6).map((n) => (
-            <button type="button" className="card note-card" key={n.id} onClick={() => openNote(n.id)}>
-              <b>{n.title || n.firstLine || 'Untitled'}</b>
-              <span className="card-text">{n.snippet}</span>
-              {n.cover && <img src={fileUrl(n.cover)} alt="" />}
-              <span className="card-foot">{when(n.updatedAt, time)}</span>
-            </button>
-          ))}
-        </div>
-      </section>
-      <div className="widgets">
-        <Tasks most={7} />
-        <QuickNote />
-        <ScratchPads />
-      </div>
+      <div className="widgets">{shown.map((id) => parts[id]())}</div>
+      {!shown.length && <p className="home-empty">Home shows nothing now. Press Customize to bring its parts back.</p>}
+      {dialog === 'customize' && <Customize />}
     </div>
   );
 }
 
-/** All tasks on a page of their own. */
-export function TasksPage() {
+/** Notes as cards. A right press on one gives the menu of the list. */
+function Cards({ notes, wrap }: { notes: NoteHead[]; wrap?: boolean }) {
+  const openNote = useApp((s) => s.openNote);
+  const time = useNow();
+  const [menu, setMenu] = useState<{ at: Anchor; note: NoteHead } | null>(null);
+  const close = () => setMenu(null);
   return (
-    <div className="home tasks-page">
-      <Tasks />
+    <div className={`cards${wrap ? ' cards-all' : ''}`}>
+      {notes.map((n) => (
+        <button
+          type="button"
+          className="card note-card"
+          key={n.id}
+          onClick={() => openNote(n.id)}
+          onContextMenu={(e) => setMenu({ at: menuAt(e), note: n })}
+        >
+          <b>{n.title || n.firstLine || 'Untitled'}</b>
+          <span className="card-text">{n.snippet}</span>
+          {n.cover && <img src={fileUrl(n.cover)} alt="" />}
+          <span className="card-foot">{when(n.updatedAt, time)}</span>
+        </button>
+      ))}
+      {menu && (
+        <Popover at={menu.at} onClose={close}>
+          <NoteMenu ids={[menu.note.id]} notes={[menu.note]} onOpen={() => openNote(menu.note.id)} close={close} />
+        </Popover>
+      )}
     </div>
   );
 }
 
-function Tasks({ most = Infinity }: { most?: number }) {
-  const { tasks, refresh } = useApp();
-  const today = new Date(useNow()).toLocaleDateString('en-CA');
+function Recent() {
+  const { recent, go } = useApp();
   return (
-    <section className="widget" aria-label="My tasks">
-      <h2>My tasks</h2>
-      <div className="card">
-        <AddTask />
-        {tasks.slice(0, most).map((t) => (
-          <div className={`task${t.doneAt ? ' is-done' : ''}`} key={t.id}>
-            <Tick
-              done={t.doneAt !== null}
-              label={t.text}
-              onToggle={(done) => void library.tickTask(t.id, done).then(refresh)}
-            />
-            <span>{t.text}</span>
-            {t.dueOn && !t.doneAt && (
-              <em className={t.dueOn < today ? 'is-late' : ''}>
-                {t.dueOn === today
-                  ? 'Today'
-                  : new Date(`${t.dueOn}T12:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
-              </em>
-            )}
-          </div>
-        ))}
-      </div>
+    <section className="widget widget-wide" aria-label="Recent notes">
+      <h2>
+        Recent notes
+        <button type="button" className="widget-all" onClick={() => go(ALL)}>
+          See all
+        </button>
+      </h2>
+      <Cards notes={recent.slice(0, 6)} />
+      {!recent.length && <p className="home-none">The notes you open are shown here.</p>}
+    </section>
+  );
+}
+
+function Pinned() {
+  const pinned = useApp((s) => s.pinned);
+  return (
+    <section className="widget widget-wide" aria-label="Pinned notes">
+      <h2>Pinned notes</h2>
+      <Cards notes={pinned} wrap />
+      {!pinned.length && <p className="home-none">Pin a note from its right-press menu, and it stands here.</p>}
     </section>
   );
 }

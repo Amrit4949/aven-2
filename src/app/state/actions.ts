@@ -52,10 +52,16 @@ export async function takeBack(): Promise<void> {
   app().set({ toast: { text: step ? `Taken back: ${step.text}` : 'Nothing to take back' } });
 }
 
-function offer(text: string, undo: Step['undo'], short = text): void {
-  const step = { text: short, undo };
+/** A step that is plain to see on the page, so it says nothing of itself: Ctrl+Z takes it back. */
+export function remember(text: string, undo: Step['undo']): Step {
+  const step = { text, undo };
   steps.push(step);
   if (steps.length > MOST) steps.shift();
+  return step;
+}
+
+function offer(text: string, undo: Step['undo'], short = text): void {
+  const step = remember(short, undo);
   app().set({ toast: { text, action: { label: 'Undo', run: () => take(step) } } });
 }
 /** Shows what happened, and offers to take it back. `short` leaves out what is only true until then. */

@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
-import { Home, TasksPage } from './home/Home';
+import { Home } from './home/Home';
 import { listenForKeys } from './keys';
 import { NoteList } from './list/NoteList';
+import { useKeptEditor } from './note/held';
 import { History } from './note/History';
 import { NoteView } from './note/NoteView';
 import { BringIn } from './old/BringIn';
@@ -9,6 +10,7 @@ import { SearchDialog } from './search/SearchDialog';
 import { Copies } from './settings/Copies';
 import { Settings } from './settings/Settings';
 import { Sidebar } from './shell/Sidebar';
+import { TasksPage } from './tasks/TasksPage';
 import { Toast } from './shell/Toast';
 import { TroubleBar } from './shell/TroubleBar';
 import { TitleBar } from './shell/TitleBar';
@@ -21,6 +23,7 @@ import { useWindowSize } from './ui/useWindowSize';
 export function App() {
   const { spot, look, full, dialog, newNote } = useApp();
   useEffect(listenForKeys, []);
+  const editor = useKeptEditor();
   const notes = spot.place.view === 'notes';
   const size = useWindowSize();
   const small = size === 'small';
@@ -36,7 +39,7 @@ export function App() {
         <main className="panel" hidden={listOnly}>
           {spot.place.view === 'home' && <Home />}
           {spot.place.view === 'tasks' && <TasksPage />}
-          {notes && spot.noteId && <NoteView />}
+          {notes && spot.noteId && <NoteView editor={editor} />}
           {notes && !spot.noteId && !inTrash(spot.place) && (
             <div className="nothing">
               <Icon name="notes" size={20} />

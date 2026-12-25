@@ -20,7 +20,6 @@ import { CommentList } from './CommentList';
 import { DrawingTools } from './DrawingTools';
 import { Comments } from './Comments';
 import { EditMenu } from './EditMenu';
-import { useNoteEditor } from './editor';
 import { FindBar } from './FindBar';
 import { LinkBox } from './LinkBox';
 import { LinkedFrom } from './LinkedFrom';
@@ -39,8 +38,7 @@ import { useOpenNote } from './useOpenNote';
 import { WebBar } from './WebBar';
 import { WordCount } from './WordCount';
 
-export function NoteView() {
-  const editor = useNoteEditor();
+export function NoteView({ editor }: { editor: Editor }) {
   const { note, change, reload, write } = useOpenNote(editor);
   const drawing = useEditorState({ editor, selector: ({ editor: e }) => Boolean(penKey.getState(e.state)?.on) });
   const scroll = useRef<HTMLDivElement>(null);

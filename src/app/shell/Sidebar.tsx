@@ -2,12 +2,14 @@
 
 import { useState, type ReactNode } from 'react';
 import type { Notebook, Tag } from '../../main/library/places';
+import { dayOf } from '../../shared/text/days';
 import { NoteMenu } from '../list/NoteMenu';
 import { newNotebook, renameNotebook, renameSpace, renameTag } from '../state/actions';
 import { ALL, CLIPS, HOME, inNotebook, inSpace, samePlace, useApp, withTag, type Place } from '../state/app';
 import { Button, IconButton, Kbd } from '../ui/controls';
 import { Icon } from '../ui/Icon';
 import { menuAt, Popover, type Anchor } from '../ui/layers';
+import { useNow } from '../ui/useNow';
 import { dragged } from '../ui/drag';
 import { PlaceMenu, type Target } from './placeMenu';
 import { RenameRow, Row } from './SideRow';
@@ -66,6 +68,9 @@ export function Sidebar() {
   const app = useApp();
   const { spot, spaces, notebooks, tags, tasks, pinned, clips, list, editing, settings, go, set } = app;
   const [menu, setMenu] = useState<Open>(null);
+  const today = dayOf(useNow());
+  /** What waits: late, and due today. */
+  const waiting = tasks.filter((t) => !t.doneAt && t.dueOn !== null && t.dueOn <= today).length;
   const at = (p: Place) => samePlace(spot.place, p);
   const open = (target: NonNullable<Open>['target']) => (where: Anchor) => setMenu({ at: where, target });
   const close = () => setMenu(null);
@@ -219,7 +224,7 @@ export function Sidebar() {
           <Row
             icon="task"
             label="Tasks"
-            count={tasks.filter((t) => !t.doneAt).length}
+            count={waiting}
             on={at({ view: 'tasks' })}
             onClick={() => go({ view: 'tasks' })}
           />

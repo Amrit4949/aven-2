@@ -8,7 +8,7 @@ import type { Sort, Where } from '../../main/library/search';
 import type { Why } from '../../shared/api';
 import { couldNot } from '../../shared/trouble';
 import { library } from './library';
-import { applyLook, readLook, type Look } from './look';
+import { applyLook, keepLook, opened, readLook, type Look } from './look';
 import type { SaveState } from './saver';
 import { pastesDone } from '../../editor/plugins/paste';
 import { allSaved, flushAll, keepAside, keepSetting, onSaving, unkeptSettings } from './savers';
@@ -21,7 +21,8 @@ export interface Spot {
   noteId: string | null;
   draft?: { notebookId: string };
 }
-export type Dialog = 'search' | 'settings' | 'history' | 'comments' | 'outline' | 'copies' | 'bring' | 'picture' | null;
+export type Dialog =
+  'search' | 'settings' | 'history' | 'comments' | 'outline' | 'copies' | 'bring' | 'picture' | 'customize' | null;
 /** What to do once a note is open: light the words of a search, or go to a heading. */
 export interface Arrive {
   id: string;
@@ -119,6 +120,8 @@ interface App {
   /** Changes places that are gone or have another name, here and in Back and Forward. */
   movePlaces: (to: (place: Place) => Place) => void;
   setLook: (look: Partial<Look>) => void;
+  /** Keeps which note was opened, for "Recent notes". Nothing of the note is touched. */
+  noteOpened: (id: string) => void;
   setSetting: (key: string, value: unknown) => void;
   set: (
     part: Partial<Pick<App, 'full' | 'dialog' | 'news' | 'toast' | 'chosen' | 'editing' | 'enter' | 'arrive'>>,
@@ -132,6 +135,17 @@ export const beforeClosing = new Set<() => void>();
 
 /** Told how far the bringing in of old notes is, while its dialog is open. */
 export const bringing: { tell?: (done: number, total: number, ink: boolean) => void } = {};
+
+/** The notes opened last, the last first; where fewer were opened, those changed last follow. */
+const RECENT = 12;
+async function readRecent(look: Look): Promise<NoteHead[]> {
+  const [seen, changed] = await Promise.all([
+    library.heads(look.opened.slice(0, RECENT).map((o) => o.id)),
+    library.list({ byTimeOnly: true }, 'updated', RECENT),
+  ]);
+  const ids = new Set(seen.map((n) => n.id));
+  return [...seen, ...changed.notes.filter((n) => !ids.has(n.id))].slice(0, RECENT);
+}
 
 /** The note made in this visit, while it is open. */
 let fresh: string | null = null;
@@ -249,7 +263,7 @@ export const useApp = create<App>((set, get) => {
         place.view === 'notes'
           ? library.list(listWhere(place.where, get().filter), get().sort, get().limit)
           : get().list,
-        library.list({ byTimeOnly: true }, 'updated', 12),
+        readRecent(get().look),
         library.list({ pinned: true }, 'updated', 100_000),
         library.list({ clips: true }, 'updated', 1),
         library.spaces(),
@@ -261,7 +275,7 @@ export const useApp = create<App>((set, get) => {
       // Only the newest answer counts: a slow one must never put an old list back.
       if (mine !== asked) return;
       if (place.view === 'notes') set({ listOf: placeKey(place) });
-      set({ list, recent: all.notes, pinned: pinned.notes, clips: clipped.total, spaces, notebooks, tags, tasks });
+      set({ list, recent: all, pinned: pinned.notes, clips: clipped.total, spaces, notebooks, tags, tasks });
       // Nor may it put back a setting that was changed here while it was on its way.
       // Nor may it hide words that could not be written and are only in this window.
       if (changes === settingsChanged) set({ settings: { ...settings, ...unkeptSettings() } });
@@ -273,12 +287,12 @@ export const useApp = create<App>((set, get) => {
       const { place } = spot;
       const [first, all, pinned] = await Promise.all([
         place.view === 'notes' ? library.list(listWhere(place.where, filter), sort, PAGE) : null,
-        library.list({ byTimeOnly: true }, 'updated', 12),
+        readRecent(get().look),
         library.list({ pinned: true }, 'updated', 100_000),
       ]);
       // A full reading that began since brings all of this and more.
       if (before !== asked || mine !== freshened) return;
-      set({ recent: all.notes, pinned: pinned.notes });
+      set({ recent: all, pinned: pinned.notes });
       const { list, limit, listOf } = get();
       if (place.view !== 'notes' || !first || listOf !== placeKey(place)) return;
       if (limit <= PAGE) {
@@ -319,6 +333,11 @@ export const useApp = create<App>((set, get) => {
       const look = { ...get().look, ...part };
       set({ look });
       applyLook(look);
+    },
+    noteOpened: (id) => {
+      const look = { ...get().look, opened: opened(get().look.opened, id, Date.now()) };
+      set({ look });
+      keepLook(look);
     },
     setSetting: (key, value) => {
       settingsChanged += 1;

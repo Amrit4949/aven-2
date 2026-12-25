@@ -9,6 +9,8 @@ export interface Carried {
   'aven/notes': { ids: string[]; books: string[] };
   'aven/notebook': string;
   'aven/section': string;
+  'aven/task': string;
+  'aven/widget': string;
 }
 export type Kind = keyof Carried;
 export type Spot = 'on' | 'before' | 'after';

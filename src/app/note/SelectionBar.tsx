@@ -8,7 +8,13 @@ import { useEditorState } from '@tiptap/react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { COMMANDS } from '../../editor/commands/registry';
 import { penKey } from '../../editor/pen/penLayer';
-import { Stepper } from '../ui/controls';
+import { done } from '../state/actions';
+import { library } from '../state/library';
+import { flushAll } from '../state/savers';
+import { shown } from '../state/shown';
+import { IconButton, Stepper } from '../ui/controls';
+import { Popover, useMenu } from '../ui/layers';
+import { Menu } from '../ui/Menu';
 import { HighlightTool, Tool, useTools, type Tools } from './Toolbar';
 
 export function SelectionBar({ editor }: { editor: Editor }) {
@@ -92,6 +98,54 @@ function Bar({ editor, from, to }: { editor: Editor; from: number; to: number })
           why="Code takes no comment"
         />
       </div>
+      <div className="tool-group">
+        <More editor={editor} from={from} to={to} />
+      </div>
     </div>
+  );
+}
+
+/** The chosen words as a task that knows its note. Every word is kept; nothing of the note changes. */
+async function makeTask(editor: Editor, from: number, to: number): Promise<void> {
+  const words = editor.state.doc
+    .textBetween(from, to, ' ', (node) => String(node.attrs.label ?? node.attrs.title ?? ' '))
+    .replace(/\s+/g, ' ')
+    .trim();
+  const note = shown.note?.id;
+  if (!words || !note) return;
+  // A note typed a moment ago is written first, so that the task never names one that is not there.
+  await flushAll();
+  const task = await library.addTask(words, null, note);
+  await done('Task made', () => library.removeTask(task.id));
+}
+
+function More({ editor, from, to }: { editor: Editor; from: number; to: number }) {
+  const menu = useMenu();
+  return (
+    <>
+      <IconButton icon="more" label="More for these words" small onClick={menu.toggle} aria-haspopup="menu" />
+      {menu.anchor && (
+        <Popover at={menu.anchor} onClose={menu.close}>
+          <Menu
+            label="These words"
+            className="menu-small"
+            sections={[
+              {
+                rows: [
+                  {
+                    icon: 'task',
+                    label: 'Make a task',
+                    onPick: () => {
+                      menu.close();
+                      void makeTask(editor, from, to);
+                    },
+                  },
+                ],
+              },
+            ]}
+          />
+        </Popover>
+      )}
+    </>
   );
 }

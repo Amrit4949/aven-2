@@ -1,0 +1,168 @@
+/* The Tasks page, and "My tasks" on Home. */
+.tasks-page > * {
+  max-width: 720px;
+}
+.task-new {
+  margin-bottom: 24px;
+}
+.task-new .task-add {
+  border-bottom: 0;
+}
+.task-group {
+  margin-bottom: 24px;
+}
+.task-group h2,
+.task-group h2 button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.task-group h2 button {
+  margin: 0;
+}
+.task-group h2 span {
+  font-weight: 500;
+  color: var(--text-2);
+}
+.task-group h3 {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 14px 2px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+.task-group h3 span {
+  font-weight: 400;
+}
+.task-group .card {
+  padding: 4px 0;
+}
+.task-drop {
+  margin: 0;
+  padding: 10px 14px;
+  color: var(--text-2);
+}
+.task-group[data-drop='on'] > .card,
+.task-group [data-drop='on'] {
+  background: var(--select-tint);
+}
+.task-full {
+  position: relative;
+  padding-right: 8px;
+}
+.task-full > span,
+.task-full > .task-text {
+  flex: 1;
+  min-width: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.task-text {
+  cursor: text;
+}
+.task.is-done > .task-text {
+  text-decoration: line-through;
+}
+.task-edit {
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-sm);
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+}
+.task-day {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: var(--r-sm);
+  font-size: 12px;
+  color: var(--text-2);
+}
+.task-day:hover {
+  background: var(--hover);
+}
+.note-todos + .note-todos {
+  margin-top: 12px;
+}
+.note-todos-name {
+  display: block;
+  max-width: 100%;
+  padding: 6px 14px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+  text-align: left;
+}
+.note-todos-name:hover {
+  text-decoration: underline;
+}
+.home-tasks {
+  display: flex;
+  flex-direction: column;
+}
+.home-task-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+.home-none {
+  margin: 0;
+  padding: 10px 14px;
+  font-size: 13px;
+  color: var(--text-2);
+}
+.home-all {
+  padding: 8px 14px;
+  border-top: 1px solid var(--border);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-2);
+  text-align: left;
+}
+.home-all:hover {
+  color: var(--text);
+  background: var(--hover);
+}
+/* Customize Home */
+.dialog.customize {
+  width: min(440px, 100%);
+}
+.custom-list {
+  margin: 0;
+  padding: 4px 8px;
+  list-style: none;
+  overflow-y: auto;
+}
+.custom-list li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 8px;
+  border-radius: var(--r-sm);
+}
+.custom-grip {
+  display: inline-flex;
+  color: var(--text-3);
+  cursor: grab;
+}
+.custom-name {
+  flex: 1;
+  min-width: 0;
+}
+.customize .dialog-foot .btn-quiet {
+  margin-right: auto;
+}

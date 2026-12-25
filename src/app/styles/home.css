@@ -8,9 +8,17 @@
 }
 .home-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: 14px;
+  gap: 4px 14px;
   margin-bottom: 26px;
+}
+.home-custom {
+  margin-left: auto;
+  align-self: center;
+}
+.home-empty {
+  color: var(--text-2);
 }
 .home-head h1 {
   margin: 0;
@@ -38,8 +46,9 @@
 .widget-all:hover {
   color: var(--text);
 }
-.widget-wide {
-  margin-bottom: 30px;
+.widgets .widget-wide {
+  grid-column: 1 / -1;
+  margin-bottom: 6px;
 }
 .widgets {
   display: grid;
@@ -51,19 +60,24 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+@container (width < 500px) {
+  .widgets {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 .card {
   background: var(--raised);
   border: 1px solid var(--border);
   border-radius: var(--r-md);
 }
-.widgets .card {
+.widgets .card:not(.note-card) {
   height: 268px;
   overflow: hidden;
 }
 /* one row, as many cards as fit */
 .cards {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(184px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(184px, 100%), 1fr));
   grid-template-rows: 196px;
   grid-auto-rows: 0;
   column-gap: 14px;
@@ -71,6 +85,10 @@
 }
 .cards > :nth-child(n) {
   min-height: 0;
+}
+.cards-all {
+  grid-auto-rows: 196px;
+  row-gap: 14px;
 }
 .note-card {
   height: 196px;
@@ -109,10 +127,6 @@
   object-fit: cover;
   border-radius: var(--r-sm);
   border: 1px solid var(--border);
-}
-.tasks-page .card {
-  max-width: 720px;
-  height: auto;
 }
 .card-foot {
   font-size: 12px;
@@ -160,9 +174,11 @@
   color: var(--text-2);
 }
 .task em.is-late {
-  color: var(--danger);
+  font-weight: 600;
+  color: var(--text);
 }
-.task.is-done > span {
+.task.is-done > span,
+.task.is-done > .task-text {
   color: var(--text-3);
   text-decoration: line-through;
 }

@@ -12,7 +12,12 @@ export interface Look {
   folded: string[];
   /** The notebooks notes were last moved to, the newest first. */
   recentBooks: string[];
+  /** The notes opened last on this computer, the last first, each with when. */
+  opened: { id: string; at: number }[];
 }
+const OPENED = 30;
+export const opened = (was: Look['opened'], id: string, at: number): Look['opened'] =>
+  [{ id, at }, ...was.filter((o) => o.id !== id)].slice(0, OPENED);
 const KEY = 'aven.look';
 const START: Look = {
   theme: 'light',
@@ -22,6 +27,7 @@ const START: Look = {
   penSmart: true,
   folded: [],
   recentBooks: [],
+  opened: [],
 };
 
 export function readLook(): Look {
@@ -38,5 +44,6 @@ export function applyLook(look: Look): void {
   document.documentElement.style.setProperty('--list-width', `${look.listWidth}px`);
   window.aven.setTheme(look.theme);
   window.aven.setScale(look.scale);
-  localStorage.setItem(KEY, JSON.stringify(look));
+  keepLook(look);
 }
+export const keepLook = (look: Look): void => localStorage.setItem(KEY, JSON.stringify(look));

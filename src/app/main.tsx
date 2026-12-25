@@ -7,6 +7,7 @@ import './styles/pictures.css';
 import './styles/drawing.css';
 import './styles/note-view.css';
 import './styles/home.css';
+import './styles/tasks.css';
 import './styles/safety.css';
 import './styles/bring.css';
 import { mendedLines } from '../shared/trouble';
