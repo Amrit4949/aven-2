@@ -33,7 +33,7 @@ describe('the day in India, early in the morning', () => {
       expect(found('Revise polity tomorrow', eve)?.dueOn).toBe('2027-01-01');
       expect(found('Revise polity day after tomorrow', eve)?.dueOn).toBe('2027-01-02');
       expect(found('Revise polity 31 dec', eve)?.dueOn).toBe('2026-12-31');
-      expect(found('Revise polity 30/12', eve)?.dueOn).toBe('2027-12-30');
+      expect(found('Revise polity by 30/12', eve)?.dueOn).toBe('2027-12-30');
       const leap = ist('2028-02-29', time);
       expect(found('Practice set today', leap)?.dueOn).toBe('2028-02-29');
       expect(found('Practice set tomorrow', leap)?.dueOn).toBe('2028-03-01');
@@ -60,8 +60,10 @@ describe('a day typed with the task', () => {
     ['Essay 25 dec', 'Essay', '2026-12-25'],
     ['Essay 24 December', 'Essay', '2027-12-24'],
     ['Essay 3 jan', 'Essay', '2027-01-03'],
-    ['Essay 25/12', 'Essay', '2026-12-25'],
-    ['Essay 1/1', 'Essay', '2027-01-01'],
+    ['Essay on 25/12', 'Essay', '2026-12-25'],
+    ['Essay by 1/1', 'Essay', '2027-01-01'],
+    ['Revise GS 2/3 by 3/4', 'Revise GS 2/3', '2027-04-03'],
+    ['Revise chapter 3/4 tomorrow', 'Revise chapter 3/4', '2026-12-26'],
     ['Essay 25.12.2027', 'Essay', '2027-12-25'],
     ['Essay 25/12/2027', 'Essay', '2027-12-25'],
     ['Essay on 26 dec', 'Essay', '2026-12-26'],
@@ -87,6 +89,13 @@ describe('a day typed with the task', () => {
     'Notes on the salt march',
     'Article 21.1',
     'Solve question 24/25',
+    'Revise chapter 3/4',
+    'GS 2/3',
+    'Unit 5/6',
+    'Paper 1/2',
+    'अध्याय 3/4',
+    'Essay 25/12',
+    'Mock test by unit 5/6',
     'Read 29.2.2027',
     'Read 31 apr',
     'The monsoon',

@@ -103,7 +103,6 @@ export class Links extends Order {
     });
   }
 
-  /** The notes that point at this one, the last written first. Those in the trash are left out. */
   /** The rows of these notes, in this order. One that is in the trash, or was never written, is left out. */
   heads(ids: string[]): NoteHead[] {
     return ids.flatMap((id) =>
@@ -111,6 +110,7 @@ export class Links extends Order {
     );
   }
 
+  /** The notes that point at this one, the last written first. Those in the trash are left out. */
   linksTo(id: string): LinkFrom[] {
     const [target] = this.titles([id]);
     return this.all<{ id: string; title: string; text: string; doc: string }>(

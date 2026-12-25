@@ -3,7 +3,7 @@
 
 import { create } from 'zustand';
 import type { NoteTodos } from '../../main/library/library';
-import { letGo, open, tickHeld } from '../note/held';
+import { inSight, letGo, open, opened, tickHeld } from '../note/held';
 import { remember } from './actions';
 import { useApp } from './app';
 import { library } from './library';
@@ -65,22 +65,27 @@ function mark(noteId: string, place: number, text: string, done: boolean): void 
 /** Writes one tick: in the editor where it holds the note's newest words, else in the library. Answers how to
     take it back, or null where nothing was written. */
 async function write(noteId: string, place: number, text: string, done: boolean): Promise<(() => unknown) | null> {
-  const again = async () => {
-    await write(noteId, place, text, !done);
-  };
-  const held = await tickHeld(noteId, place, text, done);
-  if (held) return held.ok ? () => held.undo() || again() : gone();
-  if (!(await written(noteId))) {
-    useApp.getState().set({ news: 'Not ticked: words of that note are not saved yet. Try again once they are.' });
+  const again = () => write(noteId, place, text, !done);
+  const not = (why: string) => {
+    useApp.getState().set({ news: `Not ticked: ${why}` });
     return null;
-  }
-  // The editor's words of it are old from here on. Out of sight it lets go of them; a note that was opened in
-  // this very moment is read anew, never blanked under the eyes.
-  const inSight = () => useApp.getState().spot.noteId === noteId;
-  if (open.id === noteId && !inSight()) letGo();
-  if (!(await library.tickTodo(noteId, place, text, done))) return gone();
-  if (inSight()) useApp.getState().reopen();
-  return again;
+  };
+  if (!(await opened(noteId))) return not('that note is still being opened. Try again once it is.');
+  const held = await tickHeld(noteId, place, text, done);
+  if (held === 'again') return write(noteId, place, text, done);
+  if (held) return held.ok ? () => held.undo() || again() : gone();
+  if (!(await written(noteId))) return not('words of that note are not saved yet. Try again once they are.');
+  // One has gone to it this moment: then the tick is for the editor after all.
+  const seen = inSight(noteId);
+  if (seen && open.inView !== noteId) return write(noteId, place, text, done);
+  // The editor's words of it are old from here on. Out of sight it lets go of them. Under the eyes this is only a
+  // note that may not be written in, or that was changed past the window: it is read anew.
+  if (open.id === noteId && !seen) letGo();
+  const ticking = library.tickTodo(noteId, place, text, done);
+  open.ticking = ticking.catch(() => undefined);
+  const found = await ticking;
+  if (seen) useApp.getState().reopen();
+  return found ? again : gone();
 }
 
 function gone(): null {
@@ -90,21 +95,25 @@ function gone(): null {
 }
 
 let queue: Promise<unknown> = Promise.resolve();
-/** One after another: a second tick must find the first one written. */
+/** One after another: a second tick, or taking one back, must find the first one written. */
+function inTurn(work: () => Promise<void>): Promise<void> {
+  const next = queue.then(work);
+  queue = next.catch(() => undefined);
+  return next;
+}
 export function tickTodo(noteId: string, place: number, text: string, done: boolean): Promise<void> {
-  const next = queue.then(async () => {
+  return inTurn(async () => {
     mark(noteId, place, text, done);
     const undo = await write(noteId, place, text, done).catch((e: unknown) => {
       mark(noteId, place, text, !done);
       throw e;
     });
     if (!undo) return mark(noteId, place, text, !done);
-    remember(`A to-do ${done ? 'ticked' : 'not ticked'}`, async () => {
-      await undo();
-      mark(noteId, place, text, !done);
-    });
+    remember(`A to-do ${done ? 'ticked' : 'not ticked'}`, () =>
+      inTurn(async () => {
+        if (await undo()) mark(noteId, place, text, !done);
+      }),
+    );
     await useApp.getState().refresh();
   });
-  queue = next.catch(() => undefined);
-  return next;
 }

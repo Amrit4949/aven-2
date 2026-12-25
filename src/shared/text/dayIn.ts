@@ -1,5 +1,6 @@
 /* A day typed at the end of a task: "Revise the schedules tomorrow". Only these forms, only at the end, and each
-   also after "on" or "by". Everything else stays as typed, so a task is never made shorter than was meant. */
+   also after "on" or "by". Everything else stays as typed, so a task is never made shorter than was meant.
+   "3/4" without a year needs "on" or "by": in the tasks of a student it is chapters or papers 3 and 4. */
 
 import { dayOf, isDay, nextWeekday, plusDays } from './days';
 
@@ -53,6 +54,7 @@ function read(g: Record<string, string | undefined>, today: string): string | nu
     return nextWeekday(today, WEEKDAYS.indexOf(word.slice(0, 3)));
   }
   if (g.month) return dated(today, Number(g.named), MONTHS.indexOf(g.month.slice(0, 3).toLowerCase()) + 1, num(g.year));
+  if (g.d && !g.y && !g.lead) return null;
   if (g.d) return dated(today, Number(g.d), Number(g.m), num(g.y));
   return dated(today, Number(g.pd), Number(g.pm), num(g.py));
 }

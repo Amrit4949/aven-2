@@ -73,6 +73,8 @@ function saverFor(note: Note): Saver {
 
 /** The note as it must be shown: with whatever was typed into it and could not be saved yet. */
 async function read(noteId: string, notebookId: string | undefined): Promise<Note> {
+  // A tick that is being written into it comes first: these words are the ones that are typed in from here on.
+  await open.ticking;
   const waiting = holder(noteId);
   const stored = await library.readNote(noteId).catch((e: unknown) => {
     // Only a note that was never written may be missing. One that cannot be read just now must not
@@ -103,7 +105,9 @@ export function useOpenNote(editor: Editor) {
         const kept =
           open.ticked &&
           open.id === next.id &&
-          open.saver?.rev === next.rev &&
+          open.saver !== null &&
+          // Newer, where the tick was saved while the note was read.
+          open.saver.rev >= next.rev &&
           next.trashedAt === null &&
           editor.isEditable;
         open.ticked = false;
@@ -120,6 +124,7 @@ export function useOpenNote(editor: Editor) {
           if (next.trashedAt === null) open.saver = holder(next.id)?.saver ?? saverFor(next);
           open.read = readDoc;
         }
+        open.inView = next.id;
         shown.note = { id: next.id, notebookId: next.notebookId };
         useApp.getState().noteOpened(next.id);
         setNote(next);
@@ -132,6 +137,7 @@ export function useOpenNote(editor: Editor) {
     );
     return () => {
       left = true;
+      open.inView = null;
     };
   }, [editor, noteId, notebookId, opened]);
 

@@ -20,7 +20,8 @@ export const pasteHost: PasteHost = {
   append: async (noteId, notebookId, blocks) => {
     if (!(await written(noteId))) throw new Error('Words of that note wait to be saved');
     await library.appendBlocks(noteId, notebookId, blocks);
-    if (useApp.getState().spot.noteId === noteId) useApp.getState().reopen();
+    // Also where the window only keeps it, out of sight: it lets go of it then.
+    if (useApp.getState().spot.noteId === noteId || shown.note?.id === noteId) useApp.getState().reopen();
     void useApp.getState().refresh();
   },
 };
