@@ -313,7 +313,7 @@ const anywhere = {
     await page.keyboard.press('Escape');
     return ok;
   },
-  'Undo in the list and the sidebar': async (keys) => {
+  'Undo in the list, the sidebar and Tasks': async (keys) => {
     const first = page.locator('.list-row', { hasText: 'Repo rate' }).first();
     await first.click();
     await wait(200);

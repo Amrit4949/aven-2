@@ -15,13 +15,13 @@ export interface AppKey {
   when?: () => boolean;
 }
 const app = () => useApp.getState();
-/** In the list or the sidebar, or nowhere while no note is open. In a field, in the note and while the pen is
-    on, Ctrl+Z takes back what was written or drawn. */
+/** In the list, the sidebar, on Home or Tasks, or nowhere while no note is open. In a field, in the note and while
+    the pen is on, Ctrl+Z takes back what was written or drawn. */
 function inLists(): boolean {
   const at = document.activeElement ?? document.body;
   if (app().dialog || document.querySelector('.pen-bar') || at.closest('input, textarea, [contenteditable="true"]'))
     return false;
-  return Boolean(at.closest('.note-list, .sidebar')) || (at === document.body && app().spot.noteId === null);
+  return Boolean(at.closest('.note-list, .sidebar, .home')) || (at === document.body && app().spot.noteId === null);
 }
 
 export const APP_KEYS: AppKey[] = [
@@ -44,7 +44,7 @@ export const APP_KEYS: AppKey[] = [
   { id: 'forward', label: 'Forward', keys: 'Alt+ArrowRight', run: () => app().forward() },
   {
     id: 'undo',
-    label: 'Undo in the list and the sidebar',
+    label: 'Undo in the list, the sidebar and Tasks',
     keys: 'Ctrl+Z',
     run: () => void takeBack(),
     when: inLists,

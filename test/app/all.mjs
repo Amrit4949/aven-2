@@ -57,6 +57,8 @@ await runPart('keyboard');
    page, and the signs sent after it begin a new one. So nothing else may open a window meanwhile. */
 await runPart('hindi');
 await runPart('hindiWords');
+/* Home and the Tasks page: Hindi composed, rows dragged, and the page timed with 2,000 notes. */
+await runPart('tasks');
 /* Times a letter typed in the find bar. Beside two other parts, on a machine with two processors, it measured them
    as much as Aven. */
 await runPart('find');
