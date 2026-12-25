@@ -46,7 +46,7 @@ Review phase 07 with `docs/review.md`. It is built and not reviewed. The owner's
 - A box made from a wide old drawing has its lines a little thicker than the picture had: a box has one line width for its width. The strokes are where they were.
 - "A pen was seen" is kept until Aven is closed, not longer.
 
-**On the owner's real notes.** Not run by this session (it has none). `realInk.mjs` and `realPaste.mjs` were asked of the owner's session.
+**On the owner's real notes** (run by the owner's session at 625d0cc, numbers only; this session has none). `realInk.mjs` and `realPaste.mjs` all good, and their output the same as on `main`, but for times: the 34 strokes placed as before (0.92, sure), the 165 shown as pictures of their old page; 9 notes copied whole and pasted, every block as it was; "Tidy up" kept every letter. That copy has no picture files, so neither test reaches "Edit drawing" or a drawing box.
 
 **Checks, with their real results.**
 
