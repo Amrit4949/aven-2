@@ -11,6 +11,7 @@ import type { IconName } from '../../app/ui/icons';
 import { penKey } from '../pen/penLayer';
 import { allShown, answersIn } from '../plugins/hiddenAnswer';
 import { answerTables } from './answers';
+import { tidyChange } from './tidy';
 
 export type CommandId =
   | 'undo'
@@ -48,6 +49,9 @@ export type CommandId =
   | 'link'
   | 'comment'
   | 'date'
+  | 'picture'
+  | 'file'
+  | 'tidy'
   | 'draw';
 
 export interface Command {
@@ -105,7 +109,7 @@ const heading = (level: 1 | 2 | 3) => ({
   },
 });
 /** Some commands need an answer first (a link's address, a comment's words). The note view listens and shows the box. */
-export type Ask = 'link' | 'comment';
+export type Ask = 'link' | 'comment' | 'picture' | 'file';
 const ask = (e: Editor, what: Ask) => {
   e.view.dom.dispatchEvent(new CustomEvent<Ask>('note-ask', { bubbles: true, detail: what }));
 };
@@ -355,6 +359,33 @@ export const COMMANDS: Record<CommandId, Command> = Object.fromEntries(
         run: (e) => {
           e.view.focus();
           e.view.dispatch(closeHistory(e.state.tr).insertText(today()).scrollIntoView());
+        },
+      },
+      {
+        id: 'picture',
+        label: 'Picture',
+        icon: 'picture',
+        can: (e) => e.isEditable,
+        run: (e) => ask(e, 'picture'),
+      },
+      {
+        id: 'file',
+        label: 'File',
+        icon: 'file',
+        can: (e) => e.isEditable,
+        run: (e) => ask(e, 'file'),
+      },
+      {
+        id: 'tidy',
+        label: 'Tidy up',
+        icon: 'tidy',
+        can: (e) => e.isEditable && tidyChange(e.state) !== null,
+        run: (e) => {
+          const tr = tidyChange(e.state);
+          if (!tr) return;
+          e.view.focus();
+          e.view.dispatch(closeHistory(tr).scrollIntoView());
+          e.view.dispatch(closeHistory(e.state.tr));
         },
       },
       {

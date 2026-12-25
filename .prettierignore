@@ -6,3 +6,5 @@ tmpdata
 dev-profile
 *.md
 look/
+# Clipboard texts as other programs put them there: their spaces and line ends are what is tried.
+test/fixtures/paste/

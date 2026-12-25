@@ -103,7 +103,8 @@ Rules that keep this safe:
 | `sections` | `{ order: string[], hidden: string[] }` of the sidebar | 4 |
 | `tagsWent` | tags renamed here (their new name) or deleted here (`null`), so that old records do not bring them back | 4 |
 | `folds` | by the id of a note, which headings (by `bid`) are folded or open where the note itself says otherwise | 5 |
-| `writing` | `{ size, width, paper, font, tidy }` for new notes | 5 |
+| `writing` | `{ size, width, paper, font }` for new notes; `tidy`: text from a PDF is tidied as it is pasted | 5, 6 |
+| `pictureFails` | by web address, why its picture could not be got; beside the notes, so that failing changes none | 6 |
 | `home` | `{ order: string[], hidden: string[] }` | 8 |
 | `pictures` | `{ read }`: read the words in pictures | 9 |
 | `drive` | `{ on, folder, lastAt }` | 10 |

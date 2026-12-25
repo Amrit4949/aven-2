@@ -2,7 +2,7 @@
 
 import { memo, type DragEvent, type MouseEvent } from 'react';
 import type { NoteHead } from '../../main/library/library';
-import { fileUrl } from '../note/pictures';
+import { fileUrl } from '../../shared/files';
 import { Icon } from '../ui/Icon';
 
 export interface RowActions {

@@ -11,7 +11,7 @@ export function WritingGroup() {
   const { settings, setSetting, look, setLook } = useApp();
   const writing = writingOf(settings);
   const size = writing.size ?? 16;
-  const change = (part: PageLook) => setSetting('writing', { ...writing, ...part });
+  const change = (part: PageLook & { tidy?: boolean }) => setSetting('writing', { ...writing, ...part });
   const step = (by: 1 | -1) => {
     const next = by > 0 ? NOTE_SIZES.find((s) => s > size) : NOTE_SIZES.findLast((s) => s < size);
     if (next) change({ size: next });
@@ -58,6 +58,16 @@ export function WritingGroup() {
         />
       </SettingRow>
       <h3>While writing</h3>
+      <SettingRow
+        name="Tidy up text pasted from a PDF"
+        note="Broken lines are joined and bullet signs become bullets. Undo shows the text as it came."
+      >
+        <Switch
+          on={writing.tidy ?? true}
+          label="Tidy up text pasted from a PDF"
+          onToggle={(tidy) => change({ tidy })}
+        />
+      </SettingRow>
       <SettingRow name="Smart lines" note="A pen line under words becomes a real underline, a loop becomes a ring.">
         <Switch on={look.penSmart} label="Smart lines" onToggle={(penSmart) => setLook({ penSmart })} />
       </SettingRow>

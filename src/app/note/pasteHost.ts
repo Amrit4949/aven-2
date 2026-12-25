@@ -1,0 +1,24 @@
+/* What pasting and dropping need of the app: the library, the settings and the toast. */
+
+import type { PasteHost } from '../../editor/plugins/paste';
+import { useApp } from '../state/app';
+import { ask } from '../state/ask';
+import { library } from '../state/library';
+import { shown } from '../state/shown';
+import { writingOf } from '../state/writing';
+
+export const say: PasteHost['say'] = (text, action) =>
+  useApp.getState().set({ toast: { text, ...(action ? { action } : {}) } });
+
+export const pasteHost: PasteHost = {
+  addBytes: (bytes, name) => ask('file.add', bytes, name),
+  takeFiles: (files) => window.aven.takeFiles(files),
+  tidyOn: () => writingOf(useApp.getState().settings).tidy ?? true,
+  say,
+  note: () => shown.note,
+  append: async (noteId, notebookId, blocks) => {
+    await library.appendBlocks(noteId, notebookId, blocks);
+    if (useApp.getState().spot.noteId === noteId) useApp.getState().reopen();
+    void useApp.getState().refresh();
+  },
+};

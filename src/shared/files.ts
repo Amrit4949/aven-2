@@ -8,6 +8,9 @@ export const WEB_TIME = 15_000;
 /** A web picture under this many px high or wide is a button or a counting pixel: "Get all" leaves it. */
 export const SMALL = 32;
 
+/** The address a picture or recording of the library is shown from. */
+export const fileUrl = (id: string) => `aven://app/file/${id}`;
+
 /** A file that can run a program. Such a file is never opened from a note: it can only be saved. */
 const PROGRAMS = new Set(
   (

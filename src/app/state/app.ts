@@ -10,6 +10,7 @@ import { couldNot } from '../../shared/trouble';
 import { library } from './library';
 import { applyLook, readLook, type Look } from './look';
 import type { SaveState } from './saver';
+import { pastesDone } from '../../editor/plugins/paste';
 import { allSaved, flushAll, keepAside, keepSetting, onSaving, unkeptSettings } from './savers';
 import { asTrouble } from './trouble';
 
@@ -20,7 +21,7 @@ export interface Spot {
   noteId: string | null;
   draft?: { notebookId: string };
 }
-export type Dialog = 'search' | 'settings' | 'history' | 'comments' | 'outline' | 'copies' | 'bring' | null;
+export type Dialog = 'search' | 'settings' | 'history' | 'comments' | 'outline' | 'copies' | 'bring' | 'picture' | null;
 /** What to do once a note is open: light the words of a search, or go to a heading. */
 export interface Arrive {
   id: string;
@@ -208,6 +209,8 @@ export const useApp = create<App>((set, get) => {
         news.about === 'old' ? bringing.tell?.(news.done, news.total, news.ink === true) : set({ news: news.text }),
       );
       window.aven.onFlush(async () => {
+        // A picture still being written goes into its note first; a few seconds at the most.
+        await Promise.race([pastesDone(), new Promise((done) => setTimeout(done, 3000))]);
         for (const save of beforeClosing) save();
         // Words that already failed to be saved are put aside before they are tried again. On a held
         // file each try takes a second, and the person may not wait for all of them.

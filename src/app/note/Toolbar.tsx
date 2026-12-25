@@ -1,4 +1,4 @@
-/* One row of tools. What does not fit goes, from the end, into the "More" menu. */
+/* One row of tools. What does not fit goes into the "More" menu, the groups of the lowest rank first. */
 
 import type { Editor } from '@tiptap/core';
 import { useEditorState } from '@tiptap/react';
@@ -36,7 +36,18 @@ const SHOWN: CommandId[] = [
   'draw',
 ];
 const BLOCKS: CommandId[] = ['text', 'heading1', 'heading2', 'heading3', 'quote', 'callout', 'codeBlock'];
-const INSERT: CommandId[] = ['table', 'toggle', 'callout', 'todo', 'codeBlock', 'divider', 'link', 'date'];
+const INSERT: CommandId[] = [
+  'picture',
+  'file',
+  'table',
+  'toggle',
+  'callout',
+  'todo',
+  'codeBlock',
+  'divider',
+  'link',
+  'date',
+];
 export const HL_NAMES: Record<string, string> = {
   yellow: 'Yellow',
   green: 'Green',
@@ -172,31 +183,35 @@ export function HighlightTool({ editor, tools }: { editor: Editor; tools: Tools 
   );
 }
 
-function useFit(count: number) {
+/** Which groups fit: while the row is too narrow, the one of the lowest rank leaves it. */
+function useFit(ranks: number[]) {
   const box = useRef<HTMLDivElement>(null);
-  const [fit, setFit] = useState(count);
+  const [hidden, setHidden] = useState<ReadonlySet<number>>(new Set());
+  const key = ranks.join();
   useLayoutEffect(() => {
     const el = box.current as HTMLDivElement;
+    const order = key.split(',').map(Number);
     const widths: number[] = [];
     const measure = () => {
       [...el.children].forEach((k, i) => {
         const w = (k as HTMLElement).offsetWidth;
         if (w) widths[i] = w;
       });
-      let left = el.clientWidth;
-      let n = 0;
-      while (n < count && left >= (widths[n] ?? 0)) {
-        left -= widths[n] ?? 0;
-        n += 1;
+      const out = new Set<number>();
+      let used = order.reduce((sum, _, i) => sum + (widths[i] ?? 0), 0);
+      for (const i of order.map((_, n) => n).sort((x, y) => order[x]! - order[y]!)) {
+        if (used <= el.clientWidth) break;
+        out.add(i);
+        used -= widths[i] ?? 0;
       }
-      setFit(n);
+      setHidden((now) => (now.size === out.size && [...out].every((i) => now.has(i)) ? now : out));
     };
     const watch = new ResizeObserver(measure);
     watch.observe(el);
     void document.fonts.ready.then(measure);
     return () => watch.disconnect();
-  }, [count]);
-  return { box, fit };
+  }, [key]);
+  return { box, hidden };
 }
 
 export function Toolbar({ editor }: { editor: Editor }) {
@@ -206,8 +221,10 @@ export function Toolbar({ editor }: { editor: Editor }) {
   const more = useMenu();
   const tool = (id: CommandId) => <Tool editor={editor} id={id} on={tools[id as keyof Tools] as boolean} />;
   const kind = BLOCKS.find((id) => id !== 'text' && tools[id as keyof Tools]);
-  const groups: { node: ReactNode; rows: CommandId[] }[] = [
+  // The higher the rank, the longer a group stays in the row.
+  const groups: { node: ReactNode; rows: CommandId[]; rank: number }[] = [
     {
+      rank: 1,
       rows: ['undo', 'redo'],
       node: (
         <>
@@ -217,6 +234,7 @@ export function Toolbar({ editor }: { editor: Editor }) {
       ),
     },
     {
+      rank: 10,
       rows: BLOCKS,
       node: (
         <button
@@ -232,6 +250,7 @@ export function Toolbar({ editor }: { editor: Editor }) {
       ),
     },
     {
+      rank: 2,
       rows: ['bigger', 'smaller'],
       node: (
         <Stepper
@@ -242,6 +261,7 @@ export function Toolbar({ editor }: { editor: Editor }) {
       ),
     },
     {
+      rank: 9,
       rows: ['bold', 'italic', 'underline', 'strike'],
       node: (
         <>
@@ -253,6 +273,7 @@ export function Toolbar({ editor }: { editor: Editor }) {
       ),
     },
     {
+      rank: 8,
       rows: ['highlight', 'keyTerm'],
       node: (
         <>
@@ -262,6 +283,7 @@ export function Toolbar({ editor }: { editor: Editor }) {
       ),
     },
     {
+      rank: 3,
       rows: ['superscript', 'subscript'],
       node: (
         <>
@@ -271,6 +293,7 @@ export function Toolbar({ editor }: { editor: Editor }) {
       ),
     },
     {
+      rank: 7,
       rows: ['bullets', 'numbers', 'todo'],
       node: (
         <>
@@ -281,7 +304,8 @@ export function Toolbar({ editor }: { editor: Editor }) {
       ),
     },
     {
-      rows: ['link', 'toggle', 'answers', 'quote', 'code'],
+      rank: 6,
+      rows: ['link', 'toggle', 'answers'],
       node: (
         <>
           {tool('link')}
@@ -293,25 +317,33 @@ export function Toolbar({ editor }: { editor: Editor }) {
             disabled={!tools.answerable}
             why="This note has no hidden answers"
           />
+        </>
+      ),
+    },
+    {
+      rank: 4,
+      rows: ['quote', 'code'],
+      node: (
+        <>
           {tool('quote')}
           {tool('code')}
         </>
       ),
     },
   ];
-  const { box, fit } = useFit(groups.length);
-  const hidden = groups.slice(fit).flatMap((g) => g.rows);
+  const { box, hidden: out } = useFit(groups.map((g) => g.rank));
+  const hidden = groups.filter((_, i) => out.has(i)).flatMap((g) => g.rows);
   return (
     <div className="toolbar" role="toolbar" aria-label="Writing tools" onMouseDown={(e) => e.preventDefault()}>
       <Button kind="quiet" icon="plus" label="Insert" aria-haspopup="menu" onClick={insert.toggle} />
       <div className="tool-groups" ref={box}>
         {groups.map((g, i) => (
-          <div className="tool-group" hidden={i >= fit} key={g.rows[0]}>
+          <div className="tool-group" hidden={out.has(i)} key={g.rows[0]}>
             {g.node}
           </div>
         ))}
       </div>
-      {hidden.length > 0 && <IconButton icon="more" label="More tools" onClick={more.toggle} />}
+      <IconButton icon="more" label="More tools" onClick={more.toggle} />
       <span className="tool-end">
         <Button kind="quiet" icon="pen" label="Draw" onClick={() => COMMANDS.draw.run(editor)} />
       </span>
@@ -327,7 +359,26 @@ export function Toolbar({ editor }: { editor: Editor }) {
       )}
       {more.anchor && (
         <Popover at={more.anchor} onClose={more.close} placement="bottom-end">
-          <Menu label="More tools" sections={[{ rows: rowsOf(editor, hidden, more.close, tools) }]} />
+          <Menu
+            label="More tools"
+            sections={[
+              ...(hidden.length ? [{ rows: rowsOf(editor, hidden, more.close, tools) }] : []),
+              {
+                rows: [
+                  {
+                    icon: 'tidy',
+                    label: 'Tidy up',
+                    off: !COMMANDS.tidy.can(editor),
+                    why: 'Nothing chosen here looks broken',
+                    onPick: () => {
+                      COMMANDS.tidy.run(editor);
+                      more.close();
+                    },
+                  },
+                ],
+              },
+            ]}
+          />
         </Popover>
       )}
     </div>

@@ -1,14 +1,56 @@
-/* A picture in a line of text, with a handle to size it. Its width is a share of the
-   text column, so it keeps its look in a narrow pane, a wide page and on paper. */
+/* A picture in a line of text, with a handle to size it, its pen marks and its caption. Its width is a share of
+   the text column, so it keeps its look in a narrow pane, a wide page and on paper.
+
+   A picture still on the web is a small chip with "Get it": nothing is fetched without a press. */
 import type { NodeViewRendererProps } from '@tiptap/core';
+import type { Node as PMNode } from '@tiptap/pm/model';
+import { NodeSelection, TextSelection } from '@tiptap/pm/state';
 import { pathElements, type Stroke } from '../../shared/ink/draw';
+import { WEB_SAYS, type WebWhy } from '../../shared/files';
 
 export interface PictureSource {
   url: (id: string) => Promise<string | null>;
+  /** Whether a web picture is being got just now, or why it did not come. */
+  web: (address: string) => 'getting' | WebWhy | null;
+  /** Calls `again` whenever that may have changed; the answer stops it. */
+  watch: (again: () => void) => () => void;
+}
+
+/** What a picture asks of the app. The event bubbles up from the picture. */
+export interface PictureAsk {
+  do: 'get' | 'large';
+  pos: number;
 }
 
 /** "example.org": a pasted page can hold dozens of pictures whose addresses are long. */
-const siteOf = (address: string) => /^https?:\/\/(?:www\.)?([^/:?#\s]+)/i.exec(address)?.[1] ?? 'the web';
+export const siteOf = (address: string) => /^https?:\/\/(?:www\.)?([^/:?#\s]+)/i.exec(address)?.[1] ?? 'the web';
+
+/** The words of the caption go into the note as they are typed: a line, without breaks. */
+function captionField(value: () => string, put: (words: string) => void, leave: () => void): HTMLTextAreaElement {
+  const field = document.createElement('textarea');
+  field.className = 'pic-caption';
+  field.rows = 1;
+  field.placeholder = 'Caption';
+  field.setAttribute('aria-label', 'Caption');
+  field.value = value();
+  const typed = () => put(field.value.replace(/\s*[\r\n]+\s*/g, ' '));
+  field.addEventListener('input', (e) => {
+    // While a word is being composed it is left to the input method.
+    if (!(e as InputEvent).isComposing) typed();
+  });
+  field.addEventListener('compositionend', typed);
+  field.addEventListener('blur', typed);
+  field.addEventListener('keydown', (e) => {
+    if (e.isComposing) return;
+    if (e.key === 'Enter' || e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
+      typed();
+      leave();
+    }
+  });
+  return field;
+}
 
 export function pictureView(source: PictureSource) {
   return ({ node: start, editor, getPos }: NodeViewRendererProps) => {
@@ -16,6 +58,8 @@ export function pictureView(source: PictureSource) {
     const dom = document.createElement('span');
     dom.className = 'pic';
     dom.contentEditable = 'false';
+    const frame = document.createElement('span');
+    frame.className = 'pic-frame';
     const img = document.createElement('img');
     img.draggable = false;
     const grab = document.createElement('span');
@@ -23,6 +67,9 @@ export function pictureView(source: PictureSource) {
     const marks = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     marks.setAttribute('class', 'pic-ink');
     marks.setAttribute('fill', 'none');
+    frame.append(img, marks, grab);
+    let field: HTMLTextAreaElement | null = null;
+    let gone = false;
     const drawInk = () => {
       const all = (node.attrs.ink as (Stroke & { color: string })[] | null) ?? [];
       marks.setAttribute(
@@ -41,26 +88,114 @@ export function pictureView(source: PictureSource) {
     };
     img.addEventListener('load', drawInk);
     img.addEventListener('error', () => {
-      dom.classList.add('is-missing');
-      dom.textContent = 'This picture is not on this computer';
+      gone = true;
+      draw();
     });
+    const ask = (what: PictureAsk['do']) => {
+      const pos = getPos();
+      if (pos === undefined) return;
+      dom.dispatchEvent(new CustomEvent<PictureAsk>('picture-ask', { bubbles: true, detail: { do: what, pos } }));
+    };
+    const putCaption = (words: string) => {
+      const pos = getPos();
+      if (pos === undefined || !editor.isEditable || words === (node.attrs.caption ?? '')) return;
+      const { state } = editor.view;
+      editor.view.dispatch(state.tr.setNodeMarkup(pos, null, { ...node.attrs, caption: words }, node.marks));
+    };
+    const leaveCaption = () => {
+      const pos = getPos();
+      if (pos === undefined) return;
+      const { state } = editor.view;
+      editor.view.dispatch(state.tr.setSelection(TextSelection.near(state.doc.resolve(pos + 1), 1)));
+      editor.view.focus();
+      drawCaption(false);
+    };
+    /** The caption stands while it has words, or while it is being typed. */
+    const drawCaption = (wanted = document.activeElement === field && field !== null) => {
+      const words = String(node.attrs.caption ?? '');
+      if (!words && !wanted) {
+        field?.remove();
+        field = null;
+        return;
+      }
+      if (!field) {
+        field = captionField(() => String(node.attrs.caption ?? ''), putCaption, leaveCaption);
+        field.addEventListener('blur', () => queueMicrotask(() => drawCaption(false)));
+        dom.append(field);
+      }
+      field.readOnly = !editor.isEditable;
+      // Never under the hands of the one typing.
+      if (document.activeElement !== field) field.value = words;
+    };
+    dom.addEventListener('caption-focus', () => {
+      if (!editor.isEditable) return;
+      drawCaption(true);
+      field?.focus();
+    });
+
+    const chip = () => {
+      const address = String(node.attrs.src ?? '');
+      const state = address ? source.web(address) : null;
+      const says = document.createElement('span');
+      if (!address) says.textContent = 'This picture is not on this computer';
+      else if (state === 'getting') says.textContent = `Getting a picture from ${siteOf(address)}…`;
+      else says.textContent = `Picture from ${siteOf(address)}${state ? ` ${WEB_SAYS[state]}` : ''}`;
+      const parts: Node[] = [says];
+      if (address && state !== 'getting' && editor.isEditable) {
+        const get = document.createElement('button');
+        get.type = 'button';
+        get.className = 'pic-get';
+        get.textContent = state && state !== 'small' ? 'Try again' : 'Get it';
+        get.addEventListener('click', () => ask('get'));
+        parts.push(get);
+      }
+      if (node.attrs.caption) {
+        const words = document.createElement('span');
+        words.className = 'pic-words';
+        words.textContent = String(node.attrs.caption);
+        parts.push(words);
+      }
+      dom.replaceChildren(...parts);
+    };
     const draw = (width = node.attrs.width as number | null) => {
-      dom.style.width = width ? `${width}%` : node.attrs.px ? `${node.attrs.px as number}px` : 'fit-content';
+      const missing = !node.attrs.id || gone;
+      dom.classList.toggle('is-missing', missing);
+      dom.classList.toggle('is-web', !node.attrs.id && Boolean(node.attrs.src));
+      // A chip is as small as its words; a picture as wide as was chosen.
+      dom.style.width = missing
+        ? ''
+        : width
+          ? `${width}%`
+          : node.attrs.px
+            ? `${node.attrs.px as number}px`
+            : 'fit-content';
+      if (node.attrs.id) dom.dataset.id = String(node.attrs.id);
+      else delete dom.dataset.id;
+      if (!node.attrs.id) {
+        field = null;
+        chip();
+      } else if (gone) {
+        field = null;
+        dom.textContent = 'This picture is not on this computer';
+      } else {
+        if (frame.parentNode !== dom) dom.replaceChildren(frame);
+        img.alt = (node.attrs.caption as string) || 'Picture';
+        drawCaption();
+      }
     };
     const load = async () => {
+      gone = false;
       const url = node.attrs.id ? await source.url(node.attrs.id as string) : null;
-      dom.classList.toggle('is-missing', !url);
-      if (url) {
-        img.src = url;
-        img.alt = (node.attrs.caption as string) || 'Picture';
-        dom.replaceChildren(img, marks, grab);
-      } else
-        dom.textContent = node.attrs.src
-          ? `Picture from ${siteOf(node.attrs.src as string)}`
-          : 'This picture is not on this computer';
+      if (url) img.src = url;
+      draw();
     };
-    draw();
     void load();
+    const unwatch = source.watch(() => {
+      if (!node.attrs.id) draw();
+    });
+    dom.addEventListener('dblclick', (e) => {
+      if (node.attrs.id && !gone && (e.target === img || e.target === frame)) ask('large');
+    });
 
     grab.addEventListener('pointerdown', (e) => {
       if (!editor.isEditable || e.button) return;
@@ -103,17 +238,29 @@ export function pictureView(source: PictureSource) {
     });
     return {
       dom,
-      update: (next: typeof node) => {
+      update: (next: PMNode) => {
         if (next.type !== node.type) return false;
         const other = next.attrs.id !== node.attrs.id;
         node = next;
+        if (other) void load();
         draw();
         drawInk();
-        if (other) void load();
         return true;
       },
-      stopEvent: (e: Event) => e.target === grab,
+      selectNode: () => dom.classList.add('ProseMirror-selectednode'),
+      deselectNode: () => dom.classList.remove('ProseMirror-selectednode'),
+      stopEvent: (e: Event) => {
+        const t = e.target as Element;
+        return t === grab || t === field || Boolean(t.closest?.('.pic-get'));
+      },
       ignoreMutation: () => true,
+      destroy: () => unwatch(),
     };
   };
 }
+
+/** The picture chosen in the note, if one is. */
+export const chosenPicture = (selection: unknown): { node: PMNode; pos: number } | null =>
+  selection instanceof NodeSelection && selection.node.type.name === 'picture'
+    ? { node: selection.node, pos: selection.from }
+    : null;

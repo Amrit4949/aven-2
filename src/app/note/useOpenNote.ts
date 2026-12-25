@@ -10,6 +10,7 @@ import type { Note, PageLook } from '../../main/library/library';
 import { openDoc } from '../../editor/openDoc';
 import { emptyDoc, type NoteDoc } from '../../shared/doc/types';
 import { useApp } from '../state/app';
+import { shown } from '../state/shown';
 import { library } from '../state/library';
 import { loadFolds, useKeptFolds } from './folds';
 import { Saver } from '../state/saver';
@@ -103,6 +104,7 @@ export function useOpenNote(editor: Editor) {
         // A note in the trash is only read. Set before it is put in, so that no part of it is made writable.
         editor.setEditable(next.trashedAt === null, false);
         const readDoc = openDoc(editor, next.doc);
+        shown.note = { id: next.id, notebookId: next.notebookId };
         loadFolds(editor, next.id);
         // A note that still holds unsaved words goes on with the saver that holds them. A note in the
         // trash has none, so nothing done while reading it (a fold, a tick) is ever written.

@@ -20,6 +20,8 @@ export interface MenuRow {
   danger?: boolean;
   sub?: boolean;
   off?: boolean;
+  /** Why it cannot act now, shown as its tip while it is greyed. */
+  why?: string;
   swatch?: string;
   onPick?: () => void;
 }
@@ -121,6 +123,7 @@ export function Menu({ sections, search, create, className, label }: Props) {
               role={r.on === undefined ? 'menuitem' : 'menuitemcheckbox'}
               aria-checked={r.on}
               disabled={r.off}
+              data-tip={r.off ? r.why : undefined}
               className={[
                 'menu-row',
                 r.on && 'is-on',

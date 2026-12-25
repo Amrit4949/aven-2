@@ -1,0 +1,194 @@
+/* Pictures' captions and web chips, file chips, the bar above a note with web pictures, and the large view. */
+
+.pic-frame {
+  position: relative;
+  display: block;
+}
+.pic-caption {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin: 4px 0 0;
+  padding: 2px 4px;
+  resize: none;
+  field-sizing: content;
+  border: 0;
+  border-radius: var(--r-xs);
+  background: none;
+  font: inherit;
+  font-size: 0.875em;
+  line-height: 1.45;
+  color: var(--text-2);
+  text-align: center;
+  cursor: text;
+}
+.pic-caption::placeholder {
+  color: var(--text-3);
+}
+.pic-caption:not([readonly]):hover {
+  background: var(--hover);
+}
+.pic-caption:focus-visible {
+  outline: 2px solid var(--select);
+  color: var(--text);
+}
+.pic.is-web {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  width: auto;
+  padding: 3px 8px;
+  vertical-align: baseline;
+}
+.pic.is-web.ProseMirror-selectednode {
+  outline: 2px solid var(--select);
+}
+.pic-get {
+  font: inherit;
+  font-weight: 600;
+  color: var(--select);
+  cursor: pointer;
+  border-radius: var(--r-xs);
+}
+.pic-get:hover {
+  text-decoration: underline;
+}
+.pic-words {
+  flex-basis: 100%;
+}
+
+.paste-wait > span {
+  display: inline-block;
+  max-width: 100%;
+  margin: 0.25em 2px;
+  border-radius: var(--r-sm);
+  background: var(--sunken);
+  vertical-align: top;
+}
+
+.file-chip {
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: baseline;
+}
+.file-chip.ProseMirror-selectednode .file-press {
+  outline: 2px solid var(--select);
+}
+.file-press {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 2px 10px 2px 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-sm);
+  font: inherit;
+  font-size: 0.875em;
+  color: var(--text);
+  cursor: pointer;
+}
+.file-press:hover {
+  background: var(--hover);
+}
+.file-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.file-size {
+  flex: none;
+  color: var(--text-2);
+  font-size: 0.875em;
+}
+
+.web-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 6px 16px;
+  border-bottom: 1px solid var(--border);
+  background: var(--sunken);
+  position: sticky;
+  top: 0;
+  z-index: 4;
+}
+.web-bar > span {
+  flex: 1;
+  min-width: 140px;
+}
+
+.picture-bar .tool-size {
+  height: 30px;
+  padding: 0 6px;
+  border-radius: var(--r-sm);
+  font-size: 13px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.picture-bar .tool-size:hover {
+  background: var(--hover);
+}
+.picture-bar .tool-size.is-on {
+  background: var(--select-tint);
+  color: var(--select);
+}
+
+.big-picture {
+  position: fixed;
+  inset: 0;
+  z-index: 1150;
+  display: flex;
+  flex-direction: column;
+  background: var(--ground);
+  outline: 0;
+}
+.big-bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  /* The window's own buttons stand in the right corner of the title bar. */
+  padding-right: 150px;
+  min-height: 40px;
+  -webkit-app-region: drag;
+}
+.big-bar button {
+  -webkit-app-region: no-drag;
+}
+.big-zoom {
+  color: var(--text-2);
+}
+.big-stage {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+}
+.big-stage:active {
+  cursor: grabbing;
+}
+.big-frame {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+}
+.big-frame img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.big-caption {
+  flex: none;
+  max-height: 30%;
+  overflow: auto;
+  margin: 0;
+  padding: 8px 24px 16px;
+  text-align: center;
+  white-space: pre-wrap;
+}

@@ -16,6 +16,7 @@ import { Icon } from '../ui/Icon';
 import { Popover, useMenu } from '../ui/layers';
 import { CommentList } from './CommentList';
 import { Comments } from './Comments';
+import { EditMenu } from './EditMenu';
 import { useNoteEditor } from './editor';
 import { FindBar } from './FindBar';
 import { LinkBox } from './LinkBox';
@@ -24,6 +25,7 @@ import { LinkPicker } from './LinkPicker';
 import { Outline } from './Outline';
 import { Lit } from './Lit';
 import { PenBar } from './PenBar';
+import { PictureTools } from './PictureTools';
 import { SelectionBar } from './SelectionBar';
 import { TableMenu } from './TableMenu';
 import { Toolbar } from './Toolbar';
@@ -31,6 +33,7 @@ import { nextNoteSize, TopBar } from './TopBar';
 import { useArrive } from './useArrive';
 import { useNoteLinks } from './useNoteLinks';
 import { useOpenNote } from './useOpenNote';
+import { WebBar } from './WebBar';
 import { WordCount } from './WordCount';
 
 export function NoteView() {
@@ -116,6 +119,7 @@ export function NoteView() {
             onClose={() => setFinding(null)}
           />
         )}
+        {note && !trashed && <WebBar editor={editor} />}
         <div
           className="page"
           data-width={page.width ?? 'standard'}
@@ -142,6 +146,8 @@ export function NoteView() {
       {note && <Comments key={note.id} editor={editor} noteId={note.id} readOnly={trashed} />}
       {note && dialog === 'comments' && <CommentList editor={editor} noteId={note.id} readOnly={trashed} />}
       {note && dialog === 'outline' && <Outline editor={editor} />}
+      {note && <PictureTools key={note.id} editor={editor} readOnly={trashed} />}
+      {note && <EditMenu key={note.id} editor={editor} readOnly={trashed} />}
       <Lit editor={editor} />
       {!trashed && (
         <>

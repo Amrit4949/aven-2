@@ -176,7 +176,8 @@ function hits(pts: Point[], x: number, y: number): boolean {
 
 function pictureAt(view: EditorView, x: number, y: number): { pos: number; box: DOMRect } | null {
   for (const el of view.dom.querySelectorAll<HTMLElement>('.pic:not(.is-missing)')) {
-    const box = el.getBoundingClientRect();
+    // The picture itself, not the caption under it.
+    const box = (el.querySelector('.pic-frame') ?? el).getBoundingClientRect();
     if (x >= box.left && x <= box.right && y >= box.top && y <= box.bottom) return { pos: view.posAtDOM(el, 0), box };
   }
   return null;

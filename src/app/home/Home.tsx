@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { textDoc } from '../../shared/doc/types';
-import { fileUrl } from '../note/pictures';
+import { fileUrl } from '../../shared/files';
 import { when } from '../list/when';
 import { ALL, useApp } from '../state/app';
 import { library } from '../state/library';
