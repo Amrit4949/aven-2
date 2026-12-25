@@ -4,7 +4,7 @@ Newest first. One entry per session: what works now, what was decided, what is o
 
 ## Next
 
-Review phase 06 with `docs/review.md`, with the stronger model. It is built, on the branch `phase-06`, and not yet in `main`. Then phase 07, `docs/phases/07-drawing.md`. The owner's real library has not been brought in yet: "On the owner's computer" in the review of phase 03 does it for phases 02 and 03 together.
+Phase 07, `docs/phases/07-drawing.md`. Phase 06 is reviewed. The owner's real library has not been brought in yet: "On the owner's computer" in the review of phase 03 does it for phases 02 and 03 together.
 
 ## Open points
 
@@ -19,6 +19,41 @@ Review phase 06 with `docs/review.md`, with the stronger model. It is built, on 
 - A link cannot stand in the visible line of a hidden answer: that line holds words only (phase 05).
 - Words are lit after `Ctrl+K`, not after the filter of the list (phase 05).
 - Comments cannot be put on cells chosen in a table, nor on a picture: no button is shown then, and the key does nothing (phase 05).
+
+## Review of phase 06 (25 December 2026)
+
+**It holds, after the mends below.** Each line of "Done when" was seen to work with real keys: forty broken lines into ten bullets and one undo to the raw text; a chat's table; a picture of 11 MB after about 0.2 s here, with typing meanwhile; the tools in one row at 683, 900, 1093 and 1360 px.
+
+**Mended, those that can cost words first.** Each was seen going wrong on the code before, and has a check now (`pasteWords.mjs`, `moreTools.mjs`, `keptFiles.mjs`, `paste.test.ts`).
+
+- **A pasted picture could take typed words with it.** Its place was kept as a number while its size was measured. "beta" chosen, a large picture pasted, "XY" typed at once: "XY" and the "g" of the next word were gone. The place is held from the first moment now.
+- **A picture could land in another note:** paste, then press another note at once, and it stood there in the middle of a word. It goes into its own note now.
+- **Hindi right after a picture was written with its first sign twice** ("रराज्य") when the picture was the first thing in its line, so after every screenshot. The browser forgets the word there; a sign without width in the picture's frame, not in the note, prevents it.
+- **Hindi being typed while a picture came in** was doubled the same way ("राराज्य"), also with "Get it". What comes now waits for the end of the word.
+- **A picture pasted into the visible line of a hidden answer** tore the answer from its question. It stands above now, and words go into the line. The same for things copied in Aven.
+- **"Paste as plain text" of one line from the right-press menu** took headings and bold with it.
+- **The right-press menu opened with the menu key** left the keys in the note: Enter there wrote over the chosen words.
+- **A heading that is a button,** as the fold-out questions of many study sites are, was left out of a pasted page. A button beside other words still is.
+- **"Tidy up" was never greyed** and wrote a clean note anew for nothing. Undo, Redo, letter size and "Show or hide all answers" are greyed under More too when they cannot act, and say why.
+- "Save as" on Windows could be led into the library by a path in small letters. Seen in the code only.
+
+**The points that were asked.**
+
+1. **Under More.** At 1360 and 683 px undo, redo, letter size, x², x₂, quote and code each work from More and by their key, both do the same, and one undo takes it back. Quote never had a key.
+2. **The large picture in the test.** It is pasted three times, each time one that was never written, and the middle time must be under 1 s (it was 1.5 s, once). If a pause of the disk falls into two of them, two more are done. All times are printed. What is slow in Aven is slow every time, and red.
+3. **Words.** Backspace, Delete, a letter and Enter before and after a picture, a file and a web chip: 168 cases, no word taken, and one undo brought back exactly what was there. The caption takes Hindi (`hindi.mjs`); it is the only new field. "Get it", "Get all" and "Remove all chips" are one undo each; a picture that does not come changes nothing; looking, opening and copying change no `doc`, `rev`, `updatedAt` or version.
+4. **Left open, now mended.** `Ctrl+C` on a chosen picture gives the picture itself as well, a moment after its HTML. Parts of files that were cut off lie in `Library/files/parts`, which is cleared at each start of what Aven named so and nothing else.
+
+**Tried without a fault:** a picture over chosen cells, over the whole note and over another picture; two quick pastes; Ctrl+Z, the pen, the trash and closing Aven while one is on its way; a full disk (nothing lost, no part left, typing goes on); lists, tables and quotes inside each other, 400 levels deep, emoji; 110 KB of HTML (0.7 s), 2,500 lines (1.4 s), 200,000 signs in one line (0.1 s). No new write outside a `tx`, no row removed, no new address, no check weakened.
+
+**Still open.** `Ctrl+X` on a picture gives only its HTML. A table pasted into a cell stands inside that cell and does not fill the cells beside it.
+
+**Not proven.** No real Word, Excel, PDF reader or chat; Win+Shift+S and the real Explorer; Windows' own Hindi input method (the browser composed the words as it does for one); a real web site; nothing on the owner's computer. The owner's session was asked to run `realPaste.mjs` and `realInk.mjs` again on the reviewed state; the answer was not waited for.
+
+**Checks, with their real results.**
+
+- Clean copy of 61da9d6, as it was built, on Linux with the old Electron and the old page's letters: format, types, lint, 243 quick tests and 1 skipped, all app parts good.
+- The last run, with Windows: its result is added when it is done.
 
 ## Phase 06: pasting, pictures and files (25 December 2026)
 
@@ -74,9 +109,7 @@ Review phase 06 with `docs/review.md`, with the stronger model. It is built, on 
 
 **Left open.**
 
-- `Ctrl+C` on a chosen picture gives HTML with the picture inside; a program that takes pictures only needs "Copy" from the picture's own bar.
 - A picture Word names by a file on its disk cannot come with the text; a toast says so.
-- A part file of a large file may stay in `Library/files` if the power goes while it is written.
 
 ## Review of phase 05 (25 December 2026)
 

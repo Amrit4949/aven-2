@@ -52,6 +52,12 @@ Each of these cost time once. Read the part that belongs to your phase.
 - TipTap has an extension of its own called `paste`.
 - Whatever Aven puts on the clipboard it reads back itself: a link inside a link (or anything else HTML forbids) is taken apart by the parser, and words put there for Word or Docs come into the note. Copy and paste every kind of thing and compare (`test/app/figures.mjs`).
 - A web picture that arrives must go through the editor whenever it holds the note, also while the pen has it read-only: written past it, the next save makes a second copy.
+- Hold the place of what comes later (a picture being written or got) in the same moment as the press. A place kept as a number while something is waited for is wrong after the next letter, and belongs to another note after the next click: a picture once took typed words with it that way.
+- What puts itself into a note later waits for the end of a word that is being composed (`wordDone`), or the word's first letters are written twice.
+- The browser also writes the first sign of a Hindi word twice where nothing before the caret in its line has letters: right after a picture. Whatever stands in a line without letters of its own gets a sign without width (`letter()` in `composing.ts`).
+- The visible line of a hidden answer takes words only. Anything else put into it tears it from its answer (`putInVisibleLine`).
+- The editor's own paste takes the HTML unless Shift is down: "Paste as plain text" from a menu must hand over the words itself (`pasteText`).
+- A copy event can give words and HTML only. A picture joins them a moment later, through the main process.
 - A file's place on the disk is read by the bridge (`webUtils.getPathForFile`), never given to the window.
 
 ## React and the window
@@ -116,6 +122,8 @@ Each of these cost time once. Read the part that belongs to your phase.
 - The quick tests run side by side on one disk, and GitHub's Windows has a slow one. A test that writes without a pause makes others pass their 5 s. Fill a big library in one `tx` or with `PRAGMA synchronous = OFF`, where the test does not ask about the disk.
 - A system may give a letter of its own for "Segoe UI": the cloud machines give Inter, 6 % wider, whatever else is installed. Old pages then break their lines at other words. Never believe a name of letters: measure a sentence in the page (`lettersOf` in `oldFonts.mjs`).
 - Strokes that a program draws are too good. A bar chosen with them was sure of pages with 10 of 100 wrong once the strokes were as uneven as a hand's (`oldHand.ts`).
+- A click and a second click at the same place within half a second choose a word, and keys pressed at once after them act on the old selection. To put the caret somewhere use `kit.caret(from, to)` (`pasteKit.mjs`).
+- A time limit on a machine whose disk stands still now and then: do it three times, each with something new, and take the middle one (`paste.mjs`). What is slow in Aven is slow every time.
 - The clipboard is one for the whole machine. A test that reads it empties it first, or it finds what another part left.
 - A green build proves little. Start the app and press the thing.
 - On Windows `Comments.tsx` and `comments.ts` are one name for an import: the build fails there although Linux is green (`test/names.test.ts`).
