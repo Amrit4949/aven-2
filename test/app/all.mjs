@@ -56,8 +56,8 @@ await runPart('answers');
 /* Lays out and draws hundreds of pages. Beside it, on a machine with two processors, `held` once waited more than
    its five seconds for the window. */
 await runPart('old-ink');
-// Only on a computer that has real notes: it prints numbers and nothing else.
-if (process.env.REAL_NOTES) await runPart('realInk');
+// Only on a computer that has real notes: they print numbers and nothing else.
+if (process.env.REAL_NOTES) for (const part of ['realInk', 'realAnswers']) await runPart(part);
 const lane = async () => {
   for (let part = parts.shift(); part; part = parts.shift()) await runPart(part);
 };
