@@ -61,6 +61,16 @@ Each of these cost time once. Read the part that belongs to your phase.
 - A copy event can give words and HTML only. A picture joins them a moment later, through the main process.
 - A file's place on the disk is read by the bridge (`webUtils.getPathForFile`), never given to the window.
 
+## Reading the words in pictures (phase 09)
+
+- Left unsaid, `tesseract.js` fetches its languages from the web. `langPath` must be a folder, `workerPath` our own, and the picture handed over as bytes: a name that looks like an address is fetched.
+- Under Node, `tesseract.js` 7.0.0 asks for the core that also carries the older engine, whatever it is told (`getCore` is given a yes or no where it looks for a number). `scripts/build.mjs` puts a stand-in under each such name.
+- The "relaxed SIMD" core may work out other numbers on another processor. It is not shipped.
+- A reader that cannot start never says so: `createWorker` neither ends nor fails. Give it a time, and count nothing against a picture until it has started.
+- `nativeImage` works in the main process and nowhere lighter: a `utilityProcess` has none. Making a picture of 27 million dots smaller held the main process for 0.6 s, and 60 million for 0.9 s. A hidden window does it instead.
+- electron-builder takes `dist/ocr/node_modules` along although `!node_modules/**` is said, and leaves out its type files. Everything the reader loads must be in `dist/ocr`: in the project it would be found in `node_modules` and hide that.
+- GitHub's machines stand untouched, so whatever waits for an idle computer starts in the middle of a test. `startApp` says somebody is there.
+
 ## The pen and the drawing box (phase 07)
 
 - ProseMirror's own Backspace after a block with no words in it (a box, an atom) **deletes that block** if the line has words. Anything of that kind needs its own keys (`drawingKeys.ts`), tried with Ctrl and Shift too.

@@ -351,6 +351,37 @@ check(
 );
 await wait(1500);
 
+// ---- the words of a picture ----------------------------------------------------------------------------
+// The same picture, which has no words: they are typed into its box.
+await side('Notes').click();
+await page.locator('.list-row', { hasText: 'A map with a caption' }).click();
+await wait(400);
+const wordsOfMap = () =>
+  one('SELECT words FROM files WHERE id IN (SELECT fileId FROM note_files WHERE noteId = ?)', map).words;
+const box = page.getByRole('dialog', { name: 'Words in this picture' });
+const copyText = async () => {
+  await page.locator('.note .pic img').click();
+  await page.locator('.picture-bar [aria-label="Copy text"]').click();
+  await box.locator('textarea').waitFor({ timeout: 90_000 });
+};
+await copyText();
+quiet('words of a picture', await write('राज्य सभा', RAJYA));
+check('the box holds the whole word', (await value()) === 'राज्य सभा', await value());
+await compose('अ');
+await imeKey('Escape');
+check('Escape meanwhile leaves the box', (await box.count()) === 1);
+await commit('');
+await box.getByRole('button', { name: 'Done' }).click();
+check('and the words arrive whole', await until(() => wordsOfMap() === 'राज्य सभा'), wordsOfMap());
+await copyText();
+await page.keyboard.press('Control+End');
+await page.keyboard.type(' ');
+// Closing the box while the last word is still composed.
+await compose('संवि');
+await box.getByRole('button', { name: 'Done' }).click();
+check('a word still composed when the box is closed is kept too', await until(() => wordsOfMap() === 'राज्य सभा संवि'), wordsOfMap()); // prettier-ignore
+await wait(1500);
+
 // ---- beside a drawing box -----------------------------------------------------------------------------
 const boxed = (title, after) =>
   page.evaluate(

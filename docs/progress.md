@@ -4,7 +4,7 @@ Newest first. One entry per session: what works now, what was decided, what is o
 
 ## Next
 
-Phase 09, `docs/phases/09-search-and-picture-words.md`: steps 4 to 7 (the words in pictures), on the branch `phase-09`. The owner's real library has not been brought in yet: "On the owner's computer" in the review of phase 03 does it for phases 02 and 03 together.
+Phase 09 is built, steps 1 to 7, on the branch `phase-09`, and waits for its review: "Review phase 09 with docs/review.md.", with the stronger model. The owner's real library has not been brought in yet: "On the owner's computer" in the review of phase 03 does it for phases 02 and 03 together.
 
 ## Open points
 
@@ -16,11 +16,57 @@ Phase 09, `docs/phases/09-search-and-picture-words.md`: steps 4 to 7 (the words 
 - In the sidebar, the focus goes back to a row a moment after its name is typed with Enter (`RenameRow`). Phase 08 found that such a moment can take the focus out of the field one has gone to, and end a Hindi word being composed there; it mended its own, this one was not tried (phase 08).
 - Tasks without a day are ordered by dragging only, not by keys (phase 08).
 - "Choose a day" shows its day in the order of Windows' language (month first on an English (United States) one). The day set is named in words beside the task (phase 08).
-- Not built yet, though the plan speaks of it: printing, the Drive copy, the AI helper, recording, words in pictures.
+- Not built yet, though the plan speaks of it: printing, the Drive copy, the AI helper, recording.
 - A duplicate of a note starts with its headings folded as the note itself says, not as they were folded here.
 - A link cannot stand in the visible line of a hidden answer: that line holds words only (phase 05).
 - Words are lit after `Ctrl+K`, not after the filter of the list (phase 05).
 - Comments cannot be put on cells chosen in a table, nor on a picture: no button is shown then, and the key does nothing (phase 05).
+
+## Phase 09, second session: the words in pictures (25 December 2026)
+
+**Works now.** Steps 4 to 7.
+
+- A picture that is pasted, dropped, inserted or got from the web is read at once. Others, such as the old ones, are read newest first when nobody has touched the computer for 20 s and it is not on battery. Not read: pictures of notes in the trash, lower than 80 px, drawings made of lines, and files put in with "File". All on this computer: `tesseract.js` in a process of its own, one picture at a time, ended after two minutes without work.
+- The search finds a word on a picture, English or Hindi, and says it was found in a picture.
+- "Copy text" in the picture's bar, right-press menu and large view: the words go to the clipboard and into a box, where they can be corrected. Greyed for an old drawing.
+- Settings, Writing, "Read the words in pictures", with how many are read and how many wait.
+
+**Decided, where the phase text left room, two rules clashed, or it did not work as written.**
+
+- **A picture of more than 25 million dots is made smaller in a hidden window, not with `nativeImage`.** That works only in the main process and held it for 0.6 to 0.9 s, typed letters with it, against the 50 ms rule. Now 8 to 17 ms.
+- **Only the plain SIMD core is shipped, not the "relaxed" one.** The relaxed one may work out other numbers on another processor. On GitHub's Linux machine a heading word of two made-up slides was not found, while every word was found here; that this core was the cause is likely and not proven.
+- `tesseract.js` 7.0.0 loads the large core under Node whatever it is told. A one-line stand-in under each of those names hands on to the `-lstm` one, so that only those are shipped. The installer is 119.9 MB, 7 MB more than before.
+- Two columns beside `readAt`: `tries` (three failures and a picture is given up) and `fixedAt` (words the owner typed, which no reading, later import or mending with an older row writes over).
+- Words the old Aven had read count as read and stay as they are, signs and all. Only what is read now is cleaned.
+- Cleaning takes a bullet sign (`¢ * o ० « » • ◦ ○ ● ▪ ■`) that stands alone at the start of a line, a dot or quote mark with it. A bullet that was read as a Hindi letter (seen: "न") stays: taking letters away would take words too.
+- With reading turned off, "Copy text" still reads that one picture: it was pressed.
+- A reader that never starts counts against no picture, so that a broken install cannot mark them all as read.
+- Both threads of the reader are shut off from the network before the library is used.
+- The app tests say that somebody is at the computer (`startApp`), so that pictures are not read in the middle of them.
+
+**Found and mended on the way.** Mending a damaged library put saved searches into the table of comments, where they failed, and said "only part" (from the first session; `search.test.ts`, red before).
+
+**Changed in tests.** `quiet.mjs` now has a picture read. `installed.mjs` pastes a slide into the installed app and searches its words. `searchSpeed.mjs` has 1,000 read pictures among its 2,000 notes. `hindi.mjs` composes in the words box. New: `readWords.test.ts`, `slides.mjs`, `readSpeed.mjs`, and `realPictures.mjs`.
+
+**Not proven.**
+
+- **Reading real pictures.** The owner's copy holds no picture file. Only made-up slides, drawn sharp, were read: no photograph of a board, no scanned page, no coloured ground, no small print, no handwriting. It will misread some words.
+- Waiting for an idle computer and for mains power on a real laptop: the tests say so themselves. How warm and loud the laptop gets while the old pictures are read, and how fast it reads them.
+- Windows' own Hindi input method in the words box (composed through the browser).
+- Nothing on the owner's computer.
+
+**For the owner's session, real notes.** `REAL_NOTES=<folder> node test/app/realPictures.mjs` after `npm run build` (on Linux `scripts/app-test.sh` in front). It prints numbers and fixed words only. It brings the notes in, makes the library as the version before left it, and checks that bringing it up to date and reading change no note, version or old word, that nothing is asked of the internet, and that each note is found by its own words in under 60 ms. It has run on made-up notes here; on the real ones as below.
+
+**On the owner's real notes,** by the owner's session, numbers only. At 52dfc61, `realPictures.mjs`: bringing the library up to date and reading changed no note, version or old word; nothing was asked of the internet; each of the 9 notes not in the trash was found by its own words, 110 searches, 8 ms at most. Of the 11 pictures 10 stand only in notes in the trash and are left unread; 1 was read, in 6 s. No picture there had words from the old Aven, so that they are kept is shown by made-up ones only. The words read in that one were not looked at. `realSearch.mjs`, `realAnswers.mjs`, `realPaste.mjs`, `realInk.mjs` and `realTasks.mjs` all good, and as at e96b567 but for times. At e96b567 (steps 1 to 3): every whole word and every beginning of a word found its note with a mark; the one miss was a piece from inside a word, where another note matched, as designed. The test counted the kinds together; it counts them apart now. The copy holds no saved search.
+
+**Checks, with their real results.**
+
+- 52dfc61 on Linux here, with the old Electron and the old page's letters: `npm run check` green, 369 quick tests and 1 skipped, all app parts with `slides` and `readSpeed`, new.
+- The same code on GitHub's Linux (run 51836677039) was red in `slides.mjs`: one heading word on each of two slides was not found (see "Decided"). The code after it has 370 quick tests, and `slides`, `quiet`, `readSpeed`, `hindi` and `realSearch` (made-up folder) were run here, green.
+- 2,000 notes with 1,000 read pictures (`searchSpeed.mjs`), Linux here: a list of 200 in 11 to 34 ms, the box's 20 in 4 to 22, also for words that only pictures hold.
+- Typing while 50 slides are read (`readSpeed.mjs`), here: 455 letters, the slowest 19 ms, the main process busy 28 ms at most, the reader 168 MB at most.
+- The installed program was stood in for by a Linux copy packed with `app.asar` and the reader outside it: it read a slide and found every word.
+- Looked at: the picture's bar and menu, the words box, the large view, Settings and the search box in White, Paper and Dark at 683 px.
 
 ## Phase 09, first session: search (25 December 2026)
 

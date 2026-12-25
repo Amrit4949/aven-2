@@ -76,14 +76,20 @@ try {
       ...long.slice(0, 8).map((w) => ['inside', w.slice(2, -1), w]),
     ];
     let found = 0;
+    // Whole words and beginnings are counted by themselves: a piece from inside a word that found the note must
+    // not stand in for a word that did not.
+    let lost = 0;
     let marked = 0;
     let slowest = 0;
-    for (const [, query] of sought) {
+    for (const [kind, query] of sought) {
       const began = Date.now();
       const answer = await call('list', { query }, 'updated', 200);
       slowest = Math.max(slowest, Date.now() - began);
       const hit = answer.notes.find((x) => x.id === id);
-      if (!hit) continue;
+      if (!hit) {
+        if (kind !== 'inside') lost += 1;
+        continue;
+      }
       found += 1;
       const shown = `${hit.found?.title ?? ''} ${hit.found?.text ?? ''}`;
       const marks = shown.split('\u0002').slice(1).map((part) => part.split('\u0003')[0]); // prettier-ignore
@@ -91,8 +97,7 @@ try {
     }
     say(`note ${n}: ${words.length} words; ${sought.length} searches, the note was found by ${found}, a mark shown by ${marked}; slowest ${slowest} ms`); // prettier-ignore
     // A piece from inside a word finds nothing when some other note has a word that begins with it.
-    const must = sought.filter(([kind]) => kind !== 'inside').length;
-    if (found < must) wrong(`note ${n}: ${must - found} of its own words did not find it`);
+    if (lost) wrong(`note ${n}: ${lost} of its own words, whole or begun, did not find it`);
     if (marked < found) wrong(`note ${n}: found ${found - marked} times with no word marked`);
   }
 
