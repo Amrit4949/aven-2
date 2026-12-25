@@ -661,6 +661,8 @@
   height: 100%;
   overflow: visible;
   pointer-events: none;
+  /* A piece of the screen of its own: else all strokes of the box below are painted again with every move. */
+  will-change: transform;
 }
 .ProseMirror-gapcursor {
   position: relative;
