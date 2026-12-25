@@ -46,10 +46,11 @@ Phase 09, `docs/phases/09-search-and-picture-words.md`. The owner's real library
 
 **Windows.** Its machine now stands in India's time zone for the whole run, as the owner's computer does. Its own Hindi keyboard (InScript) is also pressed in "Add a task" on Tasks and on Home, and in a task typed over (`keyboard.mjs`).
 
-**Not proven.** Microsoft's "Hindi Phonetic" (it composes nothing on GitHub's machine); a drag with a real mouse or pen on the Tasks page; the owner's real notes on the code of this review (`realTasks.mjs` and `realPaste.mjs` should be run again: opening, ticking and late pictures were changed); nothing on the owner's computer.
+**Not proven.** Microsoft's "Hindi Phonetic" (it composes nothing on GitHub's machine); a drag with a real mouse or pen on the Tasks page; ticking a to-do of a real note and old tasks from real data (the real notes hold neither); nothing on the owner's computer.
 
 **Checks, with their real results.**
 
+- **The owner's real notes,** by the owner's session at 1d6fe32, numbers only: `realTasks.mjs`, `realPaste.mjs` and `realAnswers.mjs` all good, the same as at 25deb30 but for times. 9 notes opened, none changed by reading; Tasks opened in 24 and 23 ms (11 and 10 before, one run each); a typed letter 33 ms at most (36 before).
 - d42be2d from a clean copy, Linux, with the old Electron and the old page's letters: `npm run check` green, 315 quick tests and 1 skipped, all app parts.
 - b7eb4bb, the mended code, the same way from a clean copy: green, 326 quick tests and 1 skipped, all app parts with `kept`, new. The Tasks page of 2,000 notes in 91 ms, then 16 to 24.
 - Looked at: Home, Customize, Tasks, its menus, the typed day and "Make a task" in White and Dark at 1360 and 683 px, Paper at 683; the line about more notes in all three at both widths.
