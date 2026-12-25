@@ -65,6 +65,11 @@ export async function startApp(
     args,
     env,
   });
+  // Somebody is at the computer, as far as Aven can tell: the machines of the checks stand untouched, and pictures
+  // that wait would be read in the middle of a test that compares a library. `slides.mjs` says otherwise.
+  await app.evaluate(({ powerMonitor }) => {
+    powerMonitor.getSystemIdleTime = () => 0;
+  });
   const page = await app.firstWindow();
   watch(app, page);
   page.setDefaultTimeout(5000);

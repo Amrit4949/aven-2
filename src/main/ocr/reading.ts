@@ -25,8 +25,8 @@ export interface Computer {
   /** For how many seconds nobody has touched it. */
   idle: () => number;
   onBattery: () => boolean;
-  /** The picture with no more than `dots` dots, as PNG; null where this kind cannot be made smaller. */
-  smaller: (file: string, dots: number) => Uint8Array | null;
+  /** The picture with no more than `dots` dots, as PNG; null where it cannot be made smaller. */
+  smaller: (id: string, dots: number) => Promise<Uint8Array | null>;
 }
 export interface Times {
   /** How often it is looked whether there is something to read. */
@@ -46,7 +46,8 @@ const TIMES: Times = { look: 5000, rest: 120_000, start: 60_000, answer: 180_000
 export class Reading {
   private reader: Reader | null = null;
   private ready = false;
-  private job: { ask: Ask; late: NodeJS.Timeout } | null = null;
+  /** `ready`: the picture is as it is to be read, and may be handed over. */
+  private job: { ask: Ask; late: NodeJS.Timeout; ready: boolean } | null = null;
   private readonly asked = new Map<string, ((words: PictureWords) => void)[]>();
   private readonly fresh = new Set<string>();
   private brokenUntil = 0;
@@ -135,13 +136,28 @@ export class Reading {
     if (this.resting) clearTimeout(this.resting);
     this.resting = null;
     const { width, height } = facts.width && facts.height ? facts : (imageOf(head(facts.path)) ?? {});
-    const bytes = (width ?? 0) * (height ?? 0) > MOST_DOTS ? this.computer.smaller(facts.path, MOST_DOTS) : null;
-    const ask: Ask = { id, file: facts.path, ...(bytes ? { bytes } : {}) };
+    const huge = (width ?? 0) * (height ?? 0) > MOST_DOTS;
     if (!this.reader) this.start();
     // Too long: the reader is ended, and hearing that it has gone does the rest.
     const late = setTimeout(() => this.gone(), this.ready ? this.times.answer : this.times.start + this.times.answer);
-    this.job = { ask, late };
-    if (this.ready) this.reader?.send(ask);
+    const job = { ask: { id, file: facts.path } as Ask, late, ready: !huge };
+    this.job = job;
+    if (!huge) return this.hand();
+    void this.computer
+      .smaller(id, MOST_DOTS)
+      .catch(() => null)
+      .then((bytes) => {
+        // Given up in the meantime.
+        if (this.job !== job) return;
+        if (bytes) job.ask.bytes = bytes;
+        job.ready = true;
+        this.hand();
+      });
+  }
+
+  /** Gives the reader its picture, once it has started and the picture is ready. */
+  private hand(): void {
+    if (this.ready && this.job?.ready) this.reader?.send(this.job.ask);
   }
 
   private start(): void {
@@ -157,7 +173,7 @@ export class Reading {
         if ('ready' in answer) {
           clearTimeout(late);
           this.ready = true;
-          if (this.job) reader.send(this.job.ask);
+          this.hand();
         } else if (this.job && answer.id === this.job.ask.id) {
           this.keep(answer);
         }

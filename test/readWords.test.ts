@@ -187,7 +187,7 @@ it('a library of the version before keeps every word the old Aven had read', () 
 
 /** A computer and a reader that do as the test says. */
 function standIn() {
-  const state = { idle: 0, battery: false, started: 0, ended: 0, asked: [] as Ask[] };
+  const state = { idle: 0, battery: false, started: 0, ended: 0, asked: [] as Ask[], small: null as Uint8Array | null };
   let answer: (a: Answer) => void = () => undefined;
   let gone: () => void = () => undefined;
   const reader = (): Reader => ({
@@ -205,7 +205,7 @@ function standIn() {
     },
     idle: () => state.idle,
     onBattery: () => state.battery,
-    smaller: () => null,
+    smaller: () => Promise.resolve(state.small),
   };
   return { state, computer, say: (a: Answer) => answer(a), die: () => gone() };
 }
@@ -322,6 +322,19 @@ describe('when a picture is read', () => {
     expect(lib.db.prepare('SELECT tries, words FROM files').get()).toEqual({ tries: 3, words: '' });
     expect(lib.pictureToRead()).toBeNull();
     expect(trouble).toEqual([]);
+  });
+
+  it('hands over a picture of more than 25 million dots only once it is made smaller', async () => {
+    const id = file();
+    note('A', id);
+    lib.db.prepare('UPDATE files SET width = 8000, height = 4000').run();
+    start();
+    world.state.small = Uint8Array.of(1, 2, 3);
+    world.state.idle = 100;
+    await soon();
+    world.say({ ready: true });
+    await soon();
+    expect(world.state.asked).toEqual([expect.objectContaining({ id, bytes: Uint8Array.of(1, 2, 3) })]);
   });
 
   it('ends the reader when there has been no work for a while', async () => {

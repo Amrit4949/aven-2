@@ -44,8 +44,19 @@ export const reader = {
 };
 /* What the library loads, of the packages it depends on. The rest are for a web page, or are never asked for. */
 const NEEDS = ['tesseract.js', 'tesseract.js-core', 'bmp-js', 'is-url', 'regenerator-runtime', 'wasm-feature-detect'];
-/* Of the core only the files that read with the newer kind of language data, and not those that carry it twice. */
-const CORE = /^(package\.json|LICENSE|tesseract-core(-relaxedsimd|-simd)?-lstm\.(js|wasm))$/;
+/* Of the core only the files that read with the newer kind of language data, and not those that carry it twice.
+   Not the "relaxed SIMD" one either: what it works out may differ from one processor to the next, and a slide read
+   well on one computer should be read the same on another. */
+const CORE = /^(package\.json|LICENSE|tesseract-core(-simd)?-lstm\.(js|wasm))$/;
+/* Every other name the library may ask for, and the file that answers to it. Under Node, tesseract.js 7.0.0 asks
+   for the core that also carries the older kind, whatever it is told (its getCore is handed a yes or no where it
+   looks for a number). */
+const STAND_INS = {
+  'tesseract-core': 'tesseract-core-lstm',
+  'tesseract-core-simd': 'tesseract-core-simd-lstm',
+  'tesseract-core-relaxedsimd': 'tesseract-core-simd-lstm',
+  'tesseract-core-relaxedsimd-lstm': 'tesseract-core-simd-lstm',
+};
 
 export async function readerFiles() {
   await rm(OCR, { recursive: true, force: true });
@@ -62,10 +73,8 @@ export async function readerFiles() {
     if (name === 'tesseract.js-core') {
       await mkdir(to, { recursive: true });
       for (const file of await readdir(from)) if (CORE.test(file)) await cp(`${from}/${file}`, `${to}/${file}`);
-      // tesseract.js 7.0.0 asks, under Node, for the core that also carries the older kind, whatever it is told
-      // (its getCore is handed a yes or no where it looks for a number). Each such name hands on to the other.
-      for (const core of ['tesseract-core', 'tesseract-core-simd', 'tesseract-core-relaxedsimd'])
-        await writeFile(`${to}/${core}.js`, `module.exports = require('./${core}-lstm.js');\n`);
+      for (const [asked, given] of Object.entries(STAND_INS))
+        await writeFile(`${to}/${asked}.js`, `module.exports = require('./${given}.js');\n`);
     } else if (name === 'tesseract.js') {
       for (const file of ['package.json', 'LICENSE.md', 'src'])
         await cp(path.join(from, file), path.join(to, file), { recursive: true });

@@ -118,6 +118,61 @@ await setting.click();
 check('the switch turns reading on again', await until(() => stored() === '{"read":true}'));
 await page.keyboard.press('Escape');
 
+// A picture that was not just put in waits for the computer to be left alone.
+const idle = (seconds) =>
+  app.evaluate(({ powerMonitor }, s) => {
+    powerMonitor.getSystemIdleTime = () => s;
+    powerMonitor.isOnBatteryPower = () => false;
+  }, seconds);
+const older = await slide(app, { ...SLIDES.english, title: 'Kept from before' });
+const waiting = await page.evaluate(async (data) => {
+  const bytes = Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
+  // Kept the way the old notes come in, not the way a paste does.
+  const file = await window.aven.call('addFile', [bytes, { kind: 'picture', mime: 'image/png', height: 620 }]);
+  const picture = { type: 'paragraph', content: [{ type: 'picture', attrs: { id: file.id } }] };
+  await window.aven.call('createNote', [{ title: 'Kept from before', doc: { type: 'doc', content: [picture] } }]);
+  return file.id;
+}, older.toString('base64'));
+await page.waitForTimeout(7000);
+check('a picture that waits is left while somebody is at the computer', read(waiting).readAt === null);
+await idle(25);
+check('and is read once it is left alone', await wait(waiting));
+await idle(0);
+
+// One with more than 25 million dots is made smaller first, away from the main process.
+const huge = await slideNote(app, page, SLIDES.english, 'Poster');
+await wait(huge.file);
+await app.evaluate(() => {
+  let last = Date.now();
+  globalThis.busiest = 0;
+  globalThis.ticking = setInterval(() => {
+    const now = Date.now();
+    globalThis.busiest = Math.max(globalThis.busiest, now - last);
+    last = now;
+  }, 5);
+});
+const poster = await page.evaluate(async () => {
+  const canvas = document.createElement('canvas');
+  canvas.width = 6000;
+  canvas.height = 4500;
+  const draw = canvas.getContext('2d');
+  draw.fillStyle = '#fff';
+  draw.fillRect(0, 0, 6000, 4500);
+  draw.fillStyle = '#000';
+  draw.font = '110px Arial';
+  for (let y = 300; y < 4500; y += 500) draw.fillText('Parliament and the President of India', 300, y);
+  const blob = await new Promise((done) => canvas.toBlob(done, 'image/png'));
+  const file = await window.aven.ask('file.add', [new Uint8Array(await blob.arrayBuffer()), 'poster.png']);
+  return (await window.aven.ask('picture.words', [file.id])).words.includes('Parliament');
+});
+const busiest = await app.evaluate(() => {
+  clearInterval(globalThis.ticking);
+  return globalThis.busiest;
+});
+check('a picture of 27 million dots is read', poster);
+process.stdout.write(`     meanwhile the main process was busy for ${busiest} ms at most\n`);
+check('and the main process was not held up by making it smaller', busiest < 400, `${busiest} ms`);
+
 for (const [what, title] of [
   ['hindi', 'Lecture two'],
   ['both', 'Lecture three'],
@@ -139,7 +194,22 @@ await page.waitForTimeout(6000);
 check('a picture of a note in the trash is left unread', read(gone.file).readAt === null);
 
 check('no error in the window', trouble.length === 0, trouble.join(' | ').slice(0, 600));
-await app.close();
+// Typed into the box, and the window closed with the box still open: the words are there all the same.
+await page.keyboard.press('Control+k');
+await page.locator('.palette input').fill('Lecture one');
+await page.locator('.palette-row', { hasText: 'Lecture one' }).first().click();
+await until(async () => (await page.locator('.note-title').inputValue()) === 'Lecture one');
+await page.waitForTimeout(400);
+await page.keyboard.press('Escape');
+await page.locator('.note .pic img').first().click({ button: 'right' });
+await page.getByRole('menuitem', { name: 'Copy text' }).click();
+await field.waitFor();
+await field.press('Control+End');
+await page.keyboard.type(' typedatclosing');
+const closed = app.waitForEvent('close');
+await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].close());
+await closed;
+check('words in the box are kept when Aven is closed on it', read(file).words.endsWith(' typedatclosing'));
 await new Promise((r) => {
   setTimeout(r, 500);
 });
