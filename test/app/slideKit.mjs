@@ -83,7 +83,7 @@ export async function slide(app, what, size = [1100, 620]) {
     ids of both. */
 export async function slideNote(app, page, what, title, more = {}) {
   const png = await slide(app, what);
-  const ids = await page.evaluate(
+  return page.evaluate(
     async ([data, name, more]) => {
       const bytes = Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
       const file = await window.aven.ask('file.add', [bytes, 'slide.png']);
@@ -95,7 +95,6 @@ export async function slideNote(app, page, what, title, more = {}) {
     },
     [png.toString('base64'), title, more],
   );
-  return { ...ids, png };
 }
 
 /** Which of these words do not find the note: their numbers only, never a word. */

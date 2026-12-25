@@ -4,7 +4,7 @@ Newest first. One entry per session: what works now, what was decided, what is o
 
 ## Next
 
-Phase 09 is built, steps 1 to 7, on the branch `phase-09`, and waits for its review: "Review phase 09 with docs/review.md.", with the stronger model. The owner's real library has not been brought in yet: "On the owner's computer" in the review of phase 03 does it for phases 02 and 03 together.
+Phase 09 is built, steps 1 to 7, on the branch `phase-09`, and waits for its review: "Review phase 09 with docs/review.md.", with the stronger model. **One check is red and was left for it:** a Hindi number on a made-up slide is misread on GitHub's Linux machine (see "Stopped" below). The owner's real library has not been brought in yet: "On the owner's computer" in the review of phase 03 does it for phases 02 and 03 together.
 
 ## Open points
 
@@ -17,6 +17,7 @@ Phase 09 is built, steps 1 to 7, on the branch `phase-09`, and waits for its rev
 - Tasks without a day are ordered by dragging only, not by keys (phase 08).
 - "Choose a day" shows its day in the order of Windows' language (month first on an English (United States) one). The day set is named in words beside the task (phase 08).
 - Not built yet, though the plan speaks of it: printing, the Drive copy, the AI helper, recording.
+- **The reader can misread a short Hindi number.** "०७" after a bullet came out as Latin letters from one machine's drawing of a made-up slide (phase 09). Words were read rightly there.
 - A duplicate of a note starts with its headings folded as the note itself says, not as they were folded here.
 - A link cannot stand in the visible line of a hidden answer: that line holds words only (phase 05).
 - Words are lit after `Ctrl+K`, not after the filter of the list (phase 05).
@@ -25,6 +26,8 @@ Phase 09 is built, steps 1 to 7, on the branch `phase-09`, and waits for its rev
 ## Phase 09, second session: the words in pictures (25 December 2026)
 
 **Works now.** Steps 4 to 7.
+
+**Stopped on one check, for the stronger model.** `slides.mjs`, "each word on it finds its note", the Hindi slide, **red on GitHub's Linux machine only**: word 7, "०७", is read as Latin letters. The same picture gives the same here, so it is the reader and how the letters are drawn, not the machine that reads. Tried, each on seven slide pictures: the languages the other way round (reads it there and loses it on the picture the app draws here), the page taken as one block or laid out by the reader, both other ways of telling ink from paper, 300 dots to the inch, no look for white-on-black. None reads it on all seven. Not tried: making small letters larger before reading, or the other language data (`4.0.0` in place of `4.0.0_best_int`, which the phase names). The check is as the phase asks, not weakened.
 
 - A picture that is pasted, dropped, inserted or got from the web is read at once. Others, such as the old ones, are read newest first when nobody has touched the computer for 20 s and it is not on battery. Not read: pictures of notes in the trash, lower than 80 px, drawings made of lines, and files put in with "File". All on this computer: `tesseract.js` in a process of its own, one picture at a time, ended after two minutes without work.
 - The search finds a word on a picture, English or Hindi, and says it was found in a picture.
@@ -62,7 +65,10 @@ Phase 09 is built, steps 1 to 7, on the branch `phase-09`, and waits for its rev
 **Checks, with their real results.**
 
 - 52dfc61 on Linux here, with the old Electron and the old page's letters: `npm run check` green, 369 quick tests and 1 skipped, all app parts with `slides` and `readSpeed`, new.
-- The same code and the two after it were red on GitHub's Linux in `slides.mjs`: one heading word on each of two slides was not found. **The cause was the test:** the slide was photographed before its bold Hindi letters had loaded, and on that machine, which has no other Hindi font, the heading showed empty boxes. Seen in the picture that machine drew, which gave the same misses here. The helper loads every font now.
+- **On GitHub's Linux, `slides.mjs` was red with every push.** First one heading word on each of two slides: the test's fault, the heading's Hindi was drawn as empty boxes (seen in the picture that machine drew). Loading the fonts first did not cure it; giving the slides the app's own letters only did. Why that machine drew boxes is not known. Then one word, the number above.
+- **Run 51844831194 (1d3f751): Windows green in full.** All app parts, the installer, and **the installed app read a pasted made-up slide and found it by each word, English and Hindi.** The app has not changed since; only test files have.
+- Run 51847930843 (95e80cb): Windows had every word of every slide, and one red check elsewhere (`hindi.mjs`: the save after "Replace all" came later than 4 s; all three words were replaced). Green in the three Windows runs before and not touched. The installer steps did not run after it.
+- Windows, three runs, 2,000 notes with 1,000 read pictures: a list of 200 in 15 to 49 ms, the box's 20 in 3 to 33. Typing while 50 slides are read: no letter later than 18 ms. The main process was busy for 36 to 45 ms at most, and **once for 201 ms**, in a run where that machine's disk stood still for up to 1.7 s; that this was the cause is not proven.
 - 2,000 notes with 1,000 read pictures (`searchSpeed.mjs`), Linux here: a list of 200 in 11 to 34 ms, the box's 20 in 4 to 22, also for words that only pictures hold.
 - Typing while 50 slides are read (`readSpeed.mjs`), here: 455 letters, the slowest 19 ms, the main process busy 28 ms at most, the reader 168 MB at most.
 - The installed program was stood in for by a Linux copy packed with `app.asar` and the reader outside it: it read a slide and found every word.
