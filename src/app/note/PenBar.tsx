@@ -40,8 +40,9 @@ function usePenKeys(editor: Editor): void {
   }, [editor]);
 }
 
-/** "Hide pen marks" and "Clear pen marks", greyed where there is nothing for them. */
-function Marks({ editor }: { editor: Editor }) {
+/** "Hide pen marks", or "Clear pen marks", greyed where there is nothing for it. What takes all marks off says so in
+    words: as an icon it was the eraser's. */
+function Marks({ editor, clear }: { editor: Editor; clear?: boolean }) {
   const can = useEditorState({
     editor,
     selector: ({ editor: e }) => ({
@@ -51,24 +52,25 @@ function Marks({ editor }: { editor: Editor }) {
     }),
   });
   const none = 'There are no pen marks on the words or pictures';
-  return (
-    <>
-      <IconButton
-        icon={COMMANDS.hideMarks.icon}
-        label={COMMANDS.hideMarks.label}
-        on={can.hidden}
-        disabled={!can.hide}
-        {...(can.hide ? {} : { 'data-tip': none })}
-        onClick={() => COMMANDS.hideMarks.run(editor)}
-      />
-      <IconButton
-        icon={COMMANDS.clearMarks.icon}
+  if (clear)
+    return (
+      <Button
+        kind="danger"
         label={COMMANDS.clearMarks.label}
         disabled={!can.clear}
         {...(can.clear ? {} : { 'data-tip': none })}
         onClick={() => COMMANDS.clearMarks.run(editor)}
       />
-    </>
+    );
+  return (
+    <IconButton
+      icon={COMMANDS.hideMarks.icon}
+      label={COMMANDS.hideMarks.label}
+      on={can.hidden}
+      disabled={!can.hide}
+      {...(can.hide ? {} : { 'data-tip': none })}
+      onClick={() => COMMANDS.hideMarks.run(editor)}
+    />
   );
 }
 
@@ -167,6 +169,7 @@ export function PenBar({ editor }: { editor: Editor }) {
         </>
       ),
     },
+    { key: 'clear', rank: 2, node: <Marks editor={editor} clear /> },
   ];
   const { box, hidden: out } = useFit(groups.map((g) => g.rank));
   const group = (g: (typeof groups)[number], hidden: boolean) => (

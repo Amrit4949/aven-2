@@ -152,6 +152,7 @@ await page.locator('.pen-bar [aria-label="Hide pen marks"]').click();
 await wait(200);
 check('the pen bar shows them again', !(await hidden()));
 await tool('Pen');
+check('what takes all marks off says so in words, and is no second eraser', (await page.locator('.pen-bar button', { hasText: 'Clear pen marks' }).count()) === 1); // prettier-ignore
 await off();
 await page.locator('.note-top [aria-label="Note options"]').click();
 await page.locator('.menu-label', { hasText: 'Clear pen marks' }).click();

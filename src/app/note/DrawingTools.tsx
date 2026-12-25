@@ -74,19 +74,23 @@ function rowsFor(editor: Editor, bid: string, readOnly: boolean, done: () => voi
   const clear: MenuRow = {
     icon: 'eraser',
     label: 'Clear',
+    danger: true,
     off: !look.ink.length,
     why: 'Nothing is drawn in it',
     onPick: run(() => change(editor, bid, { ink: [] })),
   };
   const rows: MenuRow[] = [
-    ...(readOnly ? [] : [clear]),
     { icon: 'copy', label: 'Copy as picture', onPick: run(() => void copy(look)) },
     { icon: 'bringIn', label: 'Save as picture…', onPick: run(() => void save(look)) },
   ];
-  const remove: MenuRow | null = readOnly
-    ? null
-    : { icon: 'trash', label: 'Delete', danger: true, onPick: run(() => change(editor, bid, null)) };
-  return { papers, rows, remove };
+  // What destroys stands last, in red and in words.
+  const remove: MenuRow = {
+    icon: 'trash',
+    label: 'Delete',
+    danger: true,
+    onPick: run(() => change(editor, bid, null)),
+  };
+  return { papers, rows, destroys: readOnly ? [] : [clear, remove] };
 }
 
 export function DrawingTools({ editor, readOnly }: { editor: Editor; readOnly: boolean }) {
@@ -131,7 +135,7 @@ export function DrawingTools({ editor, readOnly }: { editor: Editor; readOnly: b
                 ? [{ rows: rows.papers.map((p) => ({ label: `${NAMES[p.paper]} paper`, on: p.on, onPick: p.pick })) }]
                 : []),
               { rows: rows.rows },
-              ...(rows.remove ? [{ rows: [rows.remove] }] : []),
+              ...(rows.destroys.length ? [{ rows: rows.destroys }] : []),
             ]}
           />
         </Popover>
@@ -184,19 +188,21 @@ function Bar({ editor, bid, readOnly }: { editor: Editor; bid: string; readOnly:
       )}
       <div className="tool-group">
         {rows.rows.map((r) => (
-          <IconButton
-            key={r.label}
-            icon={r.icon!}
-            label={r.label.replace('…', '')}
-            disabled={r.off}
-            {...(r.off ? { 'data-tip': r.why } : {})}
-            onClick={r.onPick}
-          />
+          <IconButton key={r.label} icon={r.icon!} label={r.label.replace('…', '')} onClick={r.onPick} />
         ))}
       </div>
-      {rows.remove && (
+      {rows.destroys.length > 0 && (
         <div className="tool-group">
-          <Button kind="danger" label="Delete" onClick={rows.remove.onPick} />
+          {rows.destroys.map((r) => (
+            <Button
+              key={r.label}
+              kind="danger"
+              label={r.label}
+              disabled={r.off}
+              {...(r.off ? { 'data-tip': r.why } : {})}
+              onClick={r.onPick}
+            />
+          ))}
         </div>
       )}
     </div>
