@@ -1,6 +1,6 @@
 /* Pasted HTML as a note. The words, lists, tables, headings, links and the looks a note has (bold,
    italic, lines, highlights, code, raised and lowered) come over; letter colours, sizes, fonts and all
-   else stay behind. No word is dropped, but for what was hidden on the page or was a button.
+   else stay behind. No word is dropped, but for what was hidden on the page or was a button beside other words.
 
    Every block is made so that the editor takes it as it is: a list item begins with a line, a quote and a
    cell are never empty, and code carries no marks. */
@@ -23,6 +23,8 @@ interface Ctx {
   marks: DocMark[];
   /** Spaces and line ends are kept as they are (code, and chats that use white-space: pre-wrap). */
   pre: boolean;
+  /** The words of buttons are kept: in a heading that is nothing but a button, as fold-out questions are made. */
+  buttons?: boolean;
   state: { lost: number };
 }
 
@@ -209,7 +211,7 @@ function walk(node: Html, ctx: Ctx, build: Build, depth: number): void {
   }
   const el = node;
   const tag = el.tag.toLowerCase();
-  if (DROP.has(tag) || hidden(el)) return;
+  if ((DROP.has(tag) && !(tag === 'button' && ctx.buttons)) || hidden(el)) return;
   if (depth > MAX_DEPTH) {
     words(textOf(el), ctx, build);
     return;
@@ -252,7 +254,9 @@ function walk(node: Html, ctx: Ctx, build: Build, depth: number): void {
 
   if (/^h[1-6]$/.test(tag)) {
     const level = Math.min(Number(tag[1]), 3);
-    const content = lineOf(sub(el.kids, { ...inside, marks: inside.marks.filter((m) => m.type !== 'bold') }));
+    const plain: Ctx = { ...inside, marks: inside.marks.filter((m) => m.type !== 'bold') };
+    const written = lineOf(sub(el.kids, plain));
+    const content = written.length ? written : lineOf(sub(el.kids, { ...plain, buttons: true }));
     if (content.length) build.block({ type: 'heading', attrs: { level }, content });
     return;
   }

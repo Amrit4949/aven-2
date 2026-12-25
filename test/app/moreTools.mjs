@@ -33,6 +33,10 @@ for (const width of [1360, 683]) {
     (await row('Undo').isDisabled()) && Boolean(await row('Undo').getAttribute('data-tip')),
   );
   check(`${width}: Redo too`, (await row('Redo').isDisabled()) && Boolean(await row('Redo').getAttribute('data-tip')));
+  check(
+    `${width}: and Tidy up, where nothing is broken`,
+    (await row('Tidy up').isDisabled()) && Boolean(await row('Tidy up').getAttribute('data-tip')),
+  );
   await page.keyboard.press('Escape');
   for (const [label, key] of TOOLS) {
     const still = await now();

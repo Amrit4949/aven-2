@@ -219,6 +219,11 @@ describe('pasted HTML', () => {
     expect(fillOf('#ffffff')).toBe(null);
   });
 
+  it('a heading that is a button keeps its words; a button beside words goes', () => {
+    const html =
+      '<h3><button>Question one</button></h3><p>Its answer</p><h2>A part <button>Copy link</button></h2><p>x <button>Share</button></p>';
+    expect(show(convert(readHtml(html)).blocks)).toBe('### Question one\nIts answer\n## A part\nx\n');
+  });
   it('a very large page takes little time', () => {
     const row = `<tr>${'<td><span style="font-weight:700">w </span></td>'.repeat(10)}</tr>`;
     const page = `<table>${row.repeat(500)}</table>${'<div>'.repeat(500)}deep${'</div>'.repeat(500)}`;

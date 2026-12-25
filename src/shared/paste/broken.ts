@@ -43,6 +43,11 @@ export function mended(blocks: DocNode[]): DocNode[] | null {
   return same(out, blocks) ? null : out;
 }
 
+/** Without the ids of blocks: tidied blocks get new ones. A block that had nothing but its id has no `attrs` then. */
 const bare = (blocks: DocNode[]): string =>
-  JSON.stringify(blocks, (key, value: unknown) => (key === 'bid' ? undefined : value));
-const same = (a: DocNode[], b: DocNode[]): boolean => bare(a) === bare(b);
+  JSON.stringify(blocks, (key, value: unknown) => {
+    if (key === 'bid') return undefined;
+    if (key !== 'attrs' || typeof value !== 'object' || value === null) return value;
+    return Object.keys(value).some((k) => k !== 'bid') ? value : undefined;
+  });
+export const same = (a: DocNode[], b: DocNode[]): boolean => bare(a) === bare(b);

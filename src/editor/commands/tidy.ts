@@ -4,11 +4,8 @@
 import type { Node as PMNode } from '@tiptap/pm/model';
 import type { EditorState, Transaction } from '@tiptap/pm/state';
 import type { DocNode } from '../../shared/doc/types';
-import { joinRuns } from '../../shared/paste/broken';
+import { joinRuns, same } from '../../shared/paste/broken';
 import { tidy } from '../../shared/text/tidy';
-
-const bare = (blocks: DocNode[]): string =>
-  JSON.stringify(blocks, (key, value: unknown) => (key === 'bid' ? undefined : value));
 
 interface Run {
   from: number;
@@ -40,7 +37,7 @@ export function tidyChange(state: EditorState): Transaction | null {
   for (const run of runs(state).reverse()) {
     const was = run.nodes.map((n) => n.toJSON() as DocNode);
     const now = tidy(joinRuns(was));
-    if (bare(now) === bare(was)) continue;
+    if (same(now, was)) continue;
     try {
       const nodes = now.map((n) => state.schema.nodeFromJSON(n));
       nodes.forEach((n) => n.check());
