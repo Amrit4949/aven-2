@@ -24,7 +24,6 @@ jobs:
           $began = Get-Date
           $tips = Get-ChildItem 'HKLM:\SOFTWARE\Microsoft\CTF\TIP\*\LanguageProfile\0x00000439\*' | ForEach-Object { (Get-ItemProperty $_.PSPath).Description }
           "there already: $tips"
-          if ($tips) { exit 0 }
           Get-WindowsCapability -Online -Name 'Language.*hi-IN*' | Format-Table Name, State
           Add-WindowsCapability -Online -Name 'Language.Basic~~~hi-IN~0.0.1.0' | Format-List
           "took $(((Get-Date) - $began).TotalSeconds) s"

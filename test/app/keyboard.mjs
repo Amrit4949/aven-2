@@ -162,6 +162,7 @@ if (phonetic) {
     say(`the keyboard of Aven's window: ${await tell(`which ${handle}`)}`);
     await k.page.evaluate(() => (window.heard = []));
     await press('rajya');
+    await k.wait(600);
     say(`while it is composed: ${await line()}`);
     say(`on the screen: ${await tell('look')}`);
     await press([' ']);
