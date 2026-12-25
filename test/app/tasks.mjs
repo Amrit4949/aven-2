@@ -123,6 +123,10 @@ await edit.pressSequentially(' ');
 await compose('का सत्र', ['क', 'का', 'का ', 'का स', 'का सत', 'का सत्', 'का सत्र']);
 await edit.press('Enter');
 check(
+  'after Enter the focus is back on the words',
+  await until(() => page.evaluate(() => document.activeElement?.className === 'task-text')),
+);
+check(
   'typed over in Hindi and kept by Enter',
   await until(() => Boolean(stored('राज्य सभा का सत्र'))),
   sql('SELECT text FROM tasks')
@@ -384,7 +388,7 @@ check(
 // ---- Home: recent notes and its own parts ------------------------------------------------------------
 await page.keyboard.press('Control+k');
 await page.locator('.palette input').fill('Economy plan');
-await page.keyboard.press('Enter');
+await page.locator('.palette-row', { hasText: 'Economy plan' }).first().click(); // once the search has answered
 await page.locator('.note', { hasText: typed }).waitFor();
 await wait(300);
 const atRest = rows();

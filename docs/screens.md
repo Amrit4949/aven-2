@@ -84,11 +84,17 @@ One field. Empty: opened last, and actions. Typed: notes, notebooks, actions. Ar
 
 ## Home
 
-Greeting and date. Recent notes (six cards), My tasks with a field to add, Quick note (goes to the Inbox), Scratch pad: + adds one, ⋯ renames it or removes it when it is empty; with more than one, tabs over the words. *Customize: order and hide (8).*
+Greeting and date, and Customize at the right. Then its parts, in the order chosen: Recent notes (the six opened last; where fewer were opened, those changed last follow), Pinned notes (hidden at first), My tasks (late, today and the next three days, a field to add, All tasks), Quick note (goes to the Inbox), Scratch pad (+ adds one, ⋯ renames it or removes it when it is empty; with more than one, tabs over the words). A right press on a note card gives the menu of the list.
+
+Customize Home: a switch for each part, a grip to drag, up and down for the keyboard, "As it was at first". Home follows at once. With all parts hidden, Home says how to bring them back.
 
 ## Tasks
 
-*Grouped: late, today, coming, no date, done; to-dos from notes with a link to the note; due dates; edit and delete with undo (8).*
+A field to add a task, with the day typed at its end shown beside it (× keeps the words as typed) and a calendar (today, tomorrow, next Monday, a chosen day, no day). Then, each with its number and only when it has something: Late, Today, Coming (by day), No day, In your notes (the open to-dos, by note; the name is the link), Done (last 30 days, folded).
+
+A task: tick, words (press to type over; Enter keeps, Escape does not), day, ⋯ (Edit, Day, Open its note, Delete with Undo). A drag orders the tasks without a day; onto Today or Coming it sets the day. A ticked one stays where it is, struck through, until the page is opened again. Ctrl+Z takes back the last change. The sidebar shows beside "Tasks" how many are late or due today.
+
+In a note, with words chosen: ⋯ in the bar over them, Make a task.
 
 ## Settings
 

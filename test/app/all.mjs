@@ -94,7 +94,8 @@ await runPart('oldDrawings');
 /* Measures the frames that show a line being drawn. */
 await runPart('penFrames');
 // Only on a computer that has real notes: they print numbers and nothing else.
-if (process.env.REAL_NOTES) for (const part of ['realInk', 'realAnswers', 'realPaste']) await runPart(part);
+if (process.env.REAL_NOTES)
+  for (const part of ['realInk', 'realAnswers', 'realPaste', 'realTasks']) await runPart(part);
 const lane = async () => {
   for (let part = parts.shift(); part; part = parts.shift()) await runPart(part);
 };

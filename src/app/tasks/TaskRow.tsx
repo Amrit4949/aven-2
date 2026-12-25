@@ -1,6 +1,6 @@
 /* One task on the Tasks page: tick, words (press to type over them; Enter keeps, Escape does not), day, and ⋯. */
 
-import { useEffect, useRef, useState, type HTMLAttributes } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type HTMLAttributes } from 'react';
 import type { Task } from '../../main/library/places';
 import { dayLabel } from '../../shared/text/days';
 import { beforeClosing, useApp } from '../state/app';
@@ -24,6 +24,15 @@ interface Props {
 export function TaskRow({ task, today, daySaid, drag, onTick }: Props) {
   const [editing, setEditing] = useState(false);
   const [menu, setMenu] = useState<{ at: Anchor; page: 'main' | 'day' } | null>(null);
+  const words = useRef<HTMLButtonElement>(null);
+  /** After a key the focus goes back to the words. At once, as they are drawn again: given a moment later it
+      could be taken out of another field, and end a word being composed there. */
+  const giveBack = useRef(false);
+  useLayoutEffect(() => {
+    if (editing || !giveBack.current) return;
+    giveBack.current = false;
+    if (document.activeElement === document.body) words.current?.focus();
+  }, [editing]);
   const openNote = useApp((s) => s.openNote);
   const done = task.doneAt !== null;
   const close = () => setMenu(null);
@@ -44,9 +53,15 @@ export function TaskRow({ task, today, daySaid, drag, onTick }: Props) {
         }}
       />
       {editing ? (
-        <Retype task={task} end={() => setEditing(false)} />
+        <Retype
+          task={task}
+          end={(byKey) => {
+            giveBack.current = byKey;
+            setEditing(false);
+          }}
+        />
       ) : (
-        <button type="button" className="task-text" data-edit={task.id} onClick={() => setEditing(true)}>
+        <button type="button" className="task-text" ref={words} onClick={() => setEditing(true)}>
           {task.text}
         </button>
       )}
@@ -136,17 +151,16 @@ export function TaskRow({ task, today, daySaid, drag, onTick }: Props) {
 }
 
 /** The words while they are typed over. Enter or leaving keeps them, Escape does not. */
-function Retype({ task, end }: { task: Task; end: () => void }) {
+function Retype({ task, end }: { task: Task; end: (byKey: boolean) => void }) {
   const [typed, setTyped] = useState(task.text);
   const field = useRef<HTMLInputElement>(null);
   const over = useRef(false);
   const finish = (keep: boolean, byKey: boolean) => {
     if (over.current) return;
     over.current = true;
-    end();
+    end(byKey);
     // From the field itself: leaving it ends a word that is still composed, and that word counts.
     if (keep) void retype(task, field.current?.value ?? typed);
-    if (byKey) setTimeout(() => document.querySelector<HTMLElement>(`[data-edit="${CSS.escape(task.id)}"]`)?.focus());
   };
   const last = useRef(finish);
   useEffect(() => {
