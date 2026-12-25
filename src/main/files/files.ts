@@ -30,6 +30,8 @@ export class Files {
     private readonly userData: string,
     private readonly library: () => Library,
     private readonly win: () => BrowserWindow | null,
+    /** Told of each picture that came in, so that its words are read soon. */
+    private readonly picture: (id: string) => void = () => undefined,
   ) {
     this.opened = path.join(userData, 'Opened');
     this.parts = path.join(userData, 'Library', 'files', 'parts');
@@ -55,6 +57,7 @@ export class Files {
 
   private record(info: NewFile, id: string, size: number): Taken {
     const row = this.library().keepFile(id, size, info);
+    if (row.mime.startsWith('image/') && info.kind === 'picture') this.picture(row.id);
     return {
       id: row.id,
       name: info.name ?? row.name,

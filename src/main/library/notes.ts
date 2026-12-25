@@ -261,6 +261,15 @@ export class Notes extends Places {
     return `${this.tagsOf(noteId).join(' ')}\n${seen.join('\n')}`.normalize('NFC');
   }
 
+  /** The words of a picture changed: the search learns them for each note that holds it. Only the search index is
+      made new; the note, its time and its revision stay as they are. */
+  protected reword(fileId: string): void {
+    for (const { noteId } of this.all<{ noteId: string }>('SELECT noteId FROM note_files WHERE fileId = ?', fileId)) {
+      this.run('UPDATE find SET extra = ? WHERE noteId = ?', withoutSigns(this.extraWords(noteId)), noteId);
+      this.changed('note', noteId);
+    }
+  }
+
   /** Search words, links and files of one note, always rebuilt from the note itself. */
   protected index(id: string, doc: NoteDoc, title: string): void {
     const f = readFacts(doc);
@@ -500,7 +509,16 @@ export class Notes extends Places {
       info.data ? JSON.stringify(info.data) : null,
       this.now(),
     );
-    if (info.words) this.run("UPDATE files SET words = ? WHERE id = ? AND words = ''", info.words, id);
+    if (info.words) {
+      // Words the old Aven had read count as read, and are never read over. Words typed here stay.
+      const came = this.run(
+        "UPDATE files SET words = ?, readAt = coalesce(readAt, ?) WHERE id = ? AND words = '' AND fixedAt IS NULL",
+        info.words,
+        this.now(),
+        id,
+      );
+      if (came.changes) this.reword(id);
+    }
     return this.one<Row>(
       'SELECT id, kind, name, mime, size, width, height FROM files WHERE id = ?',
       id,

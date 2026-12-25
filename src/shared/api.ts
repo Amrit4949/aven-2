@@ -5,6 +5,7 @@
 
 import type { Library, Note, NoteChange, NoteHead } from '../main/library/library';
 import type { Taken, TakeResult, WebPicture } from './files';
+import type { PictureWords } from './ocr/words';
 import type { BroughtIn, InkDone, LeaveOut, OldFrom, OldLook } from './old';
 
 export const LIBRARY_CALLS = [
@@ -67,6 +68,8 @@ export const LIBRARY_CALLS = [
   'comments',
   'saveComment',
   'commentDone',
+  'savePictureWords',
+  'pictureCounts',
 ] as const;
 export type LibraryCall = (typeof LIBRARY_CALLS)[number];
 /** The same functions the Library has, each answering later. */
@@ -140,6 +143,8 @@ export interface AppApi {
   'clip.paste': () => void;
   /** Gets one picture from a web address and keeps it. Only a press of the person calls this. */
   'web.picture': (url: string, atLeast: number) => Promise<WebPicture>;
+  /** The words in a picture, read now if they were not yet. */
+  'picture.words': (id: string) => Promise<PictureWords>;
 }
 export const APP_CALLS = [
   'library.state',
@@ -167,6 +172,7 @@ export const APP_CALLS = [
   'clip.picture',
   'clip.paste',
   'web.picture',
+  'picture.words',
 ] as const satisfies readonly (keyof AppApi)[];
 export type AppCall = keyof AppApi;
 

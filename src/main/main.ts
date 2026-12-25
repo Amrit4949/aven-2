@@ -9,6 +9,8 @@ import { openDoors } from './doors';
 import { Files } from './files/files';
 import { Keeper } from './keeper/keeper';
 import { why } from './library/trouble';
+import { computer } from './ocr/computer';
+import { Reading } from './ocr/reading';
 import { Old } from './old/old';
 import { openWindow, shown } from './window';
 import { PLAIN } from '../shared/trouble';
@@ -46,6 +48,7 @@ const CSP = [
 
 let keeper: Keeper;
 let old: Old;
+let reading: Reading;
 let win: BrowserWindow | null = null;
 
 function serve(): void {
@@ -78,6 +81,7 @@ else {
   });
   app.on('window-all-closed', () => app.quit());
   app.on('will-quit', () => {
+    reading?.stop();
     old?.stop();
     keeper?.close();
   });
@@ -94,10 +98,16 @@ else {
       () => win,
       tell,
     );
+    reading = new Reading(
+      () => keeper.current,
+      computer,
+      (error) => keeper.failed(error),
+    );
     const files = new Files(
       app.getPath('userData'),
       () => keeper.use(),
       () => win,
+      (id) => reading.added(id),
     );
     // Copies that were opened last time are not wanted any more.
     void files.emptyOpened().catch(() => undefined);
@@ -142,10 +152,15 @@ else {
         'clip.picture': (png, html) => files.copyPicture(png, html),
         'clip.paste': () => files.paste(),
         'web.picture': (url, atLeast) => files.webPicture(url, atLeast),
+        'picture.words': (id) => reading.read(id),
       },
       (paths) => files.take(paths),
       {
-        wrote: (call, args, result) => rescue.wrote(call, args, result),
+        wrote: (call, args, result) => {
+          rescue.wrote(call, args, result);
+          // A note that was saved may hold a picture that just came in.
+          reading.poke();
+        },
         failed: (error) => keeper.failed(error),
       },
     );

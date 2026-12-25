@@ -77,6 +77,8 @@ await runPart('paste');
 await runPart('pasteWords');
 /* Presses every tool that went into More, at two widths. */
 await runPart('moreTools');
+/* Reads the words in made-up slides with the real reader, and pastes one from the clipboard. */
+await runPart('slides');
 /* Times how long a slow web picture is waited for. */
 await runPart('webPictures');
 /* Uses the clipboard, drags and zooms with the pointer, and starts Aven again. */

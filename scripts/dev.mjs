@@ -2,7 +2,7 @@
 import { spawn } from 'node:child_process';
 import electron from 'electron';
 import { build, createServer } from 'vite';
-import { oldPage, parts } from './build.mjs';
+import { oldPage, parts, reader, readerFiles } from './build.mjs';
 
 const server = await (await createServer()).listen();
 const url = server.resolvedUrls.local[0];
@@ -16,7 +16,8 @@ const start = () => {
   });
   child.on('exit', () => process.exit());
 };
-await Promise.all([build(oldPage), ...parts.map((p) => build(p))]);
+await readerFiles();
+await Promise.all([build(oldPage), build(reader), ...parts.map((p) => build(p))]);
 start();
 for (const p of parts) {
   const w = await build({ ...p, build: { ...p.build, watch: {} } });

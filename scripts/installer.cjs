@@ -16,6 +16,8 @@ require('electron-builder')
       npmRebuild: false,
       directories: { output: 'installer', buildResources: 'build' },
       files: ['dist/**', 'package.json', '!node_modules/**'],
+      // The reader of words in pictures runs as files of its own, with the packages it needs beside it.
+      asarUnpack: ['dist/ocr/**'],
       electronLanguages: ['en-US', 'en-GB', 'hi'],
       win: { icon: 'build/icon.png', signExecutable: false },
       nsis: {

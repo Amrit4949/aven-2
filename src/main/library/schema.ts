@@ -54,6 +54,14 @@ export const MIGRATIONS: string[] = [
     extra = replace(replace(extra, char(2), ' '), char(3), ' ')
     WHERE instr(title || body || extra, char(2)) OR instr(title || body || extra, char(3));
   `,
+  /* 4: when a picture was read, how often reading it failed, and when its words were typed over by the owner. The
+     words the old Aven had read count as read, and are kept as they are. */ `
+  ALTER TABLE files ADD COLUMN readAt INTEGER;
+  ALTER TABLE files ADD COLUMN tries INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE files ADD COLUMN fixedAt INTEGER;
+  UPDATE files SET readAt = createdAt WHERE words <> '';
+  CREATE INDEX files_to_read ON files(createdAt) WHERE readAt IS NULL;
+  `,
 ];
 
 /** The library was made by a later Aven than this one. Nothing in it may be touched. */

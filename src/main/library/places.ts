@@ -286,6 +286,7 @@ export class Places extends Base {
         this.run(`INSERT OR REPLACE INTO ${table} ${list}`, ...values);
       } else {
         const added = this.run(`INSERT OR IGNORE INTO ${table} ${list}`, ...values).changes;
+        if (!added && table === 'files') this.adoptWords(row);
         if (!added && rule.newest) {
           const set = columns.map((c) => `${c} = ?`).join(', ');
           const where = rule.key.map((k) => `${k} = ?`).join(' AND ');
@@ -300,6 +301,22 @@ export class Places extends Base {
       }
       if (rule.tell) this.changed(rule.tell);
     });
+  }
+
+  /** A picture that is here already: words typed or read in the other file since its copy was made are taken. */
+  private adoptWords(row: Row): void {
+    const take = (where: string, ...more: SQLInputValue[]) =>
+      this.run(
+        `UPDATE files SET words = ?, readAt = ?, fixedAt = ? WHERE id = ? AND ${where}`,
+        row.words as SQLInputValue,
+        row.readAt as SQLInputValue,
+        (row.fixedAt ?? null) as SQLInputValue,
+        row.id as SQLInputValue,
+        ...more,
+      );
+    if (typeof row.words !== 'string' || typeof row.readAt !== 'number') return;
+    if (typeof row.fixedAt === 'number') take('(fixedAt IS NULL OR fixedAt < ?)', row.fixedAt);
+    else take('readAt IS NULL');
   }
 
   settings(): Record<string, unknown> {
