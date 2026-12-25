@@ -52,12 +52,12 @@ Review phase 08 with `docs/review.md`, with the stronger model. The owner's real
 
 **Checks, with their real results.**
 
-- 25deb30 on Linux, with the old Electron and the old page's letters: `npm run check` green: types, lint, 315 quick tests and 1 skipped, all app parts with `tasks` and `tasksSpeed`, new.
+- 25deb30, the same code, on Linux, with the old Electron and the old page's letters: `npm run check` green: types, lint, 315 quick tests and 1 skipped, all app parts with `tasks` and `tasksSpeed`, new.
 - 2,000 notes, 300 with to-dos (`tasksSpeed.mjs`): the Tasks page in 81 ms the first time, then 13 to 15 ms (limits 200 and 50). On a cloud machine with the disk's memory warm.
 - Days (`days.test.ts`) on the clock of India at 00:05, 00:30 and 05:29, on 31 December and 29 February; "late at five past midnight without a restart" in the app, on the same clock.
 - `tasks.mjs` twelve times in a row green after the first mend above.
 - Looked at: Home, Tasks, its menus, Customize and "Make a task" in White, Paper and Dark, at 1360 and 683 px, and at 480 px with app size 150 %.
-- Windows: see the line below.
+- **Run 51798893605 (2e738cb, the last with code or tests): Linux, Windows and report green.** 315 quick tests and 1 skipped, all app parts, the installer and the installed app. On Windows the Tasks page of 2,000 notes opened in 123 ms, then 17 to 22 ms. Its pictures of Home and Tasks were looked at.
 
 ## Review of phase 07 (25 December 2026)
 
