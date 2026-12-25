@@ -7,7 +7,7 @@
    typing goes on, and they come in as one step of undo. */
 
 import { Extension, type Editor } from '@tiptap/core';
-import { closeHistory } from '@tiptap/pm/history';
+import { closeHistory, undo } from '@tiptap/pm/history';
 import { Fragment, Node as PMNode, Slice } from '@tiptap/pm/model';
 import { Plugin, PluginKey, TextSelection, type EditorState } from '@tiptap/pm/state';
 import { Decoration, DecorationSet, type EditorView } from '@tiptap/pm/view';
@@ -110,9 +110,15 @@ function put(view: EditorView, nodes: PMNode[], apart: boolean, range?: { from: 
   return tr;
 }
 
-/** Text that a PDF broke is tidied as a step of its own, so that one undo shows it as it came. */
-function offerTidy(view: EditorView, host: PasteHost, raw: PMNode[], good: DocNode[], auto: boolean) {
-  const at = placeOf(view.state.doc, raw);
+/** Text that a PDF broke is tidied as a step of its own, so that one undo shows it as it came. `at` is where
+    the raw text stands. */
+function offerTidy(
+  view: EditorView,
+  host: PasteHost,
+  at: { from: number; to: number } | null,
+  good: DocNode[],
+  auto: boolean,
+) {
   const nodes = at && nodesOf(view, good);
   if (!at || !nodes) return;
   const apply = () => {
@@ -128,7 +134,9 @@ function offerTidy(view: EditorView, host: PasteHost, raw: PMNode[], good: DocNo
       label: 'Undo',
       run: () => {
         if (view.state.doc !== tidied) return host.say(changed);
-        view.someProp('handleKeyDown', (f) => f(view, new KeyboardEvent('keydown', { key: 'z', ctrlKey: true })));
+        // The press on the toast took the keys from the note.
+        view.focus();
+        undo(view.state, view.dispatch);
       },
     });
   } else
@@ -136,6 +144,7 @@ function offerTidy(view: EditorView, host: PasteHost, raw: PMNode[], good: DocNo
       label: 'Tidy up',
       run: () => {
         if (view.state.doc !== rawDoc) return host.say(changed);
+        view.focus();
         apply();
       },
     });
@@ -146,9 +155,10 @@ function insertRead(view: EditorView, host: PasteHost, blocks: DocNode[], how: {
   const good = how.tidy === 'none' ? null : mended(blocks);
   const nodes = nodesOf(view, blocks);
   if (!nodes) return false;
-  put(view, nodes, good !== null);
+  // Looked for in the change itself: after it, the blocks are given ids and are other objects.
+  const inserted = put(view, nodes, good !== null);
   view.dispatch(closeHistory(view.state.tr));
-  if (good) offerTidy(view, host, nodes, good, how.tidy === 'auto' && host.tidyOn());
+  if (good) offerTidy(view, host, placeOf(inserted.doc, nodes), good, how.tidy === 'auto' && host.tidyOn());
   return true;
 }
 
@@ -385,7 +395,7 @@ function draw(state: PasteState, doc: PMNode): DecorationSet {
 }
 
 export const Paste = Extension.create<{ host: PasteHost | null }>({
-  name: 'paste',
+  name: 'pasting', // "paste" is TipTap's own
   priority: 900,
   addOptions: () => ({ host: null }),
   addProseMirrorPlugins() {

@@ -55,6 +55,8 @@ await runPart('hindi');
 await runPart('find');
 /* Copies a link and pastes it: the clipboard is one for the whole machine. */
 await runPart('links');
+/* Pastes from the clipboard, and times a large picture. */
+await runPart('paste');
 /* Chooses words and presses keys in notes it makes, and closes Aven while a comment is typed. */
 await runPart('comments');
 /* Presses the arrows of hidden answers and headings, and starts Aven again. */
