@@ -51,6 +51,8 @@ await runPart('places');
 await runPart('lists');
 await runPart('several');
 await runPart('hand');
+/* Presses the keys of the machine: whatever window has the focus hears them. */
+await runPart('keyboard');
 /* When another window takes the focus, the browser ends the word that is being composed, in any field of any
    page, and the signs sent after it begin a new one. So nothing else may open a window meanwhile. */
 await runPart('hindi');

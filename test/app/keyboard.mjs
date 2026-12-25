@@ -1,6 +1,6 @@
 /* Hindi through Windows itself: its own Hindi keyboard (InScript) on, and keys pressed as the machine hears them, not as
-   the browser is told of them. If the machine has an input method that composes Hindi ("Hindi Phonetic"), a word is
-   composed with it as well. It takes the machine's keyboard, so it runs only on GitHub's Windows machine. */
+   the browser is told of them. With AVEN_IME set, a word is composed with the input method "Hindi Phonetic" as well: it
+   needs the Hindi parts of Windows, which that machine fetches in ten minutes, so the usual run leaves it out. It takes the machine's keyboard, so it runs only on GitHub's Windows machine. */
 import { spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
 import { realFocus } from './app.mjs';
@@ -151,7 +151,7 @@ const kit = await withAven(async ({ kit, handle, line, press }) => {
   if (!seen[0].includes('र')) say((await kit.page.evaluate(() => window.heard)).join(' | '));
 });
 
-if (phonetic) {
+if (phonetic && process.env.AVEN_IME) {
   say(`put on: ${await tell(`tip ${phonetic.split('=')[0]}`)}`);
   const second = await withAven(async ({ kit: k, handle, line, press }) => {
     await k.fresh('Composed by Windows', [p('हम संविधान')]);
