@@ -17,6 +17,7 @@ import { mended } from '../../shared/paste/broken';
 import { convert } from '../../shared/paste/html';
 import { markdownBlocks, isMarkdown, plainBlocks } from '../../shared/paste/plain';
 import { letter, wordDone } from '../composing';
+import { stepPastBox } from '../pen/boxes';
 import { readDom } from './readDom';
 
 export interface PasteHost {
@@ -503,6 +504,8 @@ export function insertTaken(editor: Editor, taken: TakeResult, say: PasteHost['s
   const nodes = nodesOf(editor.view, paragraphs(taken.files.map(nodeFor)));
   if (!nodes?.length) return;
   editor.view.focus();
+  const past = stepPastBox(editor.state);
+  if (past) editor.view.dispatch(past);
   put(editor.view, nodes, false);
   editor.view.dispatch(closeHistory(editor.state.tr));
 }

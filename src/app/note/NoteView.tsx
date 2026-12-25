@@ -16,6 +16,7 @@ import { Button } from '../ui/controls';
 import { Icon } from '../ui/Icon';
 import { Popover, useMenu } from '../ui/layers';
 import { CommentList } from './CommentList';
+import { DrawingTools } from './DrawingTools';
 import { Comments } from './Comments';
 import { EditMenu } from './EditMenu';
 import { useNoteEditor } from './editor';
@@ -154,6 +155,7 @@ export function NoteView() {
       {note && dialog === 'comments' && <CommentList editor={editor} noteId={note.id} readOnly={trashed} />}
       {note && dialog === 'outline' && <Outline editor={editor} />}
       {note && <PictureTools key={`pictures-${note.id}`} editor={editor} readOnly={trashed} />}
+      {note && <DrawingTools key={`drawings-${note.id}`} editor={editor} readOnly={trashed} />}
       {note && <EditMenu key={`edit-${note.id}`} editor={editor} readOnly={trashed} />}
       <Lit editor={editor} />
       {!trashed && (

@@ -6,12 +6,15 @@
 
 import { Extension, type Editor } from '@tiptap/core';
 import { closeHistory } from '@tiptap/pm/history';
-import { AllSelection, TextSelection } from '@tiptap/pm/state';
+import { TextSelection } from '@tiptap/pm/state';
 import type { IconName } from '../../app/ui/icons';
+import { insertBox, placeForBox, stepPastBox } from '../pen/boxes';
 import { penKey } from '../pen/penLayer';
 import { allShown, answersIn } from '../plugins/hiddenAnswer';
 import { answerTables } from './answers';
+import { clearPenMarks, hasPenMarks } from './penMarks';
 import { tidyChange } from './tidy';
+import { ask, commentable, heading, inList, last, mark, sizeAt, step, today } from './kinds';
 
 export type CommandId =
   | 'undo'
@@ -52,7 +55,12 @@ export type CommandId =
   | 'picture'
   | 'file'
   | 'tidy'
+  | 'drawing'
+  | 'hideMarks'
+  | 'clearMarks'
   | 'draw';
+
+export { SIZES, last, setSize, sizeAt, today, type Ask } from './kinds';
 
 export interface Command {
   id: CommandId;
@@ -63,66 +71,6 @@ export interface Command {
   can: (e: Editor) => boolean;
   run: (e: Editor) => void;
 }
-
-export const SIZES = [12, 14, 16, 18, 20, 24, 28, 32];
-/** The size of the words at the caret, on the 16 px scale every note uses. */
-export function sizeAt(e: Editor): number {
-  const own = e.getAttributes('textStyle').size as number | null;
-  if (own) return own;
-  return e.isActive('heading', { level: 1 })
-    ? 24
-    : e.isActive('heading', { level: 2 })
-      ? 20
-      : e.isActive('heading', { level: 3 })
-        ? 17
-        : 16;
-}
-export function setSize(e: Editor, size: number | null): void {
-  e.view.focus();
-  const chain = e.chain().setMark('textStyle', { size: size === 16 && !e.isActive('heading') ? null : size });
-  if (e.state.selection.empty) chain.run();
-  else chain.removeEmptyTextStyle().run();
-}
-const step = (e: Editor, by: 1 | -1) => {
-  const now = sizeAt(e);
-  const next = by > 0 ? SIZES.find((s) => s > now) : [...SIZES].reverse().find((s) => s < now);
-  if (next) setSize(e, next);
-};
-
-/** The colours used last: a press on the button uses them, its little arrow offers the others. */
-export const last = { highlight: 'yellow', colour: 'red' };
-
-const mark = (name: string) => ({
-  on: (e: Editor) => e.isActive(name),
-  can: (e: Editor) => e.can().toggleMark(name),
-  run: (e: Editor) => {
-    e.view.focus();
-    e.commands.toggleMark(name);
-  },
-});
-const heading = (level: 1 | 2 | 3) => ({
-  on: (e: Editor) => e.isActive('heading', { level }),
-  can: (e: Editor) => e.can().toggleHeading({ level }) || e.can().clearNodes(), // a bullet leaves its list first
-  run: (e: Editor) => {
-    e.view.focus();
-    e.commands.toggleHeading({ level });
-  },
-});
-/** Some commands need an answer first (a link's address, a comment's words). The note view listens and shows the box. */
-export type Ask = 'link' | 'comment' | 'picture' | 'file';
-const ask = (e: Editor, what: Ask) => {
-  e.view.dom.dispatchEvent(new CustomEvent<Ask>('note-ask', { bubbles: true, detail: what }));
-};
-/** As it is written in the notes: "22 December 2026". */
-export const today = (at = new Date()): string =>
-  at.toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
-/** A comment is put on chosen words, also on all of them (Ctrl+A), and words in code take none. */
-const commentable = (e: Editor) => {
-  const { selection } = e.state;
-  const words = selection instanceof TextSelection || selection instanceof AllSelection;
-  return words && !selection.empty && e.can().setMark('comment', { id: '' });
-};
-const inList = (e: Editor) => (e.isActive('taskItem') ? 'taskItem' : 'listItem');
 
 export const COMMANDS: Record<CommandId, Command> = Object.fromEntries(
   (
@@ -445,12 +393,49 @@ export const COMMANDS: Record<CommandId, Command> = Object.fromEntries(
         run: (e) => ask(e, 'comment'),
       },
       {
+        id: 'drawing',
+        label: 'Drawing',
+        icon: 'drawing',
+        can: (e) => e.isEditable,
+        run: (e) => {
+          const pos = placeForBox(e.state);
+          e.view.dispatch(closeHistory(insertBox(e.state, pos)));
+          e.view.dom.blur();
+          e.commands.setPen({ on: true });
+          (e.view.nodeDOM(pos) as HTMLElement | null)?.scrollIntoView({ block: 'nearest' });
+        },
+      },
+      {
+        id: 'hideMarks',
+        label: 'Hide pen marks',
+        icon: 'eye',
+        on: (e) => Boolean(penKey.getState(e.state)?.hide),
+        can: (e) => Boolean(penKey.getState(e.state)?.hide) || hasPenMarks(e.state.doc),
+        run: (e) => {
+          e.commands.setPen({ hide: !penKey.getState(e.state)?.hide });
+        },
+      },
+      {
+        id: 'clearMarks',
+        label: 'Clear pen marks',
+        icon: 'eraser',
+        // Also while the pen is on; never in a note that is only read (the trash).
+        can: (e) => e.options.editable === true && hasPenMarks(e.state.doc),
+        run: (e) => {
+          const tr = clearPenMarks(e.state);
+          if (!tr) return;
+          e.view.dispatch(closeHistory(tr));
+          e.view.dispatch(closeHistory(e.state.tr));
+        },
+      },
+      {
         id: 'draw',
         label: 'Draw',
         icon: 'pen',
         keys: 'Ctrl+Shift+D',
         on: (e) => Boolean(penKey.getState(e.state)?.on),
-        can: () => true,
+        // A note in the trash is only read: the pen stays off there.
+        can: (e) => e.options.editable === true,
         run: (e) => {
           const on = !penKey.getState(e.state)?.on;
           if (on) e.view.dom.blur();
@@ -471,6 +456,29 @@ export const COMMANDS: Record<CommandId, Command> = Object.fromEntries(
     ] satisfies Command[]
   ).map((c) => [c.id, c]),
 ) as Record<CommandId, Command>;
+
+/** These put something in at the caret. With a drawing box chosen they put it after the box, never over it. */
+for (const id of [
+  'bullets',
+  'numbers',
+  'todo',
+  'quote',
+  'callout',
+  'codeBlock',
+  'toggle',
+  'divider',
+  'table',
+  'heading1',
+  'heading2',
+  'heading3',
+] as const) {
+  const { run } = COMMANDS[id];
+  COMMANDS[id].run = (e) => {
+    const tr = stepPastBox(e.state);
+    if (tr) e.view.dispatch(tr);
+    run(e);
+  };
+}
 
 /** The editor's keys, made from the list above. Tab is left to the lists and tables themselves. */
 export const Keys = Extension.create({

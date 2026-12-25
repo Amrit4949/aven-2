@@ -18,7 +18,8 @@ export function EditMenu({ editor, readOnly }: { editor: Editor; readOnly: boole
     const el = editor.view.dom;
     const context = (e: MouseEvent) => {
       const target = e.target as Element;
-      if (e.defaultPrevented || penKey.getState(editor.state)?.on || target.closest('.pic, .file-chip')) return;
+      if (e.defaultPrevented || penKey.getState(editor.state)?.on || target.closest('.pic, .file-chip, .drawing'))
+        return;
       e.preventDefault();
       // The menu key has no pointer: the menu stands at the caret.
       let { clientX: x, clientY: y } = e;

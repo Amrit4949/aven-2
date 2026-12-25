@@ -138,6 +138,7 @@ else {
         'file.pick': (kind) => files.pick(kind),
         'file.open': (id, name) => files.open(id, name),
         'file.save': (id, name) => files.save(id, name),
+        'file.export': (bytes, name) => files.export(bytes, name),
         'clip.picture': (png, html) => files.copyPicture(png, html),
         'clip.paste': () => files.paste(),
         'web.picture': (url, atLeast) => files.webPicture(url, atLeast),

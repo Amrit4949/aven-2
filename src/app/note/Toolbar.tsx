@@ -40,6 +40,7 @@ const INSERT: CommandId[] = [
   'picture',
   'file',
   'table',
+  'drawing',
   'toggle',
   'callout',
   'todo',

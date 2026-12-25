@@ -121,6 +121,8 @@ export interface AppApi {
   'file.open': (id: string, name: string) => Promise<void>;
   /** Asks where, and writes a copy there. False: nothing was written. */
   'file.save': (id: string, name: string) => Promise<boolean>;
+  /** Asks where, and writes these bytes there: a drawing box saved as a picture. False: nothing was written. */
+  'file.export': (bytes: Uint8Array, name: string) => Promise<boolean>;
   /** Puts a picture, as PNG, and its HTML on the clipboard. */
   'clip.picture': (png: Uint8Array, html: string) => Promise<void>;
   /** Pastes what is on the clipboard at the caret, as Ctrl+V does. */
@@ -150,6 +152,7 @@ export const APP_CALLS = [
   'file.pick',
   'file.open',
   'file.save',
+  'file.export',
   'clip.picture',
   'clip.paste',
   'web.picture',

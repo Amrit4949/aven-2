@@ -24,7 +24,8 @@ export const UndoSteps = Extension.create<object, { typing: boolean }>({
   name: 'undoSteps',
   addStorage: () => ({ typing: false }),
   dispatchTransaction({ transaction, next }) {
-    if (transaction.docChanged && transaction.getMeta('addToHistory') !== false) {
+    // 'joined': the second half of one press, as when a stroke makes a box for itself.
+    if (transaction.docChanged && transaction.getMeta('addToHistory') !== false && !transaction.getMeta('joined')) {
       const typing = isTyping(transaction);
       if (!typing || !this.storage.typing) closeHistory(transaction);
       this.storage.typing = typing;

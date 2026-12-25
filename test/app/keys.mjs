@@ -229,6 +229,16 @@ for (const [button, menu] of [
       await until(
         async () => (await page.locator(name === 'File' ? '.note .file-chip' : '.note .pic img').count()) > 0,
       );
+    if (name === 'Drawing') {
+      // The pen is on, so that one can draw at once. It is put away before the undo is looked at.
+      const on = await seen('.pen-bar');
+      await page.keyboard.press('Escape');
+      const made = (await words()) !== before;
+      await page.keyboard.press('Control+z');
+      await wait();
+      check(`${menu}: ${name}, the pen is on, and one undo`, on && made && (await words()) === before);
+      continue;
+    }
     if (name === 'Link') {
       check(`${menu}: ${name}`, await seen('.link-box'));
       await page.keyboard.press('Escape');

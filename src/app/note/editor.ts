@@ -7,12 +7,13 @@ import { Wrap } from '../../editor/commands/wrap';
 import { CopyOut, plainText } from '../../editor/plugins/copyOut';
 import { Paste } from '../../editor/plugins/paste';
 import { Pen } from '../../editor/pen/penLayer';
+import { DrawingKeys } from '../../editor/plugins/drawingKeys';
 import { Find } from '../../editor/plugins/find';
 import { Folding } from '../../editor/plugins/folding';
 import { LinkPicker } from '../../editor/plugins/linkPicker';
 import { NoteLinks } from '../../editor/plugins/noteLinks';
 import { noteSchema } from '../../editor/schema';
-import { pasteHost } from './pasteHost';
+import { pasteHost, say } from './pasteHost';
 import { withPictures } from './pictures';
 
 const extensions = [
@@ -22,7 +23,8 @@ const extensions = [
   Find,
   NoteLinks,
   LinkPicker,
-  Pen,
+  Pen.configure({ say }),
+  DrawingKeys,
   Wrap,
   Keys,
   Paste.configure({ host: pasteHost }),

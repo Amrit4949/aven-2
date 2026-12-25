@@ -11,9 +11,10 @@ import { Plugin, PluginKey, type Transaction } from '@tiptap/pm/state';
 import type { EditorView } from '@tiptap/pm/view';
 import { anchorFor, meaningOf, type WordBox } from '../../shared/ink/match';
 import { packPoints, unpackPoints, type Point } from '../../shared/ink/points';
-import { pathElements, type Stroke } from '../../shared/ink/draw';
+import type { Stroke } from '../../shared/ink/draw';
 import { shortId } from '../../shared/doc/ids';
 import { wordBoxes } from './words';
+import { penSheet } from './sheet';
 
 export interface PenState {
   on: boolean;
@@ -22,9 +23,11 @@ export interface PenState {
   mark: string;
   size: 1 | 2 | 3;
   smart: boolean;
+  /** "Hide pen marks", for this visit of the note: nothing of it is kept, and nothing is changed. */
+  hide: boolean;
 }
 export const penKey = new PluginKey<PenState>('pen');
-const START: PenState = { on: false, tool: 'pen', color: 'red', mark: 'yellow', size: 1, smart: true };
+const START: PenState = { on: false, tool: 'pen', color: 'red', mark: 'yellow', size: 1, smart: true, hide: false };
 const ERASER = 7;
 
 const sizeOf = (view: EditorView, w: WordBox) =>
@@ -163,7 +166,7 @@ export function eraseAt(view: EditorView, x: number, y: number): Transaction | n
   return range ? tr.removeMark(range.from, range.to, mark) : null;
 }
 
-function hits(pts: Point[], x: number, y: number): boolean {
+export function hits(pts: Point[], x: number, y: number): boolean {
   return pts.some((p, i) => {
     const q = pts[i + 1] ?? p;
     const dx = q.x - p.x;
@@ -174,7 +177,7 @@ function hits(pts: Point[], x: number, y: number): boolean {
   });
 }
 
-function pictureAt(view: EditorView, x: number, y: number): { pos: number; box: DOMRect } | null {
+export function pictureAt(view: EditorView, x: number, y: number): { pos: number; box: DOMRect } | null {
   for (const el of view.dom.querySelectorAll<HTMLElement>('.pic:not(.is-missing)')) {
     // The picture itself, not the caption under it.
     const box = (el.querySelector('.pic-frame') ?? el).getBoundingClientRect();
@@ -189,9 +192,11 @@ declare module '@tiptap/core' {
   }
 }
 
-export const Pen = Extension.create<{ onBlank: ((points: Point[]) => void) | null }>({
+export type Say = (text: string, action?: { label: string; run: () => void }) => void;
+
+export const Pen = Extension.create<{ say: Say | null }>({
   name: 'pen',
-  addOptions: () => ({ onBlank: null }),
+  addOptions: () => ({ say: null }),
   addCommands() {
     return {
       setPen:
@@ -203,82 +208,19 @@ export const Pen = Extension.create<{ onBlank: ((points: Point[]) => void) | nul
     };
   },
   addProseMirrorPlugins() {
-    const { onBlank } = this.options;
+    const { options } = this;
     return [
       new Plugin<PenState>({
         key: penKey,
         state: { init: () => START, apply: (tr, old) => (tr.getMeta(penKey) as PenState | undefined) ?? old },
-        props: { editable: (s) => (penKey.getState(s)?.on ? false : undefined) as boolean },
-        view: (view) => {
-          const sheet = document.createElement('div');
-          sheet.className = 'pen-layer';
-          sheet.hidden = true;
-          const live = sheet.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'svg'));
-          live.setAttribute('fill', 'none');
-          live.setAttribute('stroke-linecap', 'round');
-          live.setAttribute('stroke-linejoin', 'round');
-          view.dom.parentElement!.appendChild(sheet);
-          let points: Point[] = [];
-          let id = -1;
-          const pen = () => penKey.getState(view.state)!;
-          const paint = () => {
-            const box = sheet.getBoundingClientRect();
-            const s = pen();
-            const em = parseFloat(getComputedStyle(view.dom).fontSize);
-            const local = points.map((p) => ({ x: p.x - box.left, y: p.y - box.top, p: p.p }));
-            const tool = s.tool === 'highlighter' ? 'highlighter' : 'pen';
-            live.replaceChildren(
-              ...(points.length ? pathElements([{ tool, size: s.size, pts: packPoints(local, 100) }], em, 100) : []),
-            );
-            live.style.stroke = tool === 'pen' ? `var(--pen-${s.color})` : `var(--hl-${s.mark})`;
-            live.style.opacity = tool === 'pen' ? '1' : '.6';
-          };
-          const erase = (x: number, y: number) => {
-            const tr = eraseAt(view, x, y);
-            if (tr) view.dispatch(tr);
-          };
-          const down = (e: PointerEvent) => {
-            if (e.button !== 0 || id !== -1) return;
-            e.preventDefault();
-            sheet.setPointerCapture(e.pointerId);
-            id = e.pointerId;
-            points = [{ x: e.clientX, y: e.clientY, p: e.pressure || 0.5 }];
-            if (pen().tool === 'eraser') erase(e.clientX, e.clientY);
-            else paint();
-          };
-          const move = (e: PointerEvent) => {
-            if (e.pointerId !== id) return;
-            for (const c of e.getCoalescedEvents?.().length ? e.getCoalescedEvents() : [e]) {
-              const last = points[points.length - 1]!;
-              if (Math.hypot(c.clientX - last.x, c.clientY - last.y) >= 1)
-                points.push({ x: c.clientX, y: c.clientY, p: c.pressure || 0.5 });
-            }
-            if (pen().tool === 'eraser') erase(e.clientX, e.clientY);
-            else paint();
-          };
-          const up = (e: PointerEvent) => {
-            if (e.pointerId !== id) return;
-            id = -1;
-            const s = pen();
-            const done = points;
-            points = [];
-            live.replaceChildren();
-            if (s.tool === 'eraser' || !done.length || e.type === 'pointercancel') return;
-            const tr = addStroke(view, s, done, pictureAt(view, done[0]!.x, done[0]!.y));
-            if (tr) view.dispatch(tr);
-            else onBlank?.(done);
-          };
-          sheet.addEventListener('pointerdown', down);
-          sheet.addEventListener('pointermove', move);
-          sheet.addEventListener('pointerup', up);
-          sheet.addEventListener('pointercancel', up);
-          return {
-            update: () => {
-              sheet.hidden = !pen().on;
-            },
-            destroy: () => sheet.remove(),
-          };
+        props: {
+          editable: (s) => (penKey.getState(s)?.on ? false : undefined) as boolean,
+          attributes: (s): Record<string, string> => {
+            const pen = penKey.getState(s)!;
+            return { class: [pen.on && 'pen-on', pen.hide && 'marks-hidden'].filter(Boolean).join(' ') };
+          },
         },
+        view: (view) => penSheet(view, (text, action) => options.say?.(text, action)),
       }),
     ];
   },

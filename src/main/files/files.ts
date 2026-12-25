@@ -251,14 +251,28 @@ export class Files {
 
   async save(id: string, name: string): Promise<boolean> {
     const from = this.stored(id);
+    const filePath = await this.whereTo(name);
+    if (!filePath) return false;
+    await copyFile(from, filePath);
+    return true;
+  }
+
+  async export(bytes: Uint8Array, name: string): Promise<boolean> {
+    if (!(bytes instanceof Uint8Array) || bytes.length > MAX_FILE) throw new Error('[other] too large');
+    const filePath = await this.whereTo(name);
+    if (!filePath) return false;
+    await writeFile(filePath, bytes);
+    return true;
+  }
+
+  private async whereTo(name: string): Promise<string | null> {
     const win = this.win();
     const ask = { defaultPath: path.join(app.getPath('downloads'), safeName(name)) };
     const { canceled, filePath } = await (win ? dialog.showSaveDialog(win, ask) : dialog.showSaveDialog(ask));
-    if (canceled || !filePath) return false;
+    if (canceled || !filePath) return null;
     // Never over a file of the library.
     if (within(filePath, path.join(this.userData, 'Library'))) throw new Error('[other] not into the library');
-    await copyFile(from, filePath);
-    return true;
+    return filePath;
   }
 
   async copyPicture(png: Uint8Array, html: string): Promise<void> {
