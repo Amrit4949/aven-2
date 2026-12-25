@@ -1,0 +1,64 @@
+/* Pictures and files kept with notes: what the window and the main process both need to say about them. */
+
+/** The largest file a note can be given. */
+export const MAX_FILE = 200 * 1024 * 1024;
+/** The largest picture that is got from the web, and how long it is waited for. */
+export const MAX_WEB = 20 * 1024 * 1024;
+export const WEB_TIME = 15_000;
+/** A web picture under this many px high or wide is a button or a counting pixel: "Get all" leaves it. */
+export const SMALL = 32;
+
+/** A file that can run a program. Such a file is never opened from a note: it can only be saved. */
+const PROGRAMS = new Set(
+  (
+    'exe bat cmd com ps1 psm1 psd1 ps1xml vbs vb vbe js jse ws wsf wsh jar msi msp mst msc scr pif cpl lnk url scf inf ' +
+    'reg hta chm sct gadget application appref-ms settingcontent-ms library-ms search-ms appx msix appxbundle ' +
+    'msixbundle iso img py pyw'
+  ).split(' '),
+);
+
+/** Windows takes "x.exe." and "x.exe " for x.exe, so the ends are cut before the name is looked at. */
+export function isProgram(name: string): boolean {
+  const ext = /\.([^./\\]*)$/.exec(name.replace(/[. ]+$/, ''))?.[1]?.toLowerCase();
+  return ext !== undefined && PROGRAMS.has(ext);
+}
+
+/** "240 KB", "3.4 MB". */
+export function sizeName(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+  return `${(bytes / 1024 / 1024).toLocaleString('en-IN', { maximumFractionDigits: 1 })} MB`;
+}
+
+export type WebWhy = 'address' | 'gone' | 'refused' | 'slow' | 'large' | 'not-picture' | 'unreachable' | 'small';
+/** What became of getting one picture from the web. */
+export type WebPicture =
+  { ok: true; id: string; width: number | null; height: number | null } | { ok: false; why: WebWhy };
+
+/** The words of a chip for a picture that did not come. */
+export const WEB_SAYS: Record<WebWhy, string> = {
+  address: 'is no web address',
+  gone: 'is not there any more',
+  refused: 'was not given by the site',
+  slow: 'took too long',
+  large: 'is larger than 20 MB',
+  'not-picture': 'is not a picture',
+  unreachable: 'could not be reached',
+  small: 'is very small',
+};
+
+/** A file that is in the library now. */
+export interface Taken {
+  id: string;
+  name: string;
+  size: number;
+  picture: boolean;
+  width: number | null;
+  height: number | null;
+}
+/** What came of taking several files: those kept, and the names of those that were not, with why. */
+export interface TakeResult {
+  files: Taken[];
+  tooLarge: string[];
+  failed: string[];
+}

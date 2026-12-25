@@ -4,6 +4,7 @@
    second is everything that is not one of its methods. */
 
 import type { Library, Note, NoteChange, NoteHead } from '../main/library/library';
+import type { Taken, TakeResult, WebPicture } from './files';
 import type { BroughtIn, InkDone, LeaveOut, OldFrom, OldLook } from './old';
 
 export const LIBRARY_CALLS = [
@@ -46,6 +47,9 @@ export const LIBRARY_CALLS = [
   'settings',
   'saveSetting',
   'addFile',
+  'filesInfo',
+  'putPictures',
+  'appendBlocks',
   'linkChoices',
   'titles',
   'linksTo',
@@ -109,6 +113,20 @@ export interface AppApi {
   'ink.waiting': () => number;
   /** Places them; with `again` also those that have their place. `open` is the note in the window. */
   'ink.place': (again: boolean, open: string | null) => Promise<InkDone>;
+  /** Keeps a picture or file that the window has as bytes: a screenshot, a picture in pasted text. */
+  'file.add': (bytes: Uint8Array, name: string) => Promise<Taken>;
+  /** Asks for files and keeps them; `picture` offers pictures only. */
+  'file.pick': (kind: 'picture' | 'file') => Promise<TakeResult>;
+  /** Opens a copy of a file with the program the computer has for it. */
+  'file.open': (id: string, name: string) => Promise<void>;
+  /** Asks where, and writes a copy there. False: nothing was written. */
+  'file.save': (id: string, name: string) => Promise<boolean>;
+  /** Puts a picture, as PNG, and its HTML on the clipboard. */
+  'clip.picture': (png: Uint8Array, html: string) => Promise<void>;
+  /** Pastes what is on the clipboard at the caret, as Ctrl+V does. */
+  'clip.paste': () => void;
+  /** Gets one picture from a web address and keeps it. Only a press of the person calls this. */
+  'web.picture': (url: string, atLeast: number) => Promise<WebPicture>;
 }
 export const APP_CALLS = [
   'library.state',
@@ -128,6 +146,13 @@ export const APP_CALLS = [
   'old.leave',
   'ink.waiting',
   'ink.place',
+  'file.add',
+  'file.pick',
+  'file.open',
+  'file.save',
+  'clip.picture',
+  'clip.paste',
+  'web.picture',
 ] as const satisfies readonly (keyof AppApi)[];
 export type AppCall = keyof AppApi;
 
@@ -152,6 +177,9 @@ export interface AvenBridge {
   /** The size of everything in the window: 1 is normal. */
   setScale: (scale: number) => void;
   platform: string;
+  /** Keeps files that were dropped or pasted from the computer. Their places on the disk are read by the
+      bridge and go to the main process; the window never sees them. A file with none is answered as null. */
+  takeFiles: (files: File[]) => Promise<TakeResult & { without: number[] }>;
 }
 declare global {
   interface Window {

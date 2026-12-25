@@ -6,6 +6,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { News } from '../shared/api';
 import { openDoors } from './doors';
+import { Files } from './files/files';
 import { Keeper } from './keeper/keeper';
 import { why } from './library/trouble';
 import { Old } from './old/old';
@@ -93,6 +94,13 @@ else {
       () => win,
       tell,
     );
+    const files = new Files(
+      app.getPath('userData'),
+      () => keeper.use(),
+      () => win,
+    );
+    // Copies that were opened last time are not wanted any more.
+    void files.emptyOpened().catch(() => undefined);
     serve();
     session.defaultSession.setPermissionRequestHandler((_w, what, answer) =>
       answer(what === 'media' || what === 'clipboard-sanitized-write'),
@@ -125,7 +133,15 @@ else {
         'old.leave': () => old.leave(),
         'ink.waiting': () => old.waiting(),
         'ink.place': (again, open) => old.place(again, open),
+        'file.add': (bytes, name) => files.add(bytes, name),
+        'file.pick': (kind) => files.pick(kind),
+        'file.open': (id, name) => files.open(id, name),
+        'file.save': (id, name) => files.save(id, name),
+        'clip.picture': (png, html) => files.copyPicture(png, html),
+        'clip.paste': () => files.paste(),
+        'web.picture': (url, atLeast) => files.webPicture(url, atLeast),
       },
+      (paths) => files.take(paths),
       {
         wrote: (call, args, result) => rescue.wrote(call, args, result),
         failed: (error) => keeper.failed(error),

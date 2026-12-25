@@ -17,6 +17,8 @@ export function openDoors(
   win: () => BrowserWindow | null,
   library: () => Library,
   answers: AppAnswers,
+  /** Takes files that the bridge read the places of: dropped or pasted ones. */
+  take: (paths: string[]) => Promise<unknown>,
   /** Told after a write of the first door has worked, and of every error. */
   hear: { wrote: (name: LibraryCall, args: unknown[], result: unknown) => void; failed: (error: unknown) => void },
 ): void {
@@ -32,6 +34,16 @@ export function openDoors(
       const result = await (open[name] as Anything).apply(open, args);
       hear.wrote(name, args, result);
       return result;
+    } catch (e) {
+      hear.failed(e);
+      throw tagged(e);
+    }
+  });
+  // Only the bridge calls this, with places it read from files of the computer.
+  ipcMain.handle('take', async (event, paths: unknown) => {
+    check(event, Array.isArray(paths) && paths.every((p) => typeof p === 'string'), []);
+    try {
+      return await take(paths as string[]);
     } catch (e) {
       hear.failed(e);
       throw tagged(e);

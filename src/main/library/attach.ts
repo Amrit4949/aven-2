@@ -1,0 +1,90 @@
+/* Pictures and files that come into a note: the row of a file that was written beside the database, and the
+   places of a note that wait for one while the note is not in the window. */
+
+import type { DocNode, NoteDoc } from '../../shared/doc/types';
+import type { Row } from './base';
+import { Comments } from './comments';
+import type { FileInfo, NewFile } from './notes';
+
+export interface FileFacts {
+  id: string;
+  name: string;
+  mime: string;
+  size: number;
+}
+
+/** A web picture that was got: the file it is kept in. `px` null: shown at its own width. */
+export interface GotPicture {
+  src: string;
+  id: string;
+}
+
+export class Attach extends Comments {
+  /** A file that is at its place already (`filePath`), written there without stopping the app. The same
+      bytes are kept once, under what they were first called. */
+  keepFile(id: string, size: number, info: NewFile): FileInfo {
+    return this.tx(() => {
+      this.run(
+        'INSERT OR IGNORE INTO files (id, kind, name, mime, size, width, height, seconds, data, createdAt) VALUES (?, ?, ?, ?, ?, ?, ?, NULL, ?, ?)',
+        id,
+        info.kind,
+        info.name ?? '',
+        info.mime,
+        size,
+        info.width ?? null,
+        info.height ?? null,
+        info.data ? JSON.stringify(info.data) : null,
+        this.now(),
+      );
+      return this.one<Row>(
+        'SELECT id, kind, name, mime, size, width, height FROM files WHERE id = ?',
+        id,
+      ) as unknown as FileInfo;
+    });
+  }
+
+  /** The names and sizes of files a note shows as chips. */
+  filesInfo(ids: string[]): FileFacts[] {
+    const found = ids.map((id) => this.one<Row>('SELECT id, name, mime, size FROM files WHERE id = ?', id));
+    return found.filter((row) => row !== undefined) as unknown as FileFacts[];
+  }
+
+  /** Puts got web pictures into their places in a note that is not open in the window. The address stays with
+      each. A note in the trash is left as it is. Answers how many places were filled. */
+  putPictures(noteId: string, got: GotPicture[]): number {
+    const bySrc = new Map(got.map((g) => [g.src, g.id]));
+    return this.tx(() => {
+      const note = this.readNote(noteId);
+      if (note.trashedAt !== null) return 0;
+      let filled = 0;
+      const visit = (n: DocNode): DocNode => {
+        const id = n.type === 'picture' && !n.attrs?.id ? bySrc.get(String(n.attrs?.src ?? '')) : undefined;
+        if (id) filled += 1;
+        return {
+          ...n,
+          ...(id ? { attrs: { ...n.attrs, id } } : {}),
+          ...(n.content ? { content: n.content.map(visit) } : {}),
+        };
+      };
+      const doc = visit(note.doc) as NoteDoc;
+      if (filled) this.saveNote(noteId, { doc }, note.rev);
+      return filled;
+    });
+  }
+
+  /** Blocks put at the end of a note that was left before they were ready, so that they are not lost. A new
+      note that was never written is made. */
+  appendBlocks(noteId: string, notebookId: string, blocks: DocNode[]): void {
+    this.tx(() => {
+      if (!this.one('SELECT 1 FROM notes WHERE id = ?', noteId)) {
+        this.createNote({ id: noteId, notebookId, doc: { type: 'doc', content: blocks } });
+        return;
+      }
+      const note = this.readNote(noteId);
+      const content = [...note.doc.content];
+      const last = content.at(-1);
+      if (last?.type === 'paragraph' && !last.content) content.pop();
+      this.saveNote(noteId, { doc: { ...note.doc, content: [...content, ...blocks] } }, note.rev);
+    });
+  }
+}

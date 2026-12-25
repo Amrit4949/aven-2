@@ -16,6 +16,7 @@ window.aven = {
   setTheme: () => undefined,
   setScale: () => undefined,
   platform: 'win32',
+  takeFiles: async () => ({ files: [], tooLarge: [], failed: [], without: [] }),
 };
 const { GROUPS, Settings } = await import('../src/app/settings/Settings');
 const { SettingRow } = await import('../src/app/settings/SettingRow');

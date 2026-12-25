@@ -1,5 +1,6 @@
-import { contextBridge, ipcRenderer, webFrame } from 'electron';
+import { contextBridge, ipcRenderer, webFrame, webUtils } from 'electron';
 import type { AvenBridge, Flushed, News } from '../shared/api';
+import type { TakeResult } from '../shared/files';
 
 const bridge: AvenBridge = {
   call: (name, args) => ipcRenderer.invoke('library', name, args),
@@ -20,5 +21,11 @@ const bridge: AvenBridge = {
   setTheme: (theme) => ipcRenderer.send('theme', theme),
   setScale: (scale) => webFrame.setZoomFactor(Math.min(1.5, Math.max(0.9, scale))),
   platform: process.platform,
+  takeFiles: (files) => {
+    // A screenshot on the clipboard is a File too, but stands nowhere on the disk.
+    const paths = files.map((f) => webUtils.getPathForFile(f));
+    const without = paths.flatMap((p, i) => (p ? [] : [i]));
+    return ipcRenderer.invoke('take', paths.filter(Boolean)).then((taken: TakeResult) => ({ ...taken, without }));
+  },
 };
 contextBridge.exposeInMainWorld('aven', bridge);
