@@ -48,7 +48,7 @@ Review phase 08 with `docs/review.md`, with the stronger model. The owner's real
 
 **Open, small.** A to-do ticked changes the note's time, so the note stands first in the list, as after any change. "Revise chapter 3/4" is read as 3 April (the × is there for it). The Tasks page lists the to-dos of 200 notes, the last changed first, and does not say when there are more.
 
-**Not proven.** A drag with a real mouse or pen (the tests move the browser's own pointer); Microsoft's input methods for Hindi in the new fields (composed through the browser); the owner's real notes (`test/app/realTasks.mjs` was written and sent to the owner's session, and has run on made-up notes only); screens at 125 or 150 per cent on Windows; nothing on the owner's computer.
+**Not proven.** A drag with a real mouse or pen (the tests move the browser's own pointer); Microsoft's input methods for Hindi in the new fields (composed through the browser); ticking a to-do of a real note and bringing in real old tasks (the real notes hold neither, see below); screens at 125 or 150 per cent on Windows; nothing on the owner's computer.
 
 **Checks, with their real results.**
 
@@ -56,6 +56,7 @@ Review phase 08 with `docs/review.md`, with the stronger model. The owner's real
 - 2,000 notes, 300 with to-dos (`tasksSpeed.mjs`): the Tasks page in 81 ms the first time, then 13 to 15 ms (limits 200 and 50). On a cloud machine with the disk's memory warm.
 - Days (`days.test.ts`) on the clock of India at 00:05, 00:30 and 05:29, on 31 December and 29 February; "late at five past midnight without a restart" in the app, on the same clock.
 - `tasks.mjs` twelve times in a row green after the first mend above.
+- **The owner's real notes,** by the owner's session at 25deb30, numbers only. `realTasks.mjs`: 9 notes came, with no to-do and no old task; Tasks and Home opened in 10 to 13 ms; all 9 were opened, and no note, time, revision or version changed; no error in the window. The copy it has holds no `aven-structure.json`, where old tasks stand, so none could come from it: those come from the old Aven's own folder on the owner's computer. `realPaste.mjs`, `realAnswers.mjs` and `realInk.mjs` all good, the same as at 9502acb but for times.
 - Looked at: Home, Tasks, its menus, Customize and "Make a task" in White, Paper and Dark, at 1360 and 683 px, and at 480 px with app size 150 %.
 - **Run 51798893605 (2e738cb, the last with code or tests): Linux, Windows and report green.** 315 quick tests and 1 skipped, all app parts, the installer and the installed app. On Windows the Tasks page of 2,000 notes opened in 123 ms, then 17 to 22 ms. Its pictures of Home and Tasks were looked at.
 
