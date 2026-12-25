@@ -9,7 +9,7 @@ import { existsSync, statSync } from 'node:fs';
 import path from 'node:path';
 import type { SQLInputValue } from 'node:sqlite';
 import { deflateRawSync, inflateRawSync } from 'node:zlib';
-import { readFacts } from '../../shared/doc/read';
+import { cutsPenWork, readFacts } from '../../shared/doc/read';
 import { emptyDoc, type NoteDoc } from '../../shared/doc/types';
 import { NO_NOTE } from '../../shared/trouble';
 import { INBOX, type Row } from './base';
@@ -183,7 +183,9 @@ export class Notes extends Places {
         return { ok: true, rev: old.rev, updatedAt: old.updatedAt };
       if (change.doc && doc !== old.doc) {
         const last = this.one<{ at: number }>('SELECT max(at) AS at FROM versions WHERE noteId = ?', id)?.at ?? 0;
-        const bigCut = old.text.length > 400 && readFacts(change.doc).text.length < old.text.length / 2;
+        const bigCut =
+          (old.text.length > 400 && readFacts(change.doc).text.length < old.text.length / 2) ||
+          cutsPenWork(old.doc, change.doc);
         if (t - last >= VERSION_GAP || bigCut)
           this.keepVersion(id, old.updatedAt, old.title, old.doc, bigCut ? 'before a big cut' : 'edit');
       }
@@ -355,7 +357,7 @@ export class Notes extends Places {
       );
       if (!n || n.title.trim() || this.one('SELECT 1 FROM note_tags WHERE noteId = ?', id)) return false;
       const facts = readFacts(JSON.parse(n.doc) as NoteDoc);
-      if (facts.text.trim() || facts.has.some((h) => ['picture', 'recording', 'file', 'link'].includes(h)))
+      if (facts.text.trim() || facts.has.some((h) => ['picture', 'drawing', 'recording', 'file', 'link'].includes(h)))
         return false;
       this.trash([id]);
       return true;

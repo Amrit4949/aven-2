@@ -68,6 +68,7 @@
   --fill-purple: #efe8fc;
   /* For what is copied to other programs, which paste onto white paper whatever theme is on here. */
   --out-border: #b9b9bf;
+  --out-paper: #ffffff;
   --out-hl-yellow: #ffe98f;
   --out-hl-green: #bfeec8;
   --out-hl-blue: #c9e0ff;

@@ -1,9 +1,10 @@
-/* Pictures, files and recordings are shown from the library by their id. */
+/* Pictures, files and recordings are shown from the library by their id, and drawing boxes from their strokes. */
 
 import type { Extensions } from '@tiptap/core';
 import { fileView } from '../../editor/plugins/fileView';
+import { drawingView } from '../../editor/plugins/drawingView';
 import { pictureView } from '../../editor/plugins/pictureView';
-import { Attachment, Picture, Recording } from '../../editor/schema/nodes';
+import { Attachment, Drawing, Picture, Recording } from '../../editor/schema/nodes';
 import { fileUrl } from '../../shared/files';
 import { library } from '../state/library';
 import { watchWeb, webState } from '../state/webPictures';
@@ -44,6 +45,7 @@ export const withPictures = (schema: Extensions): Extensions =>
       return Picture.extend({
         addNodeView: () => pictureView({ url: async (id) => fileUrl(id), web: webState, watch: watchWeb }),
       });
+    if (e.name === 'drawing') return Drawing.extend({ addNodeView: () => drawingView });
     if (e.name === 'attachment') return Attachment.extend({ addNodeView: () => fileView(files, icon('file')) });
     if (e.name === 'recording') return Recording.extend({ addNodeView: () => fileView(files, icon('mic')) });
     return e;

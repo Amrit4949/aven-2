@@ -31,6 +31,9 @@ A stroke is `{ tool: 'pen' | 'highlighter', size: 1 | 2 | 3, pts }`. `pts` is pa
 | `codeBlock` | `bid`, `language` | plain text |
 | `table`, `tableRow`, `tableHeader`, `tableCell` | `bid`; cells `colspan`, `rowspan`, `colwidth`, `fill` | blocks |
 | `horizontalRule` | | |
+| `drawing` | `bid`, `height`, `paper`: blank, ruled, grid; `ink`: strokes | none: a drawing box, dragged, cut and copied as a whole |
+
+The strokes of a `drawing` are `{ tool, size, color, pts }` as on a picture: `pts` in thousandths of the box's width, in tenths; `height` is in the same thousandths. So a box fits any page and nothing in it ever moves. One em of line width is 22 of the thousand (`UNIT` in `src/shared/ink/box.ts`).
 
 `bid` is a short id that a link can point at and a merge can match. A `details` with the `bid` `old-page` holds the pictures of an old page with its pen marks (phase 03). `colwidth` numbers are weights: the table is always as wide as the page or less.
 

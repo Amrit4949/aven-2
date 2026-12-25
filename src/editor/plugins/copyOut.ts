@@ -8,6 +8,7 @@
 import { Extension } from '@tiptap/core';
 import { DOMSerializer, type Fragment, type Node as PMNode, type Schema, type Slice } from '@tiptap/pm/model';
 import { Plugin } from '@tiptap/pm/state';
+import { boxPng, type BoxLook } from './drawingPicture';
 
 const MOST_PICTURES = 10;
 
@@ -70,6 +71,18 @@ function dress(root: DocumentFragment | Element, pictures: Map<string, HTMLImage
   for (const el of all('pre')) style(el, 'font-family:Consolas,monospace');
   for (const el of all('span[data-chip="attachment"], span[data-chip="recording"]'))
     el.textContent = el.getAttribute('data-name') ?? '';
+  for (const el of all('div[data-drawing]')) {
+    // Other programs get the box as a picture; Aven reads its strokes again.
+    const img = document.createElement('img');
+    img.src = boxPng({
+      height: Number(el.getAttribute('data-height')),
+      paper: el.getAttribute('data-paper') as BoxLook['paper'],
+      ink: JSON.parse(el.getAttribute('data-ink-marks') ?? '[]') as BoxLook['ink'],
+    });
+    img.width = 600;
+    img.alt = 'Drawing';
+    el.appendChild(img);
+  }
   const copied = all('span[data-picture]');
   for (const el of copied) {
     const id = el.getAttribute('data-id');
@@ -156,7 +169,7 @@ export function undress(html: string): string {
     el.removeAttribute('data-was');
   }
   // Pictures inside are only for others: the note knows its picture by its id.
-  for (const el of doc.body.querySelectorAll('span[data-picture]')) el.replaceChildren();
+  for (const el of doc.body.querySelectorAll('span[data-picture], div[data-drawing]')) el.replaceChildren();
   return doc.body.innerHTML;
 }
 

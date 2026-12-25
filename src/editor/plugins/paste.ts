@@ -91,7 +91,10 @@ function putInVisibleLine(tr: Transaction, nodes: PMNode[]) {
   const { schema } = tr.doc.type;
   const lines: PMNode[][] = [];
   const others: PMNode[] = [];
+  /** A drawing box or a divider: a block of its own, which goes above as it is. */
+  const whole: PMNode[] = [];
   const visit = (n: PMNode) => {
+    if (n.isBlock && n.isLeaf) return void whole.push(n);
     if (!n.isTextblock) return n.forEach(visit);
     const line: PMNode[] = [];
     n.forEach((c) => {
@@ -107,7 +110,8 @@ function putInVisibleLine(tr: Transaction, nodes: PMNode[]) {
   const words = lines.flatMap((line, i) => (i ? [schema.text(' '), ...line] : line));
   // With no words among it, the chosen ones stay.
   if (words.length) tr.replaceSelection(new Slice(Fragment.from(words), 0, 0));
-  if (others.length) tr.insert(above, schema.nodes.paragraph!.create(null, others));
+  if (others.length || whole.length)
+    tr.insert(above, [...(others.length ? [schema.nodes.paragraph!.create(null, others)] : []), ...whole]);
 }
 
 /** Puts blocks over the selection. `apart`: as blocks of their own, never joined to the words at the caret. */

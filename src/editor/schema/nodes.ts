@@ -1,6 +1,7 @@
 import { mergeAttributes, Node } from '@tiptap/core';
 import { Heading } from '@tiptap/extension-heading';
 import { TableCell, TableHeader } from '@tiptap/extension-table';
+import { NEW_HEIGHT, PAPERS } from '../../shared/ink/box';
 
 export const CELL_COLOURS = ['grey', 'red', 'orange', 'yellow', 'green', 'blue', 'purple'] as const;
 
@@ -130,4 +131,41 @@ export const NoteLink = chip('noteLink', ['id', 'title', 'anchor', 'label']).ext
     String(node.attrs.label ?? node.attrs.title ?? ''),
   ],
   renderText: ({ node }) => String(node.attrs.label ?? node.attrs.title ?? ''),
+});
+
+/** A drawing box: maps, diagrams and handwriting. `height` and the points of the strokes are in thousandths of its
+    width, so it fits any page and nothing in it ever moves. */
+export const Drawing = Node.create({
+  name: 'drawing',
+  group: 'block',
+  atom: true,
+  draggable: true,
+  addAttributes() {
+    return {
+      height: {
+        default: NEW_HEIGHT,
+        parseHTML: (el: HTMLElement) => Number(el.getAttribute('data-height')) || NEW_HEIGHT,
+        renderHTML: (a) => ({ 'data-height': String(a.height) }),
+      },
+      paper: {
+        default: 'blank',
+        parseHTML: (el: HTMLElement) => PAPERS.find((p) => p === el.getAttribute('data-paper')) ?? 'blank',
+        renderHTML: (a) => ({ 'data-paper': a.paper }),
+      },
+      ink: {
+        default: [],
+        parseHTML: (el: HTMLElement) => {
+          try {
+            const ink = JSON.parse(el.getAttribute('data-ink-marks') ?? '[]') as unknown;
+            return Array.isArray(ink) ? ink : [];
+          } catch {
+            return [];
+          }
+        },
+        renderHTML: (a) => ({ 'data-ink-marks': JSON.stringify(a.ink) }),
+      },
+    };
+  },
+  parseHTML: () => [{ tag: 'div[data-drawing]' }],
+  renderHTML: ({ HTMLAttributes }) => ['div', mergeAttributes({ 'data-drawing': '' }, HTMLAttributes)],
 });

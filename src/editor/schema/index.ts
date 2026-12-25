@@ -14,6 +14,7 @@ import { Comment, NoteHighlight, NoteTextStyle, NoteUnderline, Ring } from './ma
 import {
   Attachment,
   Callout,
+  Drawing,
   NoteHeading,
   NoteLink,
   NoteTableCell,
@@ -71,6 +72,7 @@ export function noteSchema(): Extensions {
     DetailsContent.extend({ addNodeView: () => null }),
     Callout,
     Picture,
+    Drawing,
     Recording,
     Attachment,
     NoteLink,

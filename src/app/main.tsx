@@ -4,6 +4,7 @@ import './styles/controls.css';
 import './styles/shell.css';
 import './styles/note.css';
 import './styles/pictures.css';
+import './styles/drawing.css';
 import './styles/note-view.css';
 import './styles/home.css';
 import './styles/safety.css';

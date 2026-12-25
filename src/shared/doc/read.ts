@@ -68,6 +68,10 @@ export function readFacts(doc: DocNode): NoteFacts {
       if (t) lines.push(t);
       return;
     }
+    if (n.type === 'drawing') {
+      has.add('drawing');
+      return;
+    }
     if (n.type === 'table') has.add('table');
     if (n.type === 'taskItem') {
       has.add('todo');
@@ -92,4 +96,23 @@ export function readFacts(doc: DocNode): NoteFacts {
     has: [...has],
     words: countWords(text),
   };
+}
+
+/** How much was made with the pen: strokes, rings and coloured underlines. A note that loses most of them keeps a
+    version, as one that loses most of its words does. */
+export function penWork(doc: DocNode): number {
+  let count =
+    (doc.type === 'drawing' || doc.type === 'picture') && Array.isArray(doc.attrs?.ink) ? doc.attrs.ink.length : 0;
+  for (const m of doc.marks ?? [])
+    if (m.type === 'ink') count += (m.attrs?.strokes as unknown[] | undefined)?.length ?? 1;
+    else if (m.type === 'ring' || (m.type === 'underline' && m.attrs?.color)) count += 1;
+  for (const child of doc.content ?? []) count += penWork(child);
+  return count;
+}
+
+/** Most of what was drawn is gone: a box deleted, or all pen marks cleared. The text alone would not show it. */
+export function cutsPenWork(was: string, now: DocNode): boolean {
+  if (!/"(ink|ring|underline)"/.test(was)) return false;
+  const before = penWork(JSON.parse(was) as DocNode);
+  return before >= 20 && penWork(now) < before / 2;
 }

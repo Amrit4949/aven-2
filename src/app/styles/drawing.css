@@ -1,0 +1,80 @@
+/* The drawing box. Its strokes are placed by its width alone, so no size or font of the note moves them. */
+.note .drawing {
+  position: relative;
+  margin: 0.35em 0 0.9em;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--panel);
+  line-height: 0;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.note .drawing.ProseMirror-selectednode {
+  outline: 2px solid var(--select);
+  outline-offset: 1px;
+}
+.drawing-ink {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.drawing-paper {
+  stroke: var(--border);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+.drawing-grab {
+  position: absolute;
+  left: 50%;
+  bottom: -5px;
+  width: 56px;
+  height: 9px;
+  margin-left: -28px;
+  border-radius: 5px;
+  background: var(--select);
+  border: 2px solid var(--panel);
+  cursor: ns-resize;
+  opacity: 0;
+  touch-action: none;
+}
+.drawing:hover .drawing-grab,
+.drawing.ProseMirror-selectednode .drawing-grab {
+  opacity: 1;
+}
+/* While the pen is on, the sheet lies over the box: its handle is shown, faintly. */
+.note.pen-on .drawing-grab {
+  opacity: 0.55;
+}
+.note .drawing[data-empty]::after {
+  content: 'Press twice to draw here';
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  line-height: 1.4;
+  font-size: 13px;
+  color: var(--text-3);
+  pointer-events: none;
+}
+.note.pen-on .drawing[data-empty]::after {
+  content: 'Draw here';
+}
+/* Room to draw below the last line. */
+.note.pen-on {
+  padding-bottom: 50vh;
+}
+/* "Hide pen marks": what the pen put on words and pictures is not drawn. The note is not changed, highlights and
+   drawing boxes stay. */
+.note.marks-hidden .ink::before,
+.note.marks-hidden .pic-ink {
+  display: none;
+}
+.note.marks-hidden u[data-line] {
+  text-decoration: none;
+}
+.note.marks-hidden [data-ring] {
+  outline-color: transparent;
+}
