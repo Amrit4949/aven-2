@@ -57,6 +57,7 @@ Each of these cost time once. Read the part that belongs to your phase.
 - The browser also writes the first sign of a Hindi word twice where nothing before the caret in its line has letters: right after a picture. Whatever stands in a line without letters of its own gets a sign without width (`letter()` in `composing.ts`).
 - The visible line of a hidden answer takes words only. Anything else put into it tears it from its answer (`putInVisibleLine`).
 - The editor's own paste takes the HTML unless Shift is down: "Paste as plain text" from a menu must hand over the words itself (`pasteText`).
+- Clipboard HTML that the main process wrote comes back on Windows as a whole page, with ends of lines round it, and the editor reads each as a line break (`unframe` in `copyOut.ts`).
 - A copy event can give words and HTML only. A picture joins them a moment later, through the main process.
 - A file's place on the disk is read by the bridge (`webUtils.getPathForFile`), never given to the window.
 
@@ -104,7 +105,7 @@ Each of these cost time once. Read the part that belongs to your phase.
 ## GitHub and cloud sessions
 
 - A session starts from `main` with only the newest commits. Work on a branch is invisible to it until it asks: `npm run where`.
-- The logs, pictures and installers of a run lie on servers a cloud session may not reach. `gh run list` and `gh run watch` work; for the rest there is the branch `windows-results`.
+- The logs, pictures and installers of a run lie on servers a cloud session may not reach. (The log of one job came with `gh api repos/{owner}/{repo}/actions/jobs/{id}/logs` in the review of phase 06.) `gh run list` and `gh run watch` work; for the rest there is the branch `windows-results`.
 - "Run workflow" can be pressed only for a workflow that is on `main`.
 - GitHub refuses a commit with a file over 100 MB, so an installer never goes into one.
 

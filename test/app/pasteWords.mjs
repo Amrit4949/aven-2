@@ -261,6 +261,13 @@ check(
   JSON.stringify(kit.doc(target)).includes('"caption":"Rivers"') && line(kit.doc(target)) === '(Here: [picture])',
   JSON.stringify(kit.doc(target)),
 );
+// On Windows what the main process puts there comes back with the frame of a page round it.
+const { html: copiedPicture } = await held();
+await kit.copyHtml(`<html>\r\n<body>\r\n<!--StartFragment-->${copiedPicture}<!--EndFragment-->\r\n</body>\r\n</html>`);
+const framed = await kit.fresh('In a frame', [p(t('Here: '))]);
+await kit.paste();
+await kit.saved();
+is('with the frame that Windows puts round it no empty lines come along', line(kit.doc(framed)), '(Here: [picture])');
 check('(the picture is still where it was)', line(kit.doc(chosen)) === '([picture])(end)');
 await kit.caret(1, 5);
 await page.keyboard.press('Control+c');

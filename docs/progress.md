@@ -31,6 +31,7 @@ Phase 07, `docs/phases/07-drawing.md`. Phase 06 is reviewed. The owner's real li
 - **Hindi right after a picture was written with its first sign twice** ("रराज्य") when the picture was the first thing in its line, so after every screenshot. The browser forgets the word there; a sign without width in the picture's frame, not in the note, prevents it.
 - **Hindi being typed while a picture came in** was doubled the same way ("राराज्य"), also with "Get it". What comes now waits for the end of the word.
 - **A picture pasted into the visible line of a hidden answer** tore the answer from its question. It stands above now, and words go into the line. The same for things copied in Aven.
+- **A picture copied in Aven and pasted back, on Windows only,** brought two empty lines with it, also with its own "Copy" button. Windows gives back a whole page with ends of lines round it. Only the Windows run showed it; `pasteWords.mjs` makes the same frame on Linux now.
 - **"Paste as plain text" of one line from the right-press menu** took headings and bold with it.
 - **The right-press menu opened with the menu key** left the keys in the note: Enter there wrote over the chosen words.
 - **A heading that is a button,** as the fold-out questions of many study sites are, was left out of a pasted page. A button beside other words still is.
@@ -55,6 +56,7 @@ Phase 07, `docs/phases/07-drawing.md`. Phase 06 is reviewed. The owner's real li
 - Clean copy of 61da9d6, as it was built, on Linux with the old Electron and the old page's letters: format, types, lint, 243 quick tests and 1 skipped, all app parts good.
 - **The owner's 11 real notes**, by the owner's session at 45f849e, numbers only: `realPaste.mjs` and `realInk.mjs` all good. Opening and looking large changed nothing. "Tidy up" changes 3 notes and kept every letter; it was 6, three of them for nothing. All 9 notes that are not in the trash copied whole and pasted: every block exactly as it was, also the two that differed in one block before. The pen marks as before.
 - Run 51751932103 (a7c8436): Linux green, Windows red. The app needed more than its 5 s to start in `pasteWords.mjs` while the disk stood still for 1.1 and 1.2 s, so that part did not run at all; every other part was green. The large picture took 297, 419 and 781 ms there, and the disk stood still for up to 2.2 s in that run. Since then a start is given the time for which `plainDisk.mjs`, which writes beside the tests, saw the disk stand still, and no more: a start that is slow by itself is red as before (tried).
+- Run 51754507865 (9fcc7e4): red on both. Windows: the two empty lines above; all else of `pasteWords.mjs` was good there. The large picture took 448, 679 and 898 ms. Linux: `safety.mjs` found no screen ("Missing X server"). The screen that is not really there starts anew when its last window closes, and three parts started in that second; `scripts/app-test.sh` forbids it that now (`-noreset`). That this was the cause fits the times and is not proven.
 - The last run, with Windows: its result is added when it is done.
 
 ## Phase 06: pasting, pictures and files (25 December 2026)

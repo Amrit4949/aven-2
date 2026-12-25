@@ -130,10 +130,25 @@ export function copySerializer(schema: Schema, editorDom: () => Element): DOMSer
   return serializer;
 }
 
+/** Windows gives what the main process copied back as a whole page, with ends of lines round it. The editor would read
+    each as a line break of the note. */
+function unframe(body: HTMLElement) {
+  for (const side of ['firstChild', 'lastChild'] as const) {
+    let node = body[side];
+    const empty = (n: ChildNode) =>
+      n.nodeType === 8 || (n.nodeType === 3 && !n.nodeValue!.trim() && /[\r\n]/.test(n.nodeValue!));
+    while (node && empty(node)) {
+      node.remove();
+      node = body[side];
+    }
+  }
+}
+
 /** Before Aven's own HTML is read back, the styles that were added for others go. */
 export function undress(html: string): string {
-  if (!html.includes('data-was=') && !html.includes('data-picture=')) return html;
+  if (!html.includes('data-aven=')) return html;
   const doc = new DOMParser().parseFromString(html, 'text/html');
+  unframe(doc.body);
   for (const el of doc.body.querySelectorAll('[data-was]')) {
     const was = el.getAttribute('data-was') ?? '';
     if (was) el.setAttribute('style', was);
