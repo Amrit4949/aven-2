@@ -137,7 +137,14 @@
 }
 /* Customize Home */
 .dialog.customize {
-  width: min(440px, 100%);
+  width: min(440px, 100% - 16px);
+}
+.custom-list .icon-btn,
+.custom-list .switch {
+  flex: none;
+}
+.customize .dialog-foot {
+  flex-wrap: wrap;
 }
 .custom-list {
   margin: 0;
@@ -165,4 +172,54 @@
 }
 .customize .dialog-foot .btn-quiet {
   margin-right: auto;
+}
+/* The narrowest window at the biggest app size leaves some 140 px beside the sidebar. */
+@media (width < 600px) {
+  .home {
+    padding: 16px 12px 24px;
+  }
+}
+@container (width < 320px) {
+  .task,
+  .task-add {
+    padding-inline: 8px;
+    gap: 6px;
+  }
+  .task-full {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .task-full > span,
+  .task-full > .task-text,
+  .task-full > .task-edit {
+    flex-basis: calc(100% - 34px);
+  }
+  .task-add {
+    flex-wrap: wrap;
+    height: auto;
+    min-height: 42px;
+  }
+  .task-add input {
+    flex-basis: 60px;
+  }
+  .task-group h3 {
+    flex-wrap: wrap;
+  }
+  .home-tasks .task > em {
+    display: none;
+  }
+}
+@media (width < 420px) {
+  .customize .custom-list li {
+    gap: 2px;
+    padding: 0 2px;
+  }
+  .customize .custom-grip {
+    display: none;
+  }
+}
+/* With 200 notes of to-dos, only those in sight are laid out. */
+.note-todos {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 120px;
 }

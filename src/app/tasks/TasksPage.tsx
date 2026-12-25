@@ -88,8 +88,10 @@ export function TasksPage() {
       },
     };
   };
-  const rows = (list: Task[], group: DayGroup) =>
-    list.map((t) => <TaskRow key={t.id} task={t} today={today} onTick={onTick} drag={drag(t, group)} />);
+  const rows = (list: Task[], group: DayGroup, daySaid = group === 'today' || group === 'coming') =>
+    list.map((t) => (
+      <TaskRow key={t.id} task={t} today={today} daySaid={daySaid} onTick={onTick} drag={drag(t, group)} />
+    ));
   const open = (list: Task[]) => list.filter((t) => t.doneAt === null).length;
   const group = (name: string, list: Task[], body: ReactNode, drop?: Rules, show = list.length > 0) =>
     show && (

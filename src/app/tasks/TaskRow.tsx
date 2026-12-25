@@ -14,12 +14,14 @@ import { DayMenu } from './DayMenu';
 interface Props {
   task: Task;
   today: string;
+  /** The heading over the row says its day already. */
+  daySaid?: boolean;
   drag?: HTMLAttributes<HTMLDivElement> | undefined;
   /** Told before it is ticked or unticked, so that the page can leave it where it is. */
   onTick: (task: Task, done: boolean) => void;
 }
 
-export function TaskRow({ task, today, drag, onTick }: Props) {
+export function TaskRow({ task, today, daySaid, drag, onTick }: Props) {
   const [editing, setEditing] = useState(false);
   const [menu, setMenu] = useState<{ at: Anchor; page: 'main' | 'day' } | null>(null);
   const openNote = useApp((s) => s.openNote);
@@ -48,7 +50,7 @@ export function TaskRow({ task, today, drag, onTick }: Props) {
           {task.text}
         </button>
       )}
-      {task.dueOn ? (
+      {task.dueOn && !daySaid ? (
         <button
           type="button"
           className="task-day"
@@ -59,7 +61,12 @@ export function TaskRow({ task, today, drag, onTick }: Props) {
           {dayLabel(task.dueOn, today)}
         </button>
       ) : (
-        <IconButton icon="calendar" label="Day" small onClick={(e) => day(e.currentTarget)} />
+        <IconButton
+          icon="calendar"
+          label={task.dueOn ? `Day: ${dayLabel(task.dueOn, today)}` : 'Day'}
+          small
+          onClick={(e) => day(e.currentTarget)}
+        />
       )}
       <IconButton
         icon="more"

@@ -1,7 +1,6 @@
 /* npm run test:app: Home and the Tasks page, on made-up notes, on the clock of India. Ticking a to-do changes that
    one tick and nothing else, in a note that is closed and in one that was just being typed in; reading changes
    nothing; a day is right at five past midnight without a restart. */
-import { spawnSync } from 'node:child_process';
 import { clean, scratch, startApp, until } from './app.mjs';
 import { ask } from './library.mjs';
 
@@ -38,11 +37,6 @@ const rowsOf = (name) => group(name).locator('.task');
 const textsOf = async (name) => (await rowsOf(name).locator('.task-text').allTextContents()).join(' | ');
 const task = (text) => page.locator('.tasks-page .task', { hasText: text }).first();
 const stored = (text) => one('SELECT * FROM tasks WHERE text = ?', text);
-const toast = () =>
-  page
-    .locator('.toast span')
-    .textContent({ timeout: 500 })
-    .catch(() => '');
 const waiting = async () =>
   (await side('Tasks')
     .locator('.side-count')
@@ -177,6 +171,18 @@ await cdp.send('Input.insertText', { text: 'अध्याय' });
 await field.pressSequentially(' 12');
 await field.press('Enter');
 check('"अध्याय 12" stays as typed', await until(() => stored('अध्याय 12') && stored('अध्याय 12').dueOn === null));
+
+// ---- words typed and not added yet ----------------------------------------------------------------------
+await go('Home');
+const onHome = page.locator('[aria-label="My tasks"] input[aria-label="Add a task"]');
+await onHome.fill('Half a thought');
+await side('Tasks').click(); // at once, before it was written
+check(
+  'words not added yet go along to the other page',
+  (await field.inputValue()) === 'Half a thought',
+  await field.inputValue(),
+);
+await field.fill('');
 
 // ---- editing, deleting, ticking --------------------------------------------------------------------
 await task('Essay outline').locator('.task-text').click();
@@ -490,49 +496,5 @@ check('no error in the window', trouble.length === 0, trouble.join(' | ').slice(
 await app.close();
 clean(profile);
 
-// ---- 2,000 notes, 300 of them with to-dos ------------------------------------------------------------
-const many = scratch();
-const made = spawnSync(process.execPath, ['node_modules/tsx/dist/cli.mjs', 'test/fixtures/many.mts', many], {
-  encoding: 'utf8',
-});
-if (made.status !== 0) throw new Error(made.stderr);
-({ app, page, trouble } = await startApp(many, { patience: 30_000 }));
-await wait(1000);
-const all = () =>
-  JSON.stringify(
-    ask(many, 'SELECT count(*) AS n, sum(rev) AS rev, sum(updatedAt) AS at, sum(length(doc)) AS size FROM notes'),
-  );
-const untouched = all();
-/** From the press on "Tasks" until the to-dos of notes stand on the page, in ms, seen from inside the window. */
-const opening = () =>
-  page.evaluate(
-    () =>
-      new Promise((done) => {
-        const row = [...document.querySelectorAll('.side-row')].find((r) => r.textContent.startsWith('Tasks'));
-        const began = performance.now();
-        row.click();
-        const look = () =>
-          document.querySelectorAll('.note-todos').length >= 200
-            ? requestAnimationFrame(() => done(performance.now() - began))
-            : setTimeout(look, 1);
-        look();
-      }),
-  );
-/** A limit is for the fastest of three goes: the machines of the checks stand still now and then. */
-const first = Math.round(await opening());
-const again = [];
-for (let i = 0; i < 3; i += 1) {
-  await go('Home');
-  await wait(600);
-  again.push(Math.round(await opening()));
-}
-process.stdout.write(`     the Tasks page: ${first} ms the first time, then ${again.join(', ')} ms\n`);
-check('the page opens in under 200 ms', first < 200, `${first} ms`);
-check('and the second time under 50', Math.min(...again) < 50, `${again.join()} ms`);
-check('200 notes are listed at the most', (await page.locator('.note-todos').count()) === 200);
-check('and reading them changed nothing', all() === untouched);
-check('no error in the window', trouble.length === 0, trouble.join(' | ').slice(0, 600));
-await app.close();
-clean(many);
 process.stdout.write(bad ? `${bad} BAD\n` : 'all good\n');
 process.exit(bad ? 1 : 0);

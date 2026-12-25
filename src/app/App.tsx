@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { Customize } from './home/Customize';
 import { Home } from './home/Home';
 import { listenForKeys } from './keys';
 import { NoteList } from './list/NoteList';
@@ -59,6 +60,7 @@ export function App() {
       {dialog === 'settings' && <Settings />}
       {dialog === 'history' && spot.noteId && <History noteId={spot.noteId} />}
       {dialog === 'copies' && <Copies />}
+      {dialog === 'customize' && <Customize />}
       {dialog === 'bring' && <BringIn />}
       <Toast />
       <Tips />

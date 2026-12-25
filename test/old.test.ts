@@ -308,6 +308,23 @@ describe('what is left out', () => {
   });
 });
 
+describe('tasks of the old Aven', () => {
+  it('come with their words, their day and whether they were done', async () => {
+    const r = await bring({
+      notes: [oldNote(1)],
+      tasks: [
+        { id: 't1', text: 'अध्याय 12 दोहराएँ', done: true, doneAt: START, dueDate: '2028-02-29' },
+        { id: 't2', text: 'Money bill 110', done: false, dueDate: null },
+      ],
+    });
+    expect(r.tasks).toBe(2);
+    expect(lib.tasks().map(({ text, dueOn, doneAt }) => ({ text, dueOn, doneAt }))).toEqual([
+      { text: 'Money bill 110', dueOn: null, doneAt: null },
+      { text: 'अध्याय 12 दोहराएँ', dueOn: '2028-02-29', doneAt: START },
+    ]);
+  });
+});
+
 describe('when something goes wrong', () => {
   it('a full disk stops it with the reason, and nothing is half there', async () => {
     const notes = Array.from({ length: 40 }, (_, i) =>

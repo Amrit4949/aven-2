@@ -13,7 +13,6 @@ import { writingPage } from '../state/writing';
 import { Button } from '../ui/controls';
 import { menuAt, Popover, type Anchor } from '../ui/layers';
 import { useNow } from '../ui/useNow';
-import { Customize } from './Customize';
 import { HomeTasks } from './HomeTasks';
 import { ScratchPads } from './ScratchPads';
 import { useKept } from './useKept';
@@ -23,7 +22,7 @@ export function greeting(hour: number): string {
   return hour < 5 ? 'Good night' : hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
 }
 export function Home() {
-  const { settings, dialog, set } = useApp();
+  const { settings, set } = useApp();
   const now = new Date(useNow());
   const look = readHome(settings.home);
   const shown = look.order.filter((id) => !look.hidden.includes(id));
@@ -49,7 +48,6 @@ export function Home() {
       </header>
       <div className="widgets">{shown.map((id) => parts[id]())}</div>
       {!shown.length && <p className="home-empty">Home shows nothing now. Press Customize to bring its parts back.</p>}
-      {dialog === 'customize' && <Customize />}
     </div>
   );
 }

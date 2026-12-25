@@ -3,6 +3,7 @@
 process.env.TZ = 'Asia/Kolkata';
 
 import { describe, expect, it } from 'vitest';
+import { day } from '../src/main/old/types';
 import { dayIn } from '../src/shared/text/dayIn';
 import { dayLabel, dayOf, groupOf, isDay, nextWeekday, plusDays } from '../src/shared/text/days';
 
@@ -120,5 +121,15 @@ describe('days', () => {
       '24 Dec',
       '5 Feb 2027',
     ]);
+  });
+});
+
+describe('the day of a task from the old Aven', () => {
+  it('is kept as written, and a moment is read on this clock', () => {
+    expect(day('2026-12-31')).toBe('2026-12-31');
+    // Half past midnight here: the old app's own kind of moment, which in London is the day before.
+    expect(day('2026-12-30T19:00:00.000Z')).toBe('2026-12-31');
+    expect(day(ist('2028-02-29', '00:05'))).toBe('2028-02-29');
+    expect([day(''), day(null), day(0)]).toEqual([null, null, null]);
   });
 });

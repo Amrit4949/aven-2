@@ -14,9 +14,16 @@ import { Popover, useMenu } from '../ui/layers';
 import { useNow } from '../ui/useNow';
 import { DayMenu } from './DayMenu';
 
+/** The words in the field this moment: the field of the next page shows them, also before they are written. */
+let inField: string | null = null;
+
 export function AddTask({ onAdded }: { onAdded?: (task: Task) => void }) {
   const { settings, setSetting, refresh } = useApp();
-  const [text, setText, latest] = useKept(String(settings.newTask ?? ''), (v) => setSetting('newTask', v));
+  const [text, keep, latest] = useKept(inField ?? String(settings.newTask ?? ''), (v) => setSetting('newTask', v));
+  const setText = (words: string) => {
+    inField = words;
+    keep(words);
+  };
   /** A day chosen from the calendar; `undefined` while the typed words decide. */
   const [picked, setPicked] = useState<string | null | undefined>(undefined);
   /** A typed day that was waved away: those words stay as they are. */

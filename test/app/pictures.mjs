@@ -121,6 +121,68 @@ await page.evaluate(() => {
     },
   ]);
 });
+// Tasks of every kind, one of them long, and to-dos in a note.
+await page.evaluate(async () => {
+  const day = (n) => new Date(Date.now() + n * 86_400_000).toLocaleDateString('en-CA');
+  const add = (text, n) => window.aven.call('addTask', [text, n === null ? null : day(n)]);
+  await add('Finish the notes on federal relations', -3);
+  await add('अध्याय 12 दोहराएँ', 0);
+  await add(
+    'Answer writing: two questions from the last paper, timed, and then read the model answers side by side',
+    2,
+  );
+  await add('Mock test on economy', 9);
+  await add('Collect examples for the essay', null);
+  const todo = (text) => ({
+    type: 'taskItem',
+    attrs: { checked: false },
+    content: [{ type: 'paragraph', content: [{ type: 'text', text }] }],
+  });
+  await window.aven.call('createNote', [
+    {
+      title: 'This week',
+      doc: {
+        type: 'doc',
+        content: [{ type: 'taskList', content: [todo('Read the editorial'), todo('भूगोल का नक्शा बनाएँ')] }],
+      },
+    },
+  ]);
+});
+/** Home, the Tasks page with its menus, the choice of what Home shows, and "Make a task" over chosen words. */
+const tasks = async (name, width) => {
+  await size(1360);
+  await home();
+  await size(width);
+  await page.locator('.home-custom').click();
+  await shot(`${name}-customize`);
+  await page.keyboard.press('Escape');
+  await size(1360);
+  await page.locator('.side-row:has-text("Tasks")').click();
+  await size(width);
+  await shot(`${name}-tasks`);
+  await page.locator('.tasks-page .task', { hasText: 'essay' }).locator('[aria-label="Options for this task"]').click();
+  await shot(`${name}-task-menu`);
+  await page.keyboard.press('Escape');
+  await page.locator('.tasks-page .task-add [aria-label="Day"]').click();
+  await shot(`${name}-day-menu`);
+  await page.keyboard.press('Escape');
+  await page.locator('.tasks-page .task-add input').fill('Revise the writs tomorrow');
+  await shot(`${name}-day-typed`);
+  await page.locator('.tasks-page .task-add input').fill('');
+  await size(1360);
+  await list();
+  await openNote();
+  await size(width);
+  await page.evaluate(() => {
+    const first = document.querySelector('.note p');
+    first.closest('.note').focus();
+    getSelection().selectAllChildren(first);
+  });
+  await page.locator('.select-bar [aria-label="More for these words"]').click();
+  await shot(`${name}-make-task`);
+  await page.keyboard.press('Escape');
+  await size(1360);
+};
 const openFigures = async () => {
   await page.keyboard.press('Control+k');
   await page.locator('.palette input').fill('Rainfall and the budget');
@@ -177,6 +239,7 @@ for (const [id, name] of [
   await wait(800);
   screen(id);
   if (id === 'paper') {
+    await tasks('paper-683', 683);
     await size(1360);
     await figures('paper-1360');
     await drawings('paper-1360');
@@ -221,6 +284,7 @@ for (const [id, name] of [
     await list();
     await size(width);
     await drawings(`${id}-${width}`);
+    await tasks(`${id}-${width}`, width);
     await size(1360);
   }
 }
