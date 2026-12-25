@@ -4,7 +4,7 @@ Newest first. One entry per session: what works now, what was decided, what is o
 
 ## Next
 
-Review phase 07 with `docs/review.md`. It is built and not reviewed. The owner's real library has not been brought in yet: "On the owner's computer" in the review of phase 03 does it for phases 02 and 03 together.
+Phase 08, `docs/phases/08-home-and-tasks.md`. Phase 07 is reviewed and holds. The owner's real library has not been brought in yet: "On the owner's computer" in the review of phase 03 does it for phases 02 and 03 together.
 
 ## Open points
 
@@ -19,6 +19,53 @@ Review phase 07 with `docs/review.md`. It is built and not reviewed. The owner's
 - A link cannot stand in the visible line of a hidden answer: that line holds words only (phase 05).
 - Words are lit after `Ctrl+K`, not after the filter of the list (phase 05).
 - Comments cannot be put on cells chosen in a table, nor on a picture: no button is shown then, and the key does nothing (phase 05).
+
+## Review of phase 07 (25 December 2026)
+
+**It holds, after the mends below.** Each line of "Done when" was seen to work:
+
+- Nothing drawn moved against what it was drawn on: a tick on an English and on a Hindi word, a ring, a line on a picture and nine in a box, in 75 combinations (480, 683, 900, 1200 and 1600 px; sizes 12, 16, 20, 24, 28; three fonts).
+- A move is shown in time, measured on the screen now: see point 4.
+- Eight strokes, four of which made the box grow: eight undos took back one each, the height with it, and eight redos put them back.
+
+**Mended, those that can cost words first.** Each was seen going wrong on the code before, and has a check now.
+
+- **Hindi written right before other letters lost some of them** (`hindiWords.mjs`, `clusters.test.ts`). The cause is the browser: it takes a halant and the letter after it for one sign, and lets no caret stand between. So it was wider than was reported:
+  - Composed: "राज्य" before "संविधान" left "राज्यविधान", in a note, **and in every field too**: the title, a comment, the find bar.
+  - **Typed key by key, as on an InScript keyboard,** the "य" went behind the "सं", and Backspace then took letters of the next word, one by one.
+  - Now a sign without width stands between the two while a word is composed. It is on the page only, never in the note. Keys at such a place are done by Aven. In a field, and in a link, the letters are put back when the word is there; until then they are not seen.
+  - Of the 99 checks of `hindiWords.mjs`, 49 were red on the code before.
+- **One damaged stroke kept a whole note from opening,** its words with it (`oldDrawings.mjs`, `drawing.test.ts`). It is passed over now, and stays in the note.
+- **What one press of the eraser took needed an undo for each stroke:** 61 for one pass over a full box. It is one (`pen.mjs`).
+- **"Clear pen marks" and a box's "Clear" were a lone icon, the same as the eraser's.** They stand last now, in red and in words, as `docs/design.md` asks.
+- **While a line was drawn the browser painted the whole box again with every move** (point 4).
+
+**The points that were asked.**
+
+2. **Hindi beside other things.** Composed before, after and inside a link, a comment, a ring, a pen mark, a highlight and bold; in the visible line of a hidden answer, in an open one, and in the lines round it; at a folded heading and the one after it; before and after a drawing box; in a bullet, a cell and code. No letter was lost, one undo each, and the word is marked as a typed letter is. Also ended by going elsewhere half-way: a press in another line, on the arrow of an answer, on a box, in the title, another note. On Windows too.
+3. **Real notes.** Changed since 625d0cc and passed by the owner's notes: typing (`hindiKeys.ts`), and how a drawing box is drawn. Nothing that brings in, places pen marks, pastes, copies or tidies.
+4. **The frame on the screen** (`penFrames.mjs`): the browser's own record of each frame, from its beginning until it is handed to the screen, with full strokes all over the box. With 500 strokes 95 of 100 frames took under 3.4 ms on Linux and under 6.5 ms on Windows; the 99th is about 17, one that waited for the next turn of the screen. The build kept 60 frames a second at 500 too, but at 2,000 strokes, which a box may hold, 95 of 100 took up to 35 ms: the whole box was painted again under the line. The line has a layer of its own now, and a full box is as quick as an empty one (under 8 ms on Linux; on Windows 6 ms at best, 18 at worst).
+5. **Old data.** "Edit drawing" on a made-up old drawing in ten places (alone, before, between and after words, with a caption, in a heading, a bullet, a tick list, a cell, a quote): all twelve strokes and every word, one undo makes it the picture again. Then a line drawn into it and saved: every file of the library, every row of `files` and of `legacy` is as it was, byte for byte (`oldDrawings.mjs`). None of the files that place the old pen marks was changed, in the phase or here (`settle.ts`, `match.ts`, `draw.ts`, `points.ts`, `importInk.ts`, `inkMark.ts`, `old-page/`), and `old-ink.mjs` is green.
+
+**Tried without a fault:** another note opened, Escape, and Ctrl+Z in the middle of a stroke; closing Aven right after one (it is there); two boxes with one id; a box of 2,000 strokes in a note of 30,000 letters (one save 10 ms); an older version with a box in History. No new write outside a `tx`, no row removed, no new address, no check weakened.
+
+**Still open.**
+
+- "राज्" written and ended before "क्षेत्र", and then another word composed between the two: the signs jump about while it is composed. The line is whole when the word is there, and it may take two undos.
+- A field forgets its own Ctrl+Z after letters were put back in it.
+- A damaged pen mark on a word or a picture (not in a box) was not tried. It is not of this phase.
+- A picture pasted with a box chosen takes two undos.
+
+**Not proven.** A real pen, a palm and a finger, on any screen; **Microsoft's input method "Hindi Phonetic"**, which composes words: GitHub's machine has it, but it wrote plain Latin letters there, also switched on and with the Hindi parts of Windows fetched (four tries), so Hindi was composed through the browser, with the key Windows sends first; a copied drawing pasted into Word; "Edit drawing" on the owner's own drawings (made-up ones only); screens at 125 or 150 per cent on Windows; nothing on the owner's computer. The frames were measured on machines without a graphics card.
+
+**Checks, with their real results.**
+
+- Clean copy of f0f5b00, as it was built, on Linux with the old Electron and the old page's letters: all good.
+- Clean copy of aacc133, with all mends of the app: format, types, lint, 255 quick tests and 1 skipped, all app parts with `hindiWords`, `oldDrawings` and `penFrames`, new, among them. The old pen marks were placed exactly as before, number for number.
+- Looked at: a chosen box, its bar and menu, and the pen's bar, in White, Paper and Dark, at 1360, 900, 683 and 480 px.
+- **Windows' own Hindi keyboard** (`keyboard.mjs`, new, on GitHub's Windows machine only): "राज्य" typed before "संविधान" with the keys of the machine, sign by sign, in a note and in the title, and taken back with Backspace.
+- Run 51782638878 (9788bec): Linux, Windows and report green, with all new parts on both; on Linux also the really full disk, on Windows installer and installed app. The old pen marks were placed there as in the build's run, number for number. Its pictures of boxes and the pen's bar were looked at.
+- The last run, whose installer stays 5 days: see its address below, once it is green.
 
 ## Phase 07: the drawing box, and the pen (25 December 2026)
 
@@ -67,7 +114,7 @@ Review phase 07 with `docs/review.md`. It is built and not reviewed. The owner's
 
 **Left open.**
 
-- **Hindi composed right before a Hindi word can lose two signs of it** (seen with the browser's composing: `राज्` then `राज्य` at the start of `संविधान` left `विधान`). It is the same on `main`, not of this phase. Not tried with Windows' input method. Suggested as a task of its own.
+- **Hindi composed right before a Hindi word can lose two signs of it** (seen with the browser's composing: `राज्` then `राज्य` at the start of `संविधान` left `विधान`). It is the same on `main`, not of this phase. Not tried with Windows' input method. Suggested as a task of its own. (Mended in the review above.)
 - A picture pasted with a box chosen takes two undos (the second takes the empty line).
 
 ## Review of phase 06 (25 December 2026)
