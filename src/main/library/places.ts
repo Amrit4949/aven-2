@@ -3,6 +3,7 @@
 
 import { randomUUID } from 'node:crypto';
 import type { SQLInputValue } from 'node:sqlite';
+import { isDay } from '../../shared/text/days';
 import { Base, INBOX, type Row } from './base';
 
 export interface Notebook {
@@ -25,6 +26,8 @@ export interface Task {
   noteId: string | null;
   dueOn: string | null;
   doneAt: number | null;
+  /** The order among the tasks: a smaller one stands higher. */
+  position: number;
 }
 
 /** The tables whose rows mending takes over as they are. */
@@ -180,27 +183,81 @@ export class Places extends Base {
 
   tasks(): Task[] {
     return this.all(
-      'SELECT id, text, noteId, dueOn, doneAt FROM tasks WHERE deletedAt IS NULL ORDER BY doneAt IS NOT NULL, position',
+      'SELECT id, text, noteId, dueOn, doneAt, position FROM tasks WHERE deletedAt IS NULL ORDER BY doneAt IS NOT NULL, position, createdAt',
     );
   }
 
   addTask(text: string, dueOn: string | null = null, noteId: string | null = null): Task {
     const id = randomUUID();
     const t = this.now();
-    this.tx(() => {
+    const words = text.trim();
+    const day = isDay(dueOn) ? dueOn : null;
+    return this.tx(() => {
       this.run(
         `INSERT INTO tasks (id, noteId, text, dueOn, position, createdAt, updatedAt)
          VALUES (?, ?, ?, ?, (SELECT coalesce(max(position), 0) + 1 FROM tasks), ?, ?)`,
         id,
         noteId,
-        text.trim(),
-        dueOn,
+        words,
+        day,
         t,
         t,
       );
       this.changed('tasks');
+      const { position } = this.one<{ position: number }>('SELECT position FROM tasks WHERE id = ?', id)!;
+      return { id, text: words, noteId, dueOn: day, doneAt: null, position };
     });
-    return { id, text: text.trim(), noteId, dueOn, doneAt: null };
+  }
+
+  /** Changes one task. An empty text is not saved, nor a day that there is none of. What is as it was is not
+      written: a task not touched here still takes a later change from the old Aven. */
+  saveTask(id: string, change: { text?: string; dueOn?: string | null; position?: number }): void {
+    this.tx(() => {
+      const now = this.one<{ text: string; dueOn: string | null; position: number }>(
+        'SELECT text, dueOn, position FROM tasks WHERE id = ? AND deletedAt IS NULL',
+        id,
+      );
+      if (!now) return;
+      const next = {
+        text: change.text?.trim() || now.text,
+        dueOn: change.dueOn === null || isDay(change.dueOn) ? change.dueOn : now.dueOn,
+        position: Number.isFinite(change.position) ? change.position! : now.position,
+      };
+      if (next.text === now.text && next.dueOn === now.dueOn && next.position === now.position) return;
+      this.run(
+        'UPDATE tasks SET text = ?, dueOn = ?, position = ?, updatedAt = ? WHERE id = ?',
+        next.text,
+        next.dueOn,
+        next.position,
+        this.now(),
+        id,
+      );
+      this.changed('tasks');
+    });
+  }
+
+  /** A removed task stays in the library, marked, with all it had. */
+  removeTask(id: string): void {
+    this.tx(() => {
+      const t = this.now();
+      const done = this.run(
+        'UPDATE tasks SET deletedAt = ?, updatedAt = ? WHERE id = ? AND deletedAt IS NULL',
+        t,
+        t,
+        id,
+      );
+      if (done.changes) this.changed('tasks');
+    });
+  }
+  restoreTask(id: string): void {
+    this.tx(() => {
+      const done = this.run(
+        'UPDATE tasks SET deletedAt = NULL, updatedAt = ? WHERE id = ? AND deletedAt IS NOT NULL',
+        this.now(),
+        id,
+      );
+      if (done.changes) this.changed('tasks');
+    });
   }
 
   tickTask(id: string, done: boolean): void {

@@ -358,3 +358,39 @@ describe('drawing', () => {
     expect(lib.drawingOf('c'.repeat(32))).toBeNull();
   });
 });
+
+describe('tasks', () => {
+  it('are changed one by one; an empty text or a day that there is none of is not saved', () => {
+    const a = lib.addTask('Revise the schedules', '2026-12-31');
+    const b = lib.addTask('अध्याय 12 दोहराएँ');
+    lib.saveTask(a.id, { text: '  भाग III दोहराएँ  ' });
+    lib.saveTask(a.id, { text: '   ' });
+    lib.saveTask(a.id, { dueOn: '2027-02-29' });
+    expect(lib.tasks()).toEqual([{ ...a, text: 'भाग III दोहराएँ' }, b]);
+    lib.saveTask(a.id, { dueOn: null });
+    lib.saveTask(b.id, { dueOn: '2028-02-29', position: 0.5 });
+    expect(lib.tasks()).toEqual([
+      { ...b, dueOn: '2028-02-29', position: 0.5 },
+      { ...a, text: 'भाग III दोहराएँ', dueOn: null },
+    ]);
+  });
+  it('are removed by a mark, and come back whole', () => {
+    const n = lib.createNote({ doc: doc('one') });
+    const a = lib.addTask('Redraw the map', '2026-12-24', n.id);
+    lib.tickTask(a.id, true);
+    const before = lib.tasks();
+    lib.removeTask(a.id);
+    expect(lib.tasks()).toEqual([]);
+    expect(lib.db.prepare('SELECT count(*) AS n FROM tasks').get()).toEqual({ n: 1 });
+    lib.restoreTask(a.id);
+    expect(lib.tasks()).toEqual(before);
+  });
+  it('a change that changes nothing leaves no time of its own', () => {
+    const a = lib.addTask('Essay plan', '2026-12-24');
+    const at = () => lib.db.prepare('SELECT updatedAt FROM tasks WHERE id = ?').get(a.id);
+    const was = at();
+    tick(5000);
+    lib.saveTask(a.id, { text: 'Essay plan', dueOn: '2026-12-24', position: a.position });
+    expect(at()).toEqual(was);
+  });
+});

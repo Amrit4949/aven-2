@@ -294,7 +294,9 @@ describe('what is left out', () => {
     // Pen marks, and words that stood there once, are not nothing.
     expect([lib.has(id(2)), lib.has(id(3))]).toEqual([true, true]);
     expect(lib.readNote('n-welcome')).toMatchObject({ title: 'Sample', trashedAt: START + 5003 });
-    expect(lib.tasks()).toEqual([{ id: 't1', text: 'Mine', noteId: id(4), dueOn: '2026-12-24', doneAt: null }]);
+    expect(lib.tasks()).toEqual([
+      { id: 't1', text: 'Mine', noteId: id(4), dueOn: '2026-12-24', doneAt: null, position: 1 },
+    ]);
     expect(legacy('task', 't-draft')).toHaveLength(1);
     expect(legacy('pageInk', id(2))).toHaveLength(1);
 
