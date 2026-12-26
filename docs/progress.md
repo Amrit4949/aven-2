@@ -52,7 +52,12 @@ It costs about 0.3 s more for such a picture. `slides.mjs` asks for "०७" and
 
 **Windows' own Hindi keyboard** is now also pressed in the words of a picture and in the search box, by itself and before other words (`keyboard.mjs`).
 
-**The owner's real notes,** by the owner's session at 2ae13cd: all six tests all good, each line for line as at 52dfc61 but for times. Of the 11 pictures in that copy 10 stand only in notes in the trash and 1 was read; it holds no slide. This review changed code that these notes pass through after that: `realSearch.mjs`, `realPictures.mjs` and `realAnswers.mjs` are to be run again. Not yet run on the mended code.
+**The owner's real notes,** by the owner's session, numbers only.
+
+- At 2ae13cd, before the mends: all six tests all good, each line for line as at 52dfc61 but for times. Of the 11 pictures in that copy 10 stand only in notes in the trash and 1 was read; it holds no slide.
+- At 8a2e245, with all mends but the last small one: all six all good again, the same but for times. `realPictures.mjs`: bringing the library up to date, migration 5 among it, changed no note, version or old word; 1 picture read in 9 s; 110 searches, the note itself found by each, 8 ms at most; nothing asked of the internet. `realSearch.mjs` 15 ms at most, `realAnswers.mjs` a typed letter 39 ms at most, `realPaste.mjs` all 9 notes paste back exactly, `realInk.mjs` letter by letter the same in all 11 notes, `realTasks.mjs` Tasks in 9 and 8 ms, Home in 13.
+- At ba3d0aa, the finished code: `realPictures.mjs` the same. Only `numerals.ts` changed in between.
+- That copy holds no Hindi letter, no joiner and no saved search either: Hindi numbers, joiners and old searches are shown by made-up notes only.
 
 **Not proven.** Real slides, photographs and scanned pages: all that was read here is made up and drawn sharp. Idle time and battery on a real laptop. Microsoft's "Hindi Phonetic". Nothing on the owner's computer.
 
@@ -61,10 +66,11 @@ It costs about 0.3 s more for such a picture. `slides.mjs` asks for "०७" and
 **Checks, with their real results.**
 
 - Clean copy of 2ae13cd, before any mend, Linux here, with the old Electron and the old page's letters: `npm run check` green.
+- Clean copy of fd43b33, all mends but the last small one, the same way: green, 392 quick tests and 1 skipped, all app parts with `numerals`, new.
 - fd43b33 on GitHub's Windows, four parts only (run 51890018702): all good. The Hindi keyboard in the two new fields; every word and "०७" on the slides; 79 of 80 hard Hindi numbers, 80 of 80 English ones, 320 of 320 words; 585 letters typed while 50 slides were read, the slowest 17 ms, the main process held 45 ms at most.
 - The same commit on GitHub's Linux still missed "०७", and nothing else until it was stopped: there the first reading says "ol", which the rule did not know. The slide as that machine drew it (in the log of run 51847930843) now gives every word, read here by the real reader.
 - 2,000 notes with 1,000 read pictures, Linux here: a list of 200 in 8 to 34 ms, the box's 20 in 3 to 17.
-- The whole run on Linux and Windows, with the installer, is the one started by the commit of this entry. Its result is written here when it has ended.
+- **Run 51891197243 (ba3d0aa, the finished code): Linux, Windows and report green.** "०७" and every other word of the slides is read on both. Of 80 hard Hindi numbers Linux read 78 and Windows 79; all 80 English ones and all 320 words on both. Windows: a list of 200 in 14 to 51 ms, the box's 20 in 4 to 32; 520 letters typed while 50 slides were read, the slowest 16 ms, the main process held 40 ms at most, by a typed note being saved; the Hindi keyboard in every field; the installer, and the installed app, which read a pasted slide. Its pictures were looked at. "Aven-Setup" is there until 31 December 2026: https://github.com/amrit4949/aven-2/actions/runs/51891197243
 
 ## First review of phase 09, by the session that built it (26 December 2026)
 
