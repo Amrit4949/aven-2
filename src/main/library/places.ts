@@ -46,8 +46,9 @@ export const ADOPTED = {
 } as const;
 export type Adopted = keyof typeof ADOPTED;
 
-/** Settings that say how this computer copies and asks. They never leave it, so the Drive copy has nothing to hear. */
-export const NOT_COPIED: readonly string[] = ['drive', 'ai'];
+/** Settings that say how this computer copies, brings back and asks. They never leave it, so the Drive copy has nothing
+    to hear. */
+export const NOT_COPIED: readonly string[] = ['drive', 'ai', 'backAsked', 'backRun', 'broughtBack'];
 
 export class Places extends Base {
   spaces(): Space[] {

@@ -30,7 +30,8 @@ import { dropPart, writeWhole } from '../library/whole';
 import { Rescue } from './rescue';
 
 /** A day's copy is named after its day, the others after the moment they were made. */
-const COPY = /^(?:library-(\d{4}-\d\d-\d\d)|before-(?:update-\d+|bringing-in|pen-marks)-(\d+)|kept-(\d+))\.db$/;
+const COPY =
+  /^(?:library-(\d{4}-\d\d-\d\d)|before-(?:update-\d+|bringing-in|bringing-back|pen-marks)-(\d+)|kept-(\d+))\.db$/;
 /** Written while a mending is under way, so that one that was cut off is finished at the next start. */
 interface Mending {
   damaged: string;

@@ -270,8 +270,9 @@ export class Notes extends Places {
     }
   }
 
-  /** Search words, links and files of one note, always rebuilt from the note itself. */
-  protected index(id: string, doc: NoteDoc, title: string): void {
+  /** Search words, links and files of one note, always rebuilt from the note itself. `fresh`: the note was put in a
+      moment ago, so the search holds nothing of it; looking for that goes through all it holds. */
+  protected index(id: string, doc: NoteDoc, title: string, fresh = false): void {
     const f = readFacts(doc);
     this.run('UPDATE notes SET text = ?, has = ?, cover = ? WHERE id = ?', f.text, ` ${f.has.join(' ')} `, f.cover, id);
     this.run('DELETE FROM links WHERE fromId = ?', id);
@@ -279,7 +280,7 @@ export class Notes extends Places {
     this.run('DELETE FROM note_files WHERE noteId = ?', id);
     for (const file of f.files) this.run('INSERT OR IGNORE INTO note_files VALUES (?, ?)', id, file);
     const extra = this.extraWords(id);
-    this.run('DELETE FROM find WHERE noteId = ?', id);
+    if (!fresh) this.run('DELETE FROM find WHERE noteId = ?', id);
     this.run(
       'INSERT INTO find (noteId, title, body, extra) VALUES (?, ?, ?, ?)',
       id,
@@ -538,6 +539,10 @@ export class Notes extends Places {
       ? this.one<{ mime: string }>('SELECT mime FROM files WHERE id = ?', id)
       : undefined;
     return f ? { path: this.filePath(id, f.mime), mime: f.mime } : null;
+  }
+
+  fileSize(id: string): number | null {
+    return this.one<{ size: number }>('SELECT size FROM files WHERE id = ?', id)?.size ?? null;
   }
 
   // ---- safety copies -------------------------------------------------------------------------

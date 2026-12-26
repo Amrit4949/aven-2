@@ -4,6 +4,7 @@ import { existsSync, readdirSync, renameSync, unlinkSync, writeFileSync } from '
 import path from 'node:path';
 import { backup, DatabaseSync } from 'node:sqlite';
 import { pathToFileURL } from 'node:url';
+import { Worker } from 'node:worker_threads';
 import { dropPart } from './whole';
 
 /** The day as this computer's clock shows it: 2026-12-22. */
@@ -32,6 +33,33 @@ export function copyIsSound(file: string): boolean {
   }
 }
 
+const CHECK = `
+const { parentPort, workerData } = require('node:worker_threads');
+const { DatabaseSync } = require('node:sqlite');
+let sound = false;
+try {
+  const copy = new DatabaseSync(new URL(workerData), { readOnly: true });
+  sound = copy.prepare('PRAGMA quick_check').get().quick_check === 'ok';
+  copy.close();
+} catch {}
+parentPort.postMessage(sound);`;
+
+/** The same, looked through beside the app: with 2,000 notes it takes 0.1 to 0.2 s, and the window would wait. */
+export async function soundBeside(file: string): Promise<boolean> {
+  const address = pathToFileURL(file);
+  address.searchParams.set('immutable', '1');
+  try {
+    return await new Promise<boolean>((done, fail) => {
+      const beside = new Worker(CHECK, { eval: true, workerData: address.href });
+      beside.once('message', done);
+      beside.once('error', fail);
+      beside.once('exit', () => fail(new Error('It ended without an answer')));
+    });
+  } catch {
+    return copyIsSound(file); // no second thread to be had
+  }
+}
+
 function notesIn(file: string): number {
   let copy: DatabaseSync | undefined;
   try {
@@ -54,7 +82,7 @@ export async function copyAs(db: DatabaseSync, target: string, ready?: (part: st
   try {
     writeFileSync(part, ''); // SQLite only says that it cannot open the file; this says why
     await backup(db, part);
-    if (!copyIsSound(part)) throw new CopyNotWhole('The safety copy is not whole');
+    if (!(await soundBeside(part))) throw new CopyNotWhole('The safety copy is not whole');
     ready?.(part);
     renameSync(part, target);
   } catch (e) {

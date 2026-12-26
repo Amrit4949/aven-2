@@ -4,6 +4,7 @@
    second is everything that is not one of its methods. */
 
 import type { Library, Note, NoteChange, NoteHead } from '../main/library/library';
+import type { BackAsk, BackFrom, BackLook, BroughtBack } from './back';
 import type { ChooseHow, Chosen, CopyState } from './drive';
 import type { Taken, TakeResult, WebPicture } from './files';
 import type { PictureWords } from './ocr/words';
@@ -141,6 +142,14 @@ export interface AppApi {
   'drive.open': () => Promise<void>;
   /** The person has read which files someone else had changed. */
   'drive.seen': () => void;
+  /** At the first start: whether to ask for a copy in Drive, and whether one was found. */
+  'back.offer': () => Promise<{ ask: boolean; found: boolean }>;
+  /** Opens a Drive copy and counts what is in it. Nothing is written. */
+  'back.look': (from: BackFrom) => Promise<BackLook>;
+  /** Null: its list of notebooks cannot be read now, and nothing was written. */
+  'back.bring': (ask: BackAsk) => Promise<BroughtBack | null>;
+  'back.stop': () => void;
+  'back.leave': () => Promise<void>;
   /** Keeps a picture or file that the window has as bytes: a screenshot, a picture in pasted text. */
   'file.add': (bytes: Uint8Array, name: string) => Promise<Taken>;
   /** Asks for files and keeps them; `picture` offers pictures only. */
@@ -185,6 +194,11 @@ export const APP_CALLS = [
   'drive.again',
   'drive.open',
   'drive.seen',
+  'back.offer',
+  'back.look',
+  'back.bring',
+  'back.stop',
+  'back.leave',
   'file.add',
   'file.pick',
   'file.open',
@@ -205,7 +219,9 @@ export type Flushed = 'saved' | 'kept' | 'lost';
 export type News =
   | { about: 'trouble'; text: string }
   /** `ink`: these are notes whose pen marks are placed. */
-  | { about: 'old'; done: number; total: number; ink?: boolean };
+  | { about: 'old'; done: number; total: number; ink?: boolean }
+  /** Bringing notes back from the Drive copy. */
+  | { about: 'back'; done: number; total: number };
 
 export type Theme = 'light' | 'paper' | 'dark';
 export interface AvenBridge {

@@ -7,6 +7,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { News } from '../shared/api';
 import { openDoors } from './doors';
+import { BackDoor } from './drive/backDoor';
 import { DriveDoor } from './drive/door';
 import { Drive } from './drive/drive';
 import { driveRoots } from './drive/place';
@@ -54,6 +55,7 @@ let keeper: Keeper;
 let old: Old;
 let reading: Reading;
 let drive: Drive;
+let back: BackDoor;
 let win: BrowserWindow | null = null;
 
 /** Where Google Drive is looked for. A test names a folder of its own, and without one there is none: a test must never
@@ -103,6 +105,7 @@ else {
   app.on('window-all-closed', () => app.quit());
   app.on('will-quit', () => {
     drive?.stop();
+    back?.stop();
     reading?.stop();
     old?.stop();
     keeper?.close();
@@ -141,6 +144,17 @@ else {
       show: showFolder,
       computer: hostname(),
     });
+    back = new BackDoor({
+      library: () => keeper.use(),
+      drive,
+      door: copy,
+      work: path.join(app.getPath('userData'), 'BackWork'),
+      tell,
+    });
+    /** Old notes and those of the Drive copy never come at the same time. */
+    const alone = (other: { atWork: boolean }) => {
+      if (other.atWork) throw new Error('Not allowed');
+    };
     const files = new Files(
       app.getPath('userData'),
       () => keeper.use(),
@@ -174,7 +188,10 @@ else {
         'note.rescue': (noteId, notebookId, change) => rescue.keep(noteId, notebookId, change),
         'old.find': () => old.find(),
         'old.look': (from) => old.look(from),
-        'old.bring': (leave) => old.bring(leave),
+        'old.bring': (leave) => {
+          alone(back);
+          return old.bring(leave);
+        },
         'old.stop': () => old.stop(),
         'old.leave': () => old.leave(),
         'ink.waiting': () => old.waiting(),
@@ -186,6 +203,17 @@ else {
         'drive.again': () => copy.again(),
         'drive.open': () => copy.open(),
         'drive.seen': () => copy.seen(),
+        'back.offer': () => back.offer(),
+        'back.look': (from) => back.look(from),
+        'back.bring': async (ask) => {
+          alone(old);
+          const report = await back.bring(ask);
+          reading.poke();
+          drive.poke();
+          return report;
+        },
+        'back.stop': () => back.stop(),
+        'back.leave': () => back.leave(),
         'file.add': (bytes, name) => files.add(bytes, name),
         'file.pick': (kind) => files.pick(kind),
         'file.open': (id, name) => files.open(id, name),

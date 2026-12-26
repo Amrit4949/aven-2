@@ -45,6 +45,10 @@ export class Old {
     }
   }
 
+  get atWork(): boolean {
+    return this.busy;
+  }
+
   find(): { here: boolean } {
     return { here: hasOldFolder(oldFolder()) };
   }

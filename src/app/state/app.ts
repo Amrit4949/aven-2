@@ -30,6 +30,7 @@ export type Dialog =
   | 'outline'
   | 'copies'
   | 'bring'
+  | 'back'
   | 'picture'
   | 'words'
   | 'customize'
@@ -165,8 +166,11 @@ export const openNoteSaver: { flush: () => Promise<boolean> } = { flush: flushAl
 /** Other places that hold words which are not saved yet. Each is asked when the window closes. */
 export const beforeClosing = new Set<() => void>();
 
-/** Told how far the bringing in of old notes is, while its dialog is open. */
-export const bringing: { tell?: (done: number, total: number, ink: boolean) => void } = {};
+/** Told how far the bringing in of old notes is, and that of notes from the Drive copy, while either goes on. */
+export const bringing: {
+  tell?: (done: number, total: number, ink: boolean) => void;
+  back?: (done: number, total: number) => void;
+} = {};
 
 /** The notes opened last, the last first; where fewer were opened, those changed last follow. */
 const RECENT = 12;
@@ -253,9 +257,11 @@ export const useApp = create<App>((set, get) => {
     start: async () => {
       applyLook(get().look);
       onSaving((saving, why) => set({ saving, why }));
-      window.aven.onNews((news) =>
-        news.about === 'old' ? bringing.tell?.(news.done, news.total, news.ink === true) : set({ news: news.text }),
-      );
+      window.aven.onNews((news) => {
+        if (news.about === 'old') bringing.tell?.(news.done, news.total, news.ink === true);
+        else if (news.about === 'back') bringing.back?.(news.done, news.total);
+        else set({ news: news.text });
+      });
       window.aven.onFlush(async () => {
         // A picture still being written goes into its note first; a few seconds at the most.
         await Promise.race([pastesDone(), new Promise((done) => setTimeout(done, 3000))]);

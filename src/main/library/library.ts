@@ -9,8 +9,8 @@ import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import type { DocNode, NoteDoc } from '../../shared/doc/types';
 import { PAD, type Pad } from '../../shared/pads';
+import { Back } from './back';
 import { INBOX } from './base';
-import { Copied } from './copied';
 import { bareTag, type NewFile, type NewNote } from './notes';
 import { copyAs } from './safety';
 
@@ -22,6 +22,7 @@ export type { LinkChoice, LinkFrom, LinkName } from './links';
 export type { NoteComment } from './comments';
 export type { NoteTodos } from './todos';
 export type { PictureFacts } from './readWords';
+export type { BackNote, BackPlaces, CameBack } from './back';
 export type { CopiedKind, CopiedRow, ExactNote, OutRow } from './copied';
 
 export interface OldText {
@@ -57,7 +58,7 @@ const tagged = (from: OldText, tags: string[], notebookId = from.note.notebookId
   note: { ...from.note, tags, ...(notebookId === undefined ? {} : { notebookId }) },
 });
 
-export class Library extends Copied {
+export class Library extends Back {
   /** A picture, recording or document of the old app, with its record. `file` is null when it is missing. */
   bringFile(oldId: string, record: string, file: { bytes: Uint8Array; info: NewFile } | null): string | null {
     return this.tx(() => {
