@@ -77,20 +77,33 @@ kit.check(
 );
 
 const other = 'aven-other';
-const password = `Aa1!${randomBytes(9).toString('hex')}`;
+// Fourteen letters: for a longer one `net user` asks a question first.
+const password = `Aa1!${randomBytes(5).toString('hex')}`;
 const theirs = path.join(shared, 'theirs.txt');
+/** What a program of Windows said, in one line and without the password. */
+const words = (r) => `${r.status} ${r.stdout}${r.stderr}`.replaceAll(password, '…').replace(/\s+/g, ' ').trim();
 try {
-  if (run('net', 'user', other, password, '/add').status) throw new Error('no second person could be made');
+  const made = run('net', 'user', other, password, '/add');
+  if (made.status) throw new Error(`no second person could be made: ${words(made)}`);
   run('net', 'localgroup', 'Administrators', other, '/add'); // may read every file, and may run a planned task
-  const task = `powershell ${powershell.map((a) => (a.includes('\\') ? `\\"${a}\\"` : a)).join(' ')} \\"${theirs}\\"`;
-  const plan = spawnSync(`schtasks /create /f /tn aven-other /sc once /st 23:59 /rl highest /ru ${other} /rp ${password} /tr "${task}"`, { shell: true, encoding: 'utf8' }); // prettier-ignore
-  const go = run('schtasks', '/run', '/tn', 'aven-other');
-  await until(() => existsSync(theirs), 60_000);
-  const [who, answer] = existsSync(theirs) ? said(theirs) : ['', `nothing: ${plan.status} ${go.status}`];
-  kit.check('a second person asked, not the first', who.toLowerCase().endsWith(other) && who !== me);
-  kit.check('Windows refuses to open it for them', answer?.startsWith('refused '), answer?.split(' ').slice(0, 9).join(' ')); // prettier-ignore
+  const task = ['powershell', ...powershell, theirs].join(' '); // no place in it has a space
+  const plan = run('schtasks', '/create', '/f', '/tn', other, '/sc', 'once', '/st', '23:59', '/rl', 'highest', '/ru', other, '/rp', password, '/tr', task); // prettier-ignore
+  const go = run('schtasks', '/run', '/tn', other);
+  let how = `${words(plan)} | ${words(go)}`;
+  if (!(await until(() => existsSync(theirs), 45_000))) {
+    // The other way to start a program as somebody else.
+    const start = `$p = ConvertTo-SecureString $env:AVEN_OTHER -AsPlainText -Force; Start-Process powershell -Credential (New-Object Management.Automation.PSCredential('${other}', $p)) -WorkingDirectory '${shared}' -ArgumentList '${[...powershell, theirs].join(' ')}'`;
+    const second = spawnSync('powershell', ['-NoProfile', '-NonInteractive', '-Command', start], { encoding: 'utf8', env: { ...process.env, AVEN_OTHER: password } }); // prettier-ignore
+    how += ` | ${words(second)}`;
+    await until(() => existsSync(theirs), 45_000);
+  }
+  const [who, answer] = existsSync(theirs) ? said(theirs) : ['', `nothing: ${how}`];
+  kit.check('a second person asked, not the first', who.toLowerCase().endsWith(other) && who !== me, how);
+  // What was opened is never printed, not even here.
+  kit.check('Windows refuses to open it for them', answer.startsWith('refused '), answer.replace(/^(opened) .*/s, '$1')); // prettier-ignore
+  if (answer.startsWith('refused ')) process.stdout.write(`     Windows said to them: ${answer.slice(8)}\n`);
 } finally {
-  run('schtasks', '/delete', '/f', '/tn', 'aven-other');
+  run('schtasks', '/delete', '/f', '/tn', other);
   run('net', 'user', other, '/delete');
   rmSync(shared, { recursive: true, force: true });
 }

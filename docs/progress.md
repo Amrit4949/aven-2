@@ -4,7 +4,7 @@ Newest first. One entry per session: what works now, what was decided, what is o
 
 ## Next
 
-The review of phase 11, on the branch `phase-11`: "Review phase 11. Follow `docs/review.md`." `main` holds up to phase 10. The owner tries the copy on their own computer ("On the owner's computer" in the review of phase 10) and, after the review, the helper (the same heading in the entry of phase 11). The owner's real library has not been brought in yet; the first of those lists begins with it.
+Phase 12, recording: "Do phase 12. Read `docs/phases/12-voice.md`." Phase 11 is reviewed. Its first line of "Done when" is the owner's: they try each job on their own notes and say what they think of the answers, by the list "On the owner's computer" in the review of phase 11. The next session begins with what they say, and betters `src/main/ai/jobs.ts` by it. The owner's real library has not been brought in yet; the list in the review of phase 10 begins with it.
 
 ## Open points
 
@@ -23,6 +23,51 @@ The review of phase 11, on the branch `phase-11`: "Review phase 11. Follow `docs
 - A link cannot stand in the visible line of a hidden answer: that line holds words only (phase 05).
 - Words are lit after `Ctrl+K`, not after the filter of the list (phase 05).
 - Comments cannot be put on cells chosen in a table, nor on a picture: no button is shown then, and the key does nothing (phase 05).
+
+## Review of phase 11 (26 December 2026)
+
+**It holds, after the mends below,** but for what only the owner can do: a real key, and whether the answers are good. The code was read line by line, each other line of "Done when" was seen to work, and it was tried to break: an empty note, a note of 60 KB with Hindi and emoji, two quick presses, Escape and closing in the middle of an answer, a picture whose file is gone, a damaged `secrets.json`, calls the box never makes.
+
+**Mended, each with a check.**
+
+1. **A note could be sent before the owner had seen what Google may do with it.** The line stood only at the foot of Settings, below what one needs there. Now the box holds nothing but that line the first time, with "Read at Google" and "I have read this" (also in Settings); until it was pressed nothing of a note is sent, and the main process refuses it too (`helper.test.ts`, `helper.mjs`). When the wording changes (`WORDING` in `src/shared/ai.ts`) it is shown once more.
+2. **A photo went with what the telephone wrote beside it:** place, time, camera, titles. The box says "this picture". Now only the picture goes, no dot of it changed, turned as it was (`onlyPicture.ts`; `onlyPicture.test.ts`, `helperRun.mjs`). Twelve made-up JPEG, PNG and WebP files of different kinds were compared dot by dot. A file whose parts cannot be told is not sent.
+3. **The locks of the old Aven's databases were opened for writing, to see whether it runs.** That is not needed: reading is enough, seen on Windows for both. Only `lockfile` is still asked so: an empty file that Chromium makes anew at each start, which others may read while it is held. Nothing is written to it (`held.ts`).
+4. A job that Aven does not know was sent all the same, with no task. Only the window could ask for it. Refused now.
+
+**The points of the owner's session.**
+
+- **The old folder.** While the old Aven is closed and while it runs: every file and folder in it has the same bytes, times and rights after the press (`helperKey.mjs`; on Windows with Electron 33). While it runs, Windows says to close it; Linux cannot tell, and reads the key beside it.
+- **The lock.** `helperLock.mjs`, on GitHub's Windows only: the kept file does not hold the key in any plain form. A second person of the same computer, an administrator too, is given both files and asks Windows to open them: see the last run below. The person who kept it can open it, and so can any program that this person starts: that is how Windows locks, and Aven cannot do more.
+- **Google's terms were not read by the review either.** `ai.google.dev` cannot be reached from its session (the name does not resolve). A web search showed the same words again and no date. The mark "Not checked against the page itself" stays. To take it off, a session needs `ai.google.dev` among the allowed hosts of its environment.
+- **The choice that comes back** within a fifth of a second, at the very start of a note: left as it is. The box then says "the 1 chosen word" and exactly that goes, so nothing goes unseen, and the choice is lit on the page.
+- **The three red runs.** `driveBackCut.test.ts`, `lend.test.ts` and their 30 s are the same as on `main`. For the key in a table the made-up old Aven was changed, not the check. The two changes in `realHelper.mjs` ask more than before, not less.
+- **A string like a Google key:** none in any file, in any commit of any branch, or in what is built.
+
+**Checks, with their real results.**
+
+- A clean copy of the builder's code (439feda): all green but `old-ink.mjs`, one line, 403 of 412: this machine lacked the letters of the old page. With them, on the mended code (4ee149b): 598 quick tests and 2 skipped, and every app part green but one line of `driveSpeed.mjs`, 53 ms against 50. It names the window reading its lists anew, which is not of this phase. Five times more by itself: 28 to 48 ms, green.
+- A note of 60 KB with the box open: a typed letter takes 1 ms as without it, 3.3 ms at most; no moment longer than 50 ms.
+- `realHelper.mjs` on made-up notes: all good.
+- **Run 51971140253 (4ee149b): Linux green. Windows red in `helperLock.mjs` only,** new in this review: the password for the second person was too long for `net user`. Before it every line of `helperKey.mjs` was good there.
+- Looked at in White, Paper and Dark, at 1360 and 683 px: the first-time box, an answer, Settings.
+
+**The owner's real notes:** `realHelper.mjs` is to be run again by the owner's session: the box and what is sent about pictures changed. The other seven go through nothing that changed.
+
+**Not proven.** As the entry below says: the real service, the answers, the key of the real old Aven, Windows' own Hindi input while an answer grows.
+
+**On the owner's computer.** This list takes the place of the one in the entry below.
+
+1. **Install.** Open the page of the run (its address stands at the end of this entry), signed in to GitHub. At the bottom, under "Artifacts", press "Aven-Setup". Open the zip file and start `Aven-Setup-0.1.0.exe`. If Windows warns: "More info", "Run anyway". The old Aven stays as it is, and so do your notes in the new one.
+2. Open Aven, press `Ctrl+,` and choose "AI helper".
+3. **Your key.** Close the old Aven, then press "Use the key of the old Aven". Or make a key in Google AI Studio (aistudio.google.com), paste it into the field and press "Keep key". Never paste a key into a chat.
+4. **What Google may do.** At the foot of the same page press "Read at Google" and read it. Without billing, people at Google may read what you send. Only if that is all right for your notes, press "I have read this". Before that no word of a note goes.
+5. **A model.** Press "Get the list from Google" and choose one.
+6. Press "Try it". It should say "It works." If it says something else, tell the next session those words.
+7. Open a note. Choose a paragraph and press the star-shaped button in the small bar, or `Ctrl+J`. The line at the foot of the box says what goes.
+8. **Try each on your own notes:** Explain, Shorten, Make points, Translate, Correct, Make questions (Prelims, then Mains), a question of your own. On a note with a slide: press the picture with the right button, then "Read with the helper".
+9. Press "Insert below", then `Ctrl+Z`: the note is as it was. The same with "Replace".
+10. **What to tell the next session, for each job,** without a word of your notes: the job and the model; English or Hindi; would you use the answer (yes, after a small change, no); and what was wrong: too long, too short, a fact left out, something added and not marked, a name, number or article changed, the wrong language, signs such as `**` or `|` showing, a table or list drawn wrongly; for questions, a wrong answer marked right, or options too easy. If it showed a trouble, its words. No picture of the screen that shows a note.
 
 ## Phase 11: the helper (26 December 2026)
 
