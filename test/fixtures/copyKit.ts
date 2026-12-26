@@ -109,6 +109,7 @@ export class Kit {
       waits: [1, 1, 1],
       now: this.now,
       computer: 'test',
+      begun: () => undefined,
       failed: (e) => this.failures.push(e),
       ...options,
     }).round();

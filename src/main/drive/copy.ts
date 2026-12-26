@@ -28,6 +28,8 @@ export interface CopyOptions {
   now: () => number;
   /** The name of this computer, for `about.json`. */
   computer: string;
+  /** The folder is there and is the right one: from here on files are written. */
+  begun: () => void;
   /** Told of every error that is not the folder's. */
   failed: (error: unknown) => void;
 }
@@ -120,6 +122,7 @@ export class Copy {
       if (owner !== 'ours') throw new Stop(owner === 'gone' ? 'waiting' : 'other');
     });
     if (this.later) return;
+    this.on.begun();
     await this.tidy();
     for (const row of library.allCopied('md', 'old')) this.names.set(nameKey(row.path), `${row.kind}/${row.id}`);
     for (const row of library.allCopied('old')) await this.item(() => this.putAway(row));

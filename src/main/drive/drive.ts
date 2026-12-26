@@ -74,7 +74,7 @@ export class Drive {
     const on = folderOf(library) !== null;
     const { notes, pictures, lastAt } = library?.copiedCounts() ?? { notes: 0, pictures: 0, lastAt: null };
     return {
-      doing: on ? (this.running ? 'writing' : this.doing) : 'off',
+      doing: on ? this.doing : 'off',
       since: this.since,
       notes,
       pictures,
@@ -122,6 +122,11 @@ export class Drive {
     }, ms);
   }
 
+  private is(doing: CopyDoing): void {
+    if (doing !== this.doing) this.since = Date.now();
+    this.doing = doing;
+  }
+
   private async round(): Promise<void> {
     let done: Round | null = null;
     try {
@@ -140,6 +145,8 @@ export class Drive {
         waits: this.times.waits,
         now: Date.now,
         computer: hostname(),
+        // Looking each minute for a folder that is gone is still waiting for it.
+        begun: () => this.is('writing'),
         failed: this.failed,
       }).round();
     } catch (e) {
@@ -147,8 +154,7 @@ export class Drive {
       done = { doing: 'trouble', wrote: 0, missing: 0 };
     }
     if (!done || this.stopped) return;
-    if (done.doing !== this.doing) this.since = Date.now();
-    this.doing = done.doing;
+    this.is(done.doing);
     const again = { waiting: this.times.folder, full: this.times.full, held: this.times.most, trouble: this.times.most, other: this.times.most }; // prettier-ignore
     const wait = again[done.doing as keyof typeof again];
     if (wait !== undefined) this.plan(wait, done.doing === 'waiting' || done.doing === 'full');

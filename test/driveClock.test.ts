@@ -115,8 +115,11 @@ describe('when it cannot', () => {
     d.poke();
     await until(() => d.state().doing === 'waiting');
     const { since } = d.state();
-    await wait(150);
-    expect(d.state()).toMatchObject({ doing: 'waiting', since, toGo: 1 });
+    // Not for a moment does it say anything else, also while it looks again.
+    for (let i = 0; i < 300; i += 1) {
+      expect(d.state()).toMatchObject({ doing: 'waiting', since, toGo: 1 });
+      await wait(1);
+    }
     expect(existsSync(kit.parent)).toBe(false);
     renameSync(path.join(kit.dir, 'away'), kit.parent);
     await until(() => there('A') && d.state().doing === 'copied');
