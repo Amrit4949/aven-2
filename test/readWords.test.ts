@@ -141,6 +141,24 @@ describe('words that come in', () => {
     expect(lib.pictureToRead()).toBeNull();
   });
 
+  it('typed by the owner are kept whole, however long', () => {
+    const id = file();
+    note('A', id);
+    const long = `${'क्षेत्र ज्ञान 😀 '.repeat(9000)}lastword`;
+    lib.savePictureWords(id, long);
+    expect(lib.pictureFacts(id)!.words).toBe(long.normalize('NFC'));
+    expect(found('lastword')).toEqual(['A picture']);
+  });
+
+  it('that cannot be written whole are not written at all', () => {
+    const id = file();
+    const content = Uint8Array.from(Buffer.from(`picture ${made}`));
+    note('A', id);
+    lib.db.exec('DROP TABLE outbox');
+    expect(() => lib.addFile(content, { kind: 'picture', mime: 'image/png', words: 'from the old Aven' })).toThrow();
+    expect(lib.db.prepare('SELECT words, readAt FROM files').get()).toEqual({ words: '', readAt: null });
+  });
+
   it('read by the old Aven count as read, also when they come to a picture that gave none', () => {
     const id = file({ words: 'the old words' });
     note('A', id);
@@ -335,6 +353,20 @@ describe('when a picture is read', () => {
     world.say({ ready: true });
     await soon();
     expect(world.state.asked).toEqual([expect.objectContaining({ id, bytes: Uint8Array.of(1, 2, 3) })]);
+  });
+
+  it('counts nothing against a picture when Aven is closed while it is being read', async () => {
+    const id = file();
+    note('A', id);
+    start();
+    world.state.idle = 100;
+    await soon();
+    world.say({ ready: true });
+    await soon();
+    expect(asked()).toEqual([id]);
+    reading.stop();
+    world.die();
+    expect(lib.db.prepare('SELECT tries, readAt FROM files').get()).toEqual({ tries: 0, readAt: null });
   });
 
   it('ends the reader when there has been no work for a while', async () => {

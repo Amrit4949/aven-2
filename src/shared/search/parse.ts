@@ -62,6 +62,10 @@ export function spanOf(value: string, now: number): [number, number] | null {
   return [from.getTime(), to.getTime()];
 }
 
+/** A search narrowed by more words. A quote left open would swallow them into its phrase, so it is closed. */
+export const narrowed = (query: string, more: string): string =>
+  `${query}${query.split('"').length % 2 ? ' ' : '" '}${more}`;
+
 export function parseQuery(input: string, now = Date.now()): Query {
   const q: Query = {
     words: [],

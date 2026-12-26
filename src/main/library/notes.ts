@@ -496,29 +496,32 @@ export class Notes extends Places {
     const target = this.filePath(id, info.mime);
     // One of another size is a file that was cut off: it is put right.
     if (!existsSync(target) || statSync(target).size !== bytes.length) writeWhole(target, bytes);
-    this.run(
-      'INSERT OR IGNORE INTO files (id, kind, name, mime, size, width, height, seconds, data, createdAt) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-      id,
-      info.kind,
-      info.name ?? '',
-      info.mime,
-      bytes.length,
-      info.width ?? null,
-      info.height ?? null,
-      info.seconds ?? null,
-      info.data ? JSON.stringify(info.data) : null,
-      this.now(),
-    );
-    if (info.words) {
-      // Words the old Aven had read count as read, and are never read over. Words typed here stay.
-      const came = this.run(
-        "UPDATE files SET words = ?, readAt = coalesce(readAt, ?) WHERE id = ? AND words = '' AND fixedAt IS NULL",
-        info.words,
-        this.now(),
+    // The row, its words and what the search learns of them: all of it, or nothing.
+    this.tx(() => {
+      this.run(
+        'INSERT OR IGNORE INTO files (id, kind, name, mime, size, width, height, seconds, data, createdAt) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
         id,
+        info.kind,
+        info.name ?? '',
+        info.mime,
+        bytes.length,
+        info.width ?? null,
+        info.height ?? null,
+        info.seconds ?? null,
+        info.data ? JSON.stringify(info.data) : null,
+        this.now(),
       );
-      if (came.changes) this.reword(id);
-    }
+      if (info.words) {
+        // Words the old Aven had read count as read, and are never read over. Words typed here stay.
+        const came = this.run(
+          "UPDATE files SET words = ?, readAt = coalesce(readAt, ?) WHERE id = ? AND words = '' AND fixedAt IS NULL",
+          info.words,
+          this.now(),
+          id,
+        );
+        if (came.changes) this.reword(id);
+      }
+    });
     return this.one<Row>(
       'SELECT id, kind, name, mime, size, width, height FROM files WHERE id = ?',
       id,

@@ -2,7 +2,7 @@
 
 /** Below this the reader is not sure enough of a picture for anything in it to be kept. */
 export const SURE = 40;
-/** The longest words kept of one picture, also of words typed over them. */
+/** The longest words kept of what was read in one picture. */
 export const MOST_WORDS = 100_000;
 
 /* A bullet is read as one of these signs, alone at the start of its line, at times with a dot or a quote mark after

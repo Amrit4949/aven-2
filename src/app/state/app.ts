@@ -6,7 +6,7 @@ import type { Listed, NoteHead, SavedSearch } from '../../main/library/library';
 import type { Notebook, Space, Tag, Task } from '../../main/library/places';
 import type { Sort, Where } from '../../main/library/search';
 import type { Why } from '../../shared/api';
-import { parseQuery } from '../../shared/search/parse';
+import { narrowed, parseQuery } from '../../shared/search/parse';
 import { couldNot } from '../../shared/trouble';
 import { library } from './library';
 import { applyLook, keepLook, opened, readLook, type Look } from './look';
@@ -66,7 +66,7 @@ export const PAGE = 200;
 export const listWhere = (where: Where, filter: string | null): Where => {
   if (!filter?.trim()) return where;
   // A search narrowed stays in its order; another list keeps the order it has.
-  if (where.query) return { ...where, query: `${where.query} ${filter}` };
+  if (where.query) return { ...where, query: narrowed(where.query, filter) };
   return { ...where, query: filter, keepOrder: true };
 };
 /** The name of a place as it is now: a notebook or space may have been renamed since one went there. */

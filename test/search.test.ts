@@ -9,7 +9,7 @@ import { Library, type NoteHead } from '../src/main/library/library';
 import { migrate, MIGRATIONS } from '../src/main/library/schema';
 import type { NoteDoc } from '../src/shared/doc/types';
 import { around, CLOSE, excerpt, finder, markAll, OPEN, pieces, wholeWords } from '../src/shared/search/found';
-import { parseQuery } from '../src/shared/search/parse';
+import { narrowed, parseQuery } from '../src/shared/search/parse';
 
 const doc = (...lines: string[]): NoteDoc => ({
   type: 'doc',
@@ -225,6 +225,12 @@ it('names of tags and notebooks are compared in NFC', () => {
   lib.createNote({ title: 'A', notebookId: 'z', doc: doc('x'), tags: ['\u095b'] });
   expect(titles('in:\u091c\u093crू')).toEqual(['A']);
   expect(titles('#\u091c\u093c')).toEqual(['A']);
+});
+
+it('a search narrowed by more words keeps them apart from a quote that was left open', () => {
+  expect(parseQuery(narrowed('"money bill', 'tax'))).toMatchObject({ phrases: ['money bill'], words: ['tax'] });
+  expect(parseQuery(narrowed('in:"Old notes', 'tax'))).toMatchObject({ notebooks: ['old notes'], words: ['tax'] });
+  expect(narrowed('"money bill" x', 'tax')).toBe('"money bill" x tax');
 });
 
 describe('saved searches', () => {

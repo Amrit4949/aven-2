@@ -3,7 +3,6 @@
    revision: only the search index is made new. */
 
 import type { PictureCounts } from '../../shared/ocr/words';
-import { MOST_WORDS } from '../../shared/ocr/clean';
 import type { Row } from './base';
 import { Todos } from './todos';
 
@@ -78,7 +77,8 @@ export class ReadWords extends Todos {
 
   /** Words the owner typed over what was read, or typed for a picture that gave none. Nothing writes over them. */
   savePictureWords(id: string, words: string): void {
-    const own = words.normalize('NFC').slice(0, MOST_WORDS);
+    // Kept whole, however long: nothing the owner typed is cut.
+    const own = words.normalize('NFC');
     this.tx(() => {
       const t = this.now();
       const done = this.run(
