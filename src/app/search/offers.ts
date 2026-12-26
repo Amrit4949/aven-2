@@ -3,6 +3,7 @@
 
 import type { Notebook, Tag } from '../../main/library/places';
 import { HAS } from '../../shared/search/parse';
+import { withoutJoiners } from '../../shared/text/joiners';
 import type { IconName } from '../ui/icons';
 
 export interface Offer {
@@ -27,7 +28,7 @@ const HOLDS: Record<(typeof HAS)[number], string> = {
   file: 'Files',
 };
 const MOST = 6;
-const fold = (s: string) => s.normalize('NFC').toLowerCase();
+const fold = (s: string) => withoutJoiners(s).toLowerCase();
 const PLAIN_TAG = /^[\p{L}\p{M}\p{N}/_-]+$/u;
 
 export function offersFor(

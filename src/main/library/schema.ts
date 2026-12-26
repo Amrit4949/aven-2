@@ -62,6 +62,13 @@ export const MIGRATIONS: string[] = [
   UPDATE files SET readAt = createdAt WHERE words <> '';
   CREATE INDEX files_to_read ON files(createdAt) WHERE readAt IS NULL;
   `,
+  /* 5: the search index has no joiners in it, so that a Hindi word is found with them and without. The notes keep
+     theirs. */ `
+  UPDATE find SET title = replace(replace(title, char(8204), ''), char(8205), ''),
+    body = replace(replace(body, char(8204), ''), char(8205), ''),
+    extra = replace(replace(extra, char(8204), ''), char(8205), '')
+    WHERE instr(title || body || extra, char(8204)) OR instr(title || body || extra, char(8205));
+  `,
 ];
 
 /** The library was made by a later Aven than this one. Nothing in it may be touched. */

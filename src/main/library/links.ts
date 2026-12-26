@@ -2,6 +2,7 @@
    point at one. All of it only reads. A link holds the id of its note, so a new name breaks nothing. */
 
 import type { DocNode } from '../../shared/doc/types';
+import { withoutJoiners } from '../../shared/text/joiners';
 import type { Row } from './base';
 import { HEAD, type NoteHead } from './notes';
 import { Order } from './order';
@@ -28,7 +29,7 @@ const CHOICES = 8;
 /** How many signs stand on each side of the link in the line that is shown. */
 const ROUND = 70;
 const letters = new Intl.Segmenter();
-const plain = (s: string): string => s.normalize('NFC').toLowerCase().replace(/\s+/g, ' ').trim();
+const plain = (s: string): string => withoutJoiners(s).toLowerCase().replace(/\s+/g, ' ').trim();
 const nameOf = (title: string, text: string | null): string =>
   title.trim() || (text?.split('\n')[0] ?? '').trim() || 'Untitled';
 /* The words stand behind the whole note in the file, so they are read only for a note without a title:

@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Listed } from '../../main/library/library';
 import type { Found } from '../../shared/search/found';
+import { withoutJoiners } from '../../shared/text/joiners';
 import { APP_KEYS } from '../keys';
 import { when } from '../list/when';
 import { saveSearch } from '../state/actions';
@@ -73,7 +74,7 @@ export function SearchDialog() {
   }, [typed]);
 
   const q = query.trim();
-  const low = q.normalize('NFC').toLowerCase();
+  const low = withoutJoiners(q).toLowerCase();
   const fill = (text: string, caret = text.length) => {
     setTyped({ text, caret });
     setAt(0);
@@ -105,7 +106,7 @@ export function SearchDialog() {
       go(TRASH, n.id);
     },
   }));
-  const books: Hit[] = (q ? notebooks.filter((b) => b.name.normalize('NFC').toLowerCase().includes(low)) : [])
+  const books: Hit[] = (q ? notebooks.filter((b) => withoutJoiners(b.name).toLowerCase().includes(low)) : [])
     .slice(0, 4)
     .map((b) => ({
       id: b.id,

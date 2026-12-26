@@ -11,7 +11,7 @@ import type { SQLInputValue } from 'node:sqlite';
 import { deflateRawSync, inflateRawSync } from 'node:zlib';
 import { cutsPenWork, readFacts } from '../../shared/doc/read';
 import { emptyDoc, type NoteDoc } from '../../shared/doc/types';
-import { withoutSigns, type Found } from '../../shared/search/found';
+import { toCompare, type Found } from '../../shared/search/found';
 import { NO_NOTE } from '../../shared/trouble';
 import { INBOX, type Row } from './base';
 import { Places } from './places';
@@ -252,20 +252,20 @@ export class Notes extends Places {
     );
   }
 
-  /** What the search knows of a note beside its title and words: its tags and the words in its pictures. */
+  /** What the search knows of a note beside its title and words: its tags, and after them the words in its pictures. */
   protected extraWords(noteId: string): string {
     const seen = this.all<{ words: string }>(
       'SELECT words FROM files JOIN note_files ON fileId = files.id WHERE noteId = ?',
       noteId,
     ).map((x) => x.words);
-    return `${this.tagsOf(noteId).join(' ')}\n${seen.join('\n')}`.normalize('NFC');
+    return toCompare(`${this.tagsOf(noteId).join(' ')}\n${seen.join('\n')}`);
   }
 
   /** The words of a picture changed: the search learns them for each note that holds it. Only the search index is
       made new; the note, its time and its revision stay as they are. */
   protected reword(fileId: string): void {
     for (const { noteId } of this.all<{ noteId: string }>('SELECT noteId FROM note_files WHERE fileId = ?', fileId)) {
-      this.run('UPDATE find SET extra = ? WHERE noteId = ?', withoutSigns(this.extraWords(noteId)), noteId);
+      this.run('UPDATE find SET extra = ? WHERE noteId = ?', this.extraWords(noteId), noteId);
       this.changed('note', noteId);
     }
   }
@@ -283,9 +283,9 @@ export class Notes extends Places {
     this.run(
       'INSERT INTO find (noteId, title, body, extra) VALUES (?, ?, ?, ?)',
       id,
-      withoutSigns(title.normalize('NFC')),
-      withoutSigns(f.text.normalize('NFC')),
-      withoutSigns(extra),
+      toCompare(title),
+      toCompare(f.text),
+      extra,
     );
     this.changed('note', id);
   }

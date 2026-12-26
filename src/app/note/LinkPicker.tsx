@@ -10,13 +10,14 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { pickerKey, showPicker, type Typing } from '../../editor/plugins/linkPicker';
 import { namesKey, type NowNamed } from '../../editor/plugins/noteLinks';
 import type { LinkChoice, Note } from '../../main/library/library';
+import { withoutJoiners } from '../../shared/text/joiners';
 import { useApp } from '../state/app';
 import { library } from '../state/library';
 import { writingPage } from '../state/writing';
 import { Icon } from '../ui/Icon';
 import { Popover } from '../ui/layers';
 
-const same = (a: string, b: string) => a.normalize('NFC').toLowerCase() === b.normalize('NFC').toLowerCase().trim();
+const same = (a: string, b: string) => withoutJoiners(a).toLowerCase() === withoutJoiners(b).toLowerCase().trim();
 
 type To = { id: string; name: string };
 

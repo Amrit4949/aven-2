@@ -3,12 +3,14 @@
 
    Words are looked for in the joined text of each block, so a match may run over bold and plain. A picture
    or a link counts as one sign. Both sides are compared after NFC, so a letter typed in two parts finds the
-   same letter typed in one; where that changes the number of units, the map from letters to places holds. */
+   same letter typed in one, and without the joiners some keyboards put into Hindi words; where that changes the
+   number of units, the map from letters to places holds. */
 
 import { Extension } from '@tiptap/core';
 import type { Mark, Node as PMNode } from '@tiptap/pm/model';
 import { Plugin, PluginKey, type EditorState, type Transaction } from '@tiptap/pm/state';
 import { Decoration, DecorationSet, type EditorView } from '@tiptap/pm/view';
+import { withoutJoiners } from '../../shared/text/joiners';
 
 export interface Hit {
   from: number;
@@ -26,7 +28,7 @@ interface Folded {
 }
 const letters = new Intl.Segmenter();
 const same = (s: string, exact: boolean): string => {
-  const whole = s.normalize('NFC').replace(/\u00a0/g, ' ');
+  const whole = withoutJoiners(s).replace(/\u00a0/g, ' ');
   return exact ? whole : whole.toLowerCase();
 };
 
@@ -41,10 +43,13 @@ export function foldText(raw: string, exact: boolean): Folded {
   const to: number[] = [];
   for (const { segment, index } of letters.segment(raw)) {
     const f = same(segment, exact);
-    const oneForOne = f.length === segment.length && segment === segment.normalize('NFC');
+    // The units of the note that are compared: all but joiners.
+    const own = Array.from({ length: segment.length }, (_, i) => i);
+    const compared = f.length < segment.length ? own.filter((i) => !/[\u200c\u200d]/.test(segment[i]!)) : own;
+    const oneForOne = f.length === compared.length && segment === segment.normalize('NFC');
     for (let i = 0; i < f.length; i += 1) {
-      from.push(oneForOne ? index + i : index);
-      to.push(oneForOne ? index + i + 1 : index + segment.length);
+      from.push(index + (oneForOne ? compared[i]! : 0));
+      to.push(index + (oneForOne ? compared[i]! + 1 : segment.length));
     }
     text += f;
   }

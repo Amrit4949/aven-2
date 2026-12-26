@@ -3,7 +3,7 @@
 
 import { randomUUID } from 'node:crypto';
 import type { SQLInputValue } from 'node:sqlite';
-import { around, excerpt, finder, markAll, OPEN, wholeWords, type Found } from '../../shared/search/found';
+import { around, excerpt, finder, markAll, OPEN, toMark, wholeWords, type Found } from '../../shared/search/found';
 import type { Row } from './base';
 import { HEAD, Notes, type NoteHead } from './notes';
 import { likeInside, question, type Question, type Sort, type Where } from './search';
@@ -121,37 +121,44 @@ export class Lists extends Notes {
     ]);
   }
 
-  /** Why each of these notes was found. The index's own `snippet` is not used: on long notes it takes many times
-      as long as the whole search may (measured), and it can cut a joined letter in two. */
+  /** Why each of these notes was found, out of the notes' own words: the index holds them without joiners. Its own
+      `snippet` is not used: on long notes it takes many times as long as the whole search may (measured), and it can
+      cut a joined letter in two. */
   private why(notes: NoteHead[], { q, rowOf }: Asked, inside: boolean): void {
     const sought = inside ? finder(q.insideWords, [], true) : finder(q.words, q.phrases);
     if (!sought || !notes.length) return;
     // Most words are found near the top, and copying every note whole would take most of the search's time.
-    const rows = this.all<Indexed>(
-      `SELECT noteId, title, substr(body, 1, ${START}) AS body, extra FROM find WHERE rowid IN ${ONE_OF}`,
-      JSON.stringify(notes.map((n) => rowOf?.get(n.id))),
-    );
-    const of = new Map(rows.map((r) => [r.noteId, r]));
     const near = new Map<string, string | null>();
     const deeper: string[] = [];
-    for (const row of rows) {
+    const ids = JSON.stringify(notes.map((n) => n.id));
+    for (const { id, text } of this.all<{ id: string; text: string }>(
+      `SELECT id, substr(text, 1, ${START}) AS text FROM notes WHERE id IN ${ONE_OF}`,
+      ids,
+    )) {
       // A text this long may be only the start of its note.
-      const cut = row.body.length >= START;
-      const body = excerpt(row.body, sought, cut);
-      if (body === null && cut) deeper.push(row.noteId);
-      else near.set(row.noteId, body);
+      const cut = text.length >= START;
+      const body = excerpt(toMark(text), sought, cut);
+      if (body === null && cut) deeper.push(id);
+      else near.set(id, body);
     }
     if (deeper.length)
-      for (const { noteId, body } of this.all<Indexed>(
-        `SELECT noteId, body FROM find WHERE rowid IN ${ONE_OF}`,
-        JSON.stringify(deeper.map((id) => rowOf?.get(id))),
+      for (const { id, text } of this.all<{ id: string; text: string }>(
+        `SELECT id, text FROM notes WHERE id IN ${ONE_OF}`,
+        JSON.stringify(deeper),
       ))
-        near.set(noteId, excerpt(body, sought));
+        near.set(id, excerpt(toMark(text), sought));
+    // Only where the note's own words do not have it, those of its pictures are looked through.
+    const pictures = new Map<string, string>();
+    const without = notes.filter((n) => !near.get(n.id)).map((n) => n.id);
+    if (without.length)
+      for (const { noteId, words } of this.all<{ noteId: string; words: string }>(
+        `SELECT noteId, words FROM note_files JOIN files ON files.id = fileId WHERE noteId IN ${ONE_OF} AND words <> ''`,
+        JSON.stringify(without),
+      ))
+        pictures.set(noteId, `${pictures.get(noteId) ?? ''}${words} `);
     const unseen: NoteHead[] = [];
     for (const note of notes) {
-      const row = of.get(note.id);
-      if (!row) continue;
-      note.found = found(note, row, near.get(note.id) ?? null, sought);
+      note.found = found(note, near.get(note.id) ?? null, toMark(pictures.get(note.id) ?? ''), sought);
       if (!note.found) unseen.push(note);
     }
     // The index knows "resume" for "résumé", which the search above does not: for those few it marks them itself.
@@ -159,9 +166,9 @@ export class Lists extends Notes {
     const marked = this.all<Indexed>(
       `SELECT noteId, highlight(find, 1, char(2), char(3)) AS title, highlight(find, 2, char(2), char(3)) AS body,
          highlight(find, 3, char(2), char(3)) AS extra
-       FROM find WHERE find MATCH ? AND noteId IN ${ONE_OF}`,
+       FROM find WHERE find MATCH ? AND rowid IN ${ONE_OF}`,
       q.match,
-      JSON.stringify(unseen.map((n) => n.id)),
+      JSON.stringify(unseen.map((n) => rowOf?.get(n.id))),
     );
     const theirs = new Map(marked.map((r) => [r.noteId, r]));
     for (const note of unseen) {
@@ -223,16 +230,15 @@ function parts(extra: string): { tags: string; pictures: string } {
   return at < 0 ? { tags: extra, pictures: '' } : { tags: extra.slice(0, at), pictures: extra.slice(at + 1) };
 }
 
-/** What one note was found by, `body` being the stretch of its words round the first one; nothing when none of
-    its texts holds a word as `sought` reads them. */
-function found(note: NoteHead, row: Indexed, body: string | null, sought: RegExp): Found | undefined {
-  const { tags, pictures } = parts(row.extra);
-  const title = note.title ? markAll(row.title, sought) : null;
+/** What one note was found by, `body` being the stretch of its words round the first one, and `pictures` what was
+    read in its pictures; nothing when none of its texts holds a word as `sought` reads them. */
+function found(note: NoteHead, body: string | null, pictures: string, sought: RegExp): Found | undefined {
+  const title = markAll(toMark(note.title), sought);
   if (body) return { title, text: body, in: 'words' };
   const read = excerpt(pictures.replaceAll('\n', ' '), sought);
   if (read) return { title, text: read, in: 'picture' };
   // Each tag by itself, with its "#".
-  const named = tags ? note.tags.flatMap((t) => markAll(t.normalize('NFC'), sought) ?? []) : [];
+  const named = note.tags.flatMap((t) => markAll(toMark(t), sought) ?? []);
   if (named.length) return { title, text: named.map((t) => `#${t}`).join(' '), in: 'tags' };
   return title ? { title, text: null, in: 'words' } : undefined;
 }

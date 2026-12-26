@@ -69,7 +69,7 @@ export function question(where: Where, sort: Sort, now: number, known = false): 
   if (where.pinned || q.is.includes('pinned')) need('n.pinnedAt IS NOT NULL');
   if (q.is.includes('untagged')) need('n.id NOT IN (SELECT noteId FROM note_tags)');
   if (q.is.includes('clip')) need("n.kind = 'clip'");
-  for (const s of q.source) need("n.source LIKE ? ESCAPE '\\'", likeInside(s));
+  for (const s of q.source) need("fold(n.source) LIKE ? ESCAPE '\\'", likeInside(s));
   for (const w of q.not)
     need('n.id NOT IN (SELECT noteId FROM find WHERE find MATCH ?)', hasLetter(w) ? quote(w) : '"\u0001"');
   for (const t of q.tags)

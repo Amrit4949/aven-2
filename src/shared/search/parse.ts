@@ -4,6 +4,8 @@
      is:pinned   has:picture|todo|open-todo|table|recording|drawing|link|comment
      hl:green   updated:week   created:2026-12   source:example.org */
 
+import { withoutJoiners } from '../text/joiners';
+
 export interface Query {
   words: string[];
   phrases: string[];
@@ -82,7 +84,8 @@ export function parseQuery(input: string, now = Date.now()): Query {
     source: [],
     unknown: [],
   };
-  const text = input.normalize('NFC').slice(0, 500);
+  // The search index has no joiners in its words either.
+  const text = withoutJoiners(input).slice(0, 500);
   for (const m of text.matchAll(/(-?)(?:([a-z]+):)?(?:"([^"]*)"?|([^\s"]+))/gi)) {
     const no = m[1] === '-';
     const key = (m[2] ?? '').toLowerCase();

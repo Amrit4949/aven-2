@@ -6,6 +6,7 @@
    or joined letters such as क्षे, is one letter. */
 
 import { joined } from '../text/clusters';
+import { withoutJoiners } from '../text/joiners';
 
 export const OPEN = '\u0002';
 export const CLOSE = '\u0003';
@@ -19,8 +20,10 @@ export interface Found {
   in: 'words' | 'picture' | 'tags';
 }
 
-/** As the search keeps it: without the two signs. */
-export const withoutSigns = (text: string): string => text.replaceAll(OPEN, ' ').replaceAll(CLOSE, ' ');
+/** The text of a note without the two signs, to be marked. */
+export const toMark = (text: string): string => text.normalize('NFC').replaceAll(OPEN, ' ').replaceAll(CLOSE, ' ');
+/** As the search index keeps it, to be compared and never shown: without the joiners in words too. */
+export const toCompare = (text: string): string => withoutJoiners(toMark(text));
 
 /** The marked string as its parts, in order. */
 export function pieces(marked: string): { text: string; mark: boolean }[] {
@@ -121,17 +124,24 @@ const LETTER = '\\p{L}\\p{M}\\p{N}\\p{Co}';
 const BETWEEN = new RegExp(`[^${LETTER}]+`, 'u');
 const escape = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
+/** Joiners, which a word may have in the text and has not as it is typed here. */
+const JOINERS = '[\\u200c\\u200d]*';
+/** What stands between two words: more than a joiner. */
+const GAP = `${JOINERS}[^${LETTER}\\u200c\\u200d][^${LETTER}]*`;
+/** The letters of a word, with room for a joiner after each. */
+const loose = (word: string): string => Array.from(word, escape).join(JOINERS);
+
 /** What finds the typed words in a text. As the index does it, a word is found where a word begins with it and a
-    phrase where its words stand whole, whatever stands between them; `inside` finds them anywhere. Both sides are
-    taken as they come: the caller gives them in NFC. Null when there is nothing to look for. */
+    phrase where its words stand whole, whatever stands between them; `inside` finds them anywhere. The caller gives
+    both sides in NFC, and the words without joiners. Null when there is nothing to look for. */
 export function finder(words: string[], phrases: string[], inside = false): RegExp | null {
-  const start = `(?<![${LETTER}])`;
+  const start = `(?<![${LETTER}]${JOINERS})`;
   const made = (all: string[], whole: boolean) =>
     all.flatMap((word) => {
-      if (inside) return word ? [escape(word)] : [];
-      const parts = word.split(BETWEEN).filter(Boolean).map(escape);
+      if (inside) return word ? [loose(word)] : [];
+      const parts = word.split(BETWEEN).filter(Boolean).map(loose);
       if (!parts.length) return [];
-      return [start + parts.join(`[^${LETTER}]+`) + (whole ? `(?![${LETTER}])` : '')];
+      return [start + parts.join(GAP) + (whole ? `(?!${JOINERS}[${LETTER}])` : '')];
     });
   const all = [...made(phrases, true), ...made(words, false)];
   return all.length ? new RegExp(all.join('|'), 'giu') : null;

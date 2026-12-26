@@ -3,6 +3,7 @@
 import { mkdirSync, renameSync } from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
+import { withoutJoiners } from '../../shared/text/joiners';
 import { migrate } from './schema';
 import { dropPart } from './whole';
 
@@ -37,8 +38,9 @@ export class Base {
 
   private prepare(): void {
     this.db.exec('PRAGMA journal_mode = WAL; PRAGMA synchronous = FULL; PRAGMA foreign_keys = ON;');
-    // For names the search compares: SQLite's own `lower` knows only English, and nothing of NFC.
-    this.db.function('fold', { deterministic: true }, (text) => String(text).normalize('NFC').toLowerCase());
+    // For names the search compares: SQLite's own `lower` knows only English, and nothing of NFC
+    // or of the joiners in Hindi words.
+    this.db.function('fold', { deterministic: true }, (text) => withoutJoiners(String(text ?? '')).toLowerCase());
     migrate(this.db, (from) => {
       const target = path.join(this.backups, `before-update-${from}-${this.now()}.db`);
       const part = `${target}.part`;
