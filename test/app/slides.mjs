@@ -2,12 +2,11 @@
    words, in English and in Hindi; no note, time or revision changes by it; a picture of a note in the trash is not
    read; the app asks the internet for nothing; and the reader folder works by itself, outside the project. Words
    read from a picture are never printed: only which of the words looked for were not found, by number. */
-import { fork } from 'node:child_process';
-import { cpSync, readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { clean, scratch, startApp, until } from './app.mjs';
 import { ask } from './library.mjs';
-import { notFound, slide, slideNote, SLIDES } from './slideKit.mjs';
+import { notFound, readAway, slide, slideNote, SLIDES } from './slideKit.mjs';
 
 let bad = 0;
 const check = (name, ok, more = '') => {
@@ -218,34 +217,9 @@ const asked = [...readFileSync(log, 'utf8').matchAll(/"url":"((?:https?|wss?):[^
 check('nothing was asked of the internet while pictures were read', !asked.length, [...new Set(asked)].join('  '));
 
 // The folder of the reader, copied away from the project: nothing it needs may be borrowed from node_modules.
-const away = scratch();
-cpSync('dist/ocr', path.join(away, 'ocr'), { recursive: true });
-writeFileSync(path.join(away, 'slide.png'), english);
-writeFileSync(
-  path.join(away, 'port.cjs'),
-  `const { EventEmitter } = require('node:events');
-   process.parentPort = Object.assign(new EventEmitter(), { postMessage: (a) => {
-     if (a.ready) return process.parentPort.emit('message', { data: { id: 'one', file: ${JSON.stringify(path.join(away, 'slide.png'))} } });
-     process.send({ words: a.failed ? 0 : a.text.split(/\\s+/).filter(Boolean).length });
-     setTimeout(() => process.exit(0), 50);
-   } });`,
-);
-const alone = fork(path.join(away, 'ocr', 'reader.cjs'), [], {
-  execArgv: ['--require', path.join(away, 'port.cjs')],
-  cwd: away,
-  silent: true,
-});
-const words = await new Promise((done) => {
-  const late = setTimeout(() => done(0), 60_000);
-  alone.on('message', (m) => {
-    clearTimeout(late);
-    done(m.words);
-  });
-  alone.on('exit', () => setTimeout(done, 100, 0));
-});
-alone.kill();
+const [alone = ''] = await readAway([english]);
+const words = alone.split(/\s+/).filter(Boolean).length;
 check('the reader folder reads by itself, away from the project', words > 10, `${words} words`);
-clean(away);
 clean(profile);
 process.stdout.write(bad ? `${bad} BAD\n` : 'all good\n');
 process.exit(bad ? 1 : 0);

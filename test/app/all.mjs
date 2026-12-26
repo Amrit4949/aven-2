@@ -79,6 +79,8 @@ await runPart('pasteWords');
 await runPart('moreTools');
 /* Reads the words in made-up slides with the real reader, and pastes one from the clipboard. */
 await runPart('slides');
+/* Counts the numbers and words read rightly on twenty more. */
+await runPart('numerals');
 /* Times each letter typed while 50 slides are read. */
 await runPart('readSpeed');
 /* Times how long a slow web picture is waited for. */

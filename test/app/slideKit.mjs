@@ -1,8 +1,10 @@
 /* Made-up slides for the tests of reading pictures: a page of HTML, then a screenshot of it, made by the app under
    test in a window that is not on any screen. Nothing of it comes from the web: the Hindi letters are the app's own. */
-import { readFileSync } from 'node:fs';
+import { fork } from 'node:child_process';
+import { cpSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
+import { clean, scratch } from './app.mjs';
 
 const fonts = path.dirname(createRequire(import.meta.url).resolve('@fontsource/noto-sans-devanagari/package.json'));
 /* The app's own letters for both scripts, and no others: what a machine has of its own must not decide how a
@@ -39,9 +41,9 @@ export const SLIDES = {
   },
 };
 
-const html = ({ title, lines }) => `<meta charset="utf-8"><style>${face(400)}${face(700)}
+const html = ({ title, lines, size = 30 }) => `<meta charset="utf-8"><style>${face(400)}${face(700)}
   body{margin:0;padding:40px 60px;font-family:Slide;background:#fff;color:#111}
-  h1{font-size:44px;margin:0 0 24px}li{font-size:30px;line-height:1.8}</style>
+  h1{font-size:44px;margin:0 0 24px}li{font-size:${size}px;line-height:1.8}</style>
   <h1>${title}</h1><ul>${lines.map((l) => `<li>${l}</li>`).join('')}</ul>`;
 
 /** The screenshot of one slide, as PNG. */
@@ -110,4 +112,46 @@ export async function notFound(page, words, noteId) {
     },
     [words, noteId],
   );
+}
+
+/** What the reader makes of these pictures, one after the other, in a copy of its folder that lies away from the
+    project. A picture it could not read, or never came to, has no text. */
+export async function readAway(pictures) {
+  const away = scratch();
+  cpSync('dist/ocr', path.join(away, 'ocr'), { recursive: true });
+  const files = pictures.map((png, i) => {
+    const file = path.join(away, `${i}.png`);
+    writeFileSync(file, png);
+    return file;
+  });
+  writeFileSync(
+    path.join(away, 'port.cjs'),
+    `const { EventEmitter } = require('node:events');
+     const files = ${JSON.stringify(files)};
+     let at = -1;
+     process.parentPort = Object.assign(new EventEmitter(), { postMessage: (a) => {
+       if (!a.ready) process.send({ at, text: a.text ?? '' });
+       at += 1;
+       if (at < files.length) process.parentPort.emit('message', { data: { id: 'one', file: files[at] } });
+       else setTimeout(() => process.exit(0), 50);
+     } });`,
+  );
+  const alone = fork(path.join(away, 'ocr', 'reader.cjs'), [], {
+    execArgv: ['--require', path.join(away, 'port.cjs')],
+    cwd: away,
+    silent: true,
+  });
+  const texts = pictures.map(() => '');
+  await new Promise((done) => {
+    const late = setTimeout(() => alone.kill(), 60_000 + 5000 * files.length);
+    alone.on('message', (m) => {
+      texts[m.at] = m.text;
+    });
+    alone.on('exit', () => {
+      clearTimeout(late);
+      setTimeout(done, 100);
+    });
+  });
+  clean(away);
+  return texts;
 }
