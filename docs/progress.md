@@ -22,7 +22,7 @@ Phase 12, recording: "Do phase 12. Read `docs/phases/12-voice.md`." Phase 11 is 
 - A duplicate of a note starts with its headings folded as the note itself says, not as they were folded here.
 - A link cannot stand in the visible line of a hidden answer: that line holds words only (phase 05).
 - Words are lit after `Ctrl+K`, not after the filter of the list (phase 05).
-- **Two quick tests come near their 30 s on GitHub's Windows** and pass it now and then: `lend.test.ts` (phase 1) and `driveBackCut.test.ts` (phase 10); red in 2 of the 6 Windows runs of phase 11. A single test takes about 20 s there and 0.4 s on Linux. Not known: what of it waits so often for the disk. If it is the mending of a damaged library, the owner would wait too (review of phase 11).
+- **Two quick tests come near their 30 s on GitHub's Windows** and pass it now and then: `lend.test.ts` (phase 1) and `driveBackCut.test.ts` (phase 10); red in 2 of the 9 finished Windows runs of phase 11. A single test takes about 20 s there and 0.4 s on Linux. Not known: what of it waits so often for the disk. If it is the mending of a damaged library, the owner would wait too (review of phase 11).
 - Comments cannot be put on cells chosen in a table, nor on a picture: no button is shown then, and the key does nothing (phase 05).
 
 ## Review of phase 11 (26 December 2026)
@@ -54,6 +54,7 @@ Phase 12, recording: "Do phase 12. Read `docs/phases/12-voice.md`." Phase 11 is 
 - **Run 51975991707 (84d9ee5): Windows red in one old quick test,** `lend.test.ts` "the copy made just before an update": over its 30 s (30.5 s, 20.1 s the run before, 0.4 s here). Nothing of this phase is in it and it was not changed; no app part was run after it. See "Open points".
 - **Run 51977113752 (5d3f44e, the same code): Linux green; every line of `helperLock.mjs` and `helperKey.mjs` good on Windows. Windows red in two lines about time,** both of older phases: the Tasks page opened in 203 ms against 200 (128 and 124 ms in the two runs before), and one moment of 63 ms against 50 while 2,000 notes were copied (the window reading its lists anew). No check was changed for it. `main` and the reviewed code were measured in turns on this machine: the Tasks page, six times each, 98 to 123 ms on `main` and 92 to 118 ms here; the longest moment while 2,000 notes are copied, fourteen times each, 25 to 42 ms on `main` and 25 to 44 ms here, but once 54. So this phase did not make them slower, as far as that many runs can tell.
 - **Run 51983387332 (3684330, the same code): Linux green. Windows red in one line of `drive.mjs`,** "the whole copy is there too"; both lines about time were good again. The copy was right, the test (phase 10) looked too early: when nothing waits any more, a round still writes the copy of the whole library, and on a slow disk that file was half there. Shown by making only that step wait 1.5 s: the test fails just so. It now waits until Aven says "Everything is copied.", asks for the same as before, and names what is wrong.
+- **Run 51987579521 (dcc72df, the finished code): Linux, Windows and report green.** Windows: 597 quick tests and 3 skipped, all app parts, the installer and the installed app. The Tasks page 173 ms; 49 ms at most while 2,000 notes are copied. Both are near their limits there and may be red again by chance.
 - Looked at in White, Paper and Dark, at 1360 and 683 px: the first-time box, an answer, Settings.
 
 **The owner's real notes,** by the owner's session at 84d9ee5 (Linux), numbers only: all eight all good, each the same as at d1c6946 line for line except times. The folder is the same to the byte, no scratch folder was left, and no output holds a word of a title, a file name or a head.
@@ -65,7 +66,7 @@ Phase 12, recording: "Do phase 12. Read `docs/phases/12-voice.md`." Phase 11 is 
 
 **On the owner's computer.** This list takes the place of the one in the entry below.
 
-1. **Install.** Open the page of the run (its address stands at the end of this entry), signed in to GitHub. At the bottom, under "Artifacts", press "Aven-Setup". Open the zip file and start `Aven-Setup-0.1.0.exe`. If Windows warns: "More info", "Run anyway". The old Aven stays as it is, and so do your notes in the new one.
+1. **Install.** Open the page of the run: https://github.com/Amrit4949/aven-2/actions/runs/51987579521 (signed in to GitHub). At the bottom, under "Artifacts", press "Aven-Setup". It is there until the end of 31 December 2026. Open the zip file and start `Aven-Setup-0.1.0.exe`. If Windows warns: "More info", "Run anyway". The old Aven stays as it is, and so do your notes in the new one.
 2. Open Aven, press `Ctrl+,` and choose "AI helper".
 3. **Your key.** Close the old Aven, then press "Use the key of the old Aven". Or make a key in Google AI Studio (aistudio.google.com), paste it into the field and press "Keep key". Never paste a key into a chat.
 4. **What Google may do.** At the foot of the same page press "Read at Google" and read it. Without billing, people at Google may read what you send. Only if that is all right for your notes, press "I have read this". Before that no word of a note goes.
