@@ -139,6 +139,15 @@ export async function startHelper({ lock = true, env = {}, args = [] } = {}) {
   return kit;
 }
 
+/** Writes a space after these words and takes it back: the note then stands as the editor writes it, and can be
+    held against itself to the letter. */
+export async function settle(kit, words) {
+  await kit.caret(words);
+  await kit.page.keyboard.type(' ');
+  await kit.saved();
+  await kit.page.keyboard.press('Control+z');
+  await kit.saved();
+}
 export const t = (text, ...marks) => ({ type: 'text', text, ...(marks.length ? { marks } : {}) });
 export const p = (...content) => ({ type: 'paragraph', ...(content.length ? { content } : {}) });
 export const hidden = (line, ...content) => ({

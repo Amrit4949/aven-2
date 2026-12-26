@@ -60,6 +60,8 @@ await runPart('hindiWords');
 /* The helper, against a small server here: Hindi composed while an answer grows, so by itself. Then where its key
    goes and does not go, and the key of the old Aven. */
 await runPart('helper');
+await runPart('helperRun');
+await runPart('helperKey');
 /* Home and the Tasks page: Hindi composed, rows dragged, and the page timed with 2,000 notes. */
 await runPart('tasks');
 /* The note kept while Home or Tasks is shown, with a slow library, and the clipboard. It times letters too. */
