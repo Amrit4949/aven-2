@@ -142,6 +142,15 @@ await page.keyboard.press('Control+z');
 await saved();
 check('and one undo brings it back', only(one)?.id === first.id);
 
+// The history shows the older text, with its recording: it plays, and has no menu that would do nothing.
+await page.keyboard.press('Control+k');
+await page.keyboard.press('Escape');
+await page.getByRole('button', { name: 'Actions' }).click();
+await page.locator('.layer [role="menuitem"]', { hasText: 'History' }).click();
+await page.locator('.reading .rec').first().waitFor();
+check('in the history the player has no ⋯', !(await page.locator('.reading .rec-more').first().isVisible()));
+await page.keyboard.press('Escape');
+
 // ---- throw away ------------------------------------------------------------------------------------
 const two = await make('Second', ['Delta']);
 await kit.caret('Delta');

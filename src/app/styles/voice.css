@@ -123,3 +123,8 @@
 .rec-trouble:empty {
   display: none;
 }
+
+/* An older text or a safety copy is only read: there is no menu behind ⋯ there. */
+.reading .rec-more {
+  display: none;
+}
