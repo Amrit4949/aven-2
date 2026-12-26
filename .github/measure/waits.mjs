@@ -20,9 +20,10 @@ parentPort.on('message', (m) => {
   const r = db.prepare('PRAGMA wal_checkpoint(PASSIVE)').get();
   parentPort.postMessage({ ms: performance.now() - from, ...r });
 });`;
+const say = (line) => process.stdout.write(`${line}\n`);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-async function run(name, { beside = false, syncWal = false, intent = false } = {}) {
+async function run(name, { beside = false, syncWal = false, intent = false, pages = 8000 } = {}) {
   const dir = mkdtempSync(path.join(tmpdir(), 'waits-'));
   const file = path.join(dir, 'library.db');
   const db = new DatabaseSync(file);
@@ -33,7 +34,7 @@ async function run(name, { beside = false, syncWal = false, intent = false } = {
   const put = db.prepare('INSERT INTO notes VALUES (?, ?)');
   for (let i = 0; i < 2000; i += 1) put.run(i, `${i} made up `.repeat(1500));
   db.exec('COMMIT; PRAGMA wal_checkpoint(TRUNCATE)');
-  db.exec(`PRAGMA wal_autocheckpoint = ${beside ? 0 : 8000}`);
+  db.exec(`PRAGMA wal_autocheckpoint = ${beside ? 0 : pages}`);
   const took = { light: [], full: [], beside: [] };
   let working = false;
   let worker = null;
@@ -82,7 +83,9 @@ async function run(name, { beside = false, syncWal = false, intent = false } = {
       db.prepare('DELETE FROM copied WHERE kind = ? AND id = ?').run('going', `${n % 3000}`);
     });
     // As bringing back does: whole notes go in, without waiting.
-    if (n % 2) light(() => save.run(`${n} brought `.repeat(1500), n % 2000));
+    light(() => {
+      save.run(`${n} brought `.repeat(9000), n % 2000);
+    });
     if (performance.now() - typed > 700) {
       typed = performance.now();
       db.exec('BEGIN IMMEDIATE');
@@ -110,14 +113,12 @@ async function run(name, { beside = false, syncWal = false, intent = false } = {
     const s = [...list].sort((a, b) => b - a);
     return `${s.length} times, longest ${s.slice(0, 6).map(Math.round).join(' ')}, over 50 ms ${s.filter((x) => x > 50).length}, middle ${(s[s.length >> 1] ?? 0).toFixed(1)}`;
   };
-  console.log(`${name}: ${n} files; journal ${size} MB at the end`);
-  for (const k of ['light', 'full', 'beside']) if (took[k].length) console.log(`   ${k}: ${tell(took[k])}`);
+  say(`${name}: ${n} files; journal ${size} MB at the end`);
+  for (const k of ['light', 'full', 'beside']) if (took[k].length) say(`   ${k}: ${tell(took[k])}`);
   rmSync(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 });
 }
 for (let round = 1; round <= 2; round += 1) {
-  await run('as it is');
-  await run('second thread', { beside: true });
-  await run('journal synced beside', { syncWal: true });
-  await run('own list beside', { intent: true });
-  await run('second thread + own list', { beside: true, intent: true });
+  await run('as it is, 32 MB');
+  for (const pages of [500, 1000, 2000, 8000, 16000])
+    await run(`journal synced beside, ${pages} pages`, { syncWal: true, pages });
 }
