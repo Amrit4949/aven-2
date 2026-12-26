@@ -36,8 +36,11 @@ export function partOf(editor: Editor, { from, to }: Asked): DocNode {
 
 export function sentOf(editor: Editor, box: Box, title: string): Sent {
   if (box.about === 'picture') {
-    const node = editor.state.doc.nodeAt(box.picture!.pos);
-    const marked = Array.isArray(node?.attrs.ink) && node.attrs.ink.length > 0;
+    // Where it stands now: words may have been written before it since the box opened.
+    const at = askedKey.getState(editor.state)?.from;
+    const node = at === undefined ? null : editor.state.doc.nodeAt(at);
+    if (node?.attrs.id !== box.picture!.id) return { line: 'nothing: the picture is gone', empty: true };
+    const marked = Array.isArray(node.attrs.ink) && node.attrs.ink.length > 0;
     return {
       picture: box.picture!.id,
       line: `this picture${marked ? ', without the pen marks on it' : ''}`,

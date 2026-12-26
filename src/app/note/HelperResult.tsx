@@ -50,8 +50,9 @@ export function HelperResult({ editor, box, run, stop, again, close }: Props) {
     close();
   };
   const offersReplace = REPLACES.includes(job) && box.about !== 'picture';
+  // Asked of a whole answer only: it reads the whole part anew.
   const whyNot =
-    offersReplace && doc
+    offersReplace && doc && !running
       ? cut
         ? 'The answer is not whole, so it cannot take the place of the words.'
         : box.about === 'words' && !range

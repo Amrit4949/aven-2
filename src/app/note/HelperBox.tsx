@@ -10,7 +10,7 @@ import { askedKey } from '../../editor/plugins/askedRange';
 import type { JobId } from '../../shared/ai';
 import { useApp } from '../state/app';
 import { useHelper, useReady, type Box } from '../state/helper';
-import { Button, IconButton } from '../ui/controls';
+import { Button, IconButton, Segmented } from '../ui/controls';
 import { Icon } from '../ui/Icon';
 import { useLayer } from '../ui/layers';
 import { HelperResult } from './HelperResult';
@@ -27,7 +27,20 @@ export function HelperBox({ editor, noteId, title }: { editor: Editor; noteId: s
   useEffect(() => {
     if (gone) close();
   }, [gone, close]);
-  useEffect(() => close, [close]);
+  // The light on the words goes with the box, not with a box that only takes its place.
+  useEffect(() => {
+    const unlight = () => {
+      if (!editor.isDestroyed) editor.view.dispatch(editor.state.tr.setMeta(askedKey, { range: null }));
+    };
+    const off = useHelper.subscribe((now, before) => {
+      if (before.box && !now.box) unlight();
+    });
+    return () => {
+      off();
+      close();
+      unlight();
+    };
+  }, [editor, close]);
   return box && !gone ? <Open key={box.n} editor={editor} box={box} title={title} close={close} /> : null;
 }
 
@@ -71,12 +84,6 @@ function Open({ editor, box, title, close }: { editor: Editor; box: Box; title: 
   };
   useLayer(leave);
   usePlace(editor, box, el);
-  useEffect(
-    () => () => {
-      if (!editor.isDestroyed) editor.view.dispatch(editor.state.tr.setMeta(askedKey, { range: null }));
-    },
-    [editor],
-  );
   useEffect(() => {
     if (box.byKey) field.current?.focus();
   }, [box.byKey]);
@@ -135,13 +142,13 @@ function Open({ editor, box, title, close }: { editor: Editor; box: Box; title: 
           </div>
           {quiz && !sent.empty && (
             <div className="helper-quiz">
-              <Choice
+              <Segmented
                 label="How many"
-                value={quiz.count}
-                options={[5, 10, 20].map((n) => ({ id: n, label: String(n) }))}
-                onPick={(count) => setQuiz({ ...quiz, count })}
+                value={String(quiz.count)}
+                options={['5', '10', '20'].map((n) => ({ id: n, label: n }))}
+                onPick={(count) => setQuiz({ ...quiz, count: Number(count) })}
               />
-              <Choice
+              <Segmented
                 label="For which examination"
                 value={quiz.exam}
                 options={[
@@ -194,35 +201,6 @@ function Open({ editor, box, title, close }: { editor: Editor; box: Box; title: 
       </p>
     </div>,
     document.body,
-  );
-}
-
-function Choice<T extends string | number>({
-  label,
-  value,
-  options,
-  onPick,
-}: {
-  label: string;
-  value: T;
-  options: { id: T; label: string }[];
-  onPick: (id: T) => void;
-}) {
-  return (
-    <div className="segmented" role="radiogroup" aria-label={label}>
-      {options.map((o) => (
-        <button
-          type="button"
-          key={o.id}
-          role="radio"
-          aria-checked={o.id === value}
-          className={o.id === value ? 'segment is-on' : 'segment'}
-          onClick={() => onPick(o.id)}
-        >
-          {o.label}
-        </button>
-      ))}
-    </div>
   );
 }
 

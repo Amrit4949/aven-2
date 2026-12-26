@@ -235,6 +235,68 @@ await kit.shut();
 await page.keyboard.press('Control+z');
 await kit.saved();
 
+// ---- asked again about other words, and left --------------------------------------------------------
+/** Where two writings of a note part, for a check that fails. */
+const differs = (a, b) => {
+  const at = [...a].findIndex((c, i) => c !== b[i]);
+  return `now …${a.slice(at - 200, at + 200)}… was …${b.slice(at - 200, at + 200)}…`;
+};
+const lit = () =>
+  page
+    .locator('.note-scroll .note .asked')
+    .allTextContents()
+    .then((all) => all.join(''));
+await kit.choose('often');
+await kit.askWords();
+await kit.choose('Second point');
+await page.keyboard.press('Control+j');
+await wait(500);
+check(
+  'asked about other words, those are lit and named',
+  (await lit()) === 'Second point' && (await kit.line()) === 'Sent to Google: the 2 chosen words',
+  `${await lit()} | ${await kit.line()}`,
+);
+await kit.settings('Appearance');
+await wait(300);
+check('a dialog closes the box and the light goes', (await kit.box().count()) === 0 && (await lit()) === '');
+await page.keyboard.press('Escape');
+await kit.choose('often');
+await kit.askWords();
+await page.locator('.side-row', { hasText: /^Home/ }).first().click();
+await wait(400);
+await page.keyboard.press('Alt+ArrowLeft');
+await wait(600);
+check(
+  'left and come back to, no words are lit and no box is open',
+  (await kit.box().count()) === 0 && (await lit()) === '',
+  await lit(),
+);
+
+// ---- parts of two lines, replaced by their own words -----------------------------------------------
+await kit.open('Amending power');
+await page.locator('.note-scroll .note').focus();
+await page.evaluate(() => {
+  const [first, second] = document.querySelectorAll('.note-scroll .note li p');
+  getSelection().setBaseAndExtent(first.lastChild, 2, second.firstChild, 6);
+});
+await wait(300);
+await kit.askWords();
+ai.answer = (request) => ({ pieces: [ai.words(request)[0]] });
+await kit.button('Correct').click();
+await kit.answered();
+await kit.button('Replace').click();
+await kit.saved();
+/** A note's words and looks, without the ids of its blocks: a block that was replaced has a new one. */
+const bare = (doc) => doc.replace(/"bid":"[a-z0-9-]+",?/g, '');
+check(
+  'parts of two points replaced by their own words read as before',
+  bare(kit.stored(note).doc) === bare(before),
+  differs(bare(kit.stored(note).doc), bare(before)),
+);
+await page.keyboard.press('Control+z');
+await kit.saved();
+check('and one undo brings back exactly what was there', kit.stored(note).doc === before);
+
 // ---- an answer with a table, a script and a picture address ----------------------------------------
 await kit.choose('Second point');
 await kit.askWords();

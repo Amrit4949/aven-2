@@ -7,6 +7,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import electronPath from 'electron';
+import { tsImport } from 'tsx/esm/api';
 import { CANNOT_LOCK } from '../../src/shared/ai.ts';
 import { madeKey, p, settle, startHelper, t, until } from './helperKit.mjs';
 import { switchOn } from './driveKit.mjs';
@@ -65,6 +66,16 @@ check(
   'the key is kept',
   existsSync(secrets()) && Object.keys(JSON.parse(readFileSync(secrets(), 'utf8'))).join() === 'gemini',
 );
+// On Windows nothing stands in for the computer's lock: what was written is Windows' own, which the tests' lock
+// cannot open.
+if (process.platform === 'win32') {
+  const { testLocker } = await tsImport('../../src/main/secrets.ts', import.meta.url);
+  const held = Buffer.from(JSON.parse(readFileSync(secrets(), 'utf8')).gemini, 'base64');
+  const opened = await Promise.resolve()
+    .then(() => testLocker().open(held))
+    .then(() => true, () => false); // prettier-ignore
+  check('the key is locked by Windows itself', !opened && held.length > key.length);
+}
 await kit.open('A note');
 await settle(kit, 'Article 368.');
 await kit.choose('Article 368');
