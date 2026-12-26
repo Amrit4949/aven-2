@@ -1,0 +1,576 @@
+screen: {X=0,Y=0,Width=1920,Height=1080}
+time zone: India Standard Time
+npm warn deprecated inflight@1.0.6: This module is not supported, and leaks memory. Do not use it. Check out lru-cache if you want a good and tested way to coalesce async requests by a key value, which is much more comprehensive and powerful.
+npm warn deprecated rimraf@2.6.3: Rimraf versions prior to v4 are no longer supported
+npm warn deprecated glob@7.2.3: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
+npm warn deprecated boolean@3.2.0: Package no longer supported. Contact Support at https://www.npmjs.com/support for more info.
+
+added 412 packages, and audited 413 packages in 9s
+
+99 packages are looking for funding
+  run `npm fund` for details
+
+8 vulnerabilities (7 moderate, 1 high)
+
+To address issues that do not require attention, run:
+  npm audit fix
+
+To address all issues (including breaking changes), run:
+  npm audit fix --force
+
+Run `npm audit` for details.
+npm warn install-scripts 3 packages have install scripts not yet covered by allowScripts:
+npm warn install-scripts   electron-winstaller@5.4.0 (install: node ./script/select-7z-arch.js)
+npm warn install-scripts   esbuild@0.28.2 (postinstall: node install.js)
+npm warn install-scripts   tesseract.js@7.0.0 (postinstall: opencollective-postinstall || true)
+npm warn install-scripts
+npm warn install-scripts Run `npm install-scripts ls` to review, or `npm install-scripts approve <pkg>` to allow.
+
+> aven-library@0.1.0 test
+> vitest run
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90mD:/a/aven-2/aven-2[39m
+
+ [32m✓[39m test/old.test.ts [2m([22m[2m21 tests[22m[2m)[22m[33m 16692[2mms[22m[39m
+   [32m✓[39m one old note [2m(7)[22m
+     [33m[2m✓[22m[39m keeps its id, times to the millisecond, place, tags, look, pin and record[33m 609[2mms[22m[39m
+     [33m[2m✓[22m[39m puts boxes and recordings at its end, and every word is still there[33m 779[2mms[22m[39m
+     [33m[2m✓[22m[39m shows its pictures under their new ids, and finds the words read in them[33m 864[2mms[22m[39m
+     [33m[2m✓[22m[39m hangs a comment on its words, over marks and lines, and keeps one whose words are gone[33m 707[2mms[22m[39m
+     [33m[2m✓[22m[39m keeps its history, also two texts of one moment[33m 678[2mms[22m[39m
+     [33m[2m✓[22m[39m links to the note of that title in its own notebook, else to the one changed last[33m 668[2mms[22m[39m
+     [33m[2m✓[22m[39m can be opened by the editor, whatever is in it[33m 645[2mms[22m[39m
+   [32m✓[39m drawings [2m(3)[22m
+     [33m[2m✓[22m[39m become a picture on white, with their strokes kept[33m 584[2mms[22m[39m
+     [33m[2m✓[22m[39m use the colours of the White theme[33m 439[2mms[22m[39m
+     [33m[2m✓[22m[39m that lie over a picture are drawn on that picture[33m 594[2mms[22m[39m
+   [32m✓[39m what is left out [2m(2)[22m
+     [33m[2m✓[22m[39m is counted first[33m 407[2mms[22m[39m
+     [33m[2m✓[22m[39m is kept in legacy, and comes when it is wanted after all[33m 1052[2mms[22m[39m
+   [32m✓[39m tasks of the old Aven [2m(1)[22m
+     [33m[2m✓[22m[39m come with their words, their day and whether they were done[33m 582[2mms[22m[39m
+   [32m✓[39m when something goes wrong [2m(5)[22m
+     [33m[2m✓[22m[39m a full disk stops it with the reason, and nothing is half there[33m 2991[2mms[22m[39m
+     [33m[2m✓[22m[39m a file without its bytes is said to be unread, not to be kept, and the report comes in any case[33m 532[2mms[22m[39m
+     [33m[2m✓[22m[39m a reader that dies stops the run, and the files after it are not taken for unreadable[33m 853[2mms[22m[39m
+     [33m[2m✓[22m[39m one record that cannot be kept does not hold up the others[33m 663[2mms[22m[39m
+     [33m[2m✓[22m[39m a record with strange fields still comes, and only their names are told[33m 695[2mms[22m[39m
+   [32m✓[39m the other two sources [2m(2)[22m
+     [33m[2m✓[22m[39m the copy in Drive: words, side notes, picture words, order, ink[33m 1116[2mms[22m[39m
+     [33m[2m✓[22m[39m the export file[33m 802[2mms[22m[39m
+   [33m[2m✓[22m[39m a comment never takes a word away[33m 429[2mms[22m[39m
+ [32m✓[39m test/library.test.ts [2m([22m[2m33 tests[22m[2m)[22m[33m 23398[2mms[22m[39m
+   [32m✓[39m saving [2m(7)[22m
+     [33m[2m✓[22m[39m saves, and refuses a change made on an older copy[33m 357[2mms[22m[39m
+     [33m[2m✓[22m[39m a refused change makes a version of the newer text, which the window goes over next[33m 504[2mms[22m[39m
+     [33m[2m✓[22m[39m keeps older texts, and going back can itself be undone[33m 536[2mms[22m[39m
+     [33m[2m✓[22m[39m going back brings the title back with the text[33m 707[2mms[22m[39m
+     [33m[2m✓[22m[39m keeps the text before a big cut, whatever the clock says[33m 432[2mms[22m[39m
+     [33m[2m✓[22m[39m a save that fails half-way changes nothing[33m 398[2mms[22m[39m
+     [33m[2m✓[22m[39m trash and back[33m 550[2mms[22m[39m
+   [32m✓[39m search [2m(7)[22m
+     [33m[2m✓[22m[39m finds Hindi words exactly, and by their beginning[33m 551[2mms[22m[39m
+     [33m[2m✓[22m[39m finds words, phrases, beginnings, and parts of words[33m 477[2mms[22m[39m
+     [33m[2m✓[22m[39m leaves words out[33m 460[2mms[22m[39m
+     [33m[2m✓[22m[39m finds by tag (with the tags inside it), notebook and highlight[33m 503[2mms[22m[39m
+     [33m[2m✓[22m[39m a title counts more than the text[33m 540[2mms[22m[39m
+     [33m[2m✓[22m[39m never throws, whatever is typed[33m 529[2mms[22m[39m
+     [33m[2m✓[22m[39m reads dates[33m 553[2mms[22m[39m
+   [32m✓[39m files and safety copies [2m(3)[22m
+     [33m[2m✓[22m[39m keeps the same picture once[33m 458[2mms[22m[39m
+     [33m[2m✓[22m[39m makes a copy that opens and holds everything[33m 697[2mms[22m[39m
+     [33m[2m✓[22m[39m thins old copies: 7 days, 8 weeks, 12 months[33m 377[2mms[22m[39m
+   [32m✓[39m when the power goes [2m(1)[22m
+     [33m[2m✓[22m[39m a killed program loses nothing that was saved, and the library opens again[33m 7478[2mms[22m[39m
+   [32m✓[39m empty notes [2m(1)[22m
+     [33m[2m✓[22m[39m only a note with no title, words, picture or tag is put into the trash[33m 542[2mms[22m[39m
+   [32m✓[39m lists [2m(1)[22m
+     [33m[2m✓[22m[39m puts pinned notes on top, but not where only time counts[33m 460[2mms[22m[39m
+   [32m✓[39m notebooks [2m(1)[22m
+     [33m[2m✓[22m[39m taking a notebook away keeps its notes, and tells the Drive copy about each of them[33m 515[2mms[22m[39m
+   [32m✓[39m drawing [2m(2)[22m
+     [33m[2m✓[22m[39m a note that loses most of its drawing keeps a version of how it was, however soon[33m 498[2mms[22m[39m
+     [33m[2m✓[22m[39m gives the strokes kept beside an old drawing, and nothing for any other file[33m 424[2mms[22m[39m
+   [32m✓[39m tasks [2m(3)[22m
+     [33m[2m✓[22m[39m are changed one by one; an empty text or a day that there is none of is not saved[33m 467[2mms[22m[39m
+     [33m[2m✓[22m[39m are removed by a mark, and come back whole[33m 472[2mms[22m[39m
+     [33m[2m✓[22m[39m a change that changes nothing leaves no time of its own[33m 424[2mms[22m[39m
+   [32m✓[39m to-dos in notes [2m(7)[22m
+     [33m[2m✓[22m[39m are found in tables and in answers, by their place among all of them[33m 521[2mms[22m[39m
+     [33m[2m✓[22m[39m reading them changes nothing[33m 394[2mms[22m[39m
+     [33m[2m✓[22m[39m ticking one changes that tick and nothing else, with its rev[33m 475[2mms[22m[39m
+     [33m[2m✓[22m[39m finds it again in a note that changed meanwhile, or answers that it cannot[33m 488[2mms[22m[39m
+     [33m[2m✓[22m[39m of two with the same words, the one at its place is ticked[33m 492[2mms[22m[39m
+     [33m[2m✓[22m[39m says how many notes with open to-dos are not listed[33m 634[2mms[22m[39m
+     [33m[2m✓[22m[39m gives the rows of notes by their ids, without those in the trash[33m 479[2mms[22m[39m
+ [32m✓[39m test/readWords.test.ts [2m([22m[2m22 tests[22m[2m)[22m[33m 13989[2mms[22m[39m
+   [32m✓[39m what is kept of the words read [2m(3)[22m
+     [33m[2m✓[22m[39m takes away the signs that bullets turn into, and empty lines[33m 387[2mms[22m[39m
+     [33m[2m✓[22m[39m keeps every Hindi word, number and sign that begins a line[33m 374[2mms[22m[39m
+     [33m[2m✓[22m[39m gives the words in NFC, and nothing of a picture it is not sure of[33m 376[2mms[22m[39m
+   [32m✓[39m which pictures wait [2m(2)[22m
+     [33m[2m✓[22m[39m the newest first, of notes not in the trash, high enough to hold a line, and pictures only[33m 1013[2mms[22m[39m
+     [33m[2m✓[22m[39m is given up after three readings that failed, with no words[33m 514[2mms[22m[39m
+   [32m✓[39m words that come in [2m(7)[22m
+     [33m[2m✓[22m[39m are found by the search, in every note with that picture, and change no note[33m 656[2mms[22m[39m
+     [33m[2m✓[22m[39m typed by the owner are kept, and no reading writes over them[33m 518[2mms[22m[39m
+     [33m[2m✓[22m[39m are not waited for until they lie on the disk; words the owner types, and notes, are[33m 653[2mms[22m[39m
+     [33m[2m✓[22m[39m typed by the owner are kept whole, however long[33m 664[2mms[22m[39m
+     [33m[2m✓[22m[39m that cannot be written whole are not written at all[33m 507[2mms[22m[39m
+     [33m[2m✓[22m[39m read by the old Aven count as read, also when they come to a picture that gave none[33m 615[2mms[22m[39m
+     [33m[2m✓[22m[39m are taken over when mending, the newer ones and never older ones[33m 480[2mms[22m[39m
+   [33m[2m✓[22m[39m words of a damaged library from before they had a time are taken over, and never read over[33m 500[2mms[22m[39m
+   [33m[2m✓[22m[39m a library of the version before keeps every word the old Aven had read[33m 1048[2mms[22m[39m
+   [32m✓[39m when a picture is read [2m(8)[22m
+     [33m[2m✓[22m[39m waits until the computer is left alone and is not on battery, and takes one at a time[33m 870[2mms[22m[39m
+     [33m[2m✓[22m[39m reads one that was just put into a note at once, and one that is asked for[33m 776[2mms[22m[39m
+     [33m[2m✓[22m[39m reads nothing by itself when that is off, but still what is asked for[33m 577[2mms[22m[39m
+     [33m[2m✓[22m[39m gives a picture three tries, and counts none when the reader never started[33m 864[2mms[22m[39m
+     [33m[2m✓[22m[39m hands over a picture of more than 25 million dots only once it is made smaller[33m 728[2mms[22m[39m
+     [33m[2m✓[22m[39m counts nothing against a picture whose words cannot be written, and says so[33m 588[2mms[22m[39m
+     [33m[2m✓[22m[39m counts nothing against a picture when Aven is closed while it is being read[33m 635[2mms[22m[39m
+     [33m[2m✓[22m[39m ends the reader when there has been no work for a while[33m 645[2mms[22m[39m
+ [32m✓[39m test/order.test.ts [2m([22m[2m16 tests[22m[2m)[22m[33m 24796[2mms[22m[39m
+   [32m✓[39m lists [2m(2)[22m
+     [33m[2m✓[22m[39m reach every note brought from an old library, a page at a time[33m 1593[2mms[22m[39m
+     [33m[2m✓[22m[39m a filter finds by the words of the search and keeps the order of the list[33m 1577[2mms[22m[39m
+   [32m✓[39m order and places [2m(4)[22m
+     [33m[2m✓[22m[39m spaces, notebooks and tags stand where they are put; the Inbox stays first[33m 580[2mms[22m[39m
+     [33m[2m✓[22m[39m a notebook removed gives its notes to the Inbox, and comes back with those that are still there[33m 1437[2mms[22m[39m
+     [33m[2m✓[22m[39m a space removed leaves its notebooks without a space, and takes them again[33m 1377[2mms[22m[39m
+     [33m[2m✓[22m[39m a removed space is not filled again by bringing the old notes in a second time[33m 1601[2mms[22m[39m
+   [32m✓[39m many notes at once [2m(1)[22m
+     [33m[2m✓[22m[39m move, pin, trash and restore answer what they changed, and no note, version or old record changes[33m 1209[2mms[22m[39m
+   [32m✓[39m taking back [2m(3)[22m
+     [33m[2m✓[22m[39m a move goes back as one step, but for notes that were put somewhere else since[33m 1577[2mms[22m[39m
+     [33m[2m✓[22m[39m notes restored go back into the trash as they lay, and what went together stands together on top[33m 1334[2mms[22m[39m
+     [33m[2m✓[22m[39m a program killed in the middle leaves no note half done, whatever it did to all of them[33m 6037[2mms[22m[39m
+   [32m✓[39m tags [2m(4)[22m
+     [33m[2m✓[22m[39m many notes get one at once, and lose only what they got[33m 1828[2mms[22m[39m
+     [33m[2m✓[22m[39m renaming takes the tags inside along, and two that meet become one[33m 1548[2mms[22m[39m
+     [33m[2m✓[22m[39m renaming into itself, to nothing or to the same name keeps every tag[33m 469[2mms[22m[39m
+     [33m[2m✓[22m[39m a tag taken off everywhere leaves the tags inside it, and comes back where it was[33m 1370[2mms[22m[39m
+   [32m✓[39m a second copy [2m(2)[22m
+     [33m[2m✓[22m[39m has the words, tags, look, pictures and comments, with ids of its own, and leaves the first as it was[33m 738[2mms[22m[39m
+     [33m[2m✓[22m[39m turns a link into the note itself round to the copy, and names a note without a title by its first line[33m 520[2mms[22m[39m
+ [31m❯[39m test/drive.test.ts [2m([22m[2m24 tests[22m[2m | [22m[31m1 failed[39m[2m)[22m[33m 57222[2mms[22m[39m
+   [31m❯[39m what is written [2m(7)[22m
+     [33m[2m✓[22m[39m each note in the folder of its notebook, with its picture, and exactly as it is[33m 1272[2mms[22m[39m
+     [33m[2m✓[22m[39m the places hold everything but the two settings of this computer[33m 2647[2mms[22m[39m
+     [33m[2m✓[22m[39m a second round writes nothing, and one changed note writes only itself[33m 2491[2mms[22m[39m
+     [33m[2m✓[22m[39m what is written while a round goes on is not forgotten[33m 1077[2mms[22m[39m
+[31m     [31m×[31m a long round lets the journal grow, and it goes into the library when nobody is there, also after a fault[39m[33m 30650[2mms[22m[39m
+     [33m[2m✓[22m[39m a picture that is gone or damaged in the library keeps nothing else back[33m 762[2mms[22m[39m
+     [33m[2m✓[22m[39m once a week the safety copy of the day[33m 1450[2mms[22m[39m
+   [32m✓[39m names in the folder [2m(5)[22m
+     [33m[2m✓[22m[39m two that look the same get two files[33m 1437[2mms[22m[39m
+     [33m[2m✓[22m[39m a renamed note: the new file, and the old one in the trash there[33m 1329[2mms[22m[39m
+     [33m[2m✓[22m[39m only the capitals or a joiner change: one file, never two and never none[33m 962[2mms[22m[39m
+     [33m[2m✓[22m[39m into the trash and back, and into another notebook[33m 1073[2mms[22m[39m
+     [33m[2m✓[22m[39m a renamed notebook takes its notes along, and its empty folder goes to the trash there[33m 1500[2mms[22m[39m
+   [32m✓[39m files that are not as Aven left them [2m(9)[22m
+     [33m[2m✓[22m[39m changed by someone else: it goes to the trash there, and is told once[33m 829[2mms[22m[39m
+     [33m[2m✓[22m[39m a file Aven did not write is neither written over nor moved[33m 825[2mms[22m[39m
+     [33m[2m✓[22m[39m a renamed note whose old file was changed by someone: that one is kept too[33m 614[2mms[22m[39m
+     [33m[2m✓[22m[39m one that was deleted there comes again with the next change[33m 920[2mms[22m[39m
+     [33m[2m✓[22m[39m one that cannot be read now (UNKNOWN) is neither written over nor moved: it waits[33m 985[2mms[22m[39m
+     [33m[2m✓[22m[39m one that cannot be read now (EIO) is neither written over nor moved: it waits[33m 1265[2mms[22m[39m
+     [33m[2m✓[22m[39m one that cannot be read now (EBUSY) is neither written over nor moved: it waits[33m 1101[2mms[22m[39m
+     [33m[2m✓[22m[39m one that never answers is given up, and nothing else is asked of that disk meanwhile[33m 547[2mms[22m[39m
+     [33m[2m✓[22m[39m after mending from an older safety copy the files that are the same are known again[33m 783[2mms[22m[39m
+   [32m✓[39m a disk that does not do as it is told [2m(3)[22m
+     [33m[2m✓[22m[39m a held file is tried again after a moment, and else in the next round[33m 983[2mms[22m[39m
+     [33m[2m✓[22m[39m a full disk ends the round, takes its half file away, and loses nothing[33m 884[2mms[22m[39m
+     [33m[2m✓[22m[39m a fault in one note keeps no other back, and is told[33m 833[2mms[22m[39m
+ [32m✓[39m test/search.test.ts [2m([22m[2m29 tests[22m[2m)[22m[33m 14642[2mms[22m[39m
+   [32m✓[39m why a note was found [2m(14)[22m
+     [33m[2m✓[22m[39m a word in the title is marked there[33m 389[2mms[22m[39m
+     [33m[2m✓[22m[39m a word in the middle of a long note comes with the words round it[33m 460[2mms[22m[39m
+     [33m[2m✓[22m[39m a word far down, and one across the end of what is read first, are found[33m 518[2mms[22m[39m
+     [33m[2m✓[22m[39m Hindi is marked a whole word at a time[33m 394[2mms[22m[39m
+     [33m[2m✓[22m[39m a letter with a nukta is found whether it came as one sign or as two[33m 411[2mms[22m[39m
+     [33m[2m✓[22m[39m a joined letter written with a joiner is not marked or cut in half[33m 489[2mms[22m[39m
+     [33m[2m✓[22m[39m a word read in a picture says so[33m 485[2mms[22m[39m
+     [33m[2m✓[22m[39m the words of the note come before those of a picture or a tag[33m 532[2mms[22m[39m
+     [33m[2m✓[22m[39m a title comes first, also before a note that says the word ten times[33m 486[2mms[22m[39m
+     [33m[2m✓[22m[39m a tag says which tag[33m 347[2mms[22m[39m
+     [33m[2m✓[22m[39m a quote sign in the typed words does no harm[33m 469[2mms[22m[39m
+     [33m[2m✓[22m[39m a note that holds the two marking signs itself cannot break the marks[33m 435[2mms[22m[39m
+     [33m[2m✓[22m[39m a letter the index takes for a plain one is still marked[33m 436[2mms[22m[39m
+     [33m[2m✓[22m[39m no found part where nothing was typed to be found[33m 427[2mms[22m[39m
+   [33m[2m✓[22m[39m a list of more notes than one question can name is still read whole[33m 1629[2mms[22m[39m
+   [32m✓[39m special words the search does not know [2m(4)[22m
+     [33m[2m✓[22m[39m are named, and looked for as written[33m 456[2mms[22m[39m
+     [33m[2m✓[22m[39m do not leave an old search finding nothing[33m 400[2mms[22m[39m
+     [33m[2m✓[22m[39m alone, bring nothing and not every note[33m 386[2mms[22m[39m
+     [33m[2m✓[22m[39m a special word still being typed finds nothing by itself[33m 472[2mms[22m[39m
+   [33m[2m✓[22m[39m names of tags and notebooks are compared in NFC[33m 458[2mms[22m[39m
+   [33m[2m✓[22m[39m a search narrowed by more words keeps them apart from a quote that was left open[33m 417[2mms[22m[39m
+   [32m✓[39m saved searches [2m(3)[22m
+     [33m[2m✓[22m[39m are kept, renamed, put in order, removed with a mark and brought back[33m 360[2mms[22m[39m
+     [33m[2m✓[22m[39m mending takes a search over as the damaged file has it, and no comment comes of it[33m 451[2mms[22m[39m
+     [33m[2m✓[22m[39m the old ones keep their words, and a removed one stays removed when the old notes come again[33m 362[2mms[22m[39m
+   [33m[2m✓[22m[39m searching, and keeping searches, changes no note, time, revision or version[33m 565[2mms[22m[39m
+   [33m[2m✓[22m[39m a library of the version before loses the two signs from its search index, and nothing else[33m 1190[2mms[22m[39m
+   [32m✓[39m the cut and the marks by themselves [2m(3)[22m
+     [33m[2m✓[22m[39m cuts only between whole letters, also with no space anywhere[33m 488[2mms[22m[39m
+     [33m[2m✓[22m[39m widens a mark to the word, and joins marks that meet[33m 368[2mms[22m[39m
+     [33m[2m✓[22m[39m finds as the index does: at the beginning of a word, a phrase whole, whatever stands between[33m 358[2mms[22m[39m
+ [32m✓[39m test/drivePlace.test.ts [2m([22m[2m22 tests[22m[2m | [22m[33m2 skipped[39m[2m)[22m[33m 11894[2mms[22m[39m
+   [32m✓[39m refused [2m(5)[22m
+     [33m[2m✓[22m[39m the folder of the old Aven, by its name, and all that is in it[33m 542[2mms[22m[39m
+     [33m[2m✓[22m[39m and by what it holds, whatever it is called[33m 430[2mms[22m[39m
+     [33m[2m✓[22m[39m a copy itself and all in it, also one with another name[33m 822[2mms[22m[39m
+     [33m[2m✓[22m[39m Aven's own folder and that of the old Aven's library[33m 403[2mms[22m[39m
+   [32m✓[39m a folder "Aven Library" that is there already [2m(2)[22m
+     [33m[2m✓[22m[39m is not used when it is the old folder under a new name: not one byte is made in it[33m 494[2mms[22m[39m
+   [32m✓[39m finding Google Drive [2m(4)[22m
+     [33m[2m✓[22m[39m a drive that hangs is asked once: looking again and again holds no more threads[33m 422[2mms[22m[39m
+     [33m[2m✓[22m[39m only looks[33m 436[2mms[22m[39m
+     [33m[2m✓[22m[39m looks at every letter of Windows but the first three[33m 383[2mms[22m[39m
+     [33m[2m✓[22m[39m knows whether a folder goes to the internet[33m 379[2mms[22m[39m
+   [32m✓[39m choosing [2m(11)[22m
+     [33m[2m✓[22m[39m off until it is switched on, also in a library made by the version before[33m 1247[2mms[22m[39m
+     [33m[2m✓[22m[39m opens the dialog at Google Drive; cancelled, nothing is there and nothing is on[33m 431[2mms[22m[39m
+     [33m[2m✓[22m[39m the old folder is refused, and the one above it is offered and works[33m 599[2mms[22m[39m
+     [33m[2m✓[22m[39m a stick is fine, and it is said that it stays here[33m 427[2mms[22m[39m
+     [33m[2m✓[22m[39m "Aven Library" itself is refused, and the folder it lies in goes on with it[33m 495[2mms[22m[39m
+     [33m[2m✓[22m[39m the library of another computer is not touched[33m 1186[2mms[22m[39m
+     [33m[2m✓[22m[39m notes with no word of whose they are are not written over[33m 467[2mms[22m[39m
+     [33m[2m✓[22m[39m its own copy, written last by another computer, only when one is sure[33m 696[2mms[22m[39m
+     [33m[2m✓[22m[39m off and on again: the same folder, and nothing is written twice[33m 1046[2mms[22m[39m
+     [33m[2m✓[22m[39m a place that cannot be written to is told, and the copy stays off[33m 448[2mms[22m[39m
+     [33m[2m✓[22m[39m a file that only says "Aven Library" cannot be opened as the copy[33m 539[2mms[22m[39m
+ [32m✓[39m test/oldAgain.test.ts [2m([22m[2m12 tests[22m[2m)[22m[33m 18649[2mms[22m[39m
+   [32m✓[39m beside the notes [2m(4)[22m
+     [33m[2m✓[22m[39m notebooks, spaces, searches and pads find their place[33m 709[2mms[22m[39m
+     [33m[2m✓[22m[39m a key never comes along, not even into legacy or the report[33m 631[2mms[22m[39m
+     [33m[2m✓[22m[39m what was changed here stays: a notebook that was removed, a pad, a task[33m 949[2mms[22m[39m
+     [33m[2m✓[22m[39m a task that was typed over, given a day or removed here stays so, and no row goes[33m 887[2mms[22m[39m
+   [32m✓[39m again [2m(8)[22m
+     [33m[2m✓[22m[39m gives the same library, and not even one more safety copy[33m 950[2mms[22m[39m
+     [33m[2m✓[22m[39m changed there, not here: the new text goes over the old one, which stays in History[33m 1208[2mms[22m[39m
+     [33m[2m✓[22m[39m changed here, not there: nothing happens[33m 916[2mms[22m[39m
+     [33m[2m✓[22m[39m changed in both: the old one stands beside mine, with its comments[33m 1301[2mms[22m[39m
+     [33m[2m✓[22m[39m only pinned there since: no second note, although the text was changed here[33m 1076[2mms[22m[39m
+     [33m[2m✓[22m[39m a drawing that was drawn on since is shown anew, and another one that looked the same is left alone[33m 1043[2mms[22m[39m
+     [33m[2m✓[22m[39m a picture that was missing and is found later is put in its place, in a note changed here too[33m 1159[2mms[22m[39m
+     [33m[2m✓[22m[39m stopped after any step and gone on with, it ends the same as in one go[33m 7817[2mms[22m[39m
+ [32m✓[39m test/oldInk.test.ts [2m([22m[2m17 tests[22m[2m)[22m[33m 11188[2mms[22m[39m
+   [32m✓[39m old pen marks [2m(17)[22m
+     [33m[2m✓[22m[39m stand on their words; the time stays, the note before is in History, the strokes are as they were[33m 616[2mms[22m[39m
+     [33m[2m✓[22m[39m are placed once, and nothing comes twice[33m 523[2mms[22m[39m
+     [33m[2m✓[22m[39m that are not sure are shown as pictures, and the words stay as they are[33m 635[2mms[22m[39m
+     [33m[2m✓[22m[39m on a note changed here give it pictures only, once[33m 589[2mms[22m[39m
+     [33m[2m✓[22m[39m placed and then written in are left alone[33m 709[2mms[22m[39m
+     [33m[2m✓[22m[39m placed again give the same note, and write nothing[33m 602[2mms[22m[39m
+     [33m[2m✓[22m[39m are placed anew when the old note was written in since[33m 591[2mms[22m[39m
+     [33m[2m✓[22m[39m drawn on since, with the same words, are placed from the note without marks[33m 724[2mms[22m[39m
+     [33m[2m✓[22m[39m do not lose a picture that came later[33m 825[2mms[22m[39m
+     [33m[2m✓[22m[39m never change a letter, whatever the page answers[33m 670[2mms[22m[39m
+     [33m[2m✓[22m[39m placed while someone writes in the note never go over the new words[33m 627[2mms[22m[39m
+     [33m[2m✓[22m[39m of one note that cannot be read do not hold up the others[33m 744[2mms[22m[39m
+     [33m[2m✓[22m[39m of the note that is open come last[33m 844[2mms[22m[39m
+     [33m[2m✓[22m[39m go on where they were stopped[33m 694[2mms[22m[39m
+     [33m[2m✓[22m[39m without a place are shown beside those that have one[33m 705[2mms[22m[39m
+     [33m[2m✓[22m[39m keep an older text of the very same moment[33m 557[2mms[22m[39m
+     [33m[2m✓[22m[39m with no stroke in them change nothing[33m 530[2mms[22m[39m
+ [32m✓[39m test/safety.test.ts [2m([22m[2m18 tests[22m[2m)[22m[33m 74826[2mms[22m[39m
+   [32m✓[39m why something failed [2m(3)[22m
+     [33m[2m✓[22m[39m knows the errors SQLite itself gives[33m 1619[2mms[22m[39m
+     [33m[2m✓[22m[39m a full disk is called full, and leaves the note as it was[33m 414[2mms[22m[39m
+   [32m✓[39m a library that is damaged [2m(7)[22m
+     [33m[2m✓[22m[39m with its middle wiped out gives back every note, from the file or the copy[33m 13356[2mms[22m[39m
+     [33m[2m✓[22m[39m whose list of tables is wiped out still gives back what was written after the copy[33m 14859[2mms[22m[39m
+     [33m[2m✓[22m[39m counts right when the damaged file can still be read whole[33m 14260[2mms[22m[39m
+     [33m[2m✓[22m[39m that is no database at all is mended from the copy, and says what could not be had[33m 1534[2mms[22m[39m
+     [33m[2m✓[22m[39m whose -wal file is lost does not come up as an empty library[33m 963[2mms[22m[39m
+     [33m[2m✓[22m[39m that is gone or emptied is never answered with a new, empty one[33m 1210[2mms[22m[39m
+     [33m[2m✓[22m[39m with no safety copy gives back what can still be read[33m 11661[2mms[22m[39m
+   [32m✓[39m a library that cannot be opened for another reason [2m(3)[22m
+     [33m[2m✓[22m[39m from a newer Aven is left exactly as it was[33m 1290[2mms[22m[39m
+     [33m[2m✓[22m[39m held by another program is not called damaged, and cannot be "mended"[33m 4396[2mms[22m[39m
+     [33m[2m✓[22m[39m is looked through after a stop, and not after a clean close[33m 1201[2mms[22m[39m
+   [32m✓[39m safety copies [2m(5)[22m
+     [33m[2m✓[22m[39m a copy made by an older version opens, and mends[33m 2315[2mms[22m[39m
+     [33m[2m✓[22m[39m a damaged copy is not offered, and is shown as one that cannot be opened[33m 1325[2mms[22m[39m
+     [33m[2m✓[22m[39m can be looked into without being changed, and gives a note back[33m 1552[2mms[22m[39m
+     [33m[2m✓[22m[39m is not replaced by a copy of the same day that has fewer notes: today's is kept too[33m 1988[2mms[22m[39m
+     [33m[2m✓[22m[39m gives a note back under its own id when that note is gone[33m 880[2mms[22m[39m
+ [32m✓[39m test/paste.test.ts [2m([22m[2m14 tests[22m[2m)[22m[32m 181[2mms[22m[39m
+ [32m✓[39m test/markdown.test.ts [2m([22m[2m13 tests[22m[2m)[22m[33m 4580[2mms[22m[39m
+   [32m✓[39m no word is lost [2m(3)[22m
+     [33m[2m✓[22m[39m the study notes[33m 1075[2mms[22m[39m
+     [33m[2m✓[22m[39m 2,000 random notes, letter by letter, with every sign that means something[33m 2747[2mms[22m[39m
+   [32m✓[39m how it reads [2m(7)[22m
+     [33m[2m✓[22m[39m what is written with signs is read as such, whatever stands beside it[33m 368[2mms[22m[39m
+     [33m[2m✓[22m[39m pictures, drawings, files and links lead to their places, and nothing is fetched[33m 320[2mms[22m[39m
+ [32m✓[39m test/joiners.test.ts [2m([22m[2m11 tests[22m[2m)[22m[33m 6355[2mms[22m[39m
+   [32m✓[39m in the library [2m(4)[22m
+     [33m[2m✓[22m[39m each way of writing finds every other, marked whole as the note has it[33m 552[2mms[22m[39m
+     [33m[2m✓[22m[39m far down in a long note, in a title, a picture, a tag and a notebook[33m 712[2mms[22m[39m
+     [33m[2m✓[22m[39m after a figure too, where the index and the marks once did not agree[33m 430[2mms[22m[39m
+     [33m[2m✓[22m[39m no note loses a joiner by it[33m 434[2mms[22m[39m
+   [32m✓[39m a library of an earlier version [2m(2)[22m
+     [33m[2m✓[22m[39m 2 keeps every note, version, old record and old word, behind a safety copy that opens[33m 1985[2mms[22m[39m
+     [33m[2m✓[22m[39m 4 keeps every note, version, old record and old word, behind a safety copy that opens[33m 2198[2mms[22m[39m
+ [32m✓[39m test/driveAgain.test.ts [2m([22m[2m9 tests[22m[2m)[22m[33m 14087[2mms[22m[39m
+   [32m✓[39m back in a folder that was used before [2m(5)[22m
+     [33m[2m✓[22m[39m nothing changed meanwhile: nothing is written but the word of when, nothing moved[33m 2536[2mms[22m[39m
+     [33m[2m✓[22m[39m changed, renamed, moved, put into the trash meanwhile: one file for each note, the old ones in the trash there, and nobody is blamed[33m 1860[2mms[22m[39m
+     [33m[2m✓[22m[39m one from before that cannot be read now is not moved: it waits[33m 1027[2mms[22m[39m
+     [33m[2m✓[22m[39m a note there that is newer than here, or not here at all, is never written over[33m 1858[2mms[22m[39m
+     [33m[2m✓[22m[39m a file that cannot be read now ends it before anything is written; the next time it goes on[33m 1042[2mms[22m[39m
+   [32m✓[39m write everything again [2m(4)[22m
+     [33m[2m✓[22m[39m writes only what differs, and keeps what someone else had made of it[33m 2869[2mms[22m[39m
+     [33m[2m✓[22m[39m broken off, it begins again[33m 962[2mms[22m[39m
+     [33m[2m✓[22m[39m while one file cannot be read, the others are not read again in every round[33m 1222[2mms[22m[39m
+     [33m[2m✓[22m[39m the rows of files that stand in no note are in the copy too[33m 710[2mms[22m[39m
+ [32m✓[39m test/files.test.ts [2m([22m[2m9 tests[22m[2m)[22m[33m 723[2mms[22m[39m
+   [32m✓[39m getting a web picture [2m(2)[22m
+     [33m[2m✓[22m[39m says why one did not come[33m 407[2mms[22m[39m
+ [32m✓[39m test/driveBack.test.ts [2m([22m[2m12 tests[22m[2m)[22m[33m 80864[2mms[22m[39m
+   [32m✓[39m there and back [2m(6)[22m
+     [33m[2m✓[22m[39m with the copy of the library: every row of every table[33m 10250[2mms[22m[39m
+     [33m[2m✓[22m[39m without it: all but the older texts and the old records[33m 9248[2mms[22m[39m
+     [33m[2m✓[22m[39m what was written after the copy of the library is the later one, and its text of that day is in the history[33m 10595[2mms[22m[39m
+     [33m[2m✓[22m[39m an older copy of the library with newer notes beside it: every note has its newest words in itself[33m 11472[2mms[22m[39m
+     [33m[2m✓[22m[39m a second time adds nothing: no row, no version, no file, no safety copy[33m 9053[2mms[22m[39m
+     [33m[2m✓[22m[39m then the copy goes on in the same folder, and nothing goes to the trash there[33m 10082[2mms[22m[39m
+   [33m[2m✓[22m[39m an older library meets its own copy: the copy waits, bringing back takes the newer notes, and then it goes on[33m 2170[2mms[22m[39m
+   [32m✓[39m into a library that is in use [2m(5)[22m
+     [33m[2m✓[22m[39m adds what is not here, keeps the later text and the other in the history, and removes nothing[33m 3296[2mms[22m[39m
+     [33m[2m✓[22m[39m a text that is in the history here already is not kept twice[33m 1671[2mms[22m[39m
+     [33m[2m✓[22m[39m nor when it was packed by another version of the packing[33m 1589[2mms[22m[39m
+     [33m[2m✓[22m[39m two different texts of the same moment: the one here stays, and none is lost[33m 1394[2mms[22m[39m
+     [33m[2m✓[22m[39m the copy of the library is never put over notes, though it is there[33m 10042[2mms[22m[39m
+ [32m✓[39m test/aside.test.ts [2m([22m[2m13 tests[22m[2m)[22m[33m 6609[2mms[22m[39m
+   [32m✓[39m when something else fails first [2m(6)[22m
+     [33m[2m✓[22m[39m the library is closed also when the look folder cannot be removed, and Aven starts[33m 377[2mms[22m[39m
+     [33m[2m✓[22m[39m a change that could not be taken back never swallows the next save[33m 423[2mms[22m[39m
+     [33m[2m✓[22m[39m a new note that was not answered can be made again[33m 411[2mms[22m[39m
+     [33m[2m✓[22m[39m a task or a setting is written whole or not at all[33m 415[2mms[22m[39m
+     [33m[2m✓[22m[39m a picture that was cut off is put right when it is added again[33m 473[2mms[22m[39m
+     [33m[2m✓[22m[39m a safety copy that fails leaves nothing behind that takes room[33m 538[2mms[22m[39m
+   [32m✓[39m words kept aside [2m(7)[22m
+     [33m[2m✓[22m[39m come back as a new note beside the old one, once[33m 661[2mms[22m[39m
+     [33m[2m✓[22m[39m that cannot be put away never make a save look failed[33m 473[2mms[22m[39m
+     [33m[2m✓[22m[39m of two runs all come back, not only the newest[33m 701[2mms[22m[39m
+     [33m[2m✓[22m[39m kept twice in one run come back once, with the newest words[33m 579[2mms[22m[39m
+     [33m[2m✓[22m[39m whose file cannot be put away make one note, not one more at every start[33m 640[2mms[22m[39m
+     [33m[2m✓[22m[39m do not come back when they were saved after all[33m 512[2mms[22m[39m
+     [33m[2m✓[22m[39m are never written under a name that is not an id[33m 406[2mms[22m[39m
+ [32m✓[39m test/legacy.test.ts [2m([22m[2m36 tests[22m[2m)[22m[33m 562[2mms[22m[39m
+   [32m✓[39m no word is ever lost [2m(2)[22m
+     [33m[2m✓[22m[39m a very long line is read in a straight line of time[33m 309[2mms[22m[39m
+ [32m✓[39m test/settle.test.ts [2m([22m[2m8 tests[22m[2m)[22m[33m 2812[2mms[22m[39m
+   [32m✓[39m where old pen marks belong [2m(8)[22m
+     [33m[2m✓[22m[39m puts what an uneven hand drew on the right words, or says that it is not sure[33m 2446[2mms[22m[39m
+ [32m✓[39m test/driveBackCut.test.ts [2m([22m[2m10 tests[22m[2m)[22m[33m 86277[2mms[22m[39m
+   [32m✓[39m what cannot be read [2m(7)[22m
+     [33m[2m✓[22m[39m now, as while the computer is offline: it is counted, and comes the next time[33m 9570[2mms[22m[39m
+     [33m[2m✓[22m[39m the list of notebooks, into a new library: nothing is written, and it can be tried again[33m 10183[2mms[22m[39m
+     [33m[2m✓[22m[39m the list of notebooks, into a library in use: they come with their names, and where they stand the next time[33m 1605[2mms[22m[39m
+     [33m[2m✓[22m[39m the copy of the library not now: the notes come, and the older texts the next time[33m 10988[2mms[22m[39m
+     [33m[2m✓[22m[39m never: damaged files are counted, all else comes, and the copy of the library fills in[33m 9695[2mms[22m[39m
+     [33m[2m✓[22m[39m a damaged copy of the library, or one of a later Aven, is not taken[33m 2170[2mms[22m[39m
+     [33m[2m✓[22m[39m a folder with no copy in it, the old Aven, a later Aven[33m 1142[2mms[22m[39m
+   [32m✓[39m stopped, or cut off [2m(2)[22m
+     [33m[2m✓[22m[39m after any step: what came is whole, and the next time it goes on to the same library[33m 28869[2mms[22m[39m
+     [33m[2m✓[22m[39m words typed while it goes on are not lost[33m 10466[2mms[22m[39m
+   [33m[2m✓[22m[39m a note of another shape: the pictures come before it, so that it never shows a gap[33m 1588[2mms[22m[39m
+ [32m✓[39m test/drivePower.test.ts [2m([22m[2m7 tests[22m[2m)[22m[33m 54412[2mms[22m[39m
+   [32m✓[39m the power goes after any file [2m(2)[22m
+     [33m[2m✓[22m[39m a first copy[33m 15076[2mms[22m[39m
+     [33m[2m✓[22m[39m a later one, with a new title, a note in the trash and a notebook of another name[33m 25824[2mms[22m[39m
+   [33m[2m✓[22m[39m no file gets its name before the library has it on the disk that it is coming[33m 2264[2mms[22m[39m
+   [32m✓[39m what a fault leaves behind [2m(4)[22m
+     [33m[2m✓[22m[39m half a file that nobody knows any more is put aside, and nobody is told of a stranger[33m 4304[2mms[22m[39m
+     [33m[2m✓[22m[39m a file that fails while it is written leaves nothing[33m 1349[2mms[22m[39m
+     [33m[2m✓[22m[39m the word of whose folder it is follows again, but not over one that was changed[33m 4445[2mms[22m[39m
+     [33m[2m✓[22m[39m a journal that cannot be reached keeps the file waiting, and it comes the next time[33m 1149[2mms[22m[39m
+ [32m✓[39m test/find.test.ts [2m([22m[2m13 tests[22m[2m)[22m[32m 22[2mms[22m[39m
+ [32m✓[39m test/driveNames.test.ts [2m([22m[2m9 tests[22m[2m)[22m[33m 733[2mms[22m[39m
+   [32m✓[39m names [2m(7)[22m
+     [33m[2m✓[22m[39m 20,000 random titles all give a name that Windows takes[33m 638[2mms[22m[39m
+ [32m✓[39m test/days.test.ts [2m([22m[2m59 tests[22m[2m)[22m[32m 13[2mms[22m[39m
+ [32m✓[39m test/driveFolder.test.ts [2m([22m[2m6 tests[22m[2m)[22m[33m 6283[2mms[22m[39m
+   [32m✓[39m on this computer [2m(2)[22m
+     [33m[2m✓[22m[39m the longest path there can be, in English and in Hindi, into the trash too[33m 585[2mms[22m[39m
+     [33m[2m✓[22m[39m a file held open by another program waits, and is not hurt[33m 2073[2mms[22m[39m
+   [32m✓[39m the folder [2m(4)[22m
+     [33m[2m✓[22m[39m is not there: nothing is written and nothing made; back again, all goes on[33m 1075[2mms[22m[39m
+     [33m[2m✓[22m[39m goes in the middle of a round: it is never made anew in the wrong place[33m 1063[2mms[22m[39m
+     [33m[2m✓[22m[39m of another library, or with no word of whose it is: not one byte[33m 488[2mms[22m[39m
+     [33m[2m✓[22m[39m is made only where one asks for it, and never in the folder of the old Aven[33m 996[2mms[22m[39m
+ [32m✓[39m test/oldPlaces.test.ts [2m([22m[2m8 tests[22m[2m)[22m[33m 7661[2mms[22m[39m
+   [32m✓[39m bringing in again, after things were put in order here [2m(8)[22m
+     [33m[2m✓[22m[39m a tag taken off a note here stays off it, and one put on it there since comes[33m 775[2mms[22m[39m
+     [33m[2m✓[22m[39m a tag put on in the old Aven comes also when no word was changed there[33m 915[2mms[22m[39m
+     [33m[2m✓[22m[39m a renamed tag does not come back: not on changed notes, not with new ones, not inside it[33m 870[2mms[22m[39m
+     [33m[2m✓[22m[39m a deleted tag does not come back, unless the person made it again or took the deletion back[33m 1406[2mms[22m[39m
+     [33m[2m✓[22m[39m a renaming that was taken back is forgotten[33m 896[2mms[22m[39m
+     [33m[2m✓[22m[39m names that lead into themselves or round in a circle come to an end[33m 916[2mms[22m[39m
+     [33m[2m✓[22m[39m a note moved, trashed or unpinned here stays so, with the new words in it[33m 949[2mms[22m[39m
+     [33m[2m✓[22m[39m if both sides wrote in it, the old one stands beside it: in the same notebook, with the same tags[33m 932[2mms[22m[39m
+ [32m✓[39m test/saver.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 15[2mms[22m[39m
+ [32m✓[39m test/tidy.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 21[2mms[22m[39m
+ [32m✓[39m test/copied.test.ts [2m([22m[2m3 tests[22m[2m)[22m[33m 3530[2mms[22m[39m
+   [33m[2m✓[22m[39m a library of the version before: every row of every table as it was, and the safety copy made first[33m 2544[2mms[22m[39m
+   [33m[2m✓[22m[39m a row of the outbox goes only if nothing newer came[33m 510[2mms[22m[39m
+   [33m[2m✓[22m[39m a new name leaves the old file to be put away, and wakes the notes that link there[33m 475[2mms[22m[39m
+ [32m✓[39m test/driveClock.test.ts [2m([22m[2m8 tests[22m[2m)[22m[33m 12776[2mms[22m[39m
+   [32m✓[39m when [2m(5)[22m
+     [33m[2m✓[22m[39m a moment after the last change, and not while one is typing[33m 1147[2mms[22m[39m
+     [33m[2m✓[22m[39m at the latest some time after the first change, also while one goes on typing[33m 1398[2mms[22m[39m
+     [33m[2m✓[22m[39m what was changed without a press is found by itself[33m 1731[2mms[22m[39m
+     [33m[2m✓[22m[39m switched off it writes nothing, and off in the middle it stops[33m 1277[2mms[22m[39m
+     [33m[2m✓[22m[39m closing in the middle of it is no error[33m 999[2mms[22m[39m
+   [32m✓[39m when it cannot [2m(2)[22m
+     [33m[2m✓[22m[39m the folder is not there: it waits and looks, and goes on when it is back[33m 4655[2mms[22m[39m
+     [33m[2m✓[22m[39m the disk is full: it stops, says so, and tries again[33m 1051[2mms[22m[39m
+   [33m[2m✓[22m[39m the words for it[33m 517[2mms[22m[39m
+ [32m✓[39m test/answers.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 16[2mms[22m[39m
+ [32m✓[39m test/links.test.ts [2m([22m[2m4 tests[22m[2m)[22m[33m 1406[2mms[22m[39m
+   [32m✓[39m links between notes [2m(4)[22m
+     [33m[2m✓[22m[39m offers notes by name: named just so first, then beginning so, then holding it; never itself[32m 300[2mms[22m[39m
+     [33m[2m✓[22m[39m offers eight at most, and finds Hindi written in two ways[33m 336[2mms[22m[39m
+     [33m[2m✓[22m[39m tells the name of today and whether it is in the trash; an unknown id has no answer[33m 387[2mms[22m[39m
+     [33m[2m✓[22m[39m lists what points at a note with the words round the link, and follows a new name[33m 382[2mms[22m[39m
+ [32m✓[39m test/driveMended.test.ts [2m([22m[2m1 test[22m[2m)[22m[33m 2161[2mms[22m[39m
+   [33m[2m✓[22m[39m the newer notes in the copy stay there until they are brought back, and nobody is told of a stranger[33m 2160[2mms[22m[39m
+ [32m✓[39m test/numerals.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+ [32m✓[39m test/comments.test.ts [2m([22m[2m3 tests[22m[2m)[22m[33m 995[2mms[22m[39m
+   [32m✓[39m comments [2m(3)[22m
+     [33m[2m✓[22m[39m are made, edited and finished, and change no note[33m 358[2mms[22m[39m
+     [33m[2m✓[22m[39m refuses one with no words, one for no note, and one written over another note’s[33m 312[2mms[22m[39m
+     [33m[2m✓[22m[39m that are newer in the damaged library are kept by mending, and one with no words is not[33m 323[2mms[22m[39m
+ [32m✓[39m test/clusters.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 72[2mms[22m[39m
+ [32m✓[39m test/savers.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32m✓[39m test/folds.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+ [32m✓[39m test/drawing.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [2m[90m↓[39m[22m test/realNotes.test.ts [2m([22m[2m1 test[22m[2m | [22m[33m1 skipped[39m[2m)[22m
+ [32m✓[39m test/names.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 17[2mms[22m[39m
+ [32m✓[39m test/lend.test.ts [2m([22m[2m6 tests[22m[2m)[22m[33m 85591[2mms[22m[39m
+   [32m✓[39m a list of tables that is lent [2m(5)[22m
+     [33m[2m✓[22m[39m by a copy made before migration 2, to a library made after it, loses no column[33m 20124[2mms[22m[39m
+     [33m[2m✓[22m[39m is never one whose tables lie elsewhere: the copy made just before an update[33m 29313[2mms[22m[39m
+     [33m[2m✓[22m[39m comes from a new library when there is no safety copy at all[33m 16927[2mms[22m[39m
+     [33m[2m✓[22m[39m leaves out a table that came later, and lies where nobody knows[33m 17620[2mms[22m[39m
+     [33m[2m✓[22m[39m fits a file that has part of its newest writing still in the -wal[33m 1057[2mms[22m[39m
+   [32m✓[39m migration 2 [2m(1)[22m
+     [33m[2m✓[22m[39m opens a library made before it, keeps what is there, and makes a copy first[33m 548[2mms[22m[39m
+ [32m✓[39m test/driveKilled.test.ts [2m([22m[2m8 tests[22m[2m)[22m[33m 80075[2mms[22m[39m
+   [32m✓[39m a first copy [2m(4)[22m
+     [33m[2m✓[22m[39m killed at each write, 1 of 4[33m 20348[2mms[22m[39m
+     [33m[2m✓[22m[39m killed at each write, 2 of 4[33m 8778[2mms[22m[39m
+     [33m[2m✓[22m[39m killed at each write, 3 of 4[33m 7197[2mms[22m[39m
+     [33m[2m✓[22m[39m killed at each write, 4 of 4[33m 7052[2mms[22m[39m
+   [32m✓[39m a later one [2m(4)[22m
+     [33m[2m✓[22m[39m killed at each write, 1 of 4[33m 12377[2mms[22m[39m
+     [33m[2m✓[22m[39m killed at each write, 2 of 4[33m 7478[2mms[22m[39m
+     [33m[2m✓[22m[39m killed at each write, 3 of 4[33m 7594[2mms[22m[39m
+     [33m[2m✓[22m[39m killed at each write, 4 of 4[33m 6866[2mms[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 1 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m test/drive.test.ts[2m > [22mwhat is written[2m > [22ma long round lets the journal grow, and it goes into the library when nobody is there, also after a fault
+[31m[1mTestTimeoutError[22m: Test timed out in 30000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".[39m
+[36m [2m❯[22m test/drive.test.ts:[2m125:3[22m[39m
+    [90m123|[39m   })[33m;[39m
+    [90m124|[39m
+    [90m125|[39m   it('a long round lets the journal grow, and it goes into the library…
+    [90m   |[39m   [31m^[39m
+    [90m126|[39m     for (let i = 0; i < 101; i += 1) kit.lib.createNote({ title: `N${i…
+    [90m127|[39m     const pages = () => Object.values(kit.lib.db.prepare('PRAGMA wal_a…
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m41 passed[39m[22m[2m | [22m[33m1 skipped[39m[90m (43)[39m
+[2m      Tests [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m521 passed[39m[22m[2m | [22m[33m3 skipped[39m[90m (525)[39m
+[2m   Start at [22m 16:29:57
+[2m   Duration [22m 286.86s[2m (tests 99%)[22m
+
+
+::error file=D%3A/a/aven-2/aven-2/test/drive.test.ts,title=test/drive.test.ts > what is written > a long round lets the journal grow%2C and it goes into the library when nobody is there%2C also after a fault,line=125,column=3::TestTimeoutError: Test timed out in 30000ms.%0AIf this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".%0A ❯ test/drive.test.ts:125:3%0A%0A
+asked for 1360 px, the page has 1360
+took the screen: white
+asked for 1360 px, the page has 1360
+asked for 1360 px, the page has 1360
+asked for 1360 px, the page has 1360
+asked for 1360 px, the page has 1360
+asked for 1360 px, the page has 1360
+asked for 1360 px, the page has 1360
+asked for 1360 px, the page has 1360
+asked for 1360 px, the page has 1360
+asked for 1360 px, the page has 1360
+asked for 1360 px, the page has 1360
+asked for 1360 px, the page has 1360
+asked for 1360 px, the page has 1360
+asked for 1360 px, the page has 1360
+asked for 1360 px, the page has 1360
+asked for 1360 px, the page has 1360
+asked for 1360 px, the page has 1360
+asked for 1360 px, the page has 1360
+asked for 683 px, the page has 683
+asked for 1360 px, the page has 1360
+asked for 683 px, the page has 683
+asked for 1360 px, the page has 1360
+asked for 683 px, the page has 683
+asked for 1360 px, the page has 1360
+asked for 683 px, the page has 683
+asked for 1360 px, the page has 1360
+asked for 683 px, the page has 683
+asked for 1360 px, the page has 1360
+asked for 683 px, the page has 683
+asked for 1360 px, the page has 1360
+asked for 683 px, the page has 683
+asked for 1360 px, the page has 1360
+asked for 1360 px, the page has 1360
+asked for 1360 px, the page has 1360
+took the screen: paper
+asked for 1360 px, the page has 1360
+asked for 683 px, the page has 683
+asked for 1360 px, the page has 1360
+asked for 683 px, the page has 683
+asked for 1360 px, the page has 1360
+asked for 683 px, the page has 683
+asked for 1360 px, the page has 1360
+asked for 1360 px, the page has 1360
+asked for 1360 px, the page has 1360
+took the screen: dark
+asked for 1360 px, the page has 1360
+asked for 1360 px, the page has 1360
+asked for 1360 px, the page has 1360
+asked for 1360 px, the page has 1360
+asked for 1360 px, the page has 1360
+asked for 1360 px, the page has 1360
+asked for 1360 px, the page has 1360
+asked for 1360 px, the page has 1360
+asked for 1360 px, the page has 1360
+asked for 1360 px, the page has 1360
+asked for 1360 px, the page has 1360
+asked for 1360 px, the page has 1360
+asked for 1360 px, the page has 1360
+asked for 1360 px, the page has 1360
+asked for 1360 px, the page has 1360
+asked for 1360 px, the page has 1360
+asked for 1360 px, the page has 1360
+asked for 683 px, the page has 683
+asked for 1360 px, the page has 1360
+asked for 683 px, the page has 683
+asked for 1360 px, the page has 1360
+asked for 683 px, the page has 683
+asked for 1360 px, the page has 1360
+asked for 683 px, the page has 683
+asked for 1360 px, the page has 1360
+asked for 683 px, the page has 683
+asked for 1360 px, the page has 1360
+asked for 683 px, the page has 683
+asked for 1360 px, the page has 1360
+asked for 683 px, the page has 683
+asked for 1360 px, the page has 1360
+asked for 1360 px, the page has 1360
