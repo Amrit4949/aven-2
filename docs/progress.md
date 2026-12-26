@@ -22,6 +22,7 @@ Phase 12, recording: "Do phase 12. Read `docs/phases/12-voice.md`." Phase 11 is 
 - A duplicate of a note starts with its headings folded as the note itself says, not as they were folded here.
 - A link cannot stand in the visible line of a hidden answer: that line holds words only (phase 05).
 - Words are lit after `Ctrl+K`, not after the filter of the list (phase 05).
+- **Two quick tests come near their 30 s on GitHub's Windows** and pass it now and then: `lend.test.ts` (phase 1) and `driveBackCut.test.ts` (phase 10); red in 2 of the 6 Windows runs of phase 11. A single test takes about 20 s there and 0.4 s on Linux. Not known: what of it waits so often for the disk. If it is the mending of a damaged library, the owner would wait too (review of phase 11).
 - Comments cannot be put on cells chosen in a table, nor on a picture: no button is shown then, and the key does nothing (phase 05).
 
 ## Review of phase 11 (26 December 2026)
@@ -50,9 +51,13 @@ Phase 12, recording: "Do phase 12. Read `docs/phases/12-voice.md`." Phase 11 is 
 - A note of 60 KB with the box open: a typed letter takes 1 ms as without it, 3.3 ms at most; no moment longer than 50 ms.
 - `realHelper.mjs` on made-up notes: all good.
 - **Run 51971140253 (4ee149b): Linux green. Windows red in `helperLock.mjs` only,** new in this review: the password for the second person was too long for `net user`. Before it every line of `helperKey.mjs` was good there.
+- **Run 51975991707 (84d9ee5): Windows red in one old quick test,** `lend.test.ts` "the copy made just before an update": over its 30 s (30.5 s, 20.1 s the run before, 0.4 s here). Nothing of this phase is in it and it was not changed; no app part was run after it. See "Open points".
 - Looked at in White, Paper and Dark, at 1360 and 683 px: the first-time box, an answer, Settings.
 
-**The owner's real notes:** `realHelper.mjs` is to be run again by the owner's session: the box and what is sent about pictures changed. The other seven go through nothing that changed.
+**The owner's real notes,** by the owner's session at 84d9ee5 (Linux), numbers only: all eight all good, each the same as at d1c6946 line for line except times. The folder is the same to the byte, no scratch folder was left, and no output holds a word of a title, a file name or a head.
+
+- `realHelper.mjs`: 9 live notes, 70 questions to the small server, 0 addresses asked of anything else, 0 errors. In all 9 what was sent was exactly what one reads, with the title, and the box counted right; for a chosen block exactly the block. Insert below, and Replace where offered, then one undo: the same to the letter. No letter lost, in an answer like the note's own (all 9) and in questions (the 8 notes with enough sentences).
+- `realPaste`, `realAnswers`, `realInk`, `realPictures`, `realSearch`, `realTasks`, `realDrive`: all good.
 
 **Not proven.** As the entry below says: the real service, the answers, the key of the real old Aven, Windows' own Hindi input while an answer grows.
 
