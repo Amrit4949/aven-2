@@ -216,6 +216,55 @@ check(
   readdirSync(path.join(one, 'Library', 'backups')).filter((n) => n.startsWith('before-bringing')).length === 1,
 );
 await page.keyboard.press('Escape');
+
+// ---- letters typed in the moment in which it ends --------------------------------------------------
+// The window reads the open note anew then. The library answers late here, as on a slow disk, so that letters surely
+// fall between the reading and the showing.
+await app.evaluate(({ ipcMain }) => {
+  const plain = ipcMain._invokeHandlers.get('library');
+  ipcMain._invokeHandlers.set('library', async (event, ...args) => {
+    const answer = await plain(event, ...args);
+    if (args[0] === 'readNote') await new Promise((done) => setTimeout(done, 400));
+    return answer;
+  });
+});
+await page.keyboard.press('Control+n');
+const inNote = () => page.evaluate(() => document.querySelector('.note').editor.getText());
+const title = () => page.locator('.note-title').inputValue();
+const abc = 'abcdefghijklmnopqrstuvwxyz';
+for (const [where, field, read] of [
+  ['the note', '.note', inNote],
+  ['its title', '.note-title', title],
+]) {
+  await settings();
+  await page.getByRole('button', { name: 'Bring in again' }).click();
+  await comes(button('Bring them in'), 30_000);
+  await button('Bring them in').click();
+  await page.keyboard.press('Escape'); // it goes on without its dialog
+  await page.locator(field).click();
+  await page.keyboard.press('Control+End');
+  await page.evaluate(() => {
+    window.over = false;
+    new MutationObserver(() => {
+      if (document.body.innerText.includes('Your old notes are here.')) window.over = true;
+    }).observe(document.body, { childList: true, subtree: true, characterData: true });
+  });
+  let typed = await read();
+  let after = 0;
+  for (let i = 0; i < 1500 && after < 30; i += 1) {
+    const letter = abc[i % abc.length];
+    await page.keyboard.press(letter);
+    typed += letter;
+    if (await page.evaluate(() => window.over)) after += 1;
+    await page.waitForTimeout(25);
+  }
+  check(`it ended while one typed in ${where}`, after === 30);
+  await page.waitForTimeout(1500);
+  const now = await read();
+  check(`no letter typed in ${where} is lost by it, and none is in another place`, now === typed, `${typed.length} typed, ${now.length} there`); // prettier-ignore
+  const stored = ask(one, 'SELECT title, text FROM notes ORDER BY createdAt DESC LIMIT 1')[0];
+  check('and the library has them', stored[field === '.note' ? 'text' : 'title'].trim() === typed.trim());
+}
 await shut();
 await start(one);
 await page.waitForTimeout(800);

@@ -1,10 +1,10 @@
 /* Choosing the folder of the Drive copy: which are refused, what is offered in their place, and that nothing is made
    or written before a choice. All in scratch, all made up; no real Drive and no real profile is looked for. */
 
-import { mkdirSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, symlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RealDisk } from '../src/main/drive/disk';
 import { DriveDoor, type DoorNeeds } from '../src/main/drive/door';
 import { Drive } from '../src/main/drive/drive';
@@ -111,7 +111,36 @@ describe('refused', () => {
   });
 });
 
+describe('a folder "Aven Library" that is there already', () => {
+  it('is not used when it is the old folder under a new name: not one byte is made in it', async () => {
+    const root = make('My Drive 2', 'Aven Library');
+    mkdirSync(path.join(root, 'notes'));
+    writeFileSync(path.join(root, 'manifest.json'), '{"notes":[]}');
+    writeFileSync(path.join(root, 'notes', 'Money Bill--1a2b3c4d.md'), 'old words');
+    const before = filesIn(root);
+    const { door: d } = door([path.dirname(root)]);
+    expect(await d.choose('ask')).toMatchObject({ how: 'old' });
+    expect(filesIn(root)).toEqual(before);
+    expect(existsSync(path.join(root, '_aven'))).toBe(false);
+    expect(d.state().doing).toBe('off');
+  });
+  it.runIf(process.platform !== 'win32')('nor when it is a link that leads into the old folder', async () => {
+    const parent = make('My Drive 3');
+    symlinkSync(path.join(kit.parent, 'Aven Notes', 'notes'), path.join(parent, 'Aven Library'));
+    const { door: d } = door([parent]);
+    expect(await d.choose('ask')).toMatchObject({ how: 'old' });
+  });
+});
+
 describe('finding Google Drive', () => {
+  it('a drive that hangs is asked once: looking again and again holds no more threads', async () => {
+    const asked = vi.spyOn(RealDisk.prototype, 'facts');
+    const { door: d } = door();
+    for (let i = 0; i < 5; i += 1) await d.find();
+    // One disk for all of them, and a disk begins nothing new while something hangs (`drive.test.ts`).
+    expect(new Set(asked.mock.contexts).size).toBe(1);
+    asked.mockRestore();
+  });
   it('only looks', async () => {
     const before = filesIn(kit.dir);
     expect(await findDrive(disk, [path.join(kit.dir, 'none'), kit.dir])).toBe(kit.parent);

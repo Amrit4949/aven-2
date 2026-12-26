@@ -62,6 +62,12 @@ export async function refused(disk: Disk, folder: string, keepOut: KeepOut): Pro
   return null;
 }
 
+/** Whether a folder that is there is the old Aven's, or lies in it by its true place. */
+export async function leadsToOld(disk: Disk, folder: string): Promise<boolean> {
+  for (const dir of upwards(await disk.real(folder))) if (await isOld(disk, dir)) return true;
+  return false;
+}
+
 /** The nearest folder above a refused one where the copy may lie. */
 export async function above(disk: Disk, folder: string, keepOut: KeepOut): Promise<string | null> {
   for (const dir of upwards(folder).slice(1))

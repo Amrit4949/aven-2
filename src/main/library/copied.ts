@@ -4,6 +4,8 @@
      - what is written here can be found out again by looking into the folder, so it does not wait for the disk */
 
 import { randomUUID } from 'node:crypto';
+import { open, type FileHandle } from 'node:fs/promises';
+import path from 'node:path';
 import type { Row } from './base';
 import type { NoteComment } from './comments';
 import type { StoredNote } from './notes';
@@ -120,12 +122,44 @@ export class Copied extends ReadWords {
     return id;
   }
 
-  /** While thousands of files are written down one by one, SQLite's journal may grow to 32 MB in place of 4. Each time
-      it is full it is put into the library, which waits for the disk. In a first copy of 2,000 notes on GitHub's
-      Windows that was 20 times, for up to 0.8 s, and is 3 or 4 times now, for up to 0.24 s; 12 MB was no better than
-      half-way. Nothing is less safe by it: typed words wait until they lie on the disk, as ever. */
+  /** Waits until all that was written into the library until now lies on the disk, without holding up the app: the
+      journal is asked for beside it, by another handle that writes nothing. What was written with `lightTx` is safe
+      from a power cut then. The next save has less to wait for too. */
+  async onDisk(): Promise<void> {
+    let journal: FileHandle;
+    try {
+      journal = await open(path.join(this.folder, 'library.db-wal'), 'r+');
+    } catch (e) {
+      if ((e as { code?: unknown }).code === 'ENOENT') return; // all of it is in the library itself
+      throw e;
+    }
+    try {
+      await journal.sync();
+    } finally {
+      await journal.close();
+    }
+  }
+
+  private long = false;
+  private grown = false;
+  /** While thousands of files or notes are written one by one, SQLite's journal may grow to 256 MB in place of 4. Each
+      time it is full it is put into the library, and the app stands still for that: on GitHub's Windows 0.1 s for
+      4 MB, 0.3 to 1 s for 32 and more. So it is left to grow, and goes in while nobody is at the computer
+      (`journalIn`). Nothing is less safe by it: typed words wait until they lie on the disk, as ever. */
   longJournal(on: boolean): void {
-    this.db.exec(`PRAGMA wal_autocheckpoint = ${on ? 8000 : 1000}; PRAGMA journal_size_limit = ${4 << 20}`);
+    this.long = on;
+    if (!on) return;
+    this.grown = true;
+    this.db.exec(`PRAGMA wal_autocheckpoint = 64000; PRAGMA journal_size_limit = ${4 << 20}`);
+  }
+  /** Nobody has touched the computer for a moment: a journal that was left to grow goes into the library now. It is
+      done here and not in another thread: that would be a second hand on the only good copy of the notes. */
+  journalIn(): void {
+    if (!this.grown) return;
+    this.db.exec('PRAGMA wal_checkpoint(PASSIVE)');
+    if (this.long) return;
+    this.grown = false;
+    this.db.exec('PRAGMA wal_autocheckpoint = 1000');
   }
 
   // ---- what was written --------------------------------------------------------------------------
@@ -156,6 +190,18 @@ export class Copied extends ReadWords {
     this.tx(() => {
       this.run('DELETE FROM copied');
       if (used) this.keep('again', 'folder', '', '');
+      this.allAgain();
+    });
+  }
+  /** This library was mended from a safety copy. What it knows of the Drive copy is from that day too, and the notes
+      there may be newer than those here: it is looked through as a folder that was used before, so that no newer
+      note there is put away, and no file of Aven's is taken for someone else's. */
+  mendedWithCopy(): void {
+    const { folder } = (this.setting('drive') ?? {}) as { folder?: unknown };
+    if (!folder && !this.one('SELECT 1 FROM copied')) return;
+    this.tx(() => {
+      this.run("DELETE FROM copied WHERE kind <> 'theirs'");
+      this.keep('again', 'folder', '', '');
       this.allAgain();
     });
   }

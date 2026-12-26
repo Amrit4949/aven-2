@@ -72,6 +72,24 @@ describe('back in a folder that was used before', () => {
     expect((await kit.copy()).wrote).toBe(0);
   });
 
+  it('one from before that cannot be read now is not moved: it waits', async () => {
+    const a = kit.lib.createNote({ title: 'A', doc: doc('x') });
+    await kit.start();
+    await kit.copy();
+    const back = await away();
+    save(a, { title: 'B' });
+    await back();
+    const disk = shakyDisk((call, [file]) => {
+      if (call === 'hash' && String(file).endsWith('A.md')) throw failing('EIO');
+    });
+    expect(await kit.copy({ disk })).toMatchObject({ doing: 'held' });
+    expect(kit.readable().sort()).toEqual(['Inbox/A.md', 'Inbox/B.md']);
+    expect(await kit.copy()).toMatchObject({ doing: 'copied' });
+    expect(kit.readable()).toEqual(['Inbox/B.md']);
+    expect(kit.trash()).toContain('A.md');
+    expect(markers()).toEqual([]);
+  });
+
   it('a note there that is newer than here, or not here at all, is never written over', async () => {
     const a = kit.lib.createNote({ title: 'A', doc: doc('older') });
     await kit.start();

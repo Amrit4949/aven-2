@@ -96,6 +96,10 @@ Each of these cost time once. Read the part that belongs to your phase.
 - A setting that the copy writes about itself must not count as a change, or the copy never comes to an end (`NOT_COPIED`).
 - Notes typed in while a round goes on belong to the next round. Else a round never ends while one types.
 - Many small writes that do not wait for the disk still do so whenever SQLite's journal is full (every 4 MB), 0.2 s each time on GitHub's Windows. A first copy filled it 20 times.
+- What is written without waiting for the disk (`lightTx`) can be gone after a power cut, while files written after it are there. If such a row says "this file is mine", have it on the disk before the file gets its name: `onDisk`. `test/drivePower.test.ts` cuts the power after each file.
+- Syncing SQLite's journal from beside (`open(…-wal).sync()`) holds nobody up and takes nearly all waiting out of the next save: on GitHub's Windows the longest fell from 0.1 to 0.8 s to about 0.02. Never open `library.db` itself so: on Linux closing it lets go of SQLite's locks.
+- Never put the journal into the library from a second connection. SQLite before 3.51.3 could damage a file by it, and one connection cannot meet such a fault.
+- Mending from a safety copy also brings back what Aven knew of the Drive copy on that day. Rows that describe something outside the library are not to be believed then.
 - Markdown is read differently by each program. `test/fixtures/readMarkdown.ts` reads what was written with a parser that knows nothing of Aven. It found: a note that begins with `---` is taken for a head; `!` before a link makes a picture of it; an address swallows a link right behind it; "7." under a line of words is no list.
 - "Read the open note anew" after others came in loses letters that are typed while it is read, and the caret. `useOpenNote` keeps the note in the editor where the library holds no other words of it. Only the last second of a long test showed it.
 - The setting `drive` stands in `library-copy.db` too: brought back as it is, the copy would be on at once on the new computer, in a folder that may be another's (`NOT_COPIED`).

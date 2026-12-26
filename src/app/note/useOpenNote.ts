@@ -133,7 +133,8 @@ export function useOpenNote(editor: Editor) {
         open.inView = next.id;
         shown.note = { id: next.id, notebookId: next.notebookId };
         useApp.getState().noteOpened(next.id);
-        setNote(next);
+        // What stands in the window stays, the title too: a letter may have been typed in it since it was read.
+        setNote((n) => (kept && n?.id === next.id ? { ...next, title: n.title, page: n.page } : next));
       },
       (e: unknown) => {
         const reason = PLAIN[asTrouble(e).why];

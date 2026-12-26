@@ -10,6 +10,7 @@ import { dayOf } from '../../shared/text/days';
 import type { CopiedKind, CopiedRow, Library } from '../library/library';
 import { hashOf, Slow, type Disk, type Facts, type Source } from './disk';
 import { idName, readExact } from './exact';
+import { isOwnAbout } from './folder';
 import { freeName, nameKey, OWN, PART, roomIn } from './names';
 
 export interface CopyOptions {
@@ -226,7 +227,8 @@ export class Put {
     this.library.foundBefore(found);
   }
   protected async putAwayBefore(row: CopiedRow): Promise<void> {
-    if ((await this.on.disk.facts(this.at(row.path))) !== null) await this.toTrash(row.path);
+    // One that cannot be read now is left where it is, as any other.
+    if ((await this.readHash(row.path)) !== null) await this.toTrash(row.path);
     this.library.putAway('before', row.path);
   }
   /** Whether what lies there and differs is Aven's own, from before. */
@@ -255,8 +257,12 @@ export class Put {
       if (seen === 'theirs') return;
       if (seen !== 'same') {
         library.going(kind, id, rel, hash);
+        const kept = library.onDisk();
+        kept.catch(() => undefined); // told below, unless the file itself fails first
         try {
           await this.part(rel, source, hash);
+          // Only now may it get its name: also after a power cut Aven knows that this file is its own.
+          await kept;
           // What was looked at may have been changed while this was written.
           if (!alike(await on.disk.facts(this.at(rel)), seen)) {
             await this.unbegin(kind, id, rel);
@@ -291,8 +297,9 @@ export class Put {
       got = await write();
     } catch (e) {
       if (codeOf(e) !== 'EEXIST') throw e;
-      // Left by a power cut, or by someone else. It is not known, so it is not deleted.
-      await this.aside(rel + PART);
+      // Left by a power cut. Nobody else gives a file this ending, so nobody is told of one. It is not known any
+      // more, so it is not deleted either.
+      await this.toTrash(rel + PART);
       got = await write();
     }
     if (got !== hash) throw source instanceof Uint8Array ? new Later('trouble') : new NoSource();
@@ -313,8 +320,10 @@ export class Put {
     if (there === null) return null;
     if (there === hash) return 'same';
     if (row?.path === rel && there === row.hash) return facts;
-    // This one says whose folder it is: it may never be missing, not for a moment. It says the same as before.
-    if (kind === 'own' && id === 'about') return 'theirs';
+    // This one says whose folder it is: it may never be missing, not for a moment, so it is never moved aside. It is
+    // written over only if it is word for word as Aven on this computer writes it.
+    if (kind === 'own' && id === 'about')
+      return (await isOwnAbout(this.on.disk, this.root, this.library.libraryId(), this.on.computer)) ? facts : 'theirs';
     if (await this.fromBefore(kind, id, rel, row)) {
       await this.toTrash(rel);
       return null;

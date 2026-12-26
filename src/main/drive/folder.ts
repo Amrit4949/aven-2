@@ -5,7 +5,7 @@ import type { Refused } from '../../shared/drive';
 import type { Library } from '../library/library';
 import type { Disk } from './disk';
 import { OWN, PART, roomIn } from './names';
-import { FOLDER, NOWHERE, refused, type KeepOut } from './place';
+import { FOLDER, leadsToOld, NOWHERE, refused, type KeepOut } from './place';
 
 export const ABOUT = `${OWN}/about.json`;
 
@@ -51,6 +51,13 @@ export async function aboutOf(disk: Disk, root: string): Promise<About | null> {
   } catch {
     return null;
   }
+}
+
+/** Whether the word of whose folder it is stands there just as Aven wrote it on this computer, whenever that was. */
+export async function isOwnAbout(disk: Disk, root: string, libraryId: string, computer: string): Promise<boolean> {
+  const text = await disk.text(path.join(root, ABOUT)).catch(() => null);
+  const at = Date.parse((await aboutOf(disk, root))?.writtenAt ?? '');
+  return text !== null && !Number.isNaN(at) && text === aboutText(libraryId, computer, at).toString();
 }
 
 /** Whose copy a folder holds. `other`: that of another library, or no copy at all. Throws if that cannot be read. */
@@ -103,6 +110,8 @@ export async function makeFolder(library: Library, disk: Disk, parent: string, o
   }
   // Notes with no word of whose they are: they are not written over.
   if ((await disk.list(path.join(root, OWN, 'notes'))).length) return { how: 'other', root, about: null };
+  // A folder of this name is there already: it may be the old Aven's under a new name, or a link that leads there.
+  if ((await disk.facts(root)) && (await leadsToOld(disk, root))) return { how: 'old', root, about: null };
   await disk.mkdir(root);
   await disk.mkdir(path.join(root, OWN));
   await disk.drop(file + PART);

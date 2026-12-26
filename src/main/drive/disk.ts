@@ -125,9 +125,13 @@ export class RealDisk implements Disk {
           alive();
         }
         await handle.sync();
-      } finally {
-        await handle.close();
+      } catch (e) {
+        // Begun here a moment ago, so it is Aven's own. Left lying, the next try would take it for someone else's.
+        await handle.close().catch(() => undefined);
+        await rm(file, { force: true }).catch(() => undefined);
+        throw e;
       }
+      await handle.close();
       return sum.digest('hex').slice(0, 32);
     });
   }

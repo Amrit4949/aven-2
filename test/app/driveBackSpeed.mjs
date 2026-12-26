@@ -6,7 +6,7 @@ import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { clean, scratch, startApp, until } from './app.mjs';
 import { compareBack, print, switchOn, wrongIn } from './driveKit.mjs';
-import { holds, tellHolds, watchHolds } from './holds.mjs';
+import { holds, isLists, isSaving, tellHolds, watchHolds } from './holds.mjs';
 import { ask } from './library.mjs';
 
 let bad = 0;
@@ -81,12 +81,10 @@ process.stdout.write(
 tellHolds(all.slice(0, 6));
 check('enough was typed meanwhile', typed >= words.length && came() - from > 200, `${typed} letters, ${came() - from} notes`); // prettier-ignore
 check('no typed letter is later than 50 ms', letters.length > 0 && letters[0] <= 50, `${letters[0]} ms`);
-/* Of all holds those that are of bringing back. Two others fall into the same time, compute as long with nothing being
-   brought back, and are told below: the note that is typed in is saved (`driveSpeed.mjs`), and the window reads its
-   lists anew, ten questions in one go, which goes through all 2,000 notes. */
-const lists = (w) => /^SELECT (count\(\*\) AS n|n\.id) FROM notes n WHERE n\.trashedAt IS NULL/.test(w);
-const own = all.filter((h) => !h.work.some((w) => w.startsWith('DELETE FROM find') || lists(w)));
-const computing = Math.max(0, ...own.map((h) => h.computing));
+/* Two other things fall into the same time and compute as long with nothing being brought back: the note that is typed
+   in is saved, and the window reads its lists anew. Only that work is taken off, by its name: what else falls into the
+   same hold counts. */
+const computing = Math.max(0, ...all.map((h) => h.without((name) => isSaving(name) || isLists(name))));
 process.stdout.write('     those that computed longest:\n');
 tellHolds([...all].sort((a, b) => b.computing - a.computing).slice(0, 5));
 check('no step of it keeps the main process computing for more than 50 ms', computing <= 50, `${computing} ms`);

@@ -1,7 +1,8 @@
 /* The writer of the Drive copy, on a plain folder in scratch. All words and names are made up. */
 
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { RealDisk } from '../src/main/drive/disk';
 import type { Note } from '../src/main/library/library';
@@ -121,7 +122,7 @@ describe('what is written', () => {
     expect(kit.lib.outbox()).toEqual([]);
   });
 
-  it('a long round lets the journal grow, and gives that back at its end, also after a fault', async () => {
+  it('a long round lets the journal grow, and it goes into the library when nobody is there, also after a fault', async () => {
     for (let i = 0; i < 101; i += 1) kit.lib.createNote({ title: `N${i}` });
     const pages = () => Object.values(kit.lib.db.prepare('PRAGMA wal_autocheckpoint').get()!)[0];
     await kit.start();
@@ -131,10 +132,28 @@ describe('what is written', () => {
       if (seen.length === 9) throw failing('ENOSPC');
     });
     expect(await kit.copy({ disk })).toMatchObject({ doing: 'full' });
-    expect(new Set(seen)).toEqual(new Set([8000]));
+    expect(new Set(seen)).toEqual(new Set([64000]));
+    kit.lib.journalIn();
     expect(pages()).toBe(1000);
-    expect(await kit.copy()).toMatchObject({ doing: 'copied' });
+    // Nobody is there while the round goes on: what is in the journal goes in, and it may still grow.
+    const inIt = shakyDisk((call) => {
+      if (call !== 'rename') return;
+      kit.lib.journalIn();
+      seen.push(pages());
+    });
+    seen.length = 0;
+    for (let i = 0; i < 101; i += 1) kit.lib.createNote({ title: `M${i}` });
+    expect(await kit.copy({ disk: inIt })).toMatchObject({ doing: 'copied' });
+    expect(new Set(seen)).toEqual(new Set([64000]));
+    expect(pages()).toBe(64000);
+    kit.lib.journalIn();
     expect(pages()).toBe(1000);
+    // All of it is in the library itself now: a copy of that one file, without its journal, holds every note.
+    const alone = path.join(kit.dir, 'alone.db');
+    copyFileSync(path.join(kit.dir, 'Library', 'library.db'), alone);
+    const db = new DatabaseSync(alone);
+    expect(db.prepare('SELECT count(*) AS n FROM notes').get()).toEqual({ n: 202 });
+    db.close();
   });
 
   it('a picture that is gone or damaged in the library keeps nothing else back', async () => {

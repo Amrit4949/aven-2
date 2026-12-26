@@ -53,6 +53,7 @@ export class BringBack {
   private exact = false;
   private copied = false;
   private done = 0;
+  private steps = 0;
   private total: number;
   private db: DatabaseSync | null = null;
 
@@ -112,6 +113,7 @@ export class BringBack {
     }
     this.on.tell(this.total, this.total);
     report.seconds = Math.round((Date.now() - this.began) / 1000);
+    await library.onDisk();
     // Waited for until it lies on the disk, and all that was written before it does too.
     library.saveSetting('broughtBack', report);
     return report;
@@ -138,7 +140,12 @@ export class BringBack {
       if (!wrote) return out;
       await this.copyFirst();
     }
-    return this.library.oneStep(work);
+    const out = this.library.oneStep(work);
+    // Now and then all of it is put on the disk beside the app. Else a note that is typed in meanwhile would wait, when
+    // it is saved, for all that came since.
+    this.steps += 1;
+    if (this.steps % 10 === 0) await this.library.onDisk();
+    return out;
   }
   private at(...parts: string[]): string {
     return path.join(this.from.root, OWN, ...parts);

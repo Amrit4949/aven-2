@@ -8,6 +8,7 @@ import { pathToFileURL } from 'node:url';
 import type { News } from '../shared/api';
 import { openDoors } from './doors';
 import { BackDoor } from './drive/backDoor';
+import { RealDisk } from './drive/disk';
 import { DriveDoor } from './drive/door';
 import { Drive } from './drive/drive';
 import { driveRoots } from './drive/place';
@@ -128,9 +129,15 @@ else {
       computer,
       (error) => keeper.failed(error),
     );
+    // One for both: while a file of that folder does not answer, neither asks for another one there. Each that hangs
+    // holds one of the four threads that read all files of the app.
+    const disk = new RealDisk();
     drive = new Drive(
       () => keeper.current,
       (error) => keeper.failed(error),
+      {},
+      disk,
+      computer.idle,
     );
     const copy = new DriveDoor({
       library: () => keeper.use(),
@@ -143,6 +150,7 @@ else {
       ask: askForFolder,
       show: showFolder,
       computer: hostname(),
+      disk,
     });
     back = new BackDoor({
       library: () => keeper.use(),

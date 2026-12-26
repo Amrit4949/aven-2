@@ -20,6 +20,8 @@ export interface DriveTimes {
   waits: number[];
   /** Room for the window between two files. */
   rest: number;
+  /** Looking whether nobody is at the computer, for the journal of the library. */
+  journal: number;
 }
 const TIMES: DriveTimes = {
   quiet: 20_000,
@@ -28,7 +30,10 @@ const TIMES: DriveTimes = {
   full: 3_600_000,
   waits: [1000, 5000, 30_000],
   rest: 4,
+  journal: 1000,
 };
+/** For so many seconds nobody must have touched the computer. */
+const IDLE = 3;
 
 const DAY = 86_400_000;
 
@@ -58,17 +63,29 @@ export class Drive {
   private held = 0;
   private readonly times: DriveTimes;
   private readonly looking: NodeJS.Timeout;
+  private readonly resting: NodeJS.Timeout;
 
   constructor(
     private readonly library: () => Library | null,
     private readonly failed: (error: unknown) => void,
     times: Partial<DriveTimes> = {},
     private readonly disk: Disk = new RealDisk(),
+    /** For how many seconds nobody has touched the computer. */
+    private readonly idle: () => number = () => 0,
   ) {
     this.times = { ...TIMES, ...times };
     // What waited when Aven was closed, and what the program changed by itself.
     this.looking = setInterval(() => this.look(), this.times.most);
+    this.resting = setInterval(() => this.journal(), this.times.journal);
     this.plan(this.times.quiet);
+  }
+
+  private journal(): void {
+    try {
+      if (this.idle() >= IDLE) this.library()?.journalIn();
+    } catch (e) {
+      this.failed(e);
+    }
   }
 
   /** Something was written in the library. */
@@ -129,6 +146,7 @@ export class Drive {
   stop(): void {
     this.stopped = true;
     clearInterval(this.looking);
+    clearInterval(this.resting);
     if (this.timer) clearTimeout(this.timer);
   }
 

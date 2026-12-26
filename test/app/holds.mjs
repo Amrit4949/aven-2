@@ -91,6 +91,13 @@ export const watchHolds = (app) =>
     }, 5);
   });
 
+/** Saving a note that is typed in goes through all that the search holds. Neither the Drive copy nor bringing notes
+    back does that. */
+export const isSaving = (name) => name.startsWith('DELETE FROM find');
+/** The window reads its lists anew after a change, ten questions in one go, through all the notes there are. */
+export const isLists = (name) =>
+  /^SELECT (count\(\*\) AS n|n\.id\b.*) FROM notes n WHERE n\.trashedAt IS NULL/.test(name);
+
 /** The longest holds since it was last asked to watch, the longest first, each with its work. */
 export async function holds(app, most = 6) {
   const { work, gaps } = await app.evaluate(() => {
@@ -101,11 +108,12 @@ export async function holds(app, most = 6) {
     .sort((a, b) => b.ms - a.ms)
     .slice(0, most)
     .map(({ at, ms, computing }) => {
-      const inside = work
-        .filter((w) => w.at < at + ms && w.at + w.ms > at)
-        .sort((a, b) => b.ms - a.ms)
-        .slice(0, 5);
-      return { ms: Math.round(ms), computing: Math.round(computing), still: stoodStill(at, at + ms), work: inside.map((w) => `${w.name} ${Math.round(w.ms)}${w.cpu >= 10 ? ` (${Math.round(w.cpu)} computing)` : ''}`) }; // prettier-ignore
+      const all = work.filter((w) => w.at < at + ms && w.at + w.ms > at).sort((a, b) => b.ms - a.ms);
+      const inside = all.slice(0, 5);
+      /** How much of the computing is left without the work of these names. */
+      const without = (is) =>
+        Math.max(0, Math.round(computing - all.reduce((sum, w) => sum + (is(w.name) ? w.ms : 0), 0)));
+      return { ms: Math.round(ms), computing: Math.round(computing), still: stoodStill(at, at + ms), without, work: inside.map((w) => `${w.name} ${Math.round(w.ms)}${w.cpu >= 10 ? ` (${Math.round(w.cpu)} computing)` : ''}`) }; // prettier-ignore
     });
 }
 

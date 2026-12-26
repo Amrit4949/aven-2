@@ -156,16 +156,16 @@ The numbers that decide "sure" are `RULES` in `settle.ts`, with how they were fo
 
 `put` writes every file. It holds the hash of what lies there against `copied` (someone else changed it: into `_aven/trash/<day>/` first), writes `<name>.part-aven` to the last byte, looks again, and renames. What makes it safe to stop anywhere:
 
-- `going` in `copied` is written before the file: at the next start a file that got its name is known by its hash, and half a one is removed.
+- `going` in `copied` is written before the file, and lies on the disk before the file gets its name (`onDisk` syncs SQLite's journal beside the app): at the next start, also after a power cut, a file that got its name is known by its hash, and half a one is removed.
 - A file with a new name leaves its old one as `old`, which stays there until that one lies in the trash.
 - A folder of a notebook keeps the notebook's name beside it. If it changes, all notes of it are written again.
 - When a note gets another place, the notes that link to it are put into `outbox` (`tellLinked`). No note changes by that.
 
-While more than 100 notes wait, SQLite's journal may grow (`longJournal`), so that the main process seldom waits for the disk. Whatever cannot be written or read now ends with `Later`, and its row stays; a folder that is gone or a full disk ends the round with `Stop`. `test/driveKilled.test.ts` stops it before, in and after each single write; `test/app/driveKit.mjs` holds a copy against its library without any code of Aven's.
+While more than 100 notes wait, SQLite's journal may grow (`longJournal`). Putting it into the library holds the main process for up to a second on a slow disk, so `Drive` does that when nobody has touched the computer for 3 s (`journalIn`), at the latest at 256 MB. Whatever cannot be written or read now ends with `Later`, and its row stays; a folder that is gone or a full disk ends the round with `Stop`. `test/driveKilled.test.ts` stops it before, in and after each single write; `test/app/driveKit.mjs` holds a copy against its library without any code of Aven's.
 
-The person chooses the folder (`DriveDoor`). The window names no place: it says "the one you found" or "the one above", and any other is asked for by the system's dialog. `refused` (`place.ts`) says no to the old Aven's folder (by its name, and by a `manifest.json`, `sync-manifest.json` or `aven-structure.json` beside `notes/`, or by how its notes are named), to a copy itself, to Aven's own folder and to that of the old library; it looks at every folder above too, and at the true place behind a link. `makeFolder` asks it once more, so nothing can pass it by.
+The person chooses the folder (`DriveDoor`). The window names no place: it says "the one you found" or "the one above", and any other is asked for by the system's dialog. `refused` (`place.ts`) says no to the old Aven's folder (by its name, and by a `manifest.json`, `sync-manifest.json` or `aven-structure.json` beside `notes/`, or by how its notes are named), to a copy itself, to Aven's own folder and to that of the old library; it looks at every folder above too, and at the true place behind a link. `makeFolder` asks it once more, so nothing can pass it by, and looks at a folder "Aven Library" that is there already: it may be the old folder under a new name, or a link into it.
 
-`again` in `copied` is there while every file has to be held against what it should be: after "Write everything again" (`all`), and in a folder this library wrote to before and does not know any more (`folder`, then `known`), as after another folder was used or on a new computer. Then what Aven wrote before (`before`; a readable file is known by how it begins) goes to the trash there without being told as someone else's, and a note there that is newer than here, or not here at all, stops it (`newer`) until it was brought back.
+`again` in `copied` is there while every file has to be held against what it should be: after "Write everything again" (`all`), and in a folder this library wrote to before and does not know any more (`folder`, then `known`), as after another folder was used, on a new computer, or after the library was mended from a safety copy (`mendedWithCopy`): what it knows of the folder is then older than the folder. Then what Aven wrote before (`before`; a readable file is known by how it begins) goes to the trash there without being told as someone else's, and a note there that is newer than here, or not here at all, stops it (`newer`) until it was brought back.
 
 ## Bringing back
 
@@ -175,7 +175,7 @@ The person chooses the folder (`DriveDoor`). The window names no place: it says 
 - **A library in use** only gets more: a note by its id, a notebook or space by its id, else by its name. The text changed last stays, the other goes into the history. Pin, notebook, trash and tags are decided here.
 - **Before the first write** the safety copy `before-bringing-back-…` is made and checked. Until then each step is tried and taken back (`tryOut`), to know whether it would write anything: a second time nothing does.
 - What cannot be read now is counted, never passed over, and a second run brings it. What is not a whole note (`readExact`) is counted as damaged.
-- The steps do not wait for the disk (`oneStep`). The report at the end does, and with it all that came before.
+- The steps do not wait for the disk (`oneStep`). Every tenth is put on the disk beside the app, so that a note typed in meanwhile has little to wait for. The report at the end waits, and with it all that came before.
 
 `test/app/driveKit.mjs` holds the library that came back against the first (`compareBack`).
 

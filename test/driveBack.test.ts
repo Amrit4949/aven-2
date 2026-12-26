@@ -3,6 +3,8 @@
 
 import { existsSync, readdirSync } from 'node:fs';
 import path from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
+import { deflateRawSync, inflateRawSync } from 'node:zlib';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { type BackOptions } from '../src/main/drive/back';
 import { type Disk } from '../src/main/drive/disk';
@@ -87,6 +89,39 @@ describe('there and back', () => {
     expect(other.lib.readNote(added.id).title).toBe('After it');
     const texts = other.lib.versions(a!).map((v) => JSON.stringify(other.lib.readVersion(a!, v.at)));
     expect(texts).toContain(JSON.stringify(doc('a later text')));
+  });
+
+  it('an older copy of the library with newer notes beside it: every note has its newest words in itself', async () => {
+    const ids = [...new Set([...full(kit.lib), ...kit.lib.noteIds()])];
+    await kit.lib.backupNow();
+    // After it every single note is changed, and in every way.
+    const old = new Map(ids.map((id) => [id, kit.lib.readNote(id)]));
+    const book = kit.lib.saveNotebook({ name: 'Made after it' }).id;
+    for (const [i, id] of ids.entries()) {
+      if (old.get(id)!.trashedAt !== null) kit.lib.restore([id]);
+      save(kit.lib, id, { doc: doc(`the newest words ${i}`, 'नए शब्द'), title: `New title ${i}` });
+      if (i % 3 === 0) kit.lib.move([id], book);
+      if (i % 4 === 0) kit.lib.pin([id], i % 8 === 0);
+      for (const tag of old.get(id)!.tags) if (i % 2) kit.lib.removeTag(id, tag);
+      if (i % 5 === 0) kit.lib.trash([id]);
+    }
+    await kit.start();
+    // The safety copy of that day goes along, as it does in the days after it.
+    await kit.copy();
+    there = filesIn(kit.root);
+    const { opened } = await look();
+    const db = new DatabaseSync(opened!.db!, { readOnly: true });
+    expect(db.prepare("SELECT count(*) AS n FROM notes WHERE title LIKE 'New title %'").get()).toEqual({ n: 0 });
+    db.close();
+    const report = await bring();
+    expect(report).toMatchObject({ history: 'taken', look: [], notes: { checked: ids.length, damaged: 0 } });
+    expect(all(other.lib, ['versions'])).toEqual(all(kit.lib, ['versions']));
+    for (const [i, id] of ids.entries()) {
+      expect(other.lib.readNote(id)).toMatchObject({ title: `New title ${i}`, doc: doc(`the newest words ${i}`, 'नए शब्द') }); // prettier-ignore
+      // And the words of that day are in its history.
+      const texts = other.lib.versions(id).map((v) => `${v.title} ${JSON.stringify(other.lib.readVersion(id, v.at))}`);
+      expect(texts).toContain(`${old.get(id)!.title} ${JSON.stringify(old.get(id)!.doc)}`);
+    }
   });
 
   it('a second time adds nothing: no row, no version, no file, no safety copy', async () => {
@@ -229,6 +264,22 @@ describe('into a library that is in use', () => {
     expect(twin.lib.versions(id)).toHaveLength(1);
     const report = await bring(twin);
     expect(report.notes).toMatchObject({ same: 1, older: 0 });
+    expect(twin.lib.versions(id)).toHaveLength(1);
+    twin.close();
+  });
+
+  it('nor when it was packed by another version of the packing', async () => {
+    const id = kit.lib.createNote({ title: 'A', doc: doc('first '.repeat(400)) }).id;
+    await kit.start();
+    await kit.copy();
+    const twin = kit.twin();
+    twin.time += 20 * 60_000;
+    save(twin.lib, id, { doc: doc('second') });
+    const row = twin.lib.db.prepare('SELECT doc FROM versions WHERE noteId = ?').get(id) as { doc: Uint8Array };
+    const other = deflateRawSync(inflateRawSync(row.doc), { level: 1 });
+    expect(Buffer.compare(other, Buffer.from(row.doc))).not.toBe(0);
+    twin.lib.db.prepare('UPDATE versions SET doc = ? WHERE noteId = ?').run(other, id);
+    expect((await bring(twin)).notes).toMatchObject({ same: 1, older: 0 });
     expect(twin.lib.versions(id)).toHaveLength(1);
     twin.close();
   });

@@ -159,6 +159,7 @@ export class Keeper {
     );
     const borrow = { copies: names.map((n) => this.copyPath(n)), folder: this.mendFolder };
     this.mended = mend(library, path.join(this.folder, mark.damaged), mark.day, borrow);
+    library.mendedWithCopy();
     unlinkSync(this.mark('recovering'));
   }
   /** The mending that was begun and not finished. */

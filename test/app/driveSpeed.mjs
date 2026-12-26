@@ -5,7 +5,7 @@ import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { clean, scratch, startApp, until } from './app.mjs';
 import { compare, switchOn, waiting, written, wrongIn } from './driveKit.mjs';
-import { holds, tellHolds, timesOf, watchHolds } from './holds.mjs';
+import { holds, isSaving, tellHolds, timesOf, watchHolds } from './holds.mjs';
 import { ask } from './library.mjs';
 
 let bad = 0;
@@ -86,15 +86,23 @@ tellHolds(alone);
 process.stdout.write('     while it was written:\n');
 tellHolds(held);
 check('no typed letter is later than 50 ms', letters.length > 0 && letters[0] <= 50, `${letters[0]} ms`);
-/* Of all holds those that are the copy's own. The note that is typed in is saved meanwhile: only that touches the search
-   (`find`), and it computes as long with no copy being written (16 to 31 ms on GitHub's Windows, whose clock counts this
-   in steps of 16). The safety copy of the day is made in this time too, and is looked through beside the app. */
-const own = all.filter((h) => !h.work.some((w) => w.startsWith('DELETE FROM find')));
-const computing = Math.max(0, ...own.map((h) => h.computing));
+/* The note that is typed in is saved meanwhile, and going through the search for that takes as long with no copy being
+   written (16 to 31 ms on GitHub's Windows, whose clock counts this in steps of 16). Only that work is taken off: what
+   else falls into the same hold counts. The safety copy of the day is made in this time too, and is looked through
+   beside the app. */
+const computing = Math.max(0, ...all.map((h) => h.without(isSaving)));
 check('no step of it keeps the main process computing for more than 50 ms', computing <= 50, `${computing} ms`);
 // Now and then SQLite puts its journal into the library, and that waits for the disk (`longJournal`).
 check('writing down what was copied seldom waits for the disk', full.length <= 10, `${full.length} times: ${full.join(' ')} ms`); // prettier-ignore
 check('the note that was typed in follows', await until(() => waiting(profile) === 0, 90_000), `${waiting(profile)} wait`); // prettier-ignore
+// The journal was left to grow meanwhile. It goes into the library once nobody is at the computer.
+const intoLibrary = () => timesOf(app, 'PRAGMA wal_checkpoint(PASSIVE)');
+check('while one is at the computer the journal is left to grow', (await intoLibrary()).length === 0);
+await app.evaluate(({ powerMonitor }) => {
+  powerMonitor.getSystemIdleTime = () => 10;
+});
+check('and goes into the library when nobody is', await until(async () => (await intoLibrary()).length > 0, 10_000));
+process.stdout.write(`     that took ${(await intoLibrary()).join(' ')} ms\n`);
 await page.waitForTimeout(1000);
 const text = ask(profile, "SELECT text FROM notes WHERE title = 'Typing'")[0].text;
 check('and every letter typed is in it', text.split(words.trim()).length - 1 === typed / words.length);

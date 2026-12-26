@@ -94,9 +94,10 @@ export class Kit {
   private open(): Library {
     return new Library(path.join(this.dir, 'Library'), { now: this.now });
   }
-  /** Aven is started again. */
-  restart(): void {
+  /** Aven is started again. `meanwhile`: what happens to its files while it is closed. */
+  restart(meanwhile?: () => void): void {
     this.lib.close();
+    meanwhile?.();
     this.lib = this.open();
   }
   async start(): Promise<string> {

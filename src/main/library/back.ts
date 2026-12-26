@@ -5,7 +5,7 @@
      - what is here already is not written again, so that a second time nothing is written at all
      - only into a library that is new and empty things come exactly as they were, with all settings */
 
-import { deflateRawSync } from 'node:zlib';
+import { inflateRawSync } from 'node:zlib';
 import type { NoteDoc } from '../../shared/doc/types';
 import { PAD, type Pad } from '../../shared/pads';
 import { INBOX, type Row } from './base';
@@ -265,15 +265,21 @@ export class Back extends Copied {
       }
       const comments = this.putComments(note.id, from.comments);
       if (comments) this.changed('note', note.id);
-      const known = this.one(
-        'SELECT 1 FROM versions WHERE noteId = ? AND title = ? AND doc = ?',
-        note.id,
-        note.title,
-        deflateRawSync(note.doc),
-      );
+      const known = this.knows(note);
       if (!known) this.keepAt(note.id, note.updatedAt, note.title, note.doc, THERE);
       return { how: known ? 'same' : 'older', trashed };
     });
+  }
+  /** Whether this text is in the history here. Another version of the packing may make other bytes of the same words,
+      so the words are compared. */
+  private knows(note: StoredNote): boolean {
+    const texts = this.all<{ doc: Uint8Array }>(
+      'SELECT doc FROM versions WHERE noteId = ? AND title = ? ORDER BY at = ? DESC, at DESC',
+      note.id,
+      note.title,
+      note.updatedAt,
+    );
+    return texts.some((v) => inflateRawSync(v.doc).toString() === note.doc);
   }
   private putTags(noteId: string, tags: string[]): void {
     for (const tag of tags) {

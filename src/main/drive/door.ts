@@ -29,6 +29,8 @@ export interface DoorNeeds {
 
 export class DriveDoor {
   private readonly disk: Disk;
+  /** Kept, not made anew for each look: every drive that hangs holds one of the few threads that read files. */
+  private readonly quick: Disk;
   private found: string | null = null;
   /** The folder that was chosen last, in which "Aven Library" lies or was to be made. */
   private chosen: string | null = null;
@@ -37,6 +39,7 @@ export class DriveDoor {
 
   constructor(private readonly on: DoorNeeds) {
     this.disk = on.disk ?? new RealDisk();
+    this.quick = on.quick ?? new RealDisk(1500);
   }
 
   state(): CopyState {
@@ -45,8 +48,7 @@ export class DriveDoor {
 
   /** Looks for Google Drive on this computer. */
   async find(): Promise<string | null> {
-    const quick = this.on.quick ?? new RealDisk(1500);
-    return (this.found = await findDrive(quick, this.on.roots()));
+    return (this.found = await findDrive(this.quick, this.on.roots()));
   }
   /** "Aven Library" in the folder that was chosen last, for bringing it in. */
   get library(): string | null {
