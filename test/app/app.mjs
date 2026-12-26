@@ -33,7 +33,7 @@ export function fill(profile) {
 }
 
 /** For how long the disk stood still between two moments, as `plainDisk` saw it from outside of Aven. */
-function stoodStill(from, to) {
+export function stoodStill(from, to) {
   let lines = [];
   try {
     lines = readFileSync(process.env.AVEN_DISK_LOG, 'utf8').trim().split('\n').filter(Boolean);

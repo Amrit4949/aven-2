@@ -1,0 +1,38 @@
+name: holds
+
+# For the review of phase 09 only: what holds the main process on Windows while slides are read. Taken out again
+# once that is known.
+on:
+  push:
+    branches: [phase-09]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  windows:
+    if: contains(github.event.head_commit.message, '[holds]')
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: node node_modules/electron/install.js
+      - run: node scripts/build.mjs
+      - run: |
+          export AVEN_DISK_LOG="$RUNNER_TEMP/disk.txt"
+          cat > beside.mjs <<'EOF'
+          import { fork, spawnSync } from 'node:child_process';
+          const disk = fork('test/app/plainDisk.mjs');
+          for (let i = 0; i < 8; i += 1) spawnSync(process.execPath, ['test/app/readSpeed.mjs'], { stdio: 'inherit' });
+          disk.send('end');
+          EOF
+          node beside.mjs

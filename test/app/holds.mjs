@@ -1,0 +1,108 @@
+/* What held up the main process, by name. Everything there that can take long in one go is timed: each question to
+   the database, each file read or written, starting the reader and handing it a picture, packing an older text. A
+   hold is a time in which the process did not come round; it is told with the work that fell into it, and with how
+   much of it the process was computing. The rest of it it stood waiting: for the disk, or for its turn on the
+   machine's processors. Only names of work are told: SQL with its values left out, never a word of a note. */
+import { stoodStill } from './app.mjs';
+
+/** Begins to watch. The first call puts the clocks in; a later one forgets what was seen so far. */
+export const watchHolds = (app) =>
+  app.evaluate(({ utilityProcess }) => {
+    const kept = globalThis.holds;
+    if (kept) {
+      kept.work.length = 0;
+      kept.gaps.length = 0;
+      return;
+    }
+    const seen = { work: [], gaps: [] };
+    globalThis.holds = seen;
+    const timed = (owner, key, name) => {
+      const old = owner[key];
+      owner[key] = function clocked(...args) {
+        const from = performance.now();
+        try {
+          return Reflect.apply(old, this, args);
+        } finally {
+          const ms = performance.now() - from;
+          if (ms >= 1) seen.work.push({ name: name(this, args), at: performance.timeOrigin + from, ms });
+        }
+      };
+    };
+    const { DatabaseSync, StatementSync } = process.getBuiltinModule('node:sqlite');
+    const short = (sql) => String(sql).replace(/\s+/g, ' ').trim().slice(0, 60);
+    timed(DatabaseSync.prototype, 'exec', (_db, [sql]) => short(sql));
+    timed(DatabaseSync.prototype, 'prepare', (_db, [sql]) => `preparing ${short(sql)}`);
+    for (const key of ['run', 'get', 'all']) timed(StatementSync.prototype, key, (made) => short(made.sourceSQL));
+    const fs = process.getBuiltinModule('node:fs');
+    for (const key of [
+      'openSync',
+      'readSync',
+      'writeSync',
+      'fsyncSync',
+      'closeSync',
+      'readFileSync',
+      'writeFileSync',
+      'renameSync',
+      'existsSync',
+      'statSync',
+      'mkdirSync',
+    ])
+      // prettier-ignore
+      timed(fs, key, () => `file: ${key}`);
+    const zlib = process.getBuiltinModule('node:zlib');
+    timed(zlib, 'deflateRawSync', () => 'packing an older text');
+    process.getBuiltinModule('node:module').syncBuiltinESMExports();
+    timed(utilityProcess, 'fork', () => "starting the reader's process");
+    const begin = utilityProcess.fork;
+    utilityProcess.fork = function fork(...args) {
+      const child = Reflect.apply(begin, this, args);
+      timed(child, 'postMessage', () => 'handing the reader a picture');
+      timed(child, 'kill', () => 'ending the reader');
+      return child;
+    };
+    const { PerformanceObserver } = process.getBuiltinModule('node:perf_hooks');
+    new PerformanceObserver((list) => {
+      for (const e of list.getEntries())
+        seen.work.push({ name: 'clearing up memory', at: performance.timeOrigin + e.startTime, ms: e.duration });
+    }).observe({ entryTypes: ['gc'] });
+    const used = () => {
+      const { user, system } = process.threadCpuUsage();
+      return (user + system) / 1000;
+    };
+    let last = performance.now();
+    let before = used();
+    seen.ticking = setInterval(() => {
+      const now = performance.now();
+      const cpu = used();
+      if (now - last >= 10)
+        seen.gaps.push({ at: performance.timeOrigin + last, ms: now - last, computing: cpu - before });
+      last = now;
+      before = cpu;
+    }, 5);
+  });
+
+/** The longest holds since it was last asked to watch, the longest first, each with its work. */
+export async function holds(app, most = 6) {
+  const { work, gaps } = await app.evaluate(() => {
+    const { work: w, gaps: g } = globalThis.holds;
+    return { work: [...w], gaps: [...g] };
+  });
+  return gaps
+    .sort((a, b) => b.ms - a.ms)
+    .slice(0, most)
+    .map(({ at, ms, computing }) => {
+      const inside = work
+        .filter((w) => w.at < at + ms && w.at + w.ms > at)
+        .sort((a, b) => b.ms - a.ms)
+        .slice(0, 5);
+      return { ms: Math.round(ms), computing: Math.round(computing), still: stoodStill(at, at + ms), work: inside.map((w) => `${w.name} ${Math.round(w.ms)}`) }; // prettier-ignore
+    });
+}
+
+export const tellHolds = (list) => {
+  for (const h of list)
+    process.stdout.write(
+      `     held ${h.ms} ms, ${h.computing} of them computing${h.still ? `, the disk stood still for ${h.still}` : ''}: ` +
+        `${h.work.join('; ') || 'none of the work that is timed'}\n`,
+    );
+};

@@ -3,6 +3,7 @@
    them is printed. */
 import { clean, scratch, startApp, until } from './app.mjs';
 import { ask } from './library.mjs';
+import { holds, tellHolds, watchHolds } from './holds.mjs';
 import { slide, SLIDES } from './slideKit.mjs';
 
 let bad = 0;
@@ -45,31 +46,22 @@ await page.evaluate(() => {
     true,
   );
 });
-// The longest the main process did not come round, looked at every 5 ms.
-await app.evaluate(() => {
-  let last = Date.now();
-  globalThis.busiest = 0;
-  globalThis.ticking = setInterval(() => {
-    const now = Date.now();
-    globalThis.busiest = Math.max(globalThis.busiest, now - last);
-    last = now;
-  }, 5);
-});
-
-// All fifty come in as pictures just put into a note.
-await page.evaluate(async (slides) => {
-  const pictures = [];
+// All fifty come in as pictures, and then stand in a note at once, which starts the reader.
+const pictures = await page.evaluate(async (slides) => {
+  const out = [];
   for (const [i, data] of slides.entries()) {
     const bytes = Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
     const file = await window.aven.ask('file.add', [bytes, `slide ${i}.png`]);
-    pictures.push({ type: 'paragraph', content: [{ type: 'picture', attrs: { id: file.id } }] });
+    out.push({ type: 'paragraph', content: [{ type: 'picture', attrs: { id: file.id } }] });
   }
-  window.took.length = 0;
-  await window.aven.call('createNote', [{ title: 'Slides', doc: { type: 'doc', content: pictures } }]);
+  return out;
 }, made);
-await app.evaluate(() => {
-  globalThis.busiest = 0;
-});
+// From before the reader is started, so that its start is timed too.
+await watchHolds(app);
+await page.evaluate(async (content) => {
+  window.took.length = 0;
+  await window.aven.call('createNote', [{ title: 'Slides', doc: { type: 'doc', content } }]);
+}, pictures);
 const began = Date.now();
 const words = 'the finance commission is made every fifth year by the president ';
 let typed = 0;
@@ -94,10 +86,8 @@ while (read() < 50 && Date.now() - began < 240_000) {
   look = Math.max(look, now.took);
 }
 const seconds = Math.round((Date.now() - began) / 1000);
-const busiest = await app.evaluate(() => {
-  clearInterval(globalThis.ticking);
-  return globalThis.busiest;
-});
+const held = await holds(app);
+const busiest = held[0]?.ms ?? 0;
 await page.waitForTimeout(300);
 const letters = (await page.evaluate(() => window.took)).map(Math.round).sort((a, b) => b - a);
 check('all 50 are read while one types', read() === 50, `${read()} read`);
@@ -105,6 +95,7 @@ process.stdout.write(
   `     ${typed} letters in ${seconds} s; the slowest ${letters.slice(0, 5).join(' ')} ms; the main process was ` +
     `busy for ${busiest} ms at most (the test's own look at memory: ${look} ms); the reader held ${Math.round(memory / 1024)} MB at most\n`,
 );
+tellHolds(held);
 check('no typed letter is later than 50 ms', letters.length > 0 && letters[0] <= 50, `${letters[0]} ms`);
 await page.waitForTimeout(1000);
 await until(async () => (await page.locator('.save-state').textContent()) === 'All changes saved');
