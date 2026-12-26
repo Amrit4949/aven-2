@@ -164,6 +164,23 @@ await page.keyboard.press('Escape');
 await page.keyboard.press('Escape');
 check('and shows all of the search again without it', await until(async () => (await titles()).join() === 'Emergency'), (await titles()).join()); // prettier-ignore
 
+// A name of one very long word: the message about it stays in the window, with its Undo.
+await side('emergency').click({ button: 'right' });
+await page.locator('.layer [role="menuitem"]', { hasText: 'Rename' }).click();
+await naming.waitFor();
+await naming.fill('k'.repeat(200));
+await naming.press('Enter');
+await page.locator('.toast-act').waitFor();
+const inside = () =>
+  page.evaluate(() => {
+    const toast = document.querySelector('.toast').getBoundingClientRect();
+    const undo = document.querySelector('.toast-act').getBoundingClientRect();
+    return toast.left >= 0 && toast.right <= window.innerWidth && undo.right <= toast.right && undo.width > 20;
+  });
+check('a message with a very long name stays in the window, with its Undo', await inside());
+await page.locator('.toast-act').click();
+check('which takes the name back', await until(async () => (await side('emergency').count()) === 1));
+
 check('searching and keeping searches changed no note', notes() === before);
 check('no error in the window', trouble.length === 0, trouble.join(' | ').slice(0, 600));
 await app.close();

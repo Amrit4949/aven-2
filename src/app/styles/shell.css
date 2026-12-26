@@ -741,6 +741,18 @@ body,
   background: var(--text);
   color: var(--panel);
   box-shadow: var(--shadow-3);
+  width: max-content;
+  max-width: calc(100% - 32px);
+}
+/* A name of one very long word must break, or it pushes Undo out of the window. */
+.toast > span {
+  min-width: 0;
+  max-height: 4.5em;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.toast > button {
+  flex: none;
 }
 .toast .icon-btn {
   color: inherit;
