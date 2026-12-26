@@ -106,12 +106,9 @@ export async function holds(app, most = 6) {
     });
 }
 
-/** The longest that one kind of work took since it was last asked to watch, in ms. */
-export const longest = (app, name) =>
-  app.evaluate(
-    (_e, sought) => Math.round(Math.max(0, ...globalThis.holds.work.filter((w) => w.name === sought).map((w) => w.ms))),
-    name,
-  );
+/** How long one kind of work took each time since it was last asked to watch, in ms; less than 1 is left out. */
+export const timesOf = (app, name) =>
+  app.evaluate((_e, sought) => globalThis.holds.work.filter((w) => w.name === sought).map((w) => Math.round(w.ms)), name); // prettier-ignore
 
 export const tellHolds = (list) => {
   for (const h of list)
