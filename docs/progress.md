@@ -4,7 +4,7 @@ Newest first. One entry per session: what works now, what was decided, what is o
 
 ## Next
 
-The review of phase 10, by a fresh session: "Review phase 10 with docs/review.md." All nine steps are built, on the branch `phase-10`. After it, the owner tries the copy on their own computer: "On the owner's computer" in `docs/phases/10-drive-copy.md`. The owner's real library has not been brought in yet: "On the owner's computer" in the review of phase 03 does it for phases 02 and 03 together.
+Phase 11, the helper: "Do phase 11. Read `docs/phases/11-ai-helper.md`." Phase 10 is being reviewed: it is **not in `main` yet**, its last Windows run is still going. The owner tries the copy on their own computer: "On the owner's computer" in the review of phase 10. The owner's real library has not been brought in yet; that list begins with it.
 
 ## Open points
 
@@ -23,6 +23,73 @@ The review of phase 10, by a fresh session: "Review phase 10 with docs/review.md
 - A link cannot stand in the visible line of a hidden answer: that line holds words only (phase 05).
 - Words are lit after `Ctrl+K`, not after the filter of the list (phase 05).
 - Comments cannot be put on cells chosen in a table, nor on a picture: no button is shown then, and the key does nothing (phase 05).
+
+## Review of phase 10 (26 December 2026)
+
+**A draft: the last Windows run is not over. What it still has to show is marked "to come".**
+
+**It holds, after the mends below.** Both sessions were gone through: the code read line by line, each line of "Done when" seen to work, and tried to break with odd titles (300 letters, emoji, `CON`, signs turned round, two that differ only in a joiner), two quick presses, Escape at once, the folder gone while it writes, and a full disk while notes come back.
+
+**Mended, those that could hide or lose words first.** Each has a check that is red on the code before.
+
+- **After mending a damaged library from a safety copy, newer notes in the copy were put into the trash there.** What the library knew of the folder was then as old as the safety copy, so its own later files looked like those of a stranger. To see it: copy, make the safety copy, write on, copy again, damage `library.db`, take the safety copy, change that note. Now the folder is looked through anew, a newer note there stops the writer, and Settings says to bring back first. That gives the newer words (`driveMended.test.ts`).
+- **A letter typed in the title of the open note** in the moment in which bringing in or bringing back ended was lost. In the note itself the second session had mended it, for the old notes too: that had no check. `old.mjs` types in both now, with a library that answers late.
+- **After a power cut Aven took its own files for someone else's**, told the owner so, and could leave a second file "(2)" beside the first. The rows of `copied` do not wait for the disk. Now "this file is coming" lies on the disk before the file gets its name; SQLite's journal is synced for that beside the app (`onDisk`). `drivePower.test.ts` cuts the power after each file of a first copy and of a later one, writes on in every note, and copies: nothing is lost, told or there twice.
+- Half a file left by a held disk or a power cut was told as changed by someone else.
+- `about.json` could stop for good at an old time after a power cut. It is written over again, but only if it is word for word as Aven on this computer writes it.
+- A folder "Aven Library" that is there already was not looked at: it may be the old folder under a new name, or a link into it. Not a byte is made there now.
+- A readable file of an earlier copy was moved to the trash there without reading it first. One that cannot be read now waits, as all others do.
+- Every look for Google Drive could leave one more thread hanging at a drive that does not answer; four of them, and Aven reads no file any more. All looks share one now.
+- A text that is in the history already was told as "older" each time, if another version of the packing had written it.
+
+**The main process waiting for the disk (against the rule of 50 ms): what it was, and what became of it.** Measured on three of GitHub's Windows machines, with made-up rows.
+
+- *A typed note being saved.* It waits until its words lie on the disk, and with them all that the copy had written since. That was 0.1 to 0.8 s, once 1.4. With the journal synced beside the app it is about 10 ms, seldom 60. **Mended.**
+- *The journal going into the library.* 0.1 s for 4 MB, 0.3 to 1 s for 32 MB or more; another size only shares it out in another way. It is left to grow while one is at the computer, and goes in when nobody has touched it for 3 s, at the latest at 256 MB. **Mended**, but for someone who works on without 3 s of rest until that much is written. Closing Aven meanwhile can take a second longer.
+- A second connection that does it in another thread was measured too, and not taken: it would be a second hand on the only good copy of the notes, and SQLite had a fault of just that kind until version 3.51.3 (Aven has 3.54.1).
+
+On GitHub's Windows with the whole app: to come.
+
+**The three checks that were changed.**
+
+- `driveSpeed.mjs`, 62 ms. The hold was a typed note being saved, 13 ms of it in the search, and SQLite's journal going in. The letters of that red run: 17 ms at most. Its new form passed over the whole hold, so a slow step of the copy in the same moment would not have been seen. Now only the time of that one piece of work is taken off, and the rest counts.
+- `driveKill.mjs`, "it is the same library". The test was wrong, not Aven: the folder held a copy of the library from before the test's own changes, and the old text came under another reason. A fresh folder is right. What it no longer asks is asked by a new quick test: an older `library-copy.db`, then every note changed in words, title, tags, place, pin and trash. All come back with their newest words in the note itself, and the words of that day in the history. No letter is typed in this part.
+- `driveBackSpeed.mjs`, 63 ms. The hold was the window reading its lists anew, ten questions through 2,000 notes. That is older than this phase. The letters of that red run: 20 ms at most. It passed over whole holds too, and takes off only those questions now.
+
+**Judged.**
+
+- **A note in the trash keeps its exact file in `_aven/notes`.** Right, against the words of the phase: with it the trash comes back too, and nobody could tell the last state of a note from a heap of old files. Its readable file goes to the trash there, which is what the owner sees.
+- The exact notes first, then what only `library-copy.db` has: right, and shown by the test above.
+
+**Seen to hold.** The old folder is the same to the byte after each test, and choosing refuses it and all in it. Copying changes no row of `notes`, `versions`, `legacy` or `files`. Bringing back makes the safety copy first and only adds; a second time nothing, not even a version. A file that cannot be read is neither written over nor moved. The folder is never made anew. No `DELETE` on `notes`, `versions` or `legacy` is new, and no address is asked.
+
+**Open.**
+
+- After a library was mended, only Settings says that the copy may hold later words, and after a day the sidebar. The report of the mending could say it at once.
+- With 2,000 notes the window's reading of its lists computes for 62 to 67 ms in one go. An index over the list would mend it, in a phase that changes the tables.
+- What someone else had changed in the last moment before a power cut lies in the trash there, but the owner may not be told of it.
+- Also the points of the two sessions below, but for those on the journal.
+
+**Not proven.** The real Drive for Desktop: that it is found, and what it says when files are only in the cloud. A USB stick. A real power cut: it is played by putting back the library as it last lay on the disk.
+
+**Real notes.** They were run at c1f43b4. Since then this review changed how a note is opened, the copy, bringing back and when the journal goes in. The owner's session is asked to run all seven again, `realDrive.mjs` first.
+
+**Checks, with their real results.** To come.
+
+**On the owner's computer.** The old notes come first, then the copy.
+
+1. Open the page of the run: (to come). At the bottom, under "Artifacts", press "Aven-Setup". It is there until (to come).
+2. Open the zip file and start `Aven-Setup-0.1.0.exe`. If Windows warns: "More info", "Run anyway". The old Aven stays as it is.
+3. If Aven asks "Do you have a copy in Drive?", press "No, start new". There is none yet.
+4. Bring in the old notes, as the list "On the owner's computer" in the review of phase 03 says from its step 4 on.
+5. See that Google Drive is running: its sign is beside the clock, at the bottom right.
+6. In Aven: Settings, "Drive copy". Switch on "Keep a copy in Drive". It should say that Google Drive is on this computer, with its folder. Press "Make it there". If it opens a window for a folder instead, choose "My Drive".
+7. Wait until it says "Everything is copied". Then wait until the sign of Google Drive says that it is done too.
+8. On the phone or at drive.google.com open "My Drive", "Aven Library", a notebook, and one note that has a picture. Are the words there? The picture itself is not shown between them, only its place; it lies in `_aven`, `files`.
+9. In Aven change the title of one note. After a minute look again: the note has its new name, and the old file is in `_aven`, `trash`.
+10. Look into "Aven Notes", the folder of the old Aven: nothing in it has changed.
+11. Do not press "Bring back" yet. It is for a new computer.
+12. Say in the chat what the page "Drive copy" says, and whether steps 6 to 10 went so. No titles and no notes.
 
 ## Phase 10, second session: choosing, what it says, bringing back (26 December 2026)
 
