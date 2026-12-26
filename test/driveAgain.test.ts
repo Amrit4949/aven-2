@@ -159,6 +159,32 @@ describe('write everything again', () => {
     expect(markers()).toEqual([]);
   });
 
+  it('while one file cannot be read, the others are not read again in every round', async () => {
+    for (const title of ['A', 'B', 'C']) kit.lib.createNote({ title, doc: doc(title) });
+    for (const n of [1, 2]) kit.lib.addFile(Uint8Array.of(n), { kind: 'picture', mime: 'image/png' });
+    await kit.start();
+    await kit.copy();
+    kit.lib.copyAgain();
+    const read: string[] = [];
+    const cloud = shakyDisk((call, [file]) => {
+      if (call !== 'hash' || !String(file).startsWith(kit.root)) return;
+      read.push(path.basename(String(file)));
+      if (String(file).endsWith('B.md')) throw failing('EIO');
+    });
+    expect(await kit.copy({ disk: cloud })).toMatchObject({ doing: 'held' });
+    expect(read.length).toBeGreaterThan(8);
+    read.length = 0;
+    expect(await kit.copy({ disk: cloud })).toMatchObject({ doing: 'held' });
+    expect(new Set(read)).toEqual(new Set(['B.md']));
+    // Asked for once more, all of it is compared once more.
+    kit.lib.copyAgain();
+    read.length = 0;
+    await kit.copy({ disk: cloud });
+    expect(read.length).toBeGreaterThan(8);
+    expect(await kit.copy()).toMatchObject({ doing: 'copied' });
+    expect(markers()).toEqual([]);
+  });
+
   it('the rows of files that stand in no note are in the copy too', async () => {
     const { id } = kit.lib.addFile(Uint8Array.of(9), { kind: 'document', name: 'Syllabus.pdf', mime: 'application/pdf' }); // prettier-ignore
     await kit.start();

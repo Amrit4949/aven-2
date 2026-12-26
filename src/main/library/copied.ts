@@ -166,7 +166,7 @@ export class Copied extends ReadWords {
   /** Every file there is held against what it should be, and written where it differs. */
   copyAgain(): void {
     this.tx(() => {
-      if (!this.allCopied('again').length) this.keep('again', 'all', '', '');
+      this.keep('again', this.allCopied('again')[0]?.id ?? 'all', '', '');
       this.allAgain();
     });
   }

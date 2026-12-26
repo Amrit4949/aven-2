@@ -265,7 +265,7 @@ export class Copy extends Put {
   // ---- files of the library ----------------------------------------------------------------------
 
   private async file(f: { id: string; name: string; mime: string }): Promise<void> {
-    if ((this.library.copied('file', f.id) && !this.every) || this.triedFiles.has(f.id)) return;
+    if (this.believed(this.library.copied('file', f.id)) || this.triedFiles.has(f.id)) return;
     const from = this.library.fileOf(f.id)?.path;
     if (!from) return;
     let ext = path.extname(from);

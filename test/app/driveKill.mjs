@@ -4,7 +4,18 @@
 import { existsSync, mkdirSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { clean, fill, scratch, startApp, until } from './app.mjs';
-import { compare, filesIn, halfFiles, print, rows, switchOn, waiting, written, wrongIn } from './driveKit.mjs';
+import {
+  compare,
+  compareBack,
+  filesIn,
+  halfFiles,
+  print,
+  rows,
+  switchOn,
+  waiting,
+  written,
+  wrongIn,
+} from './driveKit.mjs';
 import { ask } from './library.mjs';
 
 let bad = 0;
@@ -93,6 +104,49 @@ check(
   [...trouble, ...again.trouble].join(' | '),
 );
 await again.app.close();
+
+// Brought back into a new Aven, which is killed in the middle of it, and then once more.
+switchOn(profile, drive, 'library', 'now');
+const two = path.join(dir, 'two');
+process.env.AVEN_DRIVES = dir;
+const back = async () => {
+  const run = await startApp(two);
+  const dialog = run.page.locator('.dialog.bring');
+  if (
+    await dialog.waitFor({ timeout: 2000 }).then(
+      () => true,
+      () => false,
+    )
+  ) {
+    await dialog.getByRole('button', { name: 'Look into it' }).click();
+  } else {
+    // Something is here already, so nobody asks at the start.
+    await run.page.keyboard.press('Control+,');
+    await run.page.locator('.set-groups .side-row', { hasText: 'Drive copy' }).click();
+    await run.page.locator('.set-scroll').getByRole('button', { name: 'Bring back', exact: true }).click();
+  }
+  await dialog.getByRole('button', { name: 'Bring back', exact: true }).click({ timeout: 60_000 });
+  return { ...run, dialog };
+};
+const come = () => ask(two, 'SELECT count(*) AS n FROM notes')[0].n;
+const total = ask(profile, 'SELECT count(*) AS n FROM notes')[0].n;
+let run = await back();
+const pid = await run.app.evaluate(() => process.pid);
+for (const end = Date.now() + 60_000; come() < 20 && Date.now() < end;)
+  await new Promise((done) => {
+    setTimeout(done, 1);
+  });
+process.kill(pid, 'SIGKILL');
+await until(() => !runs(pid), 10_000);
+const cut = come();
+check('killed while notes are brought back', cut >= 20 && cut < total, `${cut} of ${total} are here`);
+run = await back();
+await run.dialog.getByRole('button', { name: 'Copy report' }).waitFor({ timeout: 120_000 });
+check('the older texts are still offered then, and all comes', (await run.dialog.innerText()).includes('every word checked')); // prettier-ignore
+await run.app.close();
+const whole = compareBack(profile, two, { history: true });
+check(`it is the same library: ${whole.notes} notes, ${whole.files} files, ${whole['older texts']} older texts`, wrongIn(whole).length === 0, wrongIn(whole).join('; ')); // prettier-ignore
+check('the folder "Aven Notes" is the same to the byte after it', print(old) === oldBytes);
 clean(dir);
 process.stdout.write(bad ? `${bad} BAD\n` : 'all good\n');
 process.exit(bad ? 1 : 0);

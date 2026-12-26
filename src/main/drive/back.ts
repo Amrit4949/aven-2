@@ -215,7 +215,7 @@ export class BringBack {
       if ((how === 'added' || how === 'newer') && library.holds(from.note)) report.notes.checked += 1;
       if (known && !this.exact && (how === 'newer' || how === 'older'))
         this.look.push({ noteId: id, why: how === 'newer' && trashed ? 'trashed' : how });
-      if (missing && how !== 'older') this.look.push({ noteId: id, why: 'missing', n: missing });
+      if (missing && (known || how === 'added')) this.look.push({ noteId: id, why: 'missing', n: missing });
     } catch (e) {
       onlyThisOne(e);
       report.notes.damaged += 1;

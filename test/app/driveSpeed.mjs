@@ -86,11 +86,10 @@ tellHolds(alone);
 process.stdout.write('     while it was written:\n');
 tellHolds(held);
 check('no typed letter is later than 50 ms', letters.length > 0 && letters[0] <= 50, `${letters[0]} ms`);
-/* Of all holds those that are the copy's own. Two others fall into the same time and are told above. The safety copy of
-   the day is made half a minute after the start and is looked through in one go (phase 01). And the note that is typed
-   in is saved: only that touches the search (`find`), and it computes as long with no copy being written (16 to 31 ms on
-   GitHub's Windows, whose clock counts this in steps of 16). */
-const own = all.filter((h) => !h.work.some((w) => /^(PRAGMA quick_check|DELETE FROM find)/.test(w)));
+/* Of all holds those that are the copy's own. The note that is typed in is saved meanwhile: only that touches the search
+   (`find`), and it computes as long with no copy being written (16 to 31 ms on GitHub's Windows, whose clock counts this
+   in steps of 16). The safety copy of the day is made in this time too, and is looked through beside the app. */
+const own = all.filter((h) => !h.work.some((w) => w.startsWith('DELETE FROM find')));
 const computing = Math.max(0, ...own.map((h) => h.computing));
 check('no step of it keeps the main process computing for more than 50 ms', computing <= 50, `${computing} ms`);
 // Now and then SQLite puts its journal into the library, and that waits for the disk (`longJournal`).

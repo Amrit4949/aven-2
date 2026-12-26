@@ -95,18 +95,24 @@ export function useOpenNote(editor: Editor) {
     latest.current = note;
   }, [note]);
 
+  const before = useRef<{ noteId: string | null; opened: number }>({ noteId: null, opened });
   useEffect(() => {
     let left = false;
+    // The same note is asked for once more, because the library was changed past the window.
+    const again = before.current.noteId === noteId && before.current.opened !== opened;
+    before.current = { noteId, opened };
     if (!noteId) return undefined;
     void read(noteId, notebookId).then(
       (next) => {
         if (left) return;
         // A to-do of this note was ticked from another page: the editor has it, with the undo of that tick.
+        // Or it was some other note that was changed: one may be typing in this one, and letters typed since it was
+        // read would be missing in what was read, with the caret gone too.
         const kept =
-          open.ticked &&
+          (open.ticked || again) &&
           open.id === next.id &&
           open.saver !== null &&
-          // Newer, where the tick was saved while the note was read.
+          // Newer, where something was saved while the note was read. Older, where the library has other words.
           open.saver.rev >= next.rev &&
           next.trashedAt === null &&
           editor.isEditable;

@@ -63,6 +63,8 @@ export class Put {
   protected later: 'held' | 'newer' | 'trouble' | null = null;
   /** Each file there is looked at, also those that Aven believes to be as it wrote them. */
   protected readonly every: boolean;
+  /** From when on that was asked for: a file written or found good since is not read again, in no later round. */
+  private readonly since: number;
   /** The folder was written to before, and what lies there is not in `copied`. */
   protected readonly used: boolean;
   /** Readable files of that time, by `nameKey`. */
@@ -85,9 +87,10 @@ export class Put {
   ) {
     this.waits = on.waits;
     this.room = roomIn(root) ?? { folder: 0, note: () => 0 };
-    const again = library.allCopied('again').map((r) => r.id);
+    const again = library.allCopied('again');
     this.every = again.length > 0;
-    this.used = again.some((id) => id !== 'all');
+    this.since = Math.max(0, ...again.map((r) => r.at));
+    this.used = again.some((r) => r.id !== 'all');
   }
 
   // ---- one thing after another -------------------------------------------------------------------
@@ -244,7 +247,7 @@ export class Put {
     const { library, on } = this;
     const hash = known ?? hashOf(source as Uint8Array);
     const row = library.copied(kind, id);
-    if (!this.every && row?.path === rel && row.hash === hash && (await on.disk.facts(this.at(rel)))) return;
+    if (this.believed(row) && row?.path === rel && row.hash === hash && (await on.disk.facts(this.at(rel)))) return;
     if (library.copied('going', `${kind}/${id}`)) throw new Later('held'); // begun, and not known yet how it ended
     await this.makeFolders(rel);
     for (let tries = 0; ; tries += 1) {
@@ -271,6 +274,10 @@ export class Put {
       this.noted(rel, true);
       return;
     }
+  }
+  /** Whether what is known of a file is enough, without reading it. */
+  protected believed(row: CopiedRow | null): boolean {
+    return row !== null && (!this.every || row.at > this.since);
   }
   private async unbegin(kind: CopiedKind, id: string, rel: string): Promise<void> {
     await this.on.disk.drop(this.at(rel) + PART);
