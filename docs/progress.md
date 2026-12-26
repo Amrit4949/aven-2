@@ -72,7 +72,10 @@ On GitHub's Windows with the whole app: to come.
 
 **Not proven.** The real Drive for Desktop: that it is found, and what it says when files are only in the cloud. A USB stick. A real power cut: it is played by putting back the library as it last lay on the disk.
 
-**Real notes.** They were run at c1f43b4. Since then this review changed how a note is opened, the copy, bringing back and when the journal goes in. The owner's session is asked to run all seven again, `realDrive.mjs` first.
+**The owner's real notes,** by the owner's session at c6022d6, numbers only: all seven tests all good, and the same as at c1f43b4, line for line but for times. After it the app changed only in what is done on a full disk and when the copy is switched off in the middle.
+
+- `realDrive.mjs`: each line that must be 0 is 0, in the copy, there and back with the copy of the library and without it, and after a new title and the trash. 11 notes and 11 files came back, all 11 notes checked. A second time nothing was added or removed, and no more safety copies made. The folder of the copy was only read, and the old folder is the same to the byte.
+- `realPaste`: every block of all 9 notes as it was. `realInk`: letter by letter the same in all 11. `realAnswers`: a typed letter 37 ms at most. `realTasks`: 13 ms at most. `realSearch`: 12 ms at most. `realPictures`: 110 searches, each found its note, 6 ms at most; nothing asked of the internet.
 
 **Checks, with their real results.** To come.
 
