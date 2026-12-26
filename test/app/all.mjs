@@ -57,6 +57,11 @@ await runPart('keyboard');
    page, and the signs sent after it begin a new one. So nothing else may open a window meanwhile. */
 await runPart('hindi');
 await runPart('hindiWords');
+/* Records from Chromium's made-up sound, with Hindi composed while it stops, and Aven is closed and killed meanwhile:
+   by itself. Then recordings that travel, and an hour's recording, with the window timed. */
+await runPart('voice');
+await runPart('voiceCopy');
+await runPart('voiceHour');
 /* The helper, against a small server here: Hindi composed while an answer grows, so by itself. Then where its key
    goes and does not go, and the key of the old Aven. */
 await runPart('helper');
@@ -132,6 +137,7 @@ if (process.env.REAL_NOTES)
     'realPictures',
     'realDrive',
     'realHelper',
+    'realVoice',
   ])
     // prettier-ignore
     await runPart(part);
