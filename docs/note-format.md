@@ -42,7 +42,7 @@ The strokes of a `drawing` are `{ tool, size, color, pts }` as on a picture: `pt
 | Item | Attributes |
 | --- | --- |
 | `picture` | `id` (file), `width` in percent, `px`, `caption`, `ink`; `src` the web address of a picture from the web: alone until it is got (a chip), and kept beside `id` afterwards |
-| `recording`, `attachment` | `id` (file), `name` |
+| `recording`, `attachment` | `id` (file), `name`. A recording is shown as a player, an attachment as a chip |
 | `noteLink` | `id` of the note, `title` as it was, `anchor` (the `bid` of a heading; from the old app, its words), `label` |
 | `hardBreak` | |
 

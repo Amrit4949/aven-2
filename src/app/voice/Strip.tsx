@@ -64,10 +64,10 @@ export function VoiceStrip() {
 function Asking({ onNo }: { onNo: () => void }) {
   useLayer(onNo);
   return (
-    <>
+    <span className="voice-choices">
       <span className="voice-ask">Throw this recording away?</span>
       <Button kind="danger" label="Throw away" onClick={() => void throwAway()} />
       <Button kind="secondary" label="Keep recording" onClick={onNo} />
-    </>
+    </span>
   );
 }

@@ -289,6 +289,20 @@ check('and the line says so', /1 word/.test(line) && !/record|sound/i.test(line)
 check('nothing of a sound is in the request', !/audio|webm|inlineData/i.test(JSON.stringify(kit.ai.asked().at(-1))));
 await kit.shut();
 
+await kit.note('Closed early', [p(t('another'))]);
+// ---- a new note with nothing in it -----------------------------------------------------------------
+await page.locator('.side-label', { hasText: /^Notes$/ }).click();
+const known = new Set(sql('SELECT id FROM notes').map((n) => n.id));
+await page.keyboard.press('Control+n');
+await wait(500);
+await record(page);
+await wait(1500);
+await kit.open('Closed early');
+await stop(page);
+await wait(600);
+const [fresh] = sql('SELECT id, doc, trashedAt FROM notes').filter((n) => !known.has(n.id));
+check('a new note left while it records is not put away, and gets the recording', Boolean(fresh) && fresh.trashedAt === null && recordingsIn(JSON.parse(fresh.doc)).length === 1, JSON.stringify(fresh)); // prettier-ignore
+
 // ---- closing the window ----------------------------------------------------------------------------
 const five = await make('Closed', ['Eta']);
 await kit.caret('Eta');

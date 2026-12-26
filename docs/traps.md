@@ -185,3 +185,12 @@ Each of these cost time once. Read the part that belongs to your phase.
 - A new note puts the caret on its page. A test that types a title must wait for that first, or the title lands in the note.
 - A program started from Git's bash on Windows may pass over the rights of files. Tests with `icacls` start from PowerShell.
 - `setZoomFactor` in a test lasts only until the app sets its own size again (choosing a theme does). For pictures at 150 % press the app's size buttons.
+
+## Recording (phase 12)
+
+- A recording of `MediaRecorder` does not say how long it is (`duration` is `Infinity`) until the player was sent to `1e10` once. Its file has no index either: give the player ranges of bytes (`serve.ts`), or it cannot jump.
+- `net.fetch` of a `file:` address does not answer a `Range`.
+- Extensions of library files come from `EXT` in `notes.ts`. A kind added there later moves where the files of that kind are looked for: those brought in before lie as `.bin`.
+- `window.aven.onNews` has one hearer: a second call takes the first away. New kinds of news go through `app.ts`.
+- `getUserMedia` for the screen's sound alone (`chromeMediaSource: 'desktop'` with no video) does not fail: Chromium ends the page.
+- An arrow key at the end of a table cell leaves the cell.

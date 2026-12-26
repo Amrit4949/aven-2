@@ -61,6 +61,13 @@
   color: var(--text);
 }
 
+.voice-choices {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 .rec {
   display: inline-flex;
   align-items: center;
@@ -100,7 +107,8 @@
 .rec-line {
   width: 200px;
   max-width: 40vw;
-  accent-color: var(--accent);
+  /* Grey: red is rare. */
+  accent-color: var(--text-2);
 }
 .rec-time {
   color: var(--text-2);

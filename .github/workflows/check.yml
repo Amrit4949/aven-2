@@ -100,6 +100,7 @@ jobs:
           sudo mount -t tmpfs -o "size=60m,uid=$(id -u)" tmpfs "$RUNNER_TEMP/small"
           AVEN_SMALL_DISK="$RUNNER_TEMP/small" scripts/app-test.sh node test/app/disk.mjs
           AVEN_SMALL_DISK="$RUNNER_TEMP/small" scripts/app-test.sh node test/app/oldDisk.mjs
+          AVEN_SMALL_DISK="$RUNNER_TEMP/small" scripts/app-test.sh node test/app/voiceDisk.mjs
 
   windows:
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[windows]')
