@@ -69,6 +69,10 @@ export const MIGRATIONS: string[] = [
     extra = replace(replace(extra, char(8204), ''), char(8205), '')
     WHERE instr(title || body || extra, char(8204)) OR instr(title || body || extra, char(8205));
   `,
+  /* 6: what Aven wrote into the folder of the Drive copy: under which name, and the hash of what it wrote there. So a
+     name stays the same, and Aven knows its own files. `copied.ts` says which kinds there are. */ `
+  CREATE TABLE copied (kind TEXT NOT NULL, id TEXT NOT NULL, path TEXT NOT NULL, hash TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (kind, id)) STRICT, WITHOUT ROWID;
+  `,
 ];
 
 /** The library was made by a later Aven than this one. Nothing in it may be touched. */

@@ -6,6 +6,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { News } from '../shared/api';
 import { openDoors } from './doors';
+import { Drive } from './drive/drive';
 import { Files } from './files/files';
 import { Keeper } from './keeper/keeper';
 import { why } from './library/trouble';
@@ -49,6 +50,7 @@ const CSP = [
 let keeper: Keeper;
 let old: Old;
 let reading: Reading;
+let drive: Drive;
 let win: BrowserWindow | null = null;
 
 function serve(): void {
@@ -81,6 +83,7 @@ else {
   });
   app.on('window-all-closed', () => app.quit());
   app.on('will-quit', () => {
+    drive?.stop();
     reading?.stop();
     old?.stop();
     keeper?.close();
@@ -101,6 +104,10 @@ else {
     reading = new Reading(
       () => keeper.current,
       computer,
+      (error) => keeper.failed(error),
+    );
+    drive = new Drive(
+      () => keeper.current,
       (error) => keeper.failed(error),
     );
     const files = new Files(
@@ -160,6 +167,7 @@ else {
           rescue.wrote(call, args, result);
           // A note that was saved may hold a picture that just came in.
           reading.poke();
+          drive.poke();
         },
         failed: (error) => keeper.failed(error),
       },

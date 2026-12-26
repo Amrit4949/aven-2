@@ -46,6 +46,9 @@ export const ADOPTED = {
 } as const;
 export type Adopted = keyof typeof ADOPTED;
 
+/** Settings that say how this computer copies and asks. They never leave it, so the Drive copy has nothing to hear. */
+export const NOT_COPIED: readonly string[] = ['drive', 'ai'];
+
 export class Places extends Base {
   spaces(): Space[] {
     return this.all('SELECT id, name FROM spaces WHERE deletedAt IS NULL ORDER BY position, name');
@@ -307,10 +310,16 @@ export class Places extends Base {
     return Object.fromEntries(rows.map((r) => [r.key, JSON.parse(r.value) as unknown]));
   }
 
+  /** One setting, without reading the others. */
+  setting(key: string): unknown {
+    const row = this.one<{ value: string }>('SELECT value FROM settings WHERE key = ?', key);
+    return row ? (JSON.parse(row.value) as unknown) : undefined;
+  }
+
   saveSetting(key: string, value: unknown): void {
     this.tx(() => {
       this.run('INSERT OR REPLACE INTO settings VALUES (?, ?)', key, JSON.stringify(value ?? null));
-      this.changed('settings');
+      if (!NOT_COPIED.includes(key)) this.changed('settings');
     });
   }
 }

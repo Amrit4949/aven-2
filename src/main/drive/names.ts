@@ -19,7 +19,7 @@ const BYTES = 228;
 const ENDS = 6 + 3 + PART.length;
 const TRASH = `${OWN}/trash/2026-12-26/`.length;
 /** The longest of Aven's own names, moved to the trash there. */
-const LEAST_ROOM = TRASH + `drawing-${'0'.repeat(36)}-99.json`.length + ENDS;
+const LEAST_ROOM = TRASH + `drawing-${'0'.repeat(40)}-99.json`.length + ENDS;
 
 const signs = new Intl.Segmenter();
 /** Signs without width that turn a name round on screen or stand in it unseen. The two joiners belong to words. */
@@ -87,11 +87,12 @@ export const folderName = (notebook: string, units?: number): string =>
 export const keepsName = (now: string, wanted: string): boolean =>
   now === wanted || (now.startsWith(wanted) && /^ \(\d{1,3}\)$/.test(now.slice(wanted.length)));
 
-/** The name, or the name with the first number that is free: "Money Bill (2)". `taken` is asked with `nameKey`. */
-export function freeName(wanted: string, taken: (key: string) => boolean): string {
+/** The name, or the name with the first number that is free: "Money Bill (2)". `taken` is asked with `nameKey`
+    and with the name. */
+export function freeName(wanted: string, taken: (key: string, name: string) => boolean): string {
   for (let n = 1; n < 1000; n += 1) {
     const name = n === 1 ? wanted : `${wanted} (${n})`;
-    if (!taken(nameKey(name))) return name;
+    if (!taken(nameKey(name), name)) return name;
   }
   throw new Error('No name is free');
 }
