@@ -40,11 +40,13 @@ Phase 09 is built and reviewed, on the branch `phase-09`. **It waits for the own
 
 **The one red check.** `slides.mjs` asks for the number "०७" on a made-up slide, and from the drawing of GitHub's Linux machine the reader takes it for Latin letters. Measured on 20 more made-up slides: **Hindi numerals are read rightly 68 times in 80**, whatever their size; English numerals 80 of 80; words 200 of 200. Nothing tried mends it: slides twice as large (69 of 80), Hindi named first (67, and English numerals fall to 65), the other Hindi data (68). So the reader stays as the phase names it. **The check was not changed.** It asks for something the reader does 6 times in 7, so it is for the owner to say whether it should go on asking.
 
-**Still open.** The main process on Windows was busy for up to 201 ms while slides were read (rule: 50). No letter came late by it. The test now tells beside it how long its own look at the reader's memory takes.
+**Still open.** The main process on Windows while slides are read: at most 45, 201, 36, 168 and 34 ms in five runs, against the rule of 50. No letter came late by it. It is not the test's own look at the reader's memory (0 ms in the last run). The cause is not found.
 
 **Checks, with their real results.**
 
 - Clean copy of d11eab5 (before the mends), Linux here, with the old Electron and the old page's letters: `npm run check` green, 370 quick tests and 1 skipped, all app parts; format good.
+- Clean copy of ebbb749, the finished code, the same way: green, 375 quick tests and 1 skipped, all app parts; format good.
+- **Run 51877838781 (ebbb749): Windows green in full,** installer and installed app among it, which read a pasted slide and found each word on it. **Linux red in one check,** the number above, and in nothing else. Its installer, "Aven-Setup", is there until 31 December 2026: https://github.com/amrit4949/aven-2/actions/runs/51877838781
 
 ## Phase 09, second session: the words in pictures (25 December 2026)
 
