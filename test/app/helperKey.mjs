@@ -182,5 +182,14 @@ await page.getByRole('button', { name: 'Try it' }).click();
 await until(async () => (await kit.body().innerText()).includes('It works.'));
 check('and it is the one that is sent', ai.asked().at(-1).headers['x-goog-api-key'] === oldKey);
 await page.keyboard.press('Escape');
-check('the note is as it was left', Boolean(kit.stored(note)));
+// While Aven runs, Windows lets some of its files be read by nobody else: all of them are looked at once it is closed.
+await kit.app.close();
+const closed = [...holders(oldKey, [profile, drive]), ...holders(key, [profile, drive])];
+check(
+  'closed, Aven has neither key anywhere on the disk as it is',
+  !closed.length,
+  closed.map((f) => path.relative(root, f)).join(),
+);
+await again();
+check('the note is still there', Boolean(kit.stored(note)));
 await kit.end();

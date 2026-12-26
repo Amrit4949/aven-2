@@ -50,6 +50,10 @@ button {
 .btn-wide {
   width: 100%;
 }
+.btn:disabled {
+  color: var(--text-3);
+  background: none;
+}
 .icon-btn {
   position: relative;
   width: 32px;

@@ -132,7 +132,7 @@ export function AiGroup() {
               onChange={(e) => setTyped(e.target.value)}
             />
           </div>
-          <Button kind="primary" label="Keep key" type="submit" disabled={busy || !typed.trim()} />
+          <Button label="Keep key" type="submit" disabled={busy || !typed.trim()} />
           {changing && (
             <Button
               kind="quiet"

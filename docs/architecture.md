@@ -24,6 +24,8 @@ The window shows and edits. It has no Node, no network and no file access; a str
 | `src/shared/markdown/` | A note as Markdown, for people: `write.ts` a writer for each mark and block, in Markdown and in HTML (merged cells, the visible line of a hidden answer), `words.ts` which signs in the words have to be written another way. Used by the Drive copy, later by export. `src/shared/ink/svg.ts` makes the picture of a drawing box |
 | `src/shared/drive.ts` | How the Drive copy stands, what can come of choosing its folder, and the words for it |
 | `src/shared/back.ts` | Bringing back from the Drive copy: what was found, the report and its text to send |
+| `src/shared/ai.ts` | What window and main tell each other about the helper, and the words for each way it fails. Never the key |
+| `src/shared/ai/` | `send.ts` what is sent (`readable`) as the Markdown `readBody` reads, and whether an answer can carry a part (`carries`); `answer.ts` an answer and questions as blocks; `shape.ts` two notes that say the same |
 | `src/shared/ocr/` | `clean.ts` what is kept of the words read in a picture, `words.ts` what the window and main tell each other about them |
 | `src/shared/search/` | `parse.ts` typed words to a `Query`, with the special words it does not know; `found.ts` why a note was found: the words round the found one, marked with `char(2)` and `char(3)`, whole words, cut between whole letters |
 | `src/shared/text/` | `days.ts` days of this computer's clock (never from `toISOString()`), `dayIn.ts` a day typed at the end of a task, `tidy.ts` mends pasted text, `keyName.ts` names a key press, `clusters.ts` letters the browser takes for one (a halant and what follows), and what a key does between them |
@@ -31,11 +33,13 @@ The window shows and edits. It has no Node, no network and no file access; a str
 | `src/shared/files.ts` | Limits, which names are programs, the words of a web picture that did not come |
 | `src/main/` | `main.ts` start, `window.ts` the window and how it closes, `doors.ts` the two doors, checked |
 | `src/main/library/` | `schema.ts` tables, `base.ts` database, `places.ts` spaces, notebooks, tags, tasks, settings, `notes.ts` notes, versions, files, `lists.ts` the lists, the search with what each note was found by, saved searches, `order.ts` tags on many notes, renamed and taken off, a second copy, `links.ts` what links can point at, their names, rows by id and what points here, `todos.ts` the to-dos of all notes (kept in memory by note and `rev`) and the ticking of one, `readWords.ts` the words in pictures: which wait, what was read, what the owner made of it, `copied.ts` what the Drive copy reads and writes down, `back.ts` taking in what a Drive copy holds: it only adds, `comments.ts` remarks on words, `attach.ts` files written beside the database and pictures put into a note that is not open, `ink.ts` old records and the pen marks made from them, `library.ts` the `Library` itself, with all that takes in old notes, `search.ts` "which notes" as SQL, `safety.ts` safety copies, `trouble.ts` why something failed, `recover.ts` mending, `lend.ts` a list of tables for a file that lost its own, `whole.ts` files written whole or not at all |
+| `src/main/secrets.ts` | Keys, locked by the computer (`safeStorage`), in `userData/secrets.json`; nothing is kept where it cannot lock. See "The helper" |
+| `src/main/ai/` | `gemini.ts` the only file that knows Google; `jobs.ts` the instruction of each job; `helper.ts` the door: the key, one question at a time |
 | `src/main/ocr/` | Reading the words in pictures. `reading.ts` which picture and when, `computer.ts` the computer's side (idle, battery, making a huge picture smaller in a hidden window, starting the process), `reader.ts` the process that reads, `worker.cjs` its reading thread; both shut off from the network. A picture with Hindi on it is read a second time in Hindi alone, for its numbers only (`src/shared/ocr/numerals.ts`). `scripts/build.mjs` puts them, tesseract.js, its core and the two languages into `dist/ocr`, which stays outside `app.asar` |
 | `src/main/drive/` | The Drive copy. `drive.ts` when it is written, `copy.ts` one round of it, `put.ts` how one file gets there, `names.ts` names that Windows takes, `disk.ts` all it asks of the disk, `folder.ts` whose folder it is and making it, `place.ts` where it may lie and where Google Drive is, `door.ts` what the window asks of it. See "The Drive copy". And back: `look.ts` opens a copy, `exact.ts` reads one exact note, `back.ts` the run, `backDoor.ts` what the window asks. See "Bringing back" |
 | `src/main/keeper/` | `keeper.ts` opens and checks the library, copies, mending, looking into a copy; `rescue.ts` words kept aside at closing |
 | `src/main/files/` | `files.ts` keeping, opening and saving files, the clipboard, getting a web picture; `web.ts` the fetch itself, `sniff.ts` a picture by its first bytes, `names.ts` safe names. Large files are read and written in parts, first into `Library/files/parts`, which is cleared at each start |
-| `src/main/old/` | The old Aven's notes. `old.ts` answers the door; `profile.ts` (the old folder), `drive.ts`, `bundle.ts` read, all into the shape of `types.ts`; `turn.ts` one note, `files.ts` what stands beside it, `bring.ts` the run, `numbers.ts` its report; `ink.ts` places old pen marks, `oldPage.ts` opens the hidden page for it |
+| `src/main/old/` | The old Aven's notes. `old.ts` answers the door; `profile.ts` (the old folder), `drive.ts`, `bundle.ts` read, all into the shape of `types.ts`; `key.ts` the old Aven's key from a copy of its `Local Storage`, `turn.ts` one note, `files.ts` what stands beside it, `bring.ts` the run, `numbers.ts` its report; `ink.ts` places old pen marks, `oldPage.ts` opens the hidden page for it |
 | `src/old-page/` | That hidden page (`aven://old-page/`, built into `dist/old-page`): `sheet.css` the old app's three layouts, `sheet.ts` a note laid out in them, `main.ts` finds the words under the strokes and draws the page |
 | `src/editor/schema/` | `noteSchema()`: every mark and block a note can hold |
 | `src/editor/commands/` | `registry.ts` all writing commands, `kinds.ts` what they are made of, `penMarks.ts` hiding and clearing pen marks, `table.ts`, `wrap.ts`, `answers.ts` show or hide all answers, answer tables into hidden answers |
@@ -129,7 +133,7 @@ Rules that keep this safe:
 | `backRun` | `{ libraryId }`: a bringing back into a new library that has not come to its end, or whose older texts could not be read yet. While it is there, the copy of the whole library is taken though the library is not empty any more; never in the copy | 10 |
 | `broughtBack` | the last report (`BroughtBack`): numbers and ids of notes worth a look; never in the copy | 10 |
 | `libraryId` | which library this is; the copy says it in `_aven/about.json` | 10 |
-| `ai` | `{ on, model, language }`, never the key | 11 |
+| `ai` | `{ on, model, language }`, never the key; never in the copy | 11 |
 
 ## When something goes wrong
 
@@ -178,6 +182,14 @@ The person chooses the folder (`DriveDoor`). The window names no place: it says 
 - The steps do not wait for the disk (`oneStep`). Every tenth is put on the disk beside the app, so that a note typed in meanwhile has little to wait for. The report at the end waits, and with it all that came before.
 
 `test/app/driveKit.mjs` holds the library that came back against the first (`compareBack`).
+
+## The helper
+
+Without a key, or switched off, the window shows nothing of it (`useReady`). The key lives only in `secrets.json`; the window can put one in and ask whether there is one, never get it back.
+
+A press in the box (`src/app/note/HelperBox.tsx`) makes the words and the line that names them in one place (`helperSent.ts`), from the note as it stands. The window hands them to `ai.ask`; main adds the job's instruction and speaks to Google (`gemini.ts`) with `net.fetch`: only to `generativelanguage.googleapis.com`, the key in `x-goog-api-key`, no redirect followed, 60 s without a piece and it stops. Pieces go back as `News { about: 'ai', id, text }`. The words asked about are a range kept by the plugin `askedRange.ts`, moved with the note as it is typed in. Only "Insert below" and "Replace" change the note, each one step of undo (`helperPut.ts`).
+
+Under `AVEN_PROFILE` Aven never speaks with Google: only with a server on this computer named by `AVEN_AI_URL` (`test/fixtures/aiServer.mjs`), and without one with nobody. `AVEN_TEST_LOCK` stands a test lock in for the computer's on Linux only, `AVEN_AI_SILENCE` shortens the minute; both count only with `AVEN_PROFILE`.
 
 ## Speed that must stay
 

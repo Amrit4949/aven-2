@@ -64,6 +64,10 @@
   min-height: 0;
   padding: 0;
 }
+/* The empty line the editor keeps after a table or a list is for writing on, and nothing is written here. */
+.helper-answer .note > p:last-child:has(> br.ProseMirror-trailingBreak:only-child) {
+  display: none;
+}
 .helper-note,
 .helper-note p {
   margin: 0;

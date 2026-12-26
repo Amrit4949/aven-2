@@ -123,7 +123,7 @@ export function HelperResult({ editor, box, run, stop, again, close }: Props) {
           <Button label="Stop" onClick={stop} />
         ) : (
           <>
-            {doc && <Button kind="primary" label="Insert below" onClick={put} />}
+            {doc && <Button label="Insert below" onClick={put} />}
             {doc && offersReplace && (
               <Button
                 label="Replace"

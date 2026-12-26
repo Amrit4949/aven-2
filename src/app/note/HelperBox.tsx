@@ -117,7 +117,7 @@ function Open({ editor, box, title, close }: { editor: Editor; box: Box; title: 
       </header>
       {picture ? (
         <div className="helper-jobs">
-          <Button kind="secondary" label="Read the picture" onClick={() => press('picture')} {...off} />
+          <Button label="Read the picture" onClick={() => press('picture')} {...off} />
         </div>
       ) : (
         <>
@@ -157,7 +157,7 @@ function Open({ editor, box, title, close }: { editor: Editor; box: Box; title: 
                 ]}
                 onPick={(exam) => setQuiz({ ...quiz, exam })}
               />
-              <Button kind="primary" label="Make" onClick={() => press('questions', quiz)} />
+              <Button label="Make" onClick={() => press('questions', quiz)} />
             </div>
           )}
           <form
@@ -204,6 +204,9 @@ function Open({ editor, box, title, close }: { editor: Editor; box: Box; title: 
   );
 }
 
+/** The least height in which the box can still be used, its answer scrolling. */
+const ROOM = 340;
+
 /** Under the chosen words or the picture; above them where there is no room below; for the whole note at the top
     of its page. It never leaves the window. */
 function usePlace(editor: Editor, box: Box, ref: React.RefObject<HTMLDivElement | null>): void {
@@ -220,11 +223,17 @@ function usePlace(editor: Editor, box: Box, ref: React.RefObject<HTMLDivElement 
     const anchor = { getBoundingClientRect: rect, contextElement: view.dom };
     const place = () => {
       const at = rect();
-      const [w, h] = [el.offsetWidth, el.offsetHeight];
+      const w = el.offsetWidth;
+      // Under the words where there is room enough for it, and then no taller than that room; else above them.
+      const under = window.innerHeight - at.bottom - 16;
+      const over = at.top - 56;
+      const room = box.about === 'note' ? 0 : under >= ROOM ? under : over >= ROOM ? over : 0;
+      el.style.maxHeight = room ? `${room}px` : '';
+      const h = el.offsetHeight;
       let left = at.left;
       let top = at.bottom + 8;
       if (box.about === 'note') [left, top] = [at.right - w - 16, at.top + 8];
-      else if (top + h > window.innerHeight - 8 && at.top - 8 - h >= 48) top = at.top - 8 - h;
+      else if (under < ROOM && over >= ROOM) top = at.top - 8 - h;
       el.style.left = `${Math.max(8, Math.min(left, window.innerWidth - w - 8))}px`;
       el.style.top = `${Math.max(48, Math.min(top, window.innerHeight - h - 8))}px`;
       el.style.opacity = '1';

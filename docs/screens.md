@@ -52,7 +52,7 @@ A list made by a search ("Show all in the list", or a saved search) marks the fo
 - **Links**: `[[` offers eight notes by what is typed, then "New note “…”"; Enter or Tab puts the link in. A whole title and `]]` does too. A link shows the note's name of today; in the trash it is grey and says so. A press opens it, at its heading if it names one.
 - **Comments** (`Ctrl+Shift+M`, or the button over chosen words; Ctrl+A chooses all of them): a small box beside them; Enter or Save. The words get a dotted line; a press shows the comment with Edit and Done. A done one has no line. What was typed is kept however the box goes (a press elsewhere, another note, closing Aven); only Escape throws it away. ⋯, Comments lists all of the note, also done ones and those whose words are gone, with the words as they were, and "Go to words". In the trash they are only read.
 - **Linked from**: under the note, folded with its number: each note that points here, with the words round the link. Nothing when there are none.
-- **Over chosen words**: B I U S, highlight, key term, size, x² x₂, link; comment; *make a task (8), ask the helper (11)*.
+- **Over chosen words**: B I U S, highlight, key term, size, x² x₂, link; comment; ask the helper (only with a key and switched on); ⋯ with Make a task.
 - **Insert**: picture, file, table, drawing, hidden answer, callout, to-do, code block, divider, link; date; *recording (12)*.
 - **Table**: a + between any two rows or columns; the grips open a menu: insert, move, colour, fit to words, same widths, header, merge, delete. Drag a line to change widths. It never gets wider than the page.
 - **Picture**: drag its corner, or press it for its tools: 25, 50, 75, 100 %, caption, look at it large, draw on it, copy, copy text, save as, Delete. An old drawing also offers Edit drawing: it becomes a drawing box with its strokes, one undo makes it a picture again. A right press offers the same. `Ctrl+C` on a chosen picture gives the picture itself too. The caption is typed under the picture; Enter or Escape leaves it. Press twice to see it large: the whole window, the wheel zooms at the pointer, drag to move, ← → to the other pictures, Copy text, Escape back.
@@ -67,6 +67,18 @@ A list made by a search ("Show all in the list", or a saved search) marks the fo
 - **Drawing box**: a stroke that begins more than 3 em from any word (and says nothing about words), or in an empty note, makes a box below the block above it, as does Insert, Drawing. A stroke that begins in a box stays in it; near the lower edge the box grows, and the edge can be dragged, not above the lowest stroke. With the pen off a press chooses the box, two presses switch the pen on in it. Its bar, and the right button also while the pen is on: blank, ruled or grid paper; copy as picture; save as picture; and last, in red and in words, clear and delete. At 2,000 strokes it says so and offers a new box. Backspace or Delete beside a box chooses it first and takes no words; with a box chosen, typing or pasting goes into a line after it.
 - **Hide pen marks** (the pen's bar, ⋯): underlines from the pen, rings, ticks and drawings on words and pictures are not drawn until the note is opened again, or "Show"; highlights, struck words and drawing boxes stay. The foot says so. While hidden the pen and the eraser change nothing outside boxes. **Clear pen marks** takes the same ones off, in one undo step.
 - **Heading**: the little arrow left of it folds its part.
+
+## The helper
+
+Only with a key kept and the helper switched on; else nothing of it is shown but its group in Settings.
+
+- **Opening**: the button over chosen words, ⋯ of the note ("Ask about the chosen words" or "Ask about this note"), `Ctrl+J`, or "Read with the helper" on a picture. A box, 460 px wide, under the words (above them where there is no room), for the whole note at the top of its page. The words asked about stay lit. It closes with its button, Escape, another note, or a dialog.
+- **Its foot** says exactly what is sent: "Sent to Google: the 84 chosen words", "this whole note, 1,240 words, and its title, without its 3 hidden answers", "this picture", and "and your question" while the field has one. Never sent: comments, pen marks, colours of letters, web addresses, names of files, drawings, pictures (their captions are words), hidden parts of answers that are closed (of the whole note: every hidden part).
+- **Jobs**: Explain, Shorten, Make points, Translate, Correct, Make questions (5, 10 or 20; Prelims or Mains); a field for a question of one's own, whose words go along with any job. For a picture: Read the picture.
+- **The answer** grows in the box, drawn as a note draws it, its hidden answers open. The keys stay where they are. "Stop" ends it; a new press ends the one before.
+- **Then**: Insert below (one undo takes it out), Replace (only Shorten, Translate, Correct; greyed with a reason where an answer cannot carry what is there, or the words changed, or the answer is not whole), Copy, Again, Close. For a picture also "Keep as the picture's words", greyed where the owner typed them.
+- **Trouble** is said in words: no internet, the key not accepted, used up (with the time to wait), refused for its content, too long, the model gone (the list is offered), nothing for a minute.
+- **Settings, AI helper**: the switch; the key (put in, change, forget, or take the old Aven's); where the computer cannot lock a key, that is said and none is kept; the model, from Google's list; the language of answers; "Try it"; what Google's terms say about what is sent, and a button that opens them.
 
 ## Trash, History, safety copies
 
@@ -110,11 +122,11 @@ In a note, with words chosen: ⋯ in the bar over them, Make a task.
 | Writing | usual size, width, paper, font of new notes; smart lines (also on the pen's bar); tidy text pasted from a PDF; read the words in pictures, with how many are read and how many wait | 5, 6, 9 |
 | Library and trash | trash, safety copies, where the library is | 1 |
 | Drive copy | on or off, folder, how it stands, write everything again, bring back, what is not copied | 10 |
-| AI helper | key, model, language | 11 |
+| AI helper | on or off, key, model, language, try it, what Google may do with what is sent | 11 |
 | Import and export | the old Aven: from this computer, or without it from its Drive copy or export file; last report; place old pen marks again. *Files in, everything out (13)* | 2, 3, 13 |
 | Shortcuts | every key, made from the lists | starter |
 | About | version, licences | 14 |
 
 ## Dialogs drawn already (`npm run mockups`)
 
-`?group=ai`, `?group=about`.
+`?group=about`.
