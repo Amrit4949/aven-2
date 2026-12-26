@@ -4,7 +4,7 @@
 
 import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
-import { mkdir, open, readdir, readFile, rename, rm, stat } from 'node:fs/promises';
+import { mkdir, open, readdir, readFile, realpath, rename, rm, stat } from 'node:fs/promises';
 
 export interface Facts {
   size: number;
@@ -21,6 +21,8 @@ export interface Disk {
   /** The hash of a file as Aven's files are named by it; null if there is none. */
   hash: (file: string) => Promise<string | null>;
   text: (file: string) => Promise<string | null>;
+  /** The true place of a folder, behind links and letters that stand for another one. */
+  real: (folder: string) => Promise<string>;
   /** One folder in a folder that is there. Never the ones above it. */
   mkdir: (folder: string) => Promise<void>;
   /** A new file, on the disk to the last byte. Answers its hash. */
@@ -99,6 +101,9 @@ export class RealDisk implements Disk {
   }
   text(file: string): Promise<string | null> {
     return this.inTime(() => readFile(file, 'utf8').catch(none));
+  }
+  real(folder: string): Promise<string> {
+    return this.inTime(() => realpath(folder));
   }
   async mkdir(folder: string): Promise<void> {
     await this.inTime(() =>

@@ -4,6 +4,7 @@
    second is everything that is not one of its methods. */
 
 import type { Library, Note, NoteChange, NoteHead } from '../main/library/library';
+import type { ChooseHow, Chosen, CopyState } from './drive';
 import type { Taken, TakeResult, WebPicture } from './files';
 import type { PictureWords } from './ocr/words';
 import type { BroughtIn, InkDone, LeaveOut, OldFrom, OldLook } from './old';
@@ -127,6 +128,19 @@ export interface AppApi {
   'ink.waiting': () => number;
   /** Places them; with `again` also those that have their place. `open` is the note in the window. */
   'ink.place': (again: boolean, open: string | null) => Promise<InkDone>;
+  /** How the Drive copy stands. */
+  'drive.state': () => CopyState;
+  /** Looks for Google Drive on this computer. Answers its folder; nothing is made or written. */
+  'drive.find': () => Promise<string | null>;
+  /** Chooses the folder of the copy, and switches it on if that can be. */
+  'drive.choose': (how: ChooseHow) => Promise<Chosen>;
+  /** Off, or on again in the folder it had. */
+  'drive.turn': (on: boolean) => Promise<Chosen>;
+  /** Holds every file there against what it should be, and writes those that differ. */
+  'drive.again': () => void;
+  'drive.open': () => Promise<void>;
+  /** The person has read which files someone else had changed. */
+  'drive.seen': () => void;
   /** Keeps a picture or file that the window has as bytes: a screenshot, a picture in pasted text. */
   'file.add': (bytes: Uint8Array, name: string) => Promise<Taken>;
   /** Asks for files and keeps them; `picture` offers pictures only. */
@@ -164,6 +178,13 @@ export const APP_CALLS = [
   'old.leave',
   'ink.waiting',
   'ink.place',
+  'drive.state',
+  'drive.find',
+  'drive.choose',
+  'drive.turn',
+  'drive.again',
+  'drive.open',
+  'drive.seen',
   'file.add',
   'file.pick',
   'file.open',

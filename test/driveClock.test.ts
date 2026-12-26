@@ -145,12 +145,25 @@ describe('when it cannot', () => {
 it('the words for it', () => {
   const at = new Date(2026, 11, 22, 14, 5).getTime();
   const say = (s: Partial<CopyState>) =>
-    copyWords({ doing: 'copied', since: at, notes: 412, pictures: 96, toGo: 0, lastAt: at, theirs: [], ...s });
+    copyWords({
+      doing: 'copied',
+      since: at,
+      notes: 412,
+      pictures: 96,
+      toGo: 0,
+      lastAt: at,
+      theirs: [],
+      folder: 'x',
+      inDrive: true,
+      behind: false,
+      missing: 0,
+      ...s,
+    });
   expect(say({}).what).toBe('Everything is copied. 412 notes, 96 pictures, last at 14:05.');
   expect(say({ toGo: 7 }).what).toBe('7 notes to go.');
   expect(say({ doing: 'writing', toGo: 1 }).what).toBe('1 note to go.');
   expect(say({ doing: 'waiting' }).what).toBe('Waiting for the folder since 14:05.');
-  for (const doing of ['full', 'other', 'long', 'held', 'trouble'] as const) {
+  for (const doing of ['full', 'other', 'long', 'held', 'newer', 'trouble'] as const) {
     expect(say({ doing }).what).toMatch(/^[A-Z].+\.$/);
     expect(say({ doing }).todo).toMatch(/^[A-Z].+\.$/);
   }

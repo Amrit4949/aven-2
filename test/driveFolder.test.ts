@@ -24,7 +24,7 @@ describe('on this computer', () => {
   it('the longest path there can be, in English and in Hindi, into the trash too', async () => {
     const parent = path.join(kit.dir, 'p'.repeat(Math.max(1, 118 - kit.dir.length)));
     mkdirSync(parent);
-    const { how, root } = await makeFolder(kit.lib, new RealDisk(), parent, 'test', kit.now());
+    const { how, root } = await makeFolder(kit.lib, new RealDisk(), parent, { computer: 'test', now: kit.now() });
     expect(how).toBe('new');
     const book = kit.lib.saveNotebook({ name: 'Indian Polity and Governance '.repeat(9) }).id;
     const notes = ['Consider the following statements ', 'राष्ट्रपति और मंत्रिपरिषद '].map((t) => kit.lib.createNote({ title: t.repeat(9), notebookId: book, doc: doc(t) })); // prettier-ignore
@@ -121,7 +121,8 @@ describe('the folder', () => {
   });
 
   it('is made only where one asks for it, and never in the folder of the old Aven', async () => {
-    const make = (parent: string) => makeFolder(kit.lib, new RealDisk(), parent, 'test').then((m) => m.how);
+    const make = (parent: string) =>
+      makeFolder(kit.lib, new RealDisk(), parent, { computer: 'test' }).then((m) => m.how);
     await expect(make(path.join(kit.dir, 'not there'))).rejects.toThrow('ENOENT');
     expect(await make(path.join(kit.parent, 'Aven Notes'))).toBe('old');
     expect(await make(path.join(kit.parent, 'Aven Notes', 'notes'))).toBe('old');
@@ -129,7 +130,7 @@ describe('the folder', () => {
     expect(await make(kit.parent)).toBe('new');
     expect(await make(kit.parent)).toBe('ours');
     const other = new Kit();
-    expect((await makeFolder(other.lib, new RealDisk(), kit.parent, 'test')).how).toBe('other');
+    expect((await makeFolder(other.lib, new RealDisk(), kit.parent, { computer: 'test' })).how).toBe('other');
     other.close();
   });
 });

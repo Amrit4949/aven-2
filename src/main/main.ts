@@ -1,18 +1,21 @@
 /* Starts the app: one window, one library, nothing else open to the outside. */
 
-import { app, Menu, net, protocol, session, shell, type BrowserWindow } from 'electron';
+import { app, dialog, Menu, net, protocol, session, shell, type BrowserWindow } from 'electron';
 import { existsSync } from 'node:fs';
+import { homedir, hostname } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { News } from '../shared/api';
 import { openDoors } from './doors';
+import { DriveDoor } from './drive/door';
 import { Drive } from './drive/drive';
+import { driveRoots } from './drive/place';
 import { Files } from './files/files';
 import { Keeper } from './keeper/keeper';
 import { why } from './library/trouble';
 import { computer } from './ocr/computer';
 import { Reading } from './ocr/reading';
-import { Old } from './old/old';
+import { Old, oldFolder } from './old/old';
 import { openWindow, shown } from './window';
 import { PLAIN } from '../shared/trouble';
 
@@ -52,6 +55,22 @@ let old: Old;
 let reading: Reading;
 let drive: Drive;
 let win: BrowserWindow | null = null;
+
+/** Where Google Drive is looked for. A test names a folder of its own, and without one there is none: a test must never
+    meet a real Drive. */
+function whereDriveIs(): string[] {
+  if (process.env.AVEN_PROFILE) return process.env.AVEN_DRIVES ? [path.resolve(process.env.AVEN_DRIVES)] : [];
+  return driveRoots(homedir());
+}
+async function askForFolder(title: string, at: string | null): Promise<string | null> {
+  const ask = { title, properties: ['openDirectory' as const], ...(at ? { defaultPath: at } : {}) };
+  const { canceled, filePaths } = await (win ? dialog.showOpenDialog(win, ask) : dialog.showOpenDialog(ask));
+  return canceled ? null : (filePaths[0] ?? null);
+}
+async function showFolder(folder: string): Promise<void> {
+  const wrong = await shell.openPath(folder);
+  if (wrong) throw new Error(wrong);
+}
 
 function serve(): void {
   protocol.handle('aven', async (request) => {
@@ -110,6 +129,18 @@ else {
       () => keeper.current,
       (error) => keeper.failed(error),
     );
+    const copy = new DriveDoor({
+      library: () => keeper.use(),
+      drive,
+      keepOut: () => ({
+        own: [app.getPath('userData'), ...(app.isPackaged ? [path.dirname(app.getPath('exe'))] : [])],
+        data: [oldFolder()].filter((f) => f !== null),
+      }),
+      roots: whereDriveIs,
+      ask: askForFolder,
+      show: showFolder,
+      computer: hostname(),
+    });
     const files = new Files(
       app.getPath('userData'),
       () => keeper.use(),
@@ -135,10 +166,7 @@ else {
         'library.copies': () => keeper.copies(),
         'library.copyNow': () => keeper.copyNow(),
         'library.recover': async (name) => keeper.recover(name),
-        'library.openFolder': async () => {
-          const wrong = await shell.openPath(keeper.folder);
-          if (wrong) throw new Error(wrong);
-        },
+        'library.openFolder': () => showFolder(keeper.folder),
         'copy.list': (name, query) => keeper.copyList(name, query),
         'copy.read': (name, id) => keeper.copyRead(name, id),
         'copy.take': (name, id) => keeper.copyTake(name, id),
@@ -151,6 +179,13 @@ else {
         'old.leave': () => old.leave(),
         'ink.waiting': () => old.waiting(),
         'ink.place': (again, open) => old.place(again, open),
+        'drive.state': () => copy.state(),
+        'drive.find': () => copy.find(),
+        'drive.choose': (how) => copy.choose(how),
+        'drive.turn': (on) => copy.turn(on === true),
+        'drive.again': () => copy.again(),
+        'drive.open': () => copy.open(),
+        'drive.seen': () => copy.seen(),
         'file.add': (bytes, name) => files.add(bytes, name),
         'file.pick': (kind) => files.pick(kind),
         'file.open': (id, name) => files.open(id, name),
@@ -180,7 +215,7 @@ else {
       });
     };
     show();
-    const copy = () => {
+    const daily = () => {
       const library = keeper.current;
       if (library && !library.hasBackupToday())
         library.backupNow().catch((e: unknown) => {
@@ -188,7 +223,7 @@ else {
           tell({ about: 'trouble', text: `The daily safety copy failed: ${PLAIN[why(e)]}.` });
         });
     };
-    setTimeout(copy, 30_000);
-    setInterval(copy, 3_600_000);
+    setTimeout(daily, 30_000);
+    setInterval(daily, 3_600_000);
   });
 }

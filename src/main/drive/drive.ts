@@ -5,8 +5,9 @@
 import { hostname } from 'node:os';
 import type { CopyDoing, CopyState } from '../../shared/drive';
 import type { Library } from '../library/library';
-import { Copy, copyIsDue, type Round } from './copy';
+import { Copy, copyIsDue } from './copy';
 import { RealDisk, type Disk } from './disk';
+import type { Round } from './put';
 
 export interface DriveTimes {
   /** After the last change, and at the latest after the first. */
@@ -29,11 +30,18 @@ const TIMES: DriveTimes = {
   rest: 4,
 };
 
+const DAY = 86_400_000;
+
 /** The setting `drive`, as far as it can be believed: the window may write any setting. The writer goes only into a
     folder that says of itself that it is the copy of this library. */
+export function driveSetting(library: Library | null): { on: boolean; folder: string | null; inDrive: boolean } {
+  const set = library?.setting('drive') as { on?: unknown; folder?: unknown; inDrive?: unknown } | null | undefined;
+  const folder = typeof set?.folder === 'string' && set.folder ? set.folder : null;
+  return { on: set?.on === true && folder !== null, folder, inDrive: set?.inDrive === true };
+}
 function folderOf(library: Library | null): string | null {
-  const set = library?.setting('drive') as { on?: unknown; folder?: unknown } | null | undefined;
-  return set?.on === true && typeof set.folder === 'string' && set.folder ? set.folder : null;
+  const set = driveSetting(library);
+  return set.on ? set.folder : null;
 }
 
 export class Drive {
@@ -45,6 +53,9 @@ export class Drive {
   private stopped = false;
   private doing: CopyDoing = 'copied';
   private since = Date.now();
+  private missing = 0;
+  /** While a folder is chosen, or notes are brought back from it, nothing is written. */
+  private held = 0;
   private readonly times: DriveTimes;
   private readonly looking: NodeJS.Timeout;
 
@@ -71,7 +82,8 @@ export class Drive {
 
   state(): CopyState {
     const library = this.library();
-    const on = folderOf(library) !== null;
+    const { on, folder, inDrive } = driveSetting(library);
+    const late = library?.copied('late', '');
     const { notes, pictures, lastAt } = library?.copiedCounts() ?? { notes: 0, pictures: 0, lastAt: null };
     return {
       doing: on ? this.doing : 'off',
@@ -81,7 +93,28 @@ export class Drive {
       toGo: on ? (library?.outboxCount() ?? 0) : 0,
       lastAt,
       theirs: library?.allCopied('theirs').map((r) => ({ path: r.path, now: r.id, at: r.at })) ?? [],
+      folder,
+      inDrive,
+      behind: on && Boolean(late && Date.now() - late.at > DAY),
+      missing: on ? this.missing : 0,
     };
+  }
+
+  /** Does something with the folder or the library while no round is going on, nor begins. */
+  async apart<T>(work: () => Promise<T>): Promise<T> {
+    this.held += 1;
+    try {
+      await this.running;
+      return await work();
+    } finally {
+      this.held -= 1;
+    }
+  }
+  /** The copy was switched on or off, or has another folder. */
+  changed(): void {
+    this.is(folderOf(this.library()) === null ? 'off' : 'writing');
+    this.missing = 0;
+    this.plan(0, true);
   }
 
   /** Writes what waits now. */
@@ -117,7 +150,7 @@ export class Drive {
     if (this.timer) clearTimeout(this.timer);
     this.timer = setTimeout(() => {
       this.due = Infinity;
-      if (this.running) this.plan(1000);
+      if (this.running || this.held) this.plan(1000);
       else void this.now();
     }, ms);
   }
@@ -127,17 +160,25 @@ export class Drive {
     this.doing = doing;
   }
 
+  private note(late: boolean): void {
+    try {
+      this.library()?.copyIsLate(late);
+    } catch (e) {
+      this.failed(e); // the library itself cannot be written: the bar over the window says so
+    }
+  }
+
   private async round(): Promise<void> {
     let done: Round | null = null;
     try {
       const library = this.library();
       const root = folderOf(library);
-      if (!library || root === null) return;
+      if (!library || root === null || this.held) return;
       this.first = null;
       done = await new Copy(library, root, {
         disk: this.disk,
         // Switched off, another folder chosen, or the library closed: this round is not to go on.
-        stopped: () => this.stopped || this.library() !== library || folderOf(library) !== root,
+        stopped: () => this.stopped || this.held > 0 || this.library() !== library || folderOf(library) !== root,
         rest: () =>
           new Promise((go) => {
             setTimeout(go, this.times.rest);
@@ -154,8 +195,12 @@ export class Drive {
       done = { doing: 'trouble', wrote: 0, missing: 0 };
     }
     if (!done || this.stopped) return;
+    // It was broken off, so it says nothing of how the copy stands.
+    if (this.held || folderOf(this.library()) === null) return this.plan(1000);
     this.is(done.doing);
-    const again = { waiting: this.times.folder, full: this.times.full, held: this.times.most, trouble: this.times.most, other: this.times.most }; // prettier-ignore
+    this.missing = done.missing;
+    this.note(done.doing !== 'copied');
+    const again = { waiting: this.times.folder, full: this.times.full, held: this.times.most, newer: this.times.most, trouble: this.times.most, other: this.times.most }; // prettier-ignore
     const wait = again[done.doing as keyof typeof again];
     if (wait !== undefined) this.plan(wait, done.doing === 'waiting' || done.doing === 'full');
   }

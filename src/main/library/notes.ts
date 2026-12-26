@@ -395,6 +395,9 @@ export class Notes extends Places {
 
   // ---- taking in from another file of this library ---------------------------------------------
 
+  noteIds(): string[] {
+    return this.all<{ id: string }>('SELECT id FROM notes').map((r) => r.id);
+  }
   has(id: string): boolean {
     return Boolean(this.one('SELECT 1 FROM notes WHERE id = ?', id));
   }

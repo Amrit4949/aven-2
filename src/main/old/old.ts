@@ -17,7 +17,7 @@ import { CannotRead, type OldLibrary } from './types';
 
 /** Where the old Aven kept its things. A test names a folder of its own, and without one there is none:
     a test must never meet a real old library. */
-function oldFolder(): string | null {
+export function oldFolder(): string | null {
   if (process.env.AVEN_PROFILE) return process.env.AVEN_OLD ? path.resolve(process.env.AVEN_OLD) : null;
   return path.join(app.getPath('appData'), 'Aven');
 }

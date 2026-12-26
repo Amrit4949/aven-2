@@ -17,7 +17,7 @@ if (heavy)
     const content = [{ type: 'paragraph', content: [{ type: 'text', text }, ...more] }];
     lib.createNote({ title: `Note ${i % 100}`, doc: { type: 'doc', content } });
   }
-const { how, root } = await makeFolder(lib, new RealDisk(), parent, 'test');
+const { how, root } = await makeFolder(lib, new RealDisk(), parent, { computer: 'test', sure: true });
 if (how !== 'new' && how !== 'ours') throw new Error(how);
 lib.saveSetting('drive', { on: true, folder: root });
 lib.close();

@@ -4,9 +4,10 @@
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { Copy, type CopyOptions, type Round } from '../../src/main/drive/copy';
+import { Copy } from '../../src/main/drive/copy';
 import { hashOf, RealDisk, type Disk } from '../../src/main/drive/disk';
 import { makeFolder } from '../../src/main/drive/folder';
+import type { CopyOptions, Round } from '../../src/main/drive/put';
 import { Library } from '../../src/main/library/library';
 import type { DocNode, NoteDoc } from '../../src/shared/doc/types';
 
@@ -99,7 +100,7 @@ export class Kit {
     this.lib = this.open();
   }
   async start(): Promise<string> {
-    return (await makeFolder(this.lib, new RealDisk(), this.parent, 'test', this.now())).how;
+    return (await makeFolder(this.lib, new RealDisk(), this.parent, { computer: 'test', now: this.now() })).how;
   }
   copy(options: Partial<CopyOptions> = {}): Promise<Round> {
     return new Copy(this.lib, this.root, {

@@ -15,9 +15,25 @@ import { ReadWords } from './readWords';
     `folder`: the folder of a notebook, with the notebook's name in place of a hash. `going`: a file that is being written, `<kind>/<id>`, so that one that was cut
     off is known again. `old`: written by Aven, not wanted any more, and still to be moved to the trash there, by its
     path; `old-folder` the same for a folder. `theirs`: a file someone else had changed, by where it lies now in the
-    trash there, with `path` where it stood. */
+    trash there, with `path` where it stood.
+    `again`: every file there is to be held against what it should be, until a round came to its end; with the id
+    `folder` it is also not known yet which files there are Aven's own, and with `known` it is. `before`: a readable
+    file that Aven wrote there when this library did not know the folder. `late`: since when something could not be
+    written. */
 export type CopiedKind =
-  'note' | 'md' | 'drawing' | 'file' | 'own' | 'folder' | 'going' | 'old' | 'old-folder' | 'theirs';
+  | 'note'
+  | 'md'
+  | 'drawing'
+  | 'file'
+  | 'own'
+  | 'folder'
+  | 'going'
+  | 'old'
+  | 'old-folder'
+  | 'theirs'
+  | 'again'
+  | 'before'
+  | 'late';
 export interface CopiedRow {
   kind: CopiedKind;
   id: string;
@@ -74,11 +90,14 @@ export class Copied extends ReadWords {
       ),
     };
   }
-  /** Files whose bytes are not in the copy yet, in the trash or in an older text too. */
-  filesToCopy(): { id: string; name: string; mime: string }[] {
-    return this.all(
-      "SELECT id, name, mime FROM files WHERE id NOT IN (SELECT id FROM copied WHERE kind = 'file') ORDER BY createdAt, id",
-    );
+  /** Files whose bytes are not in the copy yet, in the trash or in an older text too; or `all` of them. */
+  filesToCopy(all = false): { id: string; name: string; mime: string }[] {
+    const missing = all ? '' : " WHERE id NOT IN (SELECT id FROM copied WHERE kind = 'file')";
+    return this.all(`SELECT id, name, mime FROM files${missing} ORDER BY createdAt, id`);
+  }
+  /** The rows of files that stand in no note: those of the others are in the notes there. */
+  looseFiles(): Row[] {
+    return this.all('SELECT * FROM files WHERE id NOT IN (SELECT fileId FROM note_files) ORDER BY id');
   }
   /** All that stands beside the notes, every column, also what is marked as removed. */
   exactPlaces(): Record<string, unknown> {
@@ -132,13 +151,46 @@ export class Copied extends ReadWords {
   }
 
   /** The folder is new, or not the one that was written to until now: nothing in it is known, and all has to be
-      written. */
-  startCopy(): void {
+      written. `used`: it holds an earlier copy of this library. */
+  startCopy(used = false): void {
     this.tx(() => {
       this.run('DELETE FROM copied');
-      this.run("INSERT OR IGNORE INTO outbox SELECT 'note', id, ? FROM notes", this.now());
-      this.changed('places');
+      if (used) this.keep('again', 'folder', '', '');
+      this.allAgain();
     });
+  }
+  private allAgain(): void {
+    this.run("INSERT OR IGNORE INTO outbox SELECT 'note', id, ? FROM notes", this.now());
+    this.changed('places');
+  }
+  /** Every file there is held against what it should be, and written where it differs. */
+  copyAgain(): void {
+    this.tx(() => {
+      if (!this.allCopied('again').length) this.keep('again', 'all', '', '');
+      this.allAgain();
+    });
+  }
+  /** What Aven had written there before is known now, and each of these goes when it is not wanted any more. */
+  foundBefore(paths: string[]): void {
+    this.lightTx(() => {
+      for (const path of paths) this.keep('before', path, path, '');
+      this.forget('again', 'folder');
+      this.keep('again', 'known', '', '');
+    });
+  }
+  againDone(): void {
+    this.lightTx(() => this.run("DELETE FROM copied WHERE kind IN ('again', 'before')"));
+  }
+
+  /** Notes down that something could not be written, or that all is written. */
+  copyIsLate(late: boolean): void {
+    const row = this.copied('late', '');
+    if (late === Boolean(row)) return;
+    this.lightTx(() => (late ? this.keep('late', '', '', '') : this.forget('late', '')));
+  }
+  /** The person has read which files were changed by someone else. The files stay where they lie. */
+  theirsSeen(): void {
+    this.lightTx(() => this.run("DELETE FROM copied WHERE kind = 'theirs'"));
   }
 
   /** A file is about to be written. `hash` is empty until all of it is known. */
@@ -184,7 +236,7 @@ export class Copied extends ReadWords {
   }
 
   /** The old file lies in the trash there, or was gone already. */
-  putAway(kind: 'old' | 'old-folder', path: string): void {
+  putAway(kind: 'old' | 'old-folder' | 'before', path: string): void {
     this.lightTx(() => this.forget(kind, path));
   }
   /** A file someone else had changed lies in the trash there now. */

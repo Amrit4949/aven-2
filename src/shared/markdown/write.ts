@@ -281,6 +281,15 @@ function isPlainTable(n: DocNode): boolean {
   );
 }
 
+/** Whether a note holds only kinds of blocks and marks that this Aven knows. */
+export function onlyKnown(n: DocNode): boolean {
+  if (typeof n !== 'object' || n === null || !Object.hasOwn(NODES, String(n.type))) return false;
+  if (n.type === 'text' && typeof n.text !== 'string') return false;
+  const marks = n.marks ?? [];
+  if (!Array.isArray(marks) || !marks.every((m) => Object.hasOwn(MARKS, String(m?.type)))) return false;
+  return n.content === undefined || (Array.isArray(n.content) && n.content.every(onlyKnown));
+}
+
 class Writer {
   private drawn = 0;
   private readonly remarks = new Map<string, number>();
