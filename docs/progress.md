@@ -4,7 +4,7 @@ Newest first. One entry per session: what works now, what was decided, what is o
 
 ## Next
 
-Phase 09 is built and reviewed, on the branch `phase-09`. **It waits for the owner's word on one check before it goes into `main`** (see "The one red check" in the review below). After that: phase 10, "Continue phase 10. Read docs/progress.md first." The owner's real library has not been brought in yet: "On the owner's computer" in the review of phase 03 does it for phases 02 and 03 together.
+Phase 10: the Drive copy (`docs/phases/10-drive-copy.md`). The line for the next session: "Start phase 10. Read docs/progress.md first." The owner's real library has not been brought in yet: "On the owner's computer" in the review of phase 03 does it for phases 02 and 03 together.
 
 ## Open points
 
@@ -17,13 +17,55 @@ Phase 09 is built and reviewed, on the branch `phase-09`. **It waits for the own
 - Tasks without a day are ordered by dragging only, not by keys (phase 08).
 - "Choose a day" shows its day in the order of Windows' language (month first on an English (United States) one). The day set is named in words beside the task (phase 08).
 - Not built yet, though the plan speaks of it: printing, the Drive copy, the AI helper, recording.
-- **Hindi numerals are read rightly about 6 times in 7** (68 of 80 on made-up slides; English numerals 80 of 80, words 200 of 200). A search for a Hindi number can miss a picture that shows it (phase 09).
+- **A Hindi number on a picture is read rightly about 19 times in 20** (763 of 800 on fresh made-up slides). A search for one can miss a picture that shows it (phase 09).
+- A picture that cannot be opened three times in a row, as while another program holds its file, counts as read without words. Its words can be typed in "Copy text" (phase 09, seen in the code, not tried).
 - A duplicate of a note starts with its headings folded as the note itself says, not as they were folded here.
 - A link cannot stand in the visible line of a hidden answer: that line holds words only (phase 05).
 - Words are lit after `Ctrl+K`, not after the filter of the list (phase 05).
 - Comments cannot be put on cells chosen in a table, nor on a picture: no button is shown then, and the key does nothing (phase 05).
 
-## Review of phase 09 (26 December 2026)
+## Second review of phase 09, by a fresh session (26 December 2026)
+
+**It holds, after the mends below.** All of phase 09 was gone through, steps 1 to 3 too, and the four mends of the first review: they hold.
+
+**Mended, those that could cost words first.** Each has a check now.
+
+- **Mending a damaged library from before this phase let the reader write over words the old Aven had read.** Such a file has no time beside its words, so its pictures waited to be read. They count as read now, are taken where a picture here has none, and the search knows them at once (`readWords.test.ts`, red before).
+- **A Hindi word with a joiner inside** (क्‍षेत्र with U+200D, or U+200C) is found by the same word without it, and the other way round: in notes, titles, tags, names of notebooks, pictures, the find bar, the words lit in an opened note, and "[[". The index has no joiners any more (migration 5, the index only), typed words lose theirs, and the words shown come from the note itself, marked whole as it has them. Replacing takes only the letters that were looked for. 6,000 random searches over 300 random notes with joiners found the same as over the same notes without, every mark whole (`joiners.test.ts`).
+- **The main process on Windows, see below.**
+- **Hindi numbers, see below.**
+
+**What held the main process on Windows: the disk.** `test/app/holds.mjs` times each question to the database, each file, the start of the reader, the handing over, memory being cleared, and how much of a hold was computing. In eight runs on GitHub's Windows the longest holds were 92, 165, 45, 230, 75, 33, 148 and 125 ms, and each but the 33 was one `COMMIT` waiting until the words lay on the disk, with 0 to 16 ms of computing. Starting the reader, handing it the picture and making `find` new are not among them. Words read by the machine can be read again, so keeping them does not wait any more (`lightTx`): whole or not there at all, as ever, but a power cut in the next moment may take them back. Whatever the owner types waits for the disk as before. After it, eight runs: 92, 36, 38, 35, 35, 35, 38 and 38 ms. The 92 was a typed note being saved, which must wait. No letter was later than 20 ms in any of the sixteen.
+
+**The red check: the reading was made better, and the check stays as it was.** Hindi numbers are taken for English letters or figures, and the reader is as sure of that as of any word. Read in Hindi alone it knows them (473 of 480), but English is lost. So a picture with Hindi on it and something doubtful is read a second time in Hindi alone, by the same process, and that counts only where a short word in a line of Hindi is nothing but Hindi figures there. A word of English letters is never replaced ("vs" looks like ४५, "go" like ६०), but for five that are no words, such as "oly" for ०७. (The first rule also replaced letters where the second reading was surer. On fresh slides that cost two real words, so it was taken out.) On 460 made-up slides at six sizes, 100 of them in other letters:
+
+| | before | now |
+| --- | --- | --- |
+| Hindi numbers, all 460 slides | 1,708 of 1,840 | 1,765 of 1,840 |
+| of these on 200 slides drawn after the rule was found | 743 of 800 | 763 of 800 |
+| English numbers | 1,679 of 1,680 | 1,679 of 1,680 |
+| words | 8,832 of 8,840 | 8,832 of 8,840 |
+
+It costs about 0.3 s more for such a picture. `slides.mjs` asks for "०७" and every word as before. New beside it, `numerals.mjs`: twenty slides with the numbers that went wrong most; every word must be read, nine in ten Hindi numbers and nineteen in twenty English ones at the least. Here 78 of 80 Hindi ones, 73 with the reader before.
+
+**Old data, seen to be right.** A library made by `main` as it stands (80 notes, 180 versions, 22 old records, 20 pictures, 10 with old words) was brought up to date: every row of `notes`, `versions`, `legacy`, `files`, tags and searches the same to the letter. The safety copy made first is there, whole, still of the version before, holds the same rows, and opens as a library. `joiners.test.ts` does the same from versions 2 and 4 each time. Reading every waiting picture changed no note's `doc`, `rev`, `updatedAt` or version. Words the owner corrected are not written over by a later reading, an import or a mending.
+
+**Windows' own Hindi keyboard** is now also pressed in the words of a picture and in the search box, by itself and before other words (`keyboard.mjs`).
+
+**The owner's real notes,** by the owner's session at 2ae13cd: all six tests all good, each line for line as at 52dfc61 but for times. Of the 11 pictures in that copy 10 stand only in notes in the trash and 1 was read; it holds no slide. This review changed code that these notes pass through after that: `realSearch.mjs`, `realPictures.mjs` and `realAnswers.mjs` are to be run again. Not yet run on the mended code.
+
+**Not proven.** Real slides, photographs and scanned pages: all that was read here is made up and drawn sharp. Idle time and battery on a real laptop. Microsoft's "Hindi Phonetic". Nothing on the owner's computer.
+
+**Looked at:** the search box with a joiner word and with a word of a picture, the search list, the lit words, the picture's menu, the words box and Settings, in White and Dark at 1360 and Paper and Dark at 683 px.
+
+**Checks, with their real results.**
+
+- Clean copy of 2ae13cd, before any mend, Linux here, with the old Electron and the old page's letters: `npm run check` green.
+- fd43b33, the finished code, on GitHub's Windows, four parts only (run 51890018702): all good. The Hindi keyboard in the two new fields; every word and "०७" on the slides; 79 of 80 hard Hindi numbers, 80 of 80 English ones, 320 of 320 words; 585 letters typed while 50 slides were read, the slowest 17 ms, the main process held 45 ms at most.
+- 2,000 notes with 1,000 read pictures, Linux here: a list of 200 in 8 to 34 ms, the box's 20 in 3 to 17.
+- The whole run on Linux and Windows, with the installer, is the one started by the commit of this entry. Its result is written here when it has ended.
+
+## First review of phase 09, by the session that built it (26 December 2026)
 
 **It holds, after the mends below, but for one check that is left to the owner.** Done, at the owner's ask, by the session and model that had built steps 4 to 7, not by a fresh one as `docs/review.md` asks. Steps 1 to 3 were new to it.
 
@@ -38,7 +80,7 @@ Phase 09 is built and reviewed, on the branch `phase-09`. **It waits for the own
 
 **Tried to break, without a fault:** 6,000 random searches (nothing thrown, every mark whole); 500 pictures in one note (keeping one's words takes 29 ms at most); Escape while reading; two presses on "Copy text" and on "Save this search"; `Ctrl+K` with the box open; a picture whose file is gone; Aven closed five times in the middle of reading (no try counted); a write that fails while words are kept (no try counted, said, not tried again at once); a long Hindi name; Escape in a rename; delete and Undo. No row of `notes`, `versions` or `legacy` removed, no test skipped, no new address. The pictures were looked at.
 
-**The one red check.** `slides.mjs` asks for the number "०७" on a made-up slide, and from the drawing of GitHub's Linux machine the reader takes it for Latin letters. Measured on 20 more made-up slides: **Hindi numerals are read rightly 68 times in 80**, whatever their size; English numerals 80 of 80; words 200 of 200. Nothing tried mends it: slides twice as large (69 of 80), Hindi named first (67, and English numerals fall to 65), the other Hindi data (68). So the reader stays as the phase names it. **The check was not changed.** It asks for something the reader does 6 times in 7, so it is for the owner to say whether it should go on asking.
+**The one red check** (mended since, see above). `slides.mjs` asks for the number "०७" on a made-up slide, and from the drawing of GitHub's Linux machine the reader takes it for Latin letters. Measured on 20 more made-up slides: **Hindi numerals are read rightly 68 times in 80**, whatever their size; English numerals 80 of 80; words 200 of 200. Nothing tried mends it: slides twice as large (69 of 80), Hindi named first (67, and English numerals fall to 65), the other Hindi data (68). So the reader stays as the phase names it. **The check was not changed.** It asks for something the reader does 6 times in 7, so it is for the owner to say whether it should go on asking.
 
 **Still open.** The main process on Windows while slides are read: at most 45, 201, 36, 168 and 34 ms in five runs, against the rule of 50. No letter came late by it. It is not the test's own look at the reader's memory (0 ms in the last run). The cause is not found.
 
@@ -127,7 +169,7 @@ Phase 09 is built and reviewed, on the branch `phase-09`. **It waits for the own
 **Open, small.**
 
 - Typed signs alone ("&", an emoji) list every note, as before this phase.
-- A word written with a joiner inside it (क्‍षेत्र with U+200D) is not found by the same word without one: the search engine ends a word at the joiner. It is found by either half, and then marked whole.
+- (A word written with a joiner inside it was not found by the same word without one. Mended in the second review.)
 - The list's filter does not light words in an opened note (as before); a search list does.
 
 **Not proven.** Speed with 1,000 read pictures (steps 4 to 7); old searches from real data (`test/app/realSearch.mjs`, numbers only, has run on made-up notes only); Microsoft's input methods for Hindi in the box (composed through the browser); nothing on the owner's computer.
