@@ -2,8 +2,9 @@
      npx electron reference/make-old-profile.cjs <folder> [number of extra notes] [file for the records]
      The records are also written as JSON into that file, so that a test can compare. With `hold` in
      place of a number, an existing folder is opened and held, as the old app does while it runs.
-     With `empty`, the library is made and nothing is put into it. With `again`, a folder that is there is only
-     opened and closed, as at another start of the old app.
+     With `empty`, the library is made and nothing is put into it. With `again`, a folder that is there is opened
+     once more and much is written to its storage, so that what it held is sorted into a table, as in an app that
+     was used for long.
    The shapes are the old app's own; the words are invented. Tests use it. Never point it at a real folder. */
 const { app, BrowserWindow, protocol } = require('electron');
 const { writeFileSync } = require('node:fs');
@@ -255,9 +256,12 @@ void app.whenReady().then(async () => {
     return;
   }
   if (args[1] === 'again') {
-    // Looking at its storage opens it, and what lay in its log is then sorted into a table.
-    await win.webContents.executeJavaScript('localStorage.length');
-    app.quit();
+    // More than the 4 MB that LevelDB holds before it writes a table. Whether it writes one only by being opened
+    // again is its own choice, so that is not relied on.
+    await win.webContents.executeJavaScript(
+      "for (let i = 0; i < 5; i += 1) localStorage.setItem('filler' + i, String(i).repeat(1000000))",
+    );
+    setTimeout(() => app.quit(), 800);
     return;
   }
   const all = await win.webContents.executeJavaScript(

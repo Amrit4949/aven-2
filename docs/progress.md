@@ -24,6 +24,68 @@ The review of phase 11, on the branch `phase-11`: "Review phase 11. Follow `docs
 - Words are lit after `Ctrl+K`, not after the filter of the list (phase 05).
 - Comments cannot be put on cells chosen in a table, nor on a picture: no button is shown then, and the key does nothing (phase 05).
 
+## Phase 11: the helper (26 December 2026)
+
+**Works now.** All six steps, against a small server on this computer in Google's place. No key was given to this session, and nothing was ever asked of Google's service.
+
+- **Settings, AI helper:** on or off; the key (put in, change, forget, or "Use the key of the old Aven"); the model from Google's list; the language of answers; "Try it"; what Google may do with what is sent.
+- **The box**, by the button over chosen words, `Ctrl+J`, the note's ⋯ menu, or "Read with the helper" on a picture: explain, shorten, make points, translate, correct, make questions (5, 10, 20; Prelims or Mains), ask a question, read a picture. Its foot names what is sent. Insert below, Replace, Copy, Again, Close.
+- Without a key, or switched off, nothing of it is shown but the Settings page.
+
+**Decided, where the phase text left room or two rules clashed.**
+
+- **The old key is read out of the bytes of the old `Local Storage`, with no copy** (`src/main/old/leveldb.ts`), against the phase's "a copy, as in phase 02". The copy was built first. On GitHub's Windows the files of a copy opened in a hidden page are held long after the page has gone: the copy, with the key in plain words, was still there when the button said it was done (run 51953914659, `helperKey.mjs`). The old folder is only read, and is the same to the byte.
+- **Of a whole note no hidden part of an answer is sent,** and the line says how many were left out. Of chosen words the open ones go, the closed ones do not. To ask about the answers too: show all answers, then choose everything.
+- **The title goes with a whole note** and the line says so. It goes as a part of its own.
+- **A typed question goes along with any job,** so that "and your question" is true whichever button is pressed.
+- **Never sent:** comments, pen marks, colours and sizes of letters, underlines, web addresses, names of files, drawings, other notes. A picture's caption goes, as words of the note.
+- **"Replace" only where nothing can be lost:** the chosen part is written as Markdown and read back, and must be what it was. So it is greyed, with the reason, on a link, comment, picture, pen mark, colour, underline, merged cell, hidden answer, code, a tree drawn with spaces, or an answer that was stopped or cut.
+- **A key is kept only where it can really be locked.** Linux without a key ring says that it can encrypt, with a password that stands in Electron's code: refused there.
+- **Under `AVEN_PROFILE` Aven never speaks with Google,** only with `AVEN_AI_URL` on this computer. So no test can, and `npm run dev` cannot either.
+- A new block has a new id after "Replace"; one undo brings the old one back.
+- The answer goes in below the chosen words at the deepest place that takes it: under a bullet it stays in that bullet; from a table it goes after the table.
+- A greyed button looks greyed now, in the whole app (`.btn:disabled`). Red stays New note's alone, so no button of the box is red.
+
+**What Google's pages say, and how far they were read.** `WebFetch` could not reach `ai.google.dev` from this session (the name did not resolve). The pages were read through web search, which gives their words in part, and the field names from Google's own client package (`@google/genai` 3.12.0, from npm).
+
+- **The terms line in Settings is marked "Not checked against the page itself".** As the search showed them: without billing, what is sent and the answers may be used to improve Google's products and read by people there, and private things should not be sent; with billing they are not, and are kept a limited time against misuse. No date of the terms was seen for certain.
+- Google's pages call `generateContent`, which the phase names, **legacy** since June 2026 (the "Interactions" API is the newer one). It is still served; no end date was found. Only `gemini.ts` would change.
+- The time to wait (`retryDelay`) was read from other people's reports and from Google's general error form, not from a Gemini page.
+
+**Not proven.**
+
+- **That the real service answers as the small server does:** the list of models, the stream, the errors, the JSON of questions. The first press of "Try it" with a real key is the first proof.
+- That the answers are good: every instruction in `src/main/ai/jobs.ts` is untried.
+- The key of the real old Aven: tried on a stand-in only (written by Electron 33 on GitHub's Windows).
+- The Hindi input method of Windows while an answer grows: composed through the browser only.
+- Nothing was run on the owner's computer.
+
+**Open.**
+
+- A real key without billing: what is sent may be read by people at Google. The owner should read the terms first.
+- With a very large note the line under the box is worked out anew while one types; not timed with a 60 KB note.
+- The list of models is asked for each time it is opened.
+
+**The owner's real notes.** `REAL_NOTES=<folder> node test/app/realHelper.mjs` after `npm run build` (on Linux `scripts/app-test.sh` in front) asks the helper about each live note against the small server and prints numbers and fixed words only. Here on four made-up notes: all good. The owner's session was asked to run it, and `realPaste`, `realAnswers`, `realInk`, `realPictures`, `realSearch` and `realTasks` again. Its results are not in yet.
+
+**Checks, with their real results.**
+
+- The last Windows run is still going; the next commit writes its results here.
+
+**"Done when".** Each job tried by the owner on real notes: **waits for their computer**. The key nowhere but in `secrets.json`, locked: seen by `helperKey.mjs` (library, safety copy, Drive folder, `library-copy.db`, window, everything printed), on Linux with a test lock and on Windows with its own. With no internet the rest of Aven does not notice: seen.
+
+**On the owner's computer,** after the review. Use the installer of the review's last run.
+
+1. Open Aven. Press `Ctrl+,` and choose "AI helper".
+2. Press "Read at Google" and read what Google says it may do with what is sent. Go on only if that is all right for your notes.
+3. **Your key.** Close the old Aven, then press "Use the key of the old Aven". Or make a key in Google AI Studio (aistudio.google.com), paste it into the field and press "Keep key". Never paste a key into a chat.
+4. **A model.** Press "Get the list from Google" and choose one.
+5. Press "Try it". It should say "It works." If it says something else, tell the next session those words.
+6. Open a note. Choose a paragraph, and press the star-shaped button in the small bar (or `Ctrl+J`). Read the line at the foot of the box: it says what goes.
+7. Try each on your own notes: Explain, Shorten, Make points, Translate, Correct, Make questions (Prelims, then Mains), a question of your own. On a note with a slide: choose the picture, then "Read with the helper".
+8. Press "Insert below", then `Ctrl+Z`: the note is as it was. The same with "Replace".
+9. **What to tell the next session, for each job,** without a word of your notes: the job and the model; English or Hindi; would you use the answer (yes, after a small change, no); and what was wrong, by its kind: too long, too short, a fact left out, something added that is not marked, a name, number or article changed, the wrong language, signs such as `**` or `|` showing, a table or list drawn wrongly; for questions, a wrong answer marked right, or options too easy. If it showed a trouble, its words. No screenshot that shows a note.
+
 ## Review of phase 10 (26 December 2026)
 
 **It holds, after the mends below.** Both sessions were gone through: the code read line by line, each line of "Done when" seen to work, and tried to break with odd titles (300 letters, emoji, `CON`, signs turned round, two that differ only in a joiner), two quick presses, Escape at once, the folder gone while it writes, and a full disk while notes come back.

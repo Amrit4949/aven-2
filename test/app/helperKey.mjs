@@ -135,8 +135,8 @@ await page.keyboard.press('Escape');
 // ---- the key of the old Aven ------------------------------------------------------------------------
 const oldFolder = path.join(root, 'old');
 const oldKey = madeKey();
-/** Written by the old Aven's own Electron where the checks have one (33), and twice: the second start sorts what
-    the first wrote into a table, as the files of an app that was used for long are. */
+/** Written by the old Aven's own Electron where the checks have one (33), and twice: the second start writes so
+    much that what the first wrote is sorted into a table, as in the files of an app that was used for long. */
 const write = (what) =>
   spawnSync(
     process.env.AVEN_OLD_ELECTRON || electronPath,
@@ -160,9 +160,14 @@ const print = () =>
     )
     .join('\n');
 const before = print();
+const { newestValue, storageKey } = await tsImport('../../src/main/old/leveldb.ts', import.meta.url);
+const tables = readdirSync(storage)
+  .filter((f) => f.endsWith('.ldb'))
+  .map((name) => ({ name, bytes: readFileSync(path.join(storage, name)) }));
 check(
-  'the stand-in holds its key in a table, as the old Aven did',
-  readdirSync(storage).some((f) => f.endsWith('.ldb')),
+  'the stand-in holds its key in a table, where it is read too',
+  Boolean(newestValue(tables, storageKey('app://aven', 'aven_gemini_config'))),
+  readdirSync(storage).join(),
 );
 process.env.AVEN_OLD = oldFolder;
 await again();
