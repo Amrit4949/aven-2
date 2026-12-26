@@ -72,11 +72,11 @@ Phase 10, steps 6 to 9: choosing the folder, what Aven says of the copy, bringin
 
 **Not proven.** The real Drive for Desktop: files that are only in the cloud are played by a disk that refuses. A folder on a USB stick. Nothing on the owner's computer.
 
-**The owner's real notes,** by the owner's session at 1eba556, numbers only. (After it came only `longJournal`, the word for a folder that is gone, and tests.)
+**The owner's real notes,** by the owner's session, numbers only. All seven tests all good at 5885d7e, the finished code.
 
 - `realDrive.mjs`, new: all good. 11 notes, 9 of them live, 11 pictures: each exact note equal in every column, each readable file with every letter, every name valid on Windows, no half file; 34 files in the copy. Copying changed no note, version, old record or row of a file, and the old folder is the same to the byte. The same after one note was renamed and one put into the trash.
 - `realSearch`, `realAnswers`, `realPaste`, `realInk`, `realTasks`: the same as on `main`, line for line but for times.
-- `realPictures.mjs` went red: it makes a library of version 3 by taking columns away, and left the new table `copied` in it, a library that cannot be. The test takes that table away too now. On made-up notes it is all good again. **A later migration needs the same there.**
+- `realPictures.mjs` went red: it makes a library of version 3 by taking columns away, and left the new table `copied` in it, a library that cannot be. The test takes that table away too now, and is as on `main` again: no note, version or old word changed by bringing the library up to date, 110 searches, 7 ms at most, nothing asked of the internet. **A later migration needs the same there.**
 
 **Checks, with their real results.**
 
@@ -84,7 +84,7 @@ Phase 10, steps 6 to 9: choosing the folder, what Aven says of the copy, bringin
 - Nothing in the window is new, so there is nothing to look at in three themes.
 - Typing while 2,000 notes and 1,000 pictures of 60 KB are written: the slowest letter 20 ms here (30 s for the copy) and 20 ms on GitHub's Windows (60 to 100 s), in nine runs there.
 - Aven killed twice in the middle of a file of 60 MB, on both: no half file under a real name, and the finished copy is the library in every column and byte.
-- The last run on GitHub, Linux and Windows: see the commit after this one.
+- **Run 51915518167 (5885d7e, the finished code): Linux, Windows and report green.** Windows: 463 quick tests and 1 skipped, among them the names and the longest path on a real disk, and a file held open by another program (it waits, and is not hurt); all app parts, the installer and the installed app. 1,690 letters typed while the 2,000 notes were written, the slowest 20 ms.
 
 ## Second review of phase 09, by a fresh session (26 December 2026)
 
