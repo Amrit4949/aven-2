@@ -97,6 +97,33 @@ describe('what is sent', () => {
     expect(sent).toBe('Commented linked ringed redOther note\n\nA caption');
   });
 
+  it('never runs a caption into the word or the caption beside it, and no two words together', () => {
+    const picture = (caption: string): DocNode => ({ type: 'picture', attrs: { id: 'f', caption } });
+    const gone = (type: string): DocNode => ({ type, attrs: { id: 'g', name: 'x.pdf' } });
+    const note = doc(
+      p(picture('one'), picture('two'), picture('three'), text('after')),
+      p(text('before'), picture('four')),
+      p(text('left'), picture(''), text('right')),
+      p(text('file'), gone('attachment'), gone('recording'), text('next')),
+      p(text('bold', { type: 'bold' }), picture(''), text('plain')),
+    );
+    expect(toMarkdown(readable(note, none).doc)).toBe(
+      'one two three after\n\nbefore four\n\nleft right\n\nfile next\n\n**bold** plain',
+    );
+  });
+
+  it('adds no space where there is one, at the ends of a line, or beside a picture with no words', () => {
+    const picture = (caption: string): DocNode => ({ type: 'picture', attrs: { id: 'f', caption } });
+    const note = doc(
+      p(picture('alone')),
+      p(picture('')),
+      p(text('one '), picture('two'), text(' three')),
+      p(picture(''), text('start'), picture('')),
+      p(text('line'), { type: 'hardBreak' }, picture('under'), { type: 'hardBreak' }, text('next')),
+    );
+    expect(toMarkdown(readable(note, none).doc)).toBe('alone\n\none two three\n\nstart\n\nline\nunder\nnext');
+  });
+
   it('leaves out the hidden part of an answer that is closed, and counts it', () => {
     const note = doc(answer('a', 'What is 368?', p(text('Amendment'))), answer('b', 'Open one', p(text('Seen'))));
     const closed = readable(note, (bid) => bid === 'a');

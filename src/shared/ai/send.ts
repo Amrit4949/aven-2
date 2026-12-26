@@ -18,6 +18,32 @@ export interface Readable {
 
 const KEPT = ['bold', 'italic', 'strike', 'highlight', 'superscript', 'subscript', 'code'];
 const GONE = ['drawing', 'recording', 'attachment'];
+/** Stands where something was that is seen apart from the words: what is on its two sides must not become one. */
+const APART: DocNode = { type: 'apart' };
+
+/** A space where one is needed, and only there. */
+function spaced(content: DocNode[]): DocNode[] {
+  const out: DocNode[] = [];
+  let apart = false;
+  for (const node of content) {
+    if (node === APART) {
+      apart = true;
+      continue;
+    }
+    const before = out.at(-1);
+    if (
+      apart &&
+      before?.type === 'text' &&
+      node.type === 'text' &&
+      !/\s$/.test(before.text!) &&
+      !/^\s/.test(node.text!)
+    )
+      out.push({ type: 'text', text: ' ' });
+    apart = false;
+    out.push(node);
+  }
+  return out;
+}
 
 /** `closed`: whether the hidden part of the answer with this id is not to be seen, and so is not sent. */
 export function readable(part: DocNode, closed: (bid: string) => boolean): Readable {
@@ -27,15 +53,16 @@ export function readable(part: DocNode, closed: (bid: string) => boolean): Reada
     return { type: 'text', text, ...(kept.length ? { marks: kept } : {}) };
   };
   const visit = (n: DocNode): DocNode[] => {
-    if (GONE.includes(n.type)) return [];
+    if (GONE.includes(n.type)) return [APART];
     if (n.type === 'text') return n.text ? [words(n.text, n.marks)] : [];
     if (n.type === 'noteLink') {
       const name = String(n.attrs?.label ?? n.attrs?.title ?? '');
       return name ? [words(name, n.marks)] : [];
     }
     if (n.type === 'picture') {
+      // Its caption is seen under it, apart from the words of the line.
       const caption = String(n.attrs?.caption ?? '').trim();
-      return caption ? [words(caption)] : [];
+      return caption ? [APART, words(caption), APART] : [APART];
     }
     if (n.type === 'details') {
       // A part cut out of a note may hold only one of the two.
@@ -48,12 +75,12 @@ export function readable(part: DocNode, closed: (bid: string) => boolean): Reada
       }
       return [...top, ...(box?.content ?? []).flatMap(visit)];
     }
-    const content = n.content?.flatMap(visit);
+    const content = n.content && spaced(n.content.flatMap(visit));
     // A block of words that has none left says nothing.
     if ((n.type === 'paragraph' || n.type === 'heading') && !content?.length) return [];
     return [{ ...n, ...(content ? { content } : {}) }];
   };
-  const content = (part.content ?? []).flatMap(visit);
+  const content = spaced((part.content ?? []).flatMap(visit));
   return { doc: { type: 'doc', content }, hidden };
 }
 

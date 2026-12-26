@@ -66,7 +66,18 @@ The review of phase 11, on the branch `phase-11`: "Review phase 11. Follow `docs
 - With a very large note the line under the box is worked out anew while one types; not timed with a 60 KB note.
 - The list of models is asked for each time it is opened.
 
-**The owner's real notes.** `REAL_NOTES=<folder> node test/app/realHelper.mjs` after `npm run build` (on Linux `scripts/app-test.sh` in front) asks the helper about each live note against the small server and prints numbers and fixed words only. Here on four made-up notes: all good. The owner's session was asked to run it, and `realPaste`, `realAnswers`, `realInk`, `realPictures`, `realSearch` and `realTasks` again. Its results are not in yet.
+**The owner's real notes,** by the owner's session at fcb2247 (Linux), numbers and shapes only. It checked that no output holds a word of a title, a file name or a head, and that the folder is the same to the byte.
+
+- `realPaste`, `realAnswers`, `realInk`, `realPictures`, `realSearch`, `realTasks` and `realDrive`: all good, each the same as on `main` at da76338 line for line except times.
+- `realHelper.mjs`: 2 bad. 9 live notes, 70 questions to the small server, 0 addresses asked of anything else, 0 errors. In all 9 what was sent was exactly what one reads, with the title, and for a chosen block exactly the block. Insert below, and Replace where offered, then one undo: the same to the letter. Replace was greyed for the whole note in 6 and for the block in 2. Questions: no letter lost in the 8 notes with enough sentences.
+
+What it found, and what became of it:
+
+1. **Words went to Google run together (a fault in Aven, mended).** A picture became its caption with no space, so in a note of 34 captioned pictures 12 pairs of words went as one, and the box counted 1,286 words where one reads 1,298. A space now stands where a picture, file or recording stood between two words, and only there (`send.ts`, two checks in `aiWords.test.ts`).
+2. **"An answer like the note's own: a letter lost" in a small note: nothing was lost.** The box had still been about the one chosen word, and said so. Its line was chosen, at the very start of the note; the test closed the box and pressed an arrow at once. ProseMirror takes a caret that jumps to the start of a note within a fifth of a second after the note gets the keys back for a fault of the browser, and puts the old choice back. So the choice was really still there, lit on the page. A person would hardly be so quick, and a second press works. Left as it is. The test waits now, and counts it as bad if the box is not about the whole note.
+3. **The box's count of chosen words was right, the test's wrong:** it joined the words on the two sides of a line break. It counts as seen now, and a wrong count is bad.
+
+The owner's session is asked to run `realHelper.mjs` again at the commit that mends these.
 
 **Checks, with their real results.**
 

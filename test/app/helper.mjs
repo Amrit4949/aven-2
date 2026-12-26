@@ -377,4 +377,45 @@ check(
 await page.keyboard.press('Control+z');
 await kit.saved();
 check('one undo takes the questions out', kit.stored(note).doc === before);
+// ---- closed, then an arrow, then asked again ---------------------------------------------------------
+// A chosen line at the very start of a note: the arrow gives the choice up, and the box asked at once after it is
+// about the whole note. (Within a fifth of a second after the box gives the keys back, the editor itself puts such a
+// choice back: its guard against a browser that jumps to the start of a note. So the test waits that long.)
+const alone = await kit.note('A link alone', [
+  {
+    type: 'orderedList',
+    content: [{ type: 'listItem', content: [p({ type: 'noteLink', attrs: { id: null, title: 'Federalism' } })] }],
+  },
+  p(t('After.')),
+]);
+await kit.open('A link alone');
+await page.evaluate(() => {
+  const note = document.querySelector('.note-scroll .note');
+  note.focus();
+  const line = note.querySelector('li p');
+  getSelection().setBaseAndExtent(line, 0, line, line.childNodes.length);
+});
+await wait(300);
+await page.keyboard.press('Control+j');
+await kit.box().waitFor();
+await kit.shut();
+await wait(300);
+await page.keyboard.press('ArrowLeft');
+await page.keyboard.press('Control+j');
+await kit.box().waitFor();
+check(
+  'closed, unchosen with an arrow and asked again, the box is about the whole note',
+  (await kit.line()).includes('this whole note'),
+  await kit.line(),
+);
+await kit.shut();
+await wait(300);
+await page.keyboard.type('x');
+await kit.saved();
+check(
+  'and a letter typed then writes over nothing',
+  JSON.stringify(kit.doc(alone)).includes('noteLink'),
+  JSON.stringify(kit.doc(alone)).slice(0, 300),
+);
+
 await kit.end();

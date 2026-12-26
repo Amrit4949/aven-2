@@ -169,7 +169,8 @@ try {
         if (p.querySelector('.pic, .file, [data-type]') || !p.offsetParent || p.textContent.trim().length < 3) continue;
         p.scrollIntoView({ block: 'center' });
         getSelection().setBaseAndExtent(p, 0, p, p.childNodes.length);
-        return p.textContent;
+        // As it is seen: a line break parts two words.
+        return p.innerText;
       }
       return null;
     });
@@ -244,10 +245,10 @@ try {
       await job('Correct');
       const sent = sentText();
       const only = sent.parts.length === 1 && letters(signless(sent.parts[0])) === letters(block);
-      say(
-        `  one block: sent exactly the block ${yes(only)}, the box says chosen words ${yes(blockLine.includes('chosen word') && number(blockLine) === countWords(block))}`,
-      );
+      const said = blockLine.includes('chosen word') && number(blockLine) === countWords(block);
+      say(`  one block: sent exactly the block ${yes(only)}, the box says chosen words ${yes(said)}`);
       if (!only) wrong('more or less than the block was sent');
+      if (!said) wrong('the count of the chosen words is off');
       await kit.button('Insert below').click();
       await kit.saved();
       const inGrew = letters(visible(docOf(id))).length > letters(visible(doc)).length;
@@ -275,10 +276,14 @@ try {
 
     doing = `note ${n}: an answer like the note`;
     await page.locator('.note-scroll .note').focus();
+    // Past the fifth of a second in which the editor puts a choice back that jumps to the start of a note.
+    await wait(400);
     await page.keyboard.press('ArrowLeft'); // no words are chosen: the whole note again
     echo = writeMarkdown(doc, { file: () => null, note: () => null });
     const before = ended(doc).length;
     await openBox();
+    if (!(await boxLine()).includes('this whole note'))
+      wrong('words stayed chosen: the box is not about the whole note');
     await job('Explain');
     await kit.button('Insert below').click();
     await kit.saved();
