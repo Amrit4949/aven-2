@@ -210,6 +210,43 @@ await page.keyboard.press('Control+z');
 await kit.saved();
 check('and one undo takes them out', kit.stored(slide).doc === JSON.parse(slideWas)[0].doc);
 
+// ---- a photo goes without what the telephone wrote beside it ------------------------------------------
+const SECRET = 'taken at a place nobody asked about';
+const photo = await page.evaluate(async (secret) => {
+  const c = new OffscreenCanvas(300, 200);
+  const g = c.getContext('2d');
+  g.fillStyle = '#336699';
+  g.fillRect(0, 0, 300, 200);
+  const jpeg = new Uint8Array(await (await c.convertToBlob({ type: 'image/jpeg' })).arrayBuffer());
+  // An Exif part: turned by a quarter (6), and then words.
+  const tiff = [77, 77, 0, 42, 0, 0, 0, 8, 0, 1, 1, 18, 0, 3, 0, 0, 0, 1, 0, 6, 0, 0, 0, 0, 0, 0];
+  const body = [...new TextEncoder().encode('Exif\0\0'), ...tiff, ...new TextEncoder().encode(secret)];
+  const size = body.length + 2;
+  const all = new Uint8Array([255, 216, 255, 225, size >> 8, size & 255, ...body, ...jpeg.subarray(2)]);
+  return (await window.aven.ask('file.add', [all, 'photo.jpg'])).id;
+}, SECRET);
+const photoNote = await kit.note('A photo', [p({ type: 'picture', attrs: { id: photo } }), p(t('Beside it.'))]);
+await kit.open('A photo');
+const photoWas = kit.kept(photoNote);
+await page.locator('.note-scroll .note .pic img').click({ button: 'right' });
+await page.locator('[role="menu"][aria-label="Picture"] button', { hasText: 'Read with the helper' }).click();
+await kit.button('Read the picture').click();
+await kit.answered();
+const sentPhoto = last().body.contents[0].parts[0].inlineData;
+const drawn = await page.evaluate(async (data) => {
+  const image = new Image();
+  image.src = `data:image/jpeg;base64,${data}`;
+  await image.decode();
+  return `${image.naturalWidth} ${image.naturalHeight}`;
+}, sentPhoto.data);
+check(
+  'what a telephone wrote beside a photo does not go; the photo does, turned as it is seen',
+  sentPhoto.mimeType === 'image/jpeg' && !Buffer.from(sentPhoto.data, 'base64').includes(SECRET) && drawn === '200 300',
+  drawn,
+);
+check('and nothing of its note changed', kit.kept(photoNote) === photoWas);
+await kit.shut();
+
 // ---- switched off, no trace -------------------------------------------------------------------------
 await kit.open('Amending power');
 await kit.settings();

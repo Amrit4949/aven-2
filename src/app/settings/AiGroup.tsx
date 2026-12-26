@@ -7,17 +7,11 @@ import { useApp } from '../state/app';
 import { ask } from '../state/ask';
 import { useHelper } from '../state/helper';
 import { Button, Segmented, Switch } from '../ui/controls';
+import { GoogleMay } from './GoogleMay';
 import { ModelPick, modelName } from './ModelPick';
 import { SettingRow } from './SettingRow';
 
 const NAME = 'Use the helper';
-const TERMS = 'https://ai.google.dev/gemini-api/terms';
-
-/* What Google's terms said as a web search showed their words on 26 December 2026. The page itself could not be
-   opened then, which the line below says. Change both together, only from the page as it reads. */
-const MAY =
-  'On a key without billing, Google may use what is sent, and the answers, to improve its products, and people there may read it: Google asks not to send anything private that way. With billing on, it is not used for that, and is kept for a limited time to catch misuse.';
-const NOT_CHECKED = 'Not checked against the page itself: read Google’s terms before you rely on this.';
 
 const RESULT: Record<Exclude<KeyResult | OldKeyResult, 'kept'>, string> = {
   bad: 'That does not look like a key: a key is one word, without spaces.',
@@ -197,11 +191,7 @@ export function AiGroup() {
         </p>
       )}
       <h3>What Google may do with what is sent</h3>
-      <p className="set-note">{MAY}</p>
-      <p className="set-note">{NOT_CHECKED}</p>
-      <SettingRow name="Google’s terms" note="Opens Google’s page in your browser.">
-        <Button label="Read at Google" onClick={() => window.open(TERMS)} />
-      </SettingRow>
+      <GoogleMay />
     </>
   );
 }

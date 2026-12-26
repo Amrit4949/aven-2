@@ -11,27 +11,17 @@
 
 import { BrowserWindow, session } from 'electron';
 import { createHash } from 'node:crypto';
-import { createReadStream, statSync } from 'node:fs';
-import { chmod, copyFile, mkdir, open, readdir, rm, stat, statfs } from 'node:fs/promises';
+import { createReadStream } from 'node:fs';
+import { chmod, copyFile, mkdir, readdir, rm, stat, statfs } from 'node:fs/promises';
 import path from 'node:path';
 import { setTimeout as pause } from 'node:timers/promises';
+import { codeOf, DENIED, isThere, mustBeClosed } from './held';
 import { CannotRead, type OldFile, type OldLibrary } from './types';
 
 const NAME = 'app_aven_0.indexeddb';
 const DATABASE = path.join('IndexedDB', `${NAME}.leveldb`);
 const BLOBS = path.join('IndexedDB', `${NAME}.blob`);
 
-const codeOf = (e: unknown) => (e as NodeJS.ErrnoException).code ?? '';
-const DENIED = ['EACCES', 'EPERM'];
-/** Only what is surely not there counts as not there. What may not be looked at is there, and is said to be. */
-function isThere(file: string): boolean {
-  try {
-    statSync(file);
-    return true;
-  } catch (e) {
-    return !['ENOENT', 'ENOTDIR'].includes(codeOf(e));
-  }
-}
 /** Whether the old Aven has a folder here. If its library is not in it, that has to be said, not passed over. */
 export const hasOldFolder = (folder: string | null): folder is string => folder !== null && isThere(folder);
 
@@ -75,25 +65,6 @@ async function firstLook<T>(look: () => Promise<T>): Promise<T> {
     if (code === 'EIO') throw new CannotRead('unreadable');
     throw e;
   }
-}
-
-/** Whether a program holds this file. Opening it so changes nothing, not even its time. */
-export async function held(file: string): Promise<boolean> {
-  if (!isThere(file)) return false;
-  // A file that is only protected against writing is held by nobody: then reading it is enough to know.
-  for (const how of ['r+', 'r'])
-    try {
-      const f = await open(file, how);
-      try {
-        await f.read(Buffer.alloc(1), 0, 1, 0); // Windows lets a locked file be opened, but not read
-      } finally {
-        await f.close();
-      }
-      return false;
-    } catch (e) {
-      if (!DENIED.includes(codeOf(e))) return true;
-    }
-  throw new CannotRead('barred');
 }
 
 /** Runs inside the hidden page. */
@@ -176,8 +147,7 @@ async function drop(work: string): Promise<void> {
 export async function openProfile(folder: string, work: string): Promise<OldLibrary> {
   if (!hasOldFolder(folder)) throw new CannotRead('none');
   if (!isThere(path.join(folder, DATABASE))) throw new CannotRead('lost');
-  for (const lock of ['lockfile', path.join(DATABASE, 'LOCK'), path.join('Local Storage', 'leveldb', 'LOCK')])
-    if (await held(path.join(folder, lock))) throw new CannotRead('open');
+  await mustBeClosed(folder, [DATABASE, path.join('Local Storage', 'leveldb')]);
 
   const found = await firstLook(() => filesIn(folder));
   // The database always has one file with the newest writing in it. Chromium does not miss it: it opens the

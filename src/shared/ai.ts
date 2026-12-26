@@ -11,6 +11,8 @@ export interface AiSettings {
   /** As the service names it, "models/…"; '' while none is chosen. */
   model: string;
   language: Language;
+  /** Which wording of `GOOGLE_MAY` the person said yes to; '' while none. */
+  read: string;
 }
 /** The setting `ai`, with what is missing filled in. It never holds the key. */
 export function aiSettings(value: unknown): AiSettings {
@@ -19,8 +21,19 @@ export function aiSettings(value: unknown): AiSettings {
     on: v.on !== false,
     model: typeof v.model === 'string' ? v.model : '',
     language: v.language === 'english' || v.language === 'hindi' ? v.language : 'same',
+    read: typeof v.read === 'string' ? v.read : '',
   };
 }
+
+/* What Google's terms said as a web search showed their words on 26 December 2026. The page itself could not be
+   opened then, nor by the review, which `NOT_CHECKED` says. Change the words only from the page as it reads, and
+   `WORDING` with them: then they are shown once more before anything of a note is sent. */
+export const GOOGLE_MAY =
+  'On a key without billing, Google may use what is sent, and the answers, to improve its products, and people there may read it: Google asks not to send anything private that way. With billing on, it is not used for that, and is kept for a limited time to catch misuse.';
+export const NOT_CHECKED = 'Not checked against the page itself: read Google’s terms before you rely on this.';
+export const TERMS = 'https://ai.google.dev/gemini-api/terms';
+export const WORDING = '2026-12-26';
+export const hasRead = (s: AiSettings): boolean => s.read === WORDING;
 
 export interface AiAsk {
   /** Made by the window, a new one for each question: pieces of the answer carry it. */
@@ -56,6 +69,7 @@ export type TroubleWhy =
   | 'country'
   | 'nokey'
   | 'nomodel'
+  | 'unread'
   | 'picture'
   | 'stopped'
   | 'other';
@@ -116,6 +130,8 @@ export function troubleWords({ why, wait }: Trouble): string {
       return 'The key cannot be opened on this computer. Put it in again in Settings, AI helper.';
     case 'nomodel':
       return 'No model is chosen yet.';
+    case 'unread':
+      return 'Read first what Google may do with what is sent: in Settings, AI helper.';
     case 'picture':
       return 'This picture cannot be sent: it is not there, too large, or of a kind the helper cannot read.';
     case 'stopped':

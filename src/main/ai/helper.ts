@@ -4,6 +4,7 @@
 import { readFile, stat } from 'node:fs/promises';
 import {
   aiSettings,
+  hasRead,
   type AiAnswer,
   type AiAsk,
   type AiModels,
@@ -17,6 +18,7 @@ import type { OldKey } from '../old/key';
 import { CannotRead } from '../old/types';
 import type { Secrets } from '../secrets';
 import type { Gemini, Part } from './gemini';
+import { onlyPicture } from './onlyPicture';
 import { questionFor } from './jobs';
 
 /** The name of the key in `secrets`. */
@@ -103,6 +105,8 @@ export class Helper {
       const settings = aiSettings(this.needs.library().setting('ai'));
       // Switched off, nothing is sent, whatever asks for it.
       if (!settings.on) return { ok: false, why: 'stopped' };
+      // Nothing of a note goes before the person was told what Google may do with it.
+      if (ask.job !== 'try' && !hasRead(settings)) return { ok: false, why: 'unread' };
       const key = await this.needs.secrets.take(KEY);
       if (!key) return { ok: false, why: 'nokey' };
       if (!settings.model) return { ok: false, why: 'nomodel' };
@@ -129,7 +133,8 @@ export class Helper {
     if (!file || !PICTURES.includes(file.mime)) return null;
     try {
       if ((await stat(file.path)).size > LARGEST) return null;
-      return { inlineData: { mimeType: file.mime, data: (await readFile(file.path)).toString('base64') } };
+      const bytes = onlyPicture(await readFile(file.path));
+      return bytes && { inlineData: { mimeType: file.mime, data: bytes.toString('base64') } };
     } catch {
       return null;
     }

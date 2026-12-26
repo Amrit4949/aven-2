@@ -10,6 +10,7 @@ import type { Library } from '../src/main/library/library';
 import { readOldConfig } from '../src/main/old/key';
 import { CannotRead } from '../src/main/old/types';
 import { Secrets, testLocker } from '../src/main/secrets';
+import { WORDING } from '../src/shared/ai';
 import type { News } from '../src/shared/api';
 // @ts-expect-error a test helper without types, used by the app tests too
 import { startAi } from './fixtures/aiServer.mjs';
@@ -25,13 +26,16 @@ const typed = new Set<string>();
 /** Made up anew at each run. */
 const KEY = `made-up-${Math.random().toString(36).slice(2)}-${Date.now()}`;
 
+/** A picture of one dot. */
+const DOT = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64'); // prettier-ignore
+
 beforeEach(async () => {
   ai = await startAi();
   dir = mkdtempSync(path.join(tmpdir(), 'aven-helper-'));
   settings = {};
   news = [];
   typed.clear();
-  writeFileSync(path.join(dir, 'a.png'), Buffer.from([0x89, 0x50, 0x4e, 0x47]));
+  writeFileSync(path.join(dir, 'a.png'), DOT);
   const library = {
     setting: (key: string) => settings[key],
     saveSetting: (key: string, value: unknown) => {
@@ -57,7 +61,7 @@ afterEach(async () => {
 
 const ready = async () => {
   await helper.keep(KEY);
-  settings.ai = { on: true, model: 'models/test-fast', language: 'same' };
+  settings.ai = { on: true, model: 'models/test-fast', language: 'same', read: WORDING };
 };
 
 describe('the key', () => {
@@ -85,7 +89,7 @@ describe('the key', () => {
     needs.oldKey = () => Promise.resolve({ key: KEY, model: 'test-old' });
     expect(await helper.old()).toBe('kept');
     expect(await needs.secrets.take('gemini')).toBe(KEY);
-    expect(settings.ai).toEqual({ on: true, model: 'models/test-old', language: 'same' });
+    expect(settings.ai).toEqual({ on: true, model: 'models/test-old', language: 'same', read: '' });
     settings.ai = { on: true, model: 'models/test-deep', language: 'hindi' };
     expect(await helper.old()).toBe('kept');
     expect(settings.ai).toEqual({ on: true, model: 'models/test-deep', language: 'hindi' });
@@ -117,12 +121,25 @@ describe('the key', () => {
 
 describe('a question', () => {
   it('sends nothing without a key, without a model or while the helper is off', async () => {
+    settings.ai = { read: WORDING };
     expect(await helper.ask({ id: '1', job: 'ask', text: 'W' })).toEqual({ ok: false, why: 'nokey' });
     await helper.keep(KEY);
     expect(await helper.ask({ id: '2', job: 'ask', text: 'W' })).toEqual({ ok: false, why: 'nomodel' });
     settings.ai = { on: false, model: 'models/test-fast' };
     expect(await helper.ask({ id: '3', job: 'ask', text: 'W' })).toEqual({ ok: false, why: 'stopped' });
     expect(ai.requests).toHaveLength(0);
+  });
+
+  it('about a note goes only once the person has read what Google may do with it', async () => {
+    await ready();
+    for (const read of [undefined, '', 'an older wording']) {
+      settings.ai = { on: true, model: 'models/test-fast', read };
+      for (const job of ['explain', 'questions', 'ask', 'picture'] as const)
+        expect(await helper.ask({ id: '1', job, text: 'W', picture: 'png' })).toEqual({ ok: false, why: 'unread' });
+    }
+    expect(ai.requests).toHaveLength(0);
+    // "Try it" sends nothing of a note.
+    expect(await helper.ask({ id: '2', job: 'try' })).toMatchObject({ ok: true });
   });
 
   it('tells each piece with its id, and a second question ends the first', async () => {
@@ -166,7 +183,7 @@ describe('a question', () => {
     expect(ai.requests).toHaveLength(0);
     ai.answer = () => ({ pieces: ['Words'] });
     expect(await helper.ask({ id: '3', job: 'picture', picture: 'png', text: 'not sent' })).toEqual({ ok: true, text: 'Words', cut: null }); // prettier-ignore
-    expect(ai.asked()[0].body.contents[0].parts).toEqual([{ inlineData: { mimeType: 'image/png', data: Buffer.from([0x89, 0x50, 0x4e, 0x47]).toString('base64') } }]); // prettier-ignore
+    expect(ai.asked()[0].body.contents[0].parts).toEqual([{ inlineData: { mimeType: 'image/png', data: DOT.toString('base64') } }]); // prettier-ignore
     typed.add('png');
     expect(await helper.ask({ id: '4', job: 'picture', picture: 'png' })).toMatchObject({ typed: true });
   });

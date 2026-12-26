@@ -6,11 +6,10 @@
        be removed until long after.
      - What is read goes to the caller and nowhere else: not to the window, a log, an error or `legacy`. */
 
-import { statSync } from 'node:fs';
 import { readdir, readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
+import { isThere, mustBeClosed } from './held';
 import { newestValue, storageKey, storageWords, type LevelFile } from './leveldb';
-import { held } from './profile';
 import { CannotRead } from './types';
 
 const STORAGE = path.join('Local Storage', 'leveldb');
@@ -36,15 +35,6 @@ export function readOldConfig(stored: unknown): OldKey | null {
   }
 }
 
-const there = (file: string) => {
-  try {
-    statSync(file);
-    return true;
-  } catch {
-    return false;
-  }
-};
-
 async function filesOf(folder: string): Promise<LevelFile[]> {
   const names = (await readdir(folder)).filter((name) => /\.(log|ldb|sst)$/i.test(name));
   const files: LevelFile[] = [];
@@ -59,11 +49,10 @@ async function filesOf(folder: string): Promise<LevelFile[]> {
 
 /** Null: the old Aven kept no key here. Throws `CannotRead` as the reader of its notes does. */
 export async function readOldKey(folder: string): Promise<OldKey | null> {
-  if (!there(folder)) throw new CannotRead('none');
+  if (!isThere(folder)) throw new CannotRead('none');
   const storage = path.join(folder, STORAGE);
-  if (!there(storage)) return null;
-  for (const lock of ['lockfile', path.join(STORAGE, 'LOCK')])
-    if (await held(path.join(folder, lock))) throw new CannotRead('open');
+  if (!isThere(storage)) return null;
+  await mustBeClosed(folder, [STORAGE]);
   let files: LevelFile[];
   try {
     files = await filesOf(storage);

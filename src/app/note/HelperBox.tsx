@@ -7,7 +7,8 @@ import { posToDOMRect, type Editor } from '@tiptap/core';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { askedKey } from '../../editor/plugins/askedRange';
-import type { JobId } from '../../shared/ai';
+import { aiSettings, hasRead, type JobId } from '../../shared/ai';
+import { GoogleMay } from '../settings/GoogleMay';
 import { useApp } from '../state/app';
 import { useHelper, useReady, type Box } from '../state/helper';
 import { Button, IconButton, Segmented } from '../ui/controls';
@@ -84,9 +85,11 @@ function Open({ editor, box, title, close }: { editor: Editor; box: Box; title: 
   };
   useLayer(leave);
   usePlace(editor, box, el);
+  const read = useApp((s) => hasRead(aiSettings(s.settings.ai)));
   useEffect(() => {
-    if (box.byKey) field.current?.focus();
-  }, [box.byKey]);
+    // Not the button that says it was read: Enter must not say so by itself.
+    if (box.byKey) (field.current ?? el.current?.querySelector<HTMLElement>('.google-may button'))?.focus();
+  }, [box.byKey, read]);
 
   const picture = box.about === 'picture';
   const asked = picture ? '' : question.trim();
@@ -115,7 +118,10 @@ function Open({ editor, box, title, close }: { editor: Editor; box: Box; title: 
         <span className="grow" />
         <IconButton icon="close" label="Close" keys="Esc" small onClick={leave} />
       </header>
-      {picture ? (
+      {!read ? (
+        // The first time: before anything of a note is sent, what Google may do with it.
+        <GoogleMay />
+      ) : picture ? (
         <div className="helper-jobs">
           <Button label="Read the picture" onClick={() => press('picture')} {...off} />
         </div>

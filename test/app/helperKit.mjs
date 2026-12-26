@@ -116,14 +116,16 @@ export async function startHelper({ lock = true, env = {}, args = [] } = {}) {
       await page().locator('.set-groups .side-row', { hasText: group }).click();
     },
     body: () => page().locator('.set-body'),
-    /** Puts the key in and chooses the model, as the owner does. */
-    ready: async (model = 'Test Fast') => {
+    /** Puts the key in, chooses the model and says that Google's line was read, as the owner does. */
+    ready: async ({ model = 'Test Fast', read = true } = {}) => {
       await kit.settings();
       await page().getByLabel('Key', { exact: true }).fill(kit.key);
       await page().getByRole('button', { name: 'Keep key' }).click();
       await page().getByText('The key is kept.').waitFor();
       await page().getByRole('button', { name: 'Get the list from Google' }).click();
       await page().locator('.layer [role^="menuitem"]', { hasText: model }).click();
+      await wait(200);
+      if (read) await page().getByRole('button', { name: 'I have read this' }).click();
       await wait(200);
       await page().keyboard.press('Escape');
     },

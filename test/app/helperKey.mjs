@@ -2,7 +2,7 @@
    nowhere else: not in the library, a safety copy, the Drive folder, `library-copy.db`, the window or anything Aven
    prints. A computer that cannot lock keeps none. The key of the old Aven is read out of its folder without any
    copy of it, and the folder stays as it was to the byte. Every key here is made at run time. */
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
@@ -137,12 +137,13 @@ const oldFolder = path.join(root, 'old');
 const oldKey = madeKey();
 /** Written by the old Aven's own Electron where the checks have one (33). Then twice more with much written each
     time, so that what the first start wrote is sorted into a table, as in the files of an app used for long. */
+const oldApp = process.env.AVEN_OLD_ELECTRON || electronPath;
+const maker = (what) => [...(process.platform === 'linux' ? ['--no-sandbox'] : []), 'reference/make-old-profile.cjs', oldFolder, what]; // prettier-ignore
 const write = (what) =>
-  spawnSync(
-    process.env.AVEN_OLD_ELECTRON || electronPath,
-    [...(process.platform === 'linux' ? ['--no-sandbox'] : []), 'reference/make-old-profile.cjs', oldFolder, what, path.join(root, 'records.json')], // prettier-ignore
-    { encoding: 'utf8', env: { ...process.env, AVEN_OLD_KEY: oldKey } },
-  ).status;
+  spawnSync(oldApp, [...maker(what), path.join(root, 'records.json')], {
+    encoding: 'utf8',
+    env: { ...process.env, AVEN_OLD_KEY: oldKey },
+  }).status;
 if (['0', 'again', 'again'].some((what) => write(what) !== 0)) throw new Error('No stand-in for the old Aven');
 const storage = path.join(oldFolder, 'Local Storage', 'leveldb');
 /** Each file of it that holds what was written, with its size: said, so that a failure can be understood. */
@@ -152,15 +153,31 @@ const sizes = () =>
     .map((f) => `${f} ${statSync(path.join(storage, f)).size}`)
     .join(', ');
 process.stdout.write(`     its Local Storage: ${sizes()}\n`);
-/** Every file of the old folder: its name, time and bytes. */
-const print = () =>
-  filesIn(oldFolder)
+/** Every file and folder of the old folder: its name, its times (written, changed in any way, made), its rights and
+    its bytes. A file that a running program lets nobody read says so in place of its bytes. */
+const print = () => {
+  const bytes = (f) => {
+    try {
+      return createHash('sha256').update(readFileSync(f)).digest('hex');
+    } catch (e) {
+      return e.code;
+    }
+  };
+  const all = readdirSync(oldFolder, { recursive: true, withFileTypes: true });
+  return ['', ...all.map((e) => path.relative(oldFolder, path.join(e.parentPath, e.name)))]
     .sort()
-    .map(
-      (f) =>
-        `${path.relative(oldFolder, f)} ${statSync(f).mtimeMs} ${createHash('sha256').update(readFileSync(f)).digest('hex')}`,
-    )
+    .map((name) => {
+      const f = path.join(oldFolder, name);
+      const s = statSync(f, { throwIfNoEntry: false });
+      if (!s) return `${name} gone`;
+      return `${name} ${s.mtimeMs} ${s.ctimeMs} ${s.birthtimeMs} ${s.mode} ${s.size} ${s.isFile() ? bytes(f) : 'folder'}`;
+    })
     .join('\n');
+};
+const parted = (a, b) => {
+  const was = new Set(a.split('\n'));
+  return b.split('\n').filter((line) => !was.has(line)).join(' | '); // prettier-ignore
+};
 const before = print();
 const { newestValue, storageKey } = await tsImport('../../src/main/old/leveldb.ts', import.meta.url);
 const tables = readdirSync(storage)
@@ -187,7 +204,11 @@ check(
   'with the model chosen there only where none is chosen here',
   (await kit.body().innerText()).includes('Chosen: test-fast'),
 );
-check('the old folder is the same to the byte', print() === before);
+check(
+  'the old folder is the same to the byte, its times and its folders too',
+  print() === before,
+  parted(before, print()),
+);
 const work = path.join(profile, 'OldWork');
 const copies = () => (existsSync(work) ? readdirSync(work).filter((f) => f.startsWith('key-')) : []);
 check('no copy of it was made', !copies().length, copies().join());
@@ -200,6 +221,47 @@ check(
 await page.getByRole('button', { name: 'Try it' }).click();
 await until(async () => (await kit.body().innerText()).includes('It works.'));
 check('and it is the one that is sent', ai.asked().at(-1).headers['x-goog-api-key'] === oldKey);
+await page.keyboard.press('Escape');
+
+// ---- the same while the old Aven runs -----------------------------------------------------------------
+const { held } = await tsImport('../../src/main/old/held.ts', import.meta.url);
+const { readOldKey } = await tsImport('../../src/main/old/key.ts', import.meta.url);
+const running = spawn(oldApp, maker('hold'), { stdio: ['ignore', 'pipe', 'inherit'] });
+await new Promise((done) => {
+  running.stdout.on('data', (d) => String(d).includes('held') && done());
+});
+// It writes for itself at its start. What is compared begins once it has come to rest.
+let resting = '';
+await until(async () => {
+  const now = print();
+  if (now === resting) return true;
+  resting = now;
+  await wait(1500);
+  return false;
+}, 30_000);
+const locks = ['lockfile', path.join('Local Storage', 'leveldb', 'LOCK'), path.join('IndexedDB', 'app_aven_0.indexeddb.leveldb', 'LOCK')]; // prettier-ignore
+if (process.platform === 'win32')
+  for (const lock of locks) check(`its ${lock} is seen to be held`, await held(path.join(oldFolder, lock)));
+const direct = await readOldKey(oldFolder).then((k) => (k?.key === oldKey ? 'read' : 'another'), (e) => e.why); // prettier-ignore
+await kit.settings();
+await page.getByRole('button', { name: 'Change' }).click();
+await page.getByRole('button', { name: 'Use the key of the old Aven' }).click();
+// Only Windows can tell that it runs. Elsewhere the key is read beside it.
+const told =
+  process.platform === 'win32' ? 'The old Aven is open. Close it' : 'The key of the old Aven is kept here now.';
+check(
+  'while the old Aven runs: Windows says to close it, elsewhere it is read all the same',
+  (await until(async () => (await kit.body().innerText()).includes(told), 15_000)) &&
+    direct === (process.platform === 'win32' ? 'open' : 'read'),
+  direct,
+);
+check('and nothing in its folder is touched', print() === resting, parted(resting, print()));
+check('it runs on', running.exitCode === null);
+const over = new Promise((done) => {
+  running.on('exit', done);
+});
+running.kill();
+await over;
 await page.keyboard.press('Escape');
 // While Aven runs, Windows lets some of its files be read by nobody else: all of them are looked at once it is closed.
 await kit.app.close();

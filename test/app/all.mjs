@@ -62,6 +62,8 @@ await runPart('hindiWords');
 await runPart('helper');
 await runPart('helperRun');
 await runPart('helperKey');
+// Makes a second person on the computer, so only on GitHub's Windows, never on somebody's own.
+if (process.platform === 'win32' && process.env.GITHUB_ACTIONS === 'true') await runPart('helperLock');
 /* Home and the Tasks page: Hindi composed, rows dragged, and the page timed with 2,000 notes. */
 await runPart('tasks');
 /* The note kept while Home or Tasks is shown, with a slow library, and the clipboard. It times letters too. */

@@ -60,7 +60,7 @@ check(
 check('"Try it" is greyed until there is one', await page.getByRole('button', { name: 'Try it' }).isDisabled());
 await page.keyboard.press('Escape');
 check('nothing was asked of the server without a press', ai.requests.length === 0);
-await kit.ready();
+await kit.ready({ read: false });
 check(
   'the model comes from the list that was asked for, and only the list was asked',
   JSON.parse(kit.one("SELECT value FROM settings WHERE key = 'ai'").value).model === 'models/test-fast' &&
@@ -84,6 +84,42 @@ check(
   JSON.stringify(words()),
 );
 await page.keyboard.press('Escape');
+
+// ---- the first time: what Google may do with it stands before the jobs ---------------------------------
+await kit.choose('Parliament the power');
+await page.keyboard.press('Control+j');
+await kit.box().waitFor();
+check(
+  'before the first press the box says what Google may do with what is sent',
+  (await kit.box().innerText()).includes('people there may read it') &&
+    (await kit.box().innerText()).includes('Not checked against the page itself'),
+);
+check(
+  'and offers nothing that would send a word',
+  (await kit.button('Explain').count()) === 0 && (await kit.box().getByLabel('Your question').count()) === 0,
+);
+check(
+  'the keys are not on the button that says it was read',
+  (await page.evaluate(() => document.activeElement?.textContent)) === 'Read at Google',
+);
+const early = await page.evaluate(() => window.aven.ask('ai.ask', [{ id: 'early', job: 'explain', text: 'Words' }]));
+check(
+  'a question asked all the same is not sent',
+  early.ok === false && early.why === 'unread' && ai.asked().length === 1,
+  JSON.stringify(early),
+);
+await kit.button('I have read this').click();
+await kit.button('Explain').waitFor();
+check('once it was read the jobs are there', (await kit.button('I have read this').count()) === 0);
+check(
+  'and the keys are in the field',
+  await until(() => page.evaluate(() => document.activeElement?.getAttribute('aria-label') === 'Your question')),
+);
+await kit.shut();
+await kit.choose('Parliament the power');
+await kit.askWords();
+check('it is not asked again', (await kit.button('Explain').count()) === 1);
+await kit.shut();
 
 // ---- chosen words: asked, shown, put in below, taken out again --------------------------------------
 await settle(kit, 'since 1951.');

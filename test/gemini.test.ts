@@ -227,7 +227,7 @@ describe('the words for Google', () => {
     expect(questionFor({ id: '1', job: 'try' }, 'models/m', 'same').parts).toHaveLength(1);
   });
   it('the settings are filled in', () => {
-    expect(aiSettings(undefined)).toEqual({ on: true, model: '', language: 'same' });
-    expect(aiSettings({ on: false, model: 'models/m', language: 'english' })).toEqual({ on: false, model: 'models/m', language: 'english' }); // prettier-ignore
+    expect(aiSettings(undefined)).toEqual({ on: true, model: '', language: 'same', read: '' });
+    expect(aiSettings({ on: false, model: 'models/m', language: 'english' })).toEqual({ on: false, model: 'models/m', language: 'english', read: '' }); // prettier-ignore
   });
 });
