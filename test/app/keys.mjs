@@ -8,7 +8,8 @@ import { clean, fill, scratch, startApp, until } from './app.mjs';
 
 const profile = scratch();
 fill(profile);
-const { app, page, trouble } = await startApp(profile);
+// Insert, Recording listens: to Chromium's own made-up sound, never to a microphone.
+const { app, page, trouble } = await startApp(profile, { args: ['--use-fake-device-for-media-stream'] });
 // Insert, Picture and File ask for a file: the dialog answers with one of these.
 const chosen = [path.join(profile, 'one.png'), path.join(profile, 'notes.pdf')];
 writeFileSync(chosen[0], pngOf(40, 40));
@@ -229,6 +230,26 @@ for (const [button, menu] of [
       await until(
         async () => (await page.locator(name === 'File' ? '.note .file-chip' : '.note .pic img').count()) > 0,
       );
+    if (name === 'Recording') {
+      // Nothing is in the note while it runs. Stop puts it in, in one step.
+      const strip = page.locator('.voice-strip');
+      const on = await seen('.voice-strip');
+      const still = (await words()) === before;
+      await page.waitForTimeout(1300);
+      await strip.getByRole('button', { name: 'Stop', exact: true }).click();
+      await strip.waitFor({ state: 'detached' });
+      const made = await page.locator('.note .rec').count();
+      await page.locator('.note').focus();
+      await page.keyboard.press('Control+z');
+      await wait();
+      const back = await words();
+      check(
+        `${menu}: ${name}, a strip, and one undo`,
+        on && still && made === 1 && back === before,
+        diff(before, back),
+      );
+      continue;
+    }
     if (name === 'Drawing') {
       // The pen is on, so that one can draw at once. It is put away before the undo is looked at.
       const on = await seen('.pen-bar');

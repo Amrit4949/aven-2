@@ -17,6 +17,8 @@ app.on('session-created', (made) => {
   made.setSpellCheckerLanguages([]);
   made.setSpellCheckerEnabled(false);
 });
+// The one recording of the stand-in is made while this runs, from Chromium's own made-up sound, never a microphone.
+app.commandLine.appendSwitch('use-fake-device-for-media-stream');
 protocol.registerSchemesAsPrivileged([
   { scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true } },
 ]);
@@ -43,6 +45,21 @@ async function fill(extra, key) {
       t.oncomplete = done;
       t.onerror = () => fail(t.error);
     });
+  // Recorded as the old app recorded: what MediaRecorder gives, kept as audio/webm, with its length in seconds.
+  const recording = async (seconds) => {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const recorder = new MediaRecorder(stream);
+    const pieces = [];
+    recorder.ondataavailable = (e) => pieces.push(e.data);
+    const over = new Promise((done) => (recorder.onstop = done));
+    recorder.start();
+    await new Promise((done) => setTimeout(done, seconds * 1000));
+    recorder.stop();
+    await over;
+    stream.getTracks().forEach((track) => track.stop());
+    return new Blob(pieces, { type: 'audio/webm' });
+  };
+  const sound = await recording(3);
   const id = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
   const day = 86_400_000;
   const start = Date.UTC(2026, 9, 1);
@@ -100,7 +117,7 @@ async function fill(extra, key) {
       tags: ['#polity/parliament'],
       body: '## Who decides\n\nThe Speaker. H^^{sub}2^^O and x^^2^^ stay as they are.\n\n> [!tip] Remember\n> Only in the Lok Sabha.\n\n| Bill | Where |\n|---|:-:|\n| Money | Lok Sabha |\n| Ordinary | Either |',
       boxes: [{ id: 'b1', title: 'Side', body: 'A note at the side.', x: 780, y: 120, width: 260 }],
-      recordings: [{ id: id(103), mime: 'audio/webm', duration: 12, size: 24000, createdAt: start, name: 'Class' }],
+      recordings: [{ id: id(103), mime: 'audio/webm', duration: 3, size: sound.size, createdAt: start, name: 'Class' }],
       textSize: 18,
     }),
     note(3, { title: 'राज्य सभा', notebookId: 'nb-polity', body: '- [ ] अनुच्छेद 80 पढ़ना है\n- [x] अनुच्छेद 79' }),
@@ -175,11 +192,11 @@ async function fill(extra, key) {
       id: id(103),
       kind: 'audio',
       mime: 'audio/webm',
-      duration: 12,
-      size: 24000,
+      duration: 3,
+      size: sound.size,
       name: 'Class',
       createdAt: start,
-      bytes: new Blob([new Uint8Array(24000).fill(9)], { type: 'audio/webm' }),
+      bytes: sound,
     },
     {
       id: id(104),

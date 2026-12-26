@@ -105,7 +105,9 @@ check(
       const name = readdirSync(folder).find((x) => x.startsWith(f.id));
       return name && statSync(path.join(folder, name)).size === f.size;
     }) &&
-    [24000, 5000].every((s) => files.some((f) => f.size === s)),
+    [records.notes.find((n) => n.recordings?.length).recordings[0].size, 5000].every((s) =>
+      files.some((f) => f.size === s),
+    ),
   JSON.stringify(files),
 );
 const of = (sql) => ask(one, sql).map((r) => Object.values(r).join('|'));
@@ -194,6 +196,35 @@ check(
   trouble.length === 1 && trouble[0].includes('404'),
   trouble.join('\n'),
 );
+
+// ---- the old recording ---------------------------------------------------------------------------
+// Recorded a moment ago by the old Chromium itself, from its made-up sound.
+const old = records.notes.find((n) => n.recordings?.length).recordings[0];
+const [sound] = ask(one, "SELECT id, name, size, seconds, mime FROM files WHERE kind = 'recording'");
+const stored = path.join(one, 'Library', 'files', sound.id.slice(0, 2), `${sound.id}.webm`);
+check('it has its old name, length and size', sound.name === old.name && sound.seconds === old.duration && sound.size === old.size && sound.mime === 'audio/webm' && old.size > 3000, JSON.stringify({ sound, old })); // prettier-ignore
+const bytes = readFileSync(stored);
+const [bill] = ask(
+  one,
+  "SELECT id, doc, rev, updatedAt FROM notes WHERE title = 'Money Bill' AND doc LIKE '%\"recording\"%'",
+);
+// Two notes are called "Money Bill": this one stands in Polity.
+await page.locator('.side-row', { hasText: 'Polity' }).first().click();
+await page.locator(`.list-row[data-note="${bill.id}"]`).click();
+const time = async () => (await page.locator('.note .rec-time').textContent()).split(' / ');
+check('the player shows its length', await until(async () => (await time())[1] === '0:03'), (await time()).join(' / '));
+await page.locator('.note .rec-play').click();
+check('it plays', await until(async () => (await time())[0] >= '0:01'), (await time()).join(' / '));
+await page.locator('.note .rec-play').click();
+await page.locator('.note .rec-line').evaluate((line) => {
+  line.value = String(Number(line.max) * 0.8);
+  line.dispatchEvent(new Event('input', { bubbles: true }));
+});
+check('and jumps', await until(async () => (await time())[0] === '0:02'), (await time()).join(' / '));
+await page.waitForTimeout(1200);
+const [billNow] = ask(one, 'SELECT id, doc, rev, updatedAt FROM notes WHERE id = ?', bill.id);
+check('playing it changed nothing: not the note, not the file', JSON.stringify(billNow) === JSON.stringify(bill) && readFileSync(stored).equals(bytes)); // prettier-ignore
+check('and the old folder is the same to the byte', JSON.stringify(print(oldFolder)) === JSON.stringify(before));
 
 // ---- again ---------------------------------------------------------------------------------------
 const had = content(one);
