@@ -107,7 +107,7 @@ describe('the power goes after any file', () => {
         whole.close();
         expect(renames).toBeGreaterThan(8);
         const base = kit;
-        for (let n = 1; n <= renames; n += 1) {
+        for (let n = 1 + part; n <= renames; n += 2) {
           kit = base.twin();
           const power = new Power();
           await kit.copy(cutAfter(n));

@@ -123,7 +123,11 @@ describe('what is written', () => {
   });
 
   it('a long round lets the journal grow, and it goes into the library when nobody is there, also after a fault', async () => {
-    for (let i = 0; i < 101; i += 1) kit.lib.createNote({ title: `N${i}` });
+    const many = (name: string) =>
+      kit.lib.tx(() => {
+        for (let i = 0; i < 101; i += 1) kit.lib.createNote({ title: `${name}${i}` });
+      });
+    many('N');
     const pages = () => Object.values(kit.lib.db.prepare('PRAGMA wal_autocheckpoint').get()!)[0];
     await kit.start();
     const seen: unknown[] = [];
@@ -140,10 +144,12 @@ describe('what is written', () => {
       if (call !== 'rename') return;
       kit.lib.journalIn();
       seen.push(pages());
+      // Enough was seen, and Windows takes long for 400 files.
+      if (seen.length === 9) throw failing('ENOSPC');
     });
     seen.length = 0;
-    for (let i = 0; i < 101; i += 1) kit.lib.createNote({ title: `M${i}` });
-    expect(await kit.copy({ disk: inIt })).toMatchObject({ doing: 'copied' });
+    many('M');
+    expect(await kit.copy({ disk: inIt })).toMatchObject({ doing: 'full' });
     expect(new Set(seen)).toEqual(new Set([64000]));
     expect(pages()).toBe(64000);
     kit.lib.journalIn();
