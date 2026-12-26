@@ -81,6 +81,13 @@ What it found, and what became of it:
 
 **Checks, with their real results.**
 
+- Here: types, lint, format, 591 quick tests in 48 files and 2 skipped (one for Windows only, one for real notes). The whole `npm run check` was green on de88b80, with the old letters for `old-ink.mjs`. The key's reader, the captions and two tests changed after it: `helper`, `helperRun`, `helperKey`, `old`, `quiet`, and `realHelper` on made-up notes, green since.
+- New: `secrets`, `gemini`, `helper`, `aiWords`, `leveldb` (quick tests); `helper.mjs`, `helperRun.mjs`, `helperKey.mjs`, `realHelper.mjs` (the app); `quiet.mjs` also with a key kept and nothing pressed.
+- Looked at in White, Paper and Dark, at 1360 and 683 px: the box empty, with an answer, with questions, with a trouble, for a whole note; the button over chosen words, the menu, Settings with and without a key.
+- **GitHub, three red runs before the last one:**
+  - 51953914659 (de88b80): Linux green; Windows red, `helperKey.mjs`: the copy of the old folder was still there. A real fault, mended (see "Decided").
+  - 51958662882 (b26612f): Windows red in two quick tests of phases 1 and 10, past their 30 s: `driveBackCut` "never: damaged files are counted…" (31 s, 11 s the run before) and `lend` "by a copy made before migration 2…" (44 s, 21 s before). Their code was not touched and they were not changed; both passed in the next run. Linux red: the next point.
+  - 51961328254 (28132eb): red on Linux and Windows on one check only, everything else green. The made-up old Aven did not write a sorted table on GitHub's machines, so the reader was not tried on one there. Aven took the key all the same. **Two tries at this check:** first more was written (not enough, the run above); now it is written, put on the disk, and the store opened once more, when LevelDB itself writes a table of a log longer than it holds.
 - The last Windows run is still going; the next commit writes its results here.
 
 **"Done when".** Each job tried by the owner on real notes: **waits for their computer**. The key nowhere but in `secrets.json`, locked: seen by `helperKey.mjs` (library, safety copy, Drive folder, `library-copy.db`, window, everything printed), on Linux with a test lock and on Windows with its own. With no internet the rest of Aven does not notice: seen.

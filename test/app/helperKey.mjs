@@ -135,21 +135,23 @@ await page.keyboard.press('Escape');
 // ---- the key of the old Aven ------------------------------------------------------------------------
 const oldFolder = path.join(root, 'old');
 const oldKey = madeKey();
-/** Written by the old Aven's own Electron where the checks have one (33), and twice: the second start writes so
-    much that what the first wrote is sorted into a table, as in the files of an app that was used for long. */
+/** Written by the old Aven's own Electron where the checks have one (33). Then twice more with much written each
+    time, so that what the first start wrote is sorted into a table, as in the files of an app used for long. */
 const write = (what) =>
   spawnSync(
     process.env.AVEN_OLD_ELECTRON || electronPath,
     [...(process.platform === 'linux' ? ['--no-sandbox'] : []), 'reference/make-old-profile.cjs', oldFolder, what, path.join(root, 'records.json')], // prettier-ignore
     { encoding: 'utf8', env: { ...process.env, AVEN_OLD_KEY: oldKey } },
   ).status;
-if (write('0') !== 0 || write('again') !== 0) throw new Error('No stand-in for the old Aven');
+if (['0', 'again', 'again'].some((what) => write(what) !== 0)) throw new Error('No stand-in for the old Aven');
 const storage = path.join(oldFolder, 'Local Storage', 'leveldb');
-process.stdout.write(
-  `     its Local Storage: ${readdirSync(storage)
+/** Each file of it that holds what was written, with its size: said, so that a failure can be understood. */
+const sizes = () =>
+  readdirSync(storage)
     .filter((f) => /\.(ldb|log)$/.test(f))
-    .join(', ')}\n`,
-);
+    .map((f) => `${f} ${statSync(path.join(storage, f)).size}`)
+    .join(', ');
+process.stdout.write(`     its Local Storage: ${sizes()}\n`);
 /** Every file of the old folder: its name, time and bytes. */
 const print = () =>
   filesIn(oldFolder)
@@ -167,7 +169,7 @@ const tables = readdirSync(storage)
 check(
   'the stand-in holds its key in a table, where it is read too',
   Boolean(newestValue(tables, storageKey('app://aven', 'aven_gemini_config'))),
-  readdirSync(storage).join(),
+  sizes(),
 );
 process.env.AVEN_OLD = oldFolder;
 await again();

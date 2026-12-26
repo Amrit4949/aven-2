@@ -256,12 +256,13 @@ void app.whenReady().then(async () => {
     return;
   }
   if (args[1] === 'again') {
-    // More than the 4 MB that LevelDB holds before it writes a table. Whether it writes one only by being opened
-    // again is its own choice, so that is not relied on.
+    // More than the 4 MB that LevelDB holds in memory: when it opens a log that long, it writes a table. So the
+    // start after this one surely has a table. It is on the disk before this one ends.
     await win.webContents.executeJavaScript(
       "for (let i = 0; i < 5; i += 1) localStorage.setItem('filler' + i, String(i).repeat(1000000))",
     );
-    setTimeout(() => app.quit(), 800);
+    win.webContents.session.flushStorageData();
+    setTimeout(() => app.quit(), 1500);
     return;
   }
   const all = await win.webContents.executeJavaScript(
