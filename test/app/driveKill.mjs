@@ -106,9 +106,13 @@ check(
 await again.app.close();
 
 // Brought back into a new Aven, which is killed in the middle of it, and then once more.
-switchOn(profile, drive, 'library', 'now');
+// A folder of its own: where the app ran for more than half a minute the first one holds a copy of the library from before
+// the changes above, and the next one is a week away.
+const fresh = path.join(dir, 'other', 'My Drive');
+mkdirSync(fresh, { recursive: true });
+switchOn(profile, fresh, 'library', 'now');
 const two = path.join(dir, 'two');
-process.env.AVEN_DRIVES = dir;
+process.env.AVEN_DRIVES = path.dirname(fresh);
 const back = async () => {
   const run = await startApp(two);
   const dialog = run.page.locator('.dialog.bring');

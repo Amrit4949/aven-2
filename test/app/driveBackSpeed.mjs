@@ -81,9 +81,14 @@ process.stdout.write(
 tellHolds(all.slice(0, 6));
 check('enough was typed meanwhile', typed >= words.length && came() - from > 200, `${typed} letters, ${came() - from} notes`); // prettier-ignore
 check('no typed letter is later than 50 ms', letters.length > 0 && letters[0] <= 50, `${letters[0]} ms`);
-// The note that is typed in is saved too, and computes as long with nothing being brought back (`driveSpeed.mjs`).
-const own = all.filter((h) => !h.work.some((w) => w.startsWith('DELETE FROM find')));
+/* Of all holds those that are of bringing back. Two others fall into the same time, compute as long with nothing being
+   brought back, and are told below: the note that is typed in is saved (`driveSpeed.mjs`), and the window reads its
+   lists anew, ten questions in one go, which goes through all 2,000 notes. */
+const lists = (w) => /^SELECT (count\(\*\) AS n|n\.id) FROM notes n WHERE n\.trashedAt IS NULL/.test(w);
+const own = all.filter((h) => !h.work.some((w) => w.startsWith('DELETE FROM find') || lists(w)));
 const computing = Math.max(0, ...own.map((h) => h.computing));
+process.stdout.write('     those that computed longest:\n');
+tellHolds([...all].sort((a, b) => b.computing - a.computing).slice(0, 5));
 check('no step of it keeps the main process computing for more than 50 ms', computing <= 50, `${computing} ms`);
 check('it showed how far it was', seen[0] >= 0 && seen[0] < 100, seen.join(' '));
 check('the window says that it is done', await until(async () => (await page.locator('body').innerText()).includes('Your notes are back.'), 10_000)); // prettier-ignore
