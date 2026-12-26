@@ -74,19 +74,24 @@ const began = Date.now();
 const words = 'the finance commission is made every fifth year by the president ';
 let typed = 0;
 let memory = 0;
+let look = 0;
 while (read() < 50 && Date.now() - began < 240_000) {
   for (const letter of words) {
     await page.keyboard.press(letter === ' ' ? 'Space' : letter);
     await page.waitForTimeout(40);
     typed += 1;
   }
-  const now = await app.evaluate(({ app: electron }) =>
-    electron
+  // The look itself holds the main process: its time is told beside the longest hold.
+  const now = await app.evaluate(({ app: electron }) => {
+    const from = Date.now();
+    const held = electron
       .getAppMetrics()
       .filter((m) => m.name === 'Aven picture reader')
-      .reduce((sum, m) => sum + m.memory.workingSetSize, 0),
-  );
-  memory = Math.max(memory, now);
+      .reduce((sum, m) => sum + m.memory.workingSetSize, 0);
+    return { held, took: Date.now() - from };
+  });
+  memory = Math.max(memory, now.held);
+  look = Math.max(look, now.took);
 }
 const seconds = Math.round((Date.now() - began) / 1000);
 const busiest = await app.evaluate(() => {
@@ -98,7 +103,7 @@ const letters = (await page.evaluate(() => window.took)).map(Math.round).sort((a
 check('all 50 are read while one types', read() === 50, `${read()} read`);
 process.stdout.write(
   `     ${typed} letters in ${seconds} s; the slowest ${letters.slice(0, 5).join(' ')} ms; the main process was ` +
-    `busy for ${busiest} ms at most; the reader held ${Math.round(memory / 1024)} MB at most\n`,
+    `busy for ${busiest} ms at most (the test's own look at memory: ${look} ms); the reader held ${Math.round(memory / 1024)} MB at most\n`,
 );
 check('no typed letter is later than 50 ms', letters.length > 0 && letters[0] <= 50, `${letters[0]} ms`);
 await page.waitForTimeout(1000);

@@ -4,7 +4,7 @@ Newest first. One entry per session: what works now, what was decided, what is o
 
 ## Next
 
-Phase 09 is built, steps 1 to 7, on the branch `phase-09`, and waits for its review: "Review phase 09 with docs/review.md.", with the stronger model. **One check is red and was left for it:** a Hindi number on a made-up slide is misread on GitHub's Linux machine (see "Stopped" below). The owner's real library has not been brought in yet: "On the owner's computer" in the review of phase 03 does it for phases 02 and 03 together.
+Phase 09 is built and reviewed, on the branch `phase-09`. **It waits for the owner's word on one check before it goes into `main`** (see "The one red check" in the review below). After that: phase 10, "Continue phase 10. Read docs/progress.md first." The owner's real library has not been brought in yet: "On the owner's computer" in the review of phase 03 does it for phases 02 and 03 together.
 
 ## Open points
 
@@ -17,11 +17,34 @@ Phase 09 is built, steps 1 to 7, on the branch `phase-09`, and waits for its rev
 - Tasks without a day are ordered by dragging only, not by keys (phase 08).
 - "Choose a day" shows its day in the order of Windows' language (month first on an English (United States) one). The day set is named in words beside the task (phase 08).
 - Not built yet, though the plan speaks of it: printing, the Drive copy, the AI helper, recording.
-- **The reader can misread a short Hindi number.** "०७" after a bullet came out as Latin letters from one machine's drawing of a made-up slide (phase 09). Words were read rightly there.
+- **Hindi numerals are read rightly about 6 times in 7** (68 of 80 on made-up slides; English numerals 80 of 80, words 200 of 200). A search for a Hindi number can miss a picture that shows it (phase 09).
 - A duplicate of a note starts with its headings folded as the note itself says, not as they were folded here.
 - A link cannot stand in the visible line of a hidden answer: that line holds words only (phase 05).
 - Words are lit after `Ctrl+K`, not after the filter of the list (phase 05).
 - Comments cannot be put on cells chosen in a table, nor on a picture: no button is shown then, and the key does nothing (phase 05).
+
+## Review of phase 09 (26 December 2026)
+
+**It holds, after the mends below, but for one check that is left to the owner.** Done, at the owner's ask, by the session and model that had built steps 4 to 7, not by a fresh one as `docs/review.md` asks. Steps 1 to 3 were new to it.
+
+**Mended, those that could lose words first.** Each has a check now that was red before.
+
+- Words typed over a picture's words were cut at 100,000 signs without a word (`readWords.test.ts`).
+- A file, its words and what the search learns of them were written in several steps outside a `tx`; a write that failed left half of them (`readWords.test.ts`).
+- A saved search with a quote left open swallowed what was typed into the list's filter (`search.test.ts`).
+- A message with a very long name, as a search's name can be, ran off both sides of the window, its Undo with it (`search.mjs`).
+
+**"Done when", each line seen.** 2,000 notes with 1,000 read pictures under 60 ms (`searchSpeed.mjs`); no letter later than 50 ms while 50 slides are read (`readSpeed.mjs`); `quiet.mjs` with a picture read; the installed app on Windows reads a slide (`installed.mjs`). Walked with real keys in White and Dark at 1360 and 683: paste, found in a picture, Show all, open, Copy text. No note changed by it.
+
+**Tried to break, without a fault:** 6,000 random searches (nothing thrown, every mark whole); 500 pictures in one note (keeping one's words takes 29 ms at most); Escape while reading; two presses on "Copy text" and on "Save this search"; `Ctrl+K` with the box open; a picture whose file is gone; Aven closed five times in the middle of reading (no try counted); a write that fails while words are kept (no try counted, said, not tried again at once); a long Hindi name; Escape in a rename; delete and Undo. No row of `notes`, `versions` or `legacy` removed, no test skipped, no new address. The pictures were looked at.
+
+**The one red check.** `slides.mjs` asks for the number "०७" on a made-up slide, and from the drawing of GitHub's Linux machine the reader takes it for Latin letters. Measured on 20 more made-up slides: **Hindi numerals are read rightly 68 times in 80**, whatever their size; English numerals 80 of 80; words 200 of 200. Nothing tried mends it: slides twice as large (69 of 80), Hindi named first (67, and English numerals fall to 65), the other Hindi data (68). So the reader stays as the phase names it. **The check was not changed.** It asks for something the reader does 6 times in 7, so it is for the owner to say whether it should go on asking.
+
+**Still open.** The main process on Windows was busy for up to 201 ms while slides were read (rule: 50). No letter came late by it. The test now tells beside it how long its own look at the reader's memory takes.
+
+**Checks, with their real results.**
+
+- Clean copy of d11eab5 (before the mends), Linux here, with the old Electron and the old page's letters: `npm run check` green, 370 quick tests and 1 skipped, all app parts; format good.
 
 ## Phase 09, second session: the words in pictures (25 December 2026)
 

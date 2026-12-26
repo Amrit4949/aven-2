@@ -355,6 +355,26 @@ describe('when a picture is read', () => {
     expect(world.state.asked).toEqual([expect.objectContaining({ id, bytes: Uint8Array.of(1, 2, 3) })]);
   });
 
+  it('counts nothing against a picture whose words cannot be written, and says so', async () => {
+    const id = file();
+    note('A', id);
+    start();
+    world.state.idle = 100;
+    await soon();
+    world.say({ ready: true });
+    await soon();
+    lib.db.exec('DROP TABLE outbox'); // as a full disk: the write fails part way
+    done('cannot be kept');
+    await soon();
+    expect(trouble).toHaveLength(1);
+    expect(lib.db.prepare('SELECT words, tries, readAt FROM files').get()).toEqual({
+      words: '',
+      tries: 0,
+      readAt: null,
+    });
+    expect(asked()).toEqual([id]); // and it is not tried again at once
+  });
+
   it('counts nothing against a picture when Aven is closed while it is being read', async () => {
     const id = file();
     note('A', id);
