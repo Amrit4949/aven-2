@@ -77,7 +77,7 @@ What it found, and what became of it:
 2. **"An answer like the note's own: a letter lost" in a small note: nothing was lost.** The box had still been about the one chosen word, and said so. Its line was chosen, at the very start of the note; the test closed the box and pressed an arrow at once. ProseMirror takes a caret that jumps to the start of a note within a fifth of a second after the note gets the keys back for a fault of the browser, and puts the old choice back. So the choice was really still there, lit on the page. A person would hardly be so quick, and a second press works. Left as it is. The test waits now, and counts it as bad if the box is not about the whole note.
 3. **The box's count of chosen words was right, the test's wrong:** it joined the words on the two sides of a line break. It counts as seen now, and a wrong count is bad.
 
-The owner's session is asked to run `realHelper.mjs` again at the commit that mends these.
+**Run again at d1c6946,** by the owner's session, numbers only: `realHelper.mjs` all good. Exactly the three "NO" became "yes" and nothing else changed; the box was about the whole note wherever it was asked to be; 9 live notes, 70 questions to the small server, 0 addresses asked of anything else, 0 errors. `realPaste`, `realAnswers`, `realInk`, `realPictures`, `realSearch`, `realTasks` and `realDrive` all good, each the same as at fcb2247 and as on `main`, line for line except times. The folder is the same to the byte, no scratch folder was left, and no output holds a word of a title, a file name or a head.
 
 **Checks, with their real results.**
 
