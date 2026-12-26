@@ -1,11 +1,13 @@
 /* Starts the app: one window, one library, nothing else open to the outside. */
 
-import { app, dialog, Menu, net, protocol, session, shell, type BrowserWindow } from 'electron';
+import { app, dialog, Menu, net, protocol, safeStorage, session, shell, type BrowserWindow } from 'electron';
 import { existsSync } from 'node:fs';
 import { homedir, hostname } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { News } from '../shared/api';
+import { Gemini, serviceAddress } from './ai/gemini';
+import { Helper, oldKeyWork } from './ai/helper';
 import { openDoors } from './doors';
 import { BackDoor } from './drive/backDoor';
 import { RealDisk } from './drive/disk';
@@ -17,7 +19,10 @@ import { Keeper } from './keeper/keeper';
 import { why } from './library/trouble';
 import { computer } from './ocr/computer';
 import { Reading } from './ocr/reading';
+import { readOldKey } from './old/key';
 import { Old, oldFolder } from './old/old';
+import { CannotRead } from './old/types';
+import { computerLocker, Secrets, testLocker } from './secrets';
 import { openWindow, shown } from './window';
 import { PLAIN } from '../shared/trouble';
 
@@ -57,6 +62,7 @@ let old: Old;
 let reading: Reading;
 let drive: Drive;
 let back: BackDoor;
+let helper: Helper;
 let win: BrowserWindow | null = null;
 
 /** Where Google Drive is looked for. A test names a folder of its own, and without one there is none: a test must never
@@ -70,6 +76,14 @@ async function askForFolder(title: string, at: string | null): Promise<string | 
   const { canceled, filePaths } = await (win ? dialog.showOpenDialog(win, ask) : dialog.showOpenDialog(ask));
   return canceled ? null : (filePaths[0] ?? null);
 }
+/** The computer's own lock. A test on Linux, which has none here, may stand one of its own in its place. */
+function keyStore(): Secrets {
+  const tests = process.env.AVEN_PROFILE && process.env.AVEN_TEST_LOCK && process.platform !== 'win32';
+  const locker = tests ? testLocker() : computerLocker(safeStorage, process.platform);
+  return new Secrets(path.join(app.getPath('userData'), 'secrets.json'), locker);
+}
+/** How long the helper waits for the next piece; a test may say less. */
+const silence = () => (process.env.AVEN_PROFILE && Number(process.env.AVEN_AI_SILENCE)) || undefined;
 async function showFolder(folder: string): Promise<void> {
   const wrong = await shell.openPath(folder);
   if (wrong) throw new Error(wrong);
@@ -105,6 +119,7 @@ else {
   });
   app.on('window-all-closed', () => app.quit());
   app.on('will-quit', () => {
+    helper?.stop();
     drive?.stop();
     back?.stop();
     reading?.stop();
@@ -163,6 +178,18 @@ else {
     const alone = (other: { atWork: boolean }) => {
       if (other.atWork) throw new Error('Not allowed');
     };
+    helper = new Helper({
+      secrets: keyStore(),
+      library: () => keeper.use(),
+      // Through Chromium, which knows the computer's proxy, and where `quiet.mjs` sees every address.
+      gemini: new Gemini(serviceAddress(process.env), (url, init) => net.fetch(url, init), silence()),
+      tell,
+      oldKey: () => {
+        const folder = oldFolder();
+        if (!folder) return Promise.reject(new CannotRead('none'));
+        return readOldKey(folder, oldKeyWork(app.getPath('userData'), Date.now()));
+      },
+    });
     const files = new Files(
       app.getPath('userData'),
       () => keeper.use(),
@@ -233,6 +260,13 @@ else {
         'clip.paste': () => files.paste(),
         'web.picture': (url, atLeast) => files.webPicture(url, atLeast),
         'picture.words': (id) => reading.read(id),
+        'ai.state': () => helper.state(),
+        'ai.keep': (key) => helper.keep(key),
+        'ai.forget': () => helper.forget(),
+        'ai.old': () => helper.old(),
+        'ai.models': () => helper.models(),
+        'ai.ask': (ask) => helper.ask(ask),
+        'ai.stop': (id) => helper.stop(String(id)),
       },
       (paths) => files.take(paths),
       {

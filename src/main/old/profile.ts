@@ -5,8 +5,9 @@
      - IndexedDB belongs to the address it was made at, so the reader's page must be app://aven/.
        The scheme `app` is registered in main.ts, in the one call that counts.
      - Pictures come over one at a time. All at once would hold the whole library in memory twice.
-     - `Local Storage` holds the keys of outside services as plain text. It is never copied or opened,
-       only looked at from outside to see that it did not change. */
+     - `Local Storage` holds the keys of outside services as plain text. Bringing notes in never copies or opens
+       it, it is only looked at from outside to see that it did not change. `key.ts` copies it for the one press
+       that takes the old key, and removes the copy at once. */
 
 import { BrowserWindow, session } from 'electron';
 import { createHash } from 'node:crypto';
@@ -64,7 +65,7 @@ export async function fingerprint(folder: string): Promise<string> {
 }
 
 /** The same, with the reason if the folder cannot be read. */
-async function firstLook<T>(look: () => Promise<T>): Promise<T> {
+export async function firstLook<T>(look: () => Promise<T>): Promise<T> {
   try {
     return await look();
   } catch (e) {
@@ -77,7 +78,7 @@ async function firstLook<T>(look: () => Promise<T>): Promise<T> {
 }
 
 /** Whether a program holds this file. Opening it so changes nothing, not even its time. */
-async function held(file: string): Promise<boolean> {
+export async function held(file: string): Promise<boolean> {
   if (!isThere(file)) return false;
   // A file that is only protected against writing is held by nobody: then reading it is enough to know.
   for (const how of ['r+', 'r'])
@@ -158,9 +159,44 @@ async function readOne(id: string) {
   return { facts, bytes: read };
 }
 
+/** Copies a folder of the old Aven, without its LOCK files, so that it can be written in. */
+export async function copyFolder(from: string, to: string): Promise<void> {
+  await mkdir(to, { recursive: true });
+  for (const e of await readdir(from, { withFileTypes: true }))
+    if (e.isDirectory()) await copyFolder(path.join(from, e.name), path.join(to, e.name));
+    else if (e.name !== 'LOCK') {
+      await copyFile(path.join(from, e.name), path.join(to, e.name));
+      await chmod(path.join(to, e.name), 0o600); // Chromium has to write in the copy
+    }
+}
+
+/** A hidden page at the address the old Aven had, on a copy of its folder: there its database and its settings can
+    be asked for. `made` is told the window at once, so that it can be closed when something goes wrong. */
+export async function openAtOldAddress(copy: string, made: (win: BrowserWindow) => void) {
+  const own = session.fromPath(copy);
+  const headers = { 'content-type': 'text/html', 'content-security-policy': "default-src 'none'" };
+  own.protocol.handle('app', () => new Response('<!doctype html><title>reader</title>', { headers }));
+  const page = new BrowserWindow({
+    show: false,
+    webPreferences: { session: own, sandbox: true, contextIsolation: true, nodeIntegration: false },
+  });
+  made(page);
+  // If the page dies, everything asked of it from then on would never be answered.
+  const died = new Promise<never>((_, fail) => {
+    page.webContents.once('render-process-gone', () => fail(new CannotRead('unreadable')));
+  });
+  died.catch(() => undefined);
+  await page.loadURL('app://aven/index.html');
+  const run = <T>(work: (...args: never[]) => Promise<T>, ...args: unknown[]) => {
+    const code = `(${work.toString()})(${args.map((a) => JSON.stringify(a)).join(',')})`;
+    return Promise.race([page.webContents.executeJavaScript(code) as Promise<T>, died]);
+  };
+  return { own, page, run };
+}
+
 /** Removes the work folder. Windows holds the files of the copy for a while after its page has gone, so this
     goes on by itself and nobody waits for it. What it cannot remove goes at the next start. */
-async function drop(work: string): Promise<void> {
+export async function drop(work: string): Promise<void> {
   for (let i = 0; i < 60; i += 1) {
     try {
       await rm(work, { recursive: true, force: true });
@@ -192,40 +228,13 @@ export async function openProfile(folder: string, work: string): Promise<OldLibr
 
     const before = await firstLook(() => fingerprint(folder));
     const copy = path.join(work, 'copy');
-    for (const part of [DATABASE, BLOBS]) {
-      const from = path.join(folder, part);
-      if (!isThere(from)) continue;
-      const walk = async (dir: string, to: string) => {
-        await mkdir(to, { recursive: true });
-        for (const e of await readdir(dir, { withFileTypes: true }))
-          if (e.isDirectory()) await walk(path.join(dir, e.name), path.join(to, e.name));
-          else if (e.name !== 'LOCK') {
-            await copyFile(path.join(dir, e.name), path.join(to, e.name));
-            await chmod(path.join(to, e.name), 0o600); // Chromium has to write in the copy
-          }
-      };
-      await walk(from, path.join(copy, part));
-    }
+    for (const part of [DATABASE, BLOBS])
+      if (isThere(path.join(folder, part))) await copyFolder(path.join(folder, part), path.join(copy, part));
     if ((await firstLook(() => fingerprint(folder))) !== before) throw new CannotRead('open');
 
-    const own = session.fromPath(copy);
-    const headers = { 'content-type': 'text/html', 'content-security-policy': "default-src 'none'" };
-    own.protocol.handle('app', () => new Response('<!doctype html><title>reader</title>', { headers }));
-    const page = new BrowserWindow({
-      show: false,
-      webPreferences: { session: own, sandbox: true, contextIsolation: true, nodeIntegration: false },
+    const { own, page, run } = await openAtOldAddress(copy, (made) => {
+      win = made;
     });
-    win = page;
-    // If the page dies, everything asked of it from then on would never be answered.
-    const died = new Promise<never>((_, fail) => {
-      page.webContents.once('render-process-gone', () => fail(new CannotRead('unreadable')));
-    });
-    died.catch(() => undefined);
-    await page.loadURL('app://aven/index.html');
-    const run = <T>(work_: (...args: never[]) => Promise<T>, ...args: unknown[]) => {
-      const code = `(${work_.toString()})(${args.map((a) => JSON.stringify(a)).join(',')})`;
-      return Promise.race([page.webContents.executeJavaScript(code) as Promise<T>, died]);
-    };
     const all = await run(readAll).catch(() => {
       throw new CannotRead('unreadable');
     });
@@ -245,7 +254,7 @@ export async function openProfile(folder: string, work: string): Promise<OldLibr
       },
     };
   } catch (e) {
-    win?.destroy();
+    (win as BrowserWindow | null)?.destroy();
     void drop(work);
     throw e;
   }

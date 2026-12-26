@@ -51,6 +51,11 @@ export class ReadWords extends Todos {
     };
   }
 
+  /** Whether the owner typed the words of this picture: nothing else may then take their place unasked. */
+  wordsTyped(id: string): boolean {
+    return Boolean(this.one('SELECT 1 FROM files WHERE id = ? AND fixedAt IS NOT NULL', id));
+  }
+
   /** What the reader found. Words that are there already stay: a picture that counts as read is not written. Lost in
       a power cut, it is read again. */
   keepRead(id: string, words: string): void {

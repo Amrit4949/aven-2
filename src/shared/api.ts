@@ -4,6 +4,7 @@
    second is everything that is not one of its methods. */
 
 import type { Library, Note, NoteChange, NoteHead } from '../main/library/library';
+import type { AiAnswer, AiAsk, AiModels, AiState, KeyResult, OldKeyResult } from './ai';
 import type { BackAsk, BackFrom, BackLook, BroughtBack } from './back';
 import type { ChooseHow, Chosen, CopyState } from './drive';
 import type { Taken, TakeResult, WebPicture } from './files';
@@ -168,6 +169,17 @@ export interface AppApi {
   'web.picture': (url: string, atLeast: number) => Promise<WebPicture>;
   /** The words in a picture, read now if they were not yet. */
   'picture.words': (id: string) => Promise<PictureWords>;
+  /** Whether a key is kept and whether this computer can lock one. The key itself is never told. */
+  'ai.state': () => Promise<AiState>;
+  'ai.keep': (key: string) => Promise<KeyResult>;
+  'ai.forget': () => Promise<void>;
+  /** Takes the key the old Aven kept, from a copy of its folder. */
+  'ai.old': () => Promise<OldKeyResult>;
+  /** Asks Google for its list of models. */
+  'ai.models': () => Promise<AiModels>;
+  /** Sends one question to Google. Pieces of the answer come as news. Only a press of the person calls this. */
+  'ai.ask': (ask: AiAsk) => Promise<AiAnswer>;
+  'ai.stop': (id: string) => void;
 }
 export const APP_CALLS = [
   'library.state',
@@ -208,6 +220,13 @@ export const APP_CALLS = [
   'clip.paste',
   'web.picture',
   'picture.words',
+  'ai.state',
+  'ai.keep',
+  'ai.forget',
+  'ai.old',
+  'ai.models',
+  'ai.ask',
+  'ai.stop',
 ] as const satisfies readonly (keyof AppApi)[];
 export type AppCall = keyof AppApi;
 
@@ -221,7 +240,9 @@ export type News =
   /** `ink`: these are notes whose pen marks are placed. */
   | { about: 'old'; done: number; total: number; ink?: boolean }
   /** Bringing notes back from the Drive copy. */
-  | { about: 'back'; done: number; total: number };
+  | { about: 'back'; done: number; total: number }
+  /** The next piece of the helper's answer to the question `id`. */
+  | { about: 'ai'; id: string; text: string };
 
 export type Theme = 'light' | 'paper' | 'dark';
 export interface AvenBridge {
