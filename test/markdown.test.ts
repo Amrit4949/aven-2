@@ -87,10 +87,26 @@ describe('how it reads', () => {
     expect(write(p(t('a '), t('Money Bill ', 'bold'), t('b', 'italic'), t(' c', 'strike')))).toBe('a **Money Bill** *b* ~~c~~\n'); // prettier-ignore
     expect(write(p(t('H'), t('2', 'subscript'), t('O and '), t('line', 'underline'), t(' '), t('हिंदी', 'highlight')))).toBe('H<sub>2</sub>O and <u>line</u> ==हिंदी==\n'); // prettier-ignore
     expect(write(p(t('bold', 'bold', 'highlight'), t(' both', 'highlight')))).toBe('==**bold** both==\n');
-    expect(write(p(t('a*b', 'bold'), t('(x)', 'bold')))).toBe('<b>a\\*b(x)</b>\n');
+    expect(write(p(t('Q1.', 'bold'), t(' Consider')))).toBe('**Q1.** Consider\n');
+    expect(write(p(t('Q1.', 'bold'), t('Consider')))).toBe('<b>Q1.</b>Consider\n');
+    expect(write(p(t('x'), t('(a) 1', 'bold')))).toBe('x<b>(a) 1</b>\n');
     expect(write(p(t('a', 'bold'), t('b', 'italic')))).toBe('**a**<!-- -->*b*\n');
     expect(write(p(t('a `b`', 'code')))).toBe('`` a `b` ``\n');
     expect(write(p(t('red', { type: 'textStyle', attrs: { color: 'red', size: 20 } })))).toBe('<span style="color:red">red</span>\n'); // prettier-ignore
+  });
+
+  it('what is written with signs is read as such, whatever stands beside it', () => {
+    const inner = ['a', 'Q1.', '(a) b', '"x"', 'क्\u200dषे', '.', '[a]', '1)', '-', '<b>', '_x_', 'a*'];
+    const beside = ['', ' ', 'x', '.', '(', ')', 'क', '*', '-'];
+    const kinds = [['bold', 'strong', '<b>'], ['italic', 'emphasis', '<i>'], ['strike', 'delete', '<s>']] as const; // prettier-ignore
+    for (const [mark, kind, tag] of kinds)
+      for (const words of inner)
+        for (const before of beside)
+          for (const after of beside) {
+            const md = write(p(...(before ? [t(before)] : []), t(words, mark), ...(after ? [t(after)] : [])));
+            const got = all(tree(md), kind).map(shown).join();
+            if (!md.includes(tag) && got !== words) expect.fail(`${md} is read as ${mark}: ${got}`);
+          }
   });
 
   it('plain words are left as they are', () => {

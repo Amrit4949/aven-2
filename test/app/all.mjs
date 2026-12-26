@@ -83,6 +83,10 @@ await runPart('slides');
 await runPart('numerals');
 /* Times each letter typed while 50 slides are read. */
 await runPart('readSpeed');
+/* Writes 2,000 notes and 1,000 pictures into a folder and times each letter typed meanwhile. */
+await runPart('driveSpeed');
+/* Kills Aven while it writes a large file. */
+await runPart('driveKill');
 /* Times how long a slow web picture is waited for. */
 await runPart('webPictures');
 /* Uses the clipboard, drags and zooms with the pointer, and starts Aven again. */
@@ -106,7 +110,7 @@ await runPart('oldDrawings');
 await runPart('penFrames');
 // Only on a computer that has real notes: they print numbers and nothing else.
 if (process.env.REAL_NOTES)
-  for (const part of ['realInk', 'realAnswers', 'realPaste', 'realTasks', 'realSearch', 'realPictures'])
+  for (const part of ['realInk', 'realAnswers', 'realPaste', 'realTasks', 'realSearch', 'realPictures', 'realDrive'])
     await runPart(part);
 const lane = async () => {
   for (let part = parts.shift(); part; part = parts.shift()) await runPart(part);

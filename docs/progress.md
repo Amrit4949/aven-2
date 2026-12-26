@@ -4,7 +4,7 @@ Newest first. One entry per session: what works now, what was decided, what is o
 
 ## Next
 
-Phase 10: the Drive copy (`docs/phases/10-drive-copy.md`). The line for the next session: "Start phase 10. Read docs/progress.md first." The owner's real library has not been brought in yet: "On the owner's computer" in the review of phase 03 does it for phases 02 and 03 together.
+Phase 10, steps 6 to 9: choosing the folder, what Aven says of the copy, bringing back (`docs/phases/10-drive-copy.md`). Steps 1 to 5 are built, on the branch `phase-10`. The line for the next session: "Continue phase 10. Read docs/progress.md first." The owner's real library has not been brought in yet: "On the owner's computer" in the review of phase 03 does it for phases 02 and 03 together.
 
 ## Open points
 
@@ -16,13 +16,57 @@ Phase 10: the Drive copy (`docs/phases/10-drive-copy.md`). The line for the next
 - In the sidebar, the focus goes back to a row a moment after its name is typed with Enter (`RenameRow`). Phase 08 found that such a moment can take the focus out of the field one has gone to, and end a Hindi word being composed there; it mended its own, this one was not tried (phase 08).
 - Tasks without a day are ordered by dragging only, not by keys (phase 08).
 - "Choose a day" shows its day in the order of Windows' language (month first on an English (United States) one). The day set is named in words beside the task (phase 08).
-- Not built yet, though the plan speaks of it: printing, the Drive copy, the AI helper, recording.
+- Not built yet, though the plan speaks of it: printing, the AI helper, recording. The Drive copy has no switch yet (phase 10, second session).
 - **A Hindi number on a picture is read rightly about 19 times in 20** (764 of 800 on fresh made-up slides). A search for one can miss a picture that shows it (phase 09).
 - A picture that cannot be opened three times in a row, as while another program holds its file, counts as read without words. Its words can be typed in "Copy text" (phase 09, seen in the code, not tried).
 - A duplicate of a note starts with its headings folded as the note itself says, not as they were folded here.
 - A link cannot stand in the visible line of a hidden answer: that line holds words only (phase 05).
 - Words are lit after `Ctrl+K`, not after the filter of the list (phase 05).
 - Comments cannot be put on cells chosen in a table, nor on a picture: no button is shown then, and the key does nothing (phase 05).
+
+## Phase 10, first session: the copy is written (26 December 2026)
+
+**Works now.** Steps 1 to 5. There is no switch for it yet: that is step 6. Until then only a test can turn the copy on, and the owner's Aven writes nothing anywhere.
+
+- A note as Markdown: every mark and block, with a head, its comments at the end, drawings as pictures. What Markdown cannot say is a word or plain HTML.
+- Names that Windows takes, from the title, the first line or the day. Two that look the same get " (2)", also when only capitals or a joiner in a Hindi word differ.
+- The writer: 20 s after the last change, 5 minutes after the first at the latest. Files, the exact note, the readable one, places; once a week the safety copy of the day.
+- The folder is gone: it waits and looks every minute, and never makes it. Full disk: it stops, takes its half file away, and tries again each hour. The words for each state are in `src/shared/drive.ts`, for step 7 to show.
+
+**Decided, where the phase text left room or two rules clashed.**
+
+- **A note in the trash: its readable file goes to the trash there; its exact file stays in `_aven/notes`, with the mark that it is in the trash.** The phase says "its files move". But "there and back gives the same library" needs the trash too, and out of a heap of old files nobody could tell the last state of a note.
+- **The writer goes only into a folder whose `_aven/about.json` names this library.** Without that file, or with another library in it, it writes not one byte. So a wrong path in a setting can do no harm. `makeFolder` makes the folder once, only inside a folder that is there, and never in one called "Aven Notes" or inside it.
+- A file Aven did not write keeps its name, and Aven takes the next free one. A folder with the name of a notebook is shared; no file in it is touched.
+- Before a file is put in its place it is written down which file with which hash is coming (`going`), and an old name stays written down (`old`) until that file lies in the trash. So a stop at any moment is known at the next start, and Aven never takes its own file for one that someone else changed. Only a power cut can still do that; the file then lies in the trash there, and nothing is lost.
+- `about.json` changed by someone but still naming this library is left alone: it may not be missing for a moment.
+- A notebook whose name changes only in capitals keeps its folder's name: for Windows it is the same folder. In the notes the new name stands.
+- The empty folder of a renamed notebook goes to the trash there. One with a file of someone else in it stays.
+- A file that is missing or damaged in the library is not copied, so that a good one there is never written over. All else goes on.
+- A program put into a note (`.exe` and its like) is copied with the ending `.bin`. Other documents keep theirs, so that they open on a phone.
+- Letter sizes are not in the readable file; colours of words, rings and pen marks are there as HTML that shows the words plainly. The exact note holds all of it.
+- A link to a note leads to its file. When that gets another name, the notes that link there are written again; none of them changes in the library.
+- The settings `drive` and `ai` do not count as a change for the copy.
+- Two kinds of time: `lastAt` of the setting `drive` is not kept there but read from `copied`.
+
+**Proven by quick tests.**
+
+- 2,000 random notes with every kind of block, mark and sign, read back by a Markdown parser that knows nothing of Aven: letter by letter the same. (30,000 were tried by hand.)
+- Aven stopped before, in the middle of and after every single write, of a first copy and of a later one with nearly everything changed at once: no half file under a real name, and after a new start the folder, its trash and the library are as if nothing had happened.
+- Files changed, deleted or made by others; a file that cannot be read (three ways) neither written over nor moved; the folder gone, back, and gone in the middle of a round; a full disk; a fault in one note.
+- A made-up "Aven Notes" beside the copy is the same to the byte after each of these tests.
+- Migration 6: every row of every table as it was, the safety copy made first. Also with a library made by `main` as it stands (81 notes, 210 versions, 70 old records, 72 files).
+
+**Open, for the second session.**
+
+- Choosing a folder that was the copy of this library before, after another one was used in between: files that are still the same are known again, others come a second time with " (2)" beside the old ones. Step 6 must say or mend that.
+- What was changed in the last 20 seconds before Aven is closed is written after the next start, not at closing.
+- A change of only the capitals in a notebook's name does not rename its folder.
+- The safety copy of the day is looked through in one go, half a minute after the start: with 2,000 notes that held the main process for 126 ms here. It is from phase 01 and was only seen now; no letter came late by it.
+
+**Not proven.** The real Drive for Desktop: files that are only in the cloud are played by a disk that refuses. A folder on a USB stick. Nothing on the owner's computer.
+
+**Checks, with their real results.** Written when the last run is through.
 
 ## Second review of phase 09, by a fresh session (26 December 2026)
 

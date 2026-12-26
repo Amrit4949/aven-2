@@ -21,14 +21,17 @@ The window shows and edits. It has no Node, no network and no file access; a str
 | `src/shared/doc/` | `types.ts` the note as JSON, `read.ts` `readFacts(doc)`: words, links, files, what it has; `todos.ts` which to-do a press means; `ids.ts` |
 | `src/shared/ink/` | `box.ts` the sizes of a drawing box, `points.ts` packing, `match.ts` what a stroke means, `draw.ts` strokes to a picture, `settle.ts` where the strokes of an old page belong and whether that is sure, `oldPage.ts` what main and the hidden page tell each other |
 | `src/shared/legacy/` | Reads the old app's Markdown and Drive files: `readBody`, `readInline`, `readNoteFile`; `check.ts` compares letter by letter, `strokes.ts` old pen strokes |
+| `src/shared/markdown/` | A note as Markdown, for people: `write.ts` a writer for each mark and block, in Markdown and in HTML (merged cells, the visible line of a hidden answer), `words.ts` which signs in the words have to be written another way. Used by the Drive copy, later by export. `src/shared/ink/svg.ts` makes the picture of a drawing box |
+| `src/shared/drive.ts` | How the Drive copy stands, and the words for it |
 | `src/shared/ocr/` | `clean.ts` what is kept of the words read in a picture, `words.ts` what the window and main tell each other about them |
 | `src/shared/search/` | `parse.ts` typed words to a `Query`, with the special words it does not know; `found.ts` why a note was found: the words round the found one, marked with `char(2)` and `char(3)`, whole words, cut between whole letters |
 | `src/shared/text/` | `days.ts` days of this computer's clock (never from `toISOString()`), `dayIn.ts` a day typed at the end of a task, `tidy.ts` mends pasted text, `keyName.ts` names a key press, `clusters.ts` letters the browser takes for one (a halant and what follows), and what a key does between them |
 | `src/shared/paste/` | What is pasted, as a note's blocks, without a browser: `html.ts` and `tables.ts` from a tree of the HTML, `plain.ts` plain text and Markdown, `broken.ts` what a PDF broke, `colour.ts` |
 | `src/shared/files.ts` | Limits, which names are programs, the words of a web picture that did not come |
 | `src/main/` | `main.ts` start, `window.ts` the window and how it closes, `doors.ts` the two doors, checked |
-| `src/main/library/` | `schema.ts` tables, `base.ts` database, `places.ts` spaces, notebooks, tags, tasks, settings, `notes.ts` notes, versions, files, `lists.ts` the lists, the search with what each note was found by, saved searches, `order.ts` tags on many notes, renamed and taken off, a second copy, `links.ts` what links can point at, their names, rows by id and what points here, `todos.ts` the to-dos of all notes (kept in memory by note and `rev`) and the ticking of one, `readWords.ts` the words in pictures: which wait, what was read, what the owner made of it, `comments.ts` remarks on words, `attach.ts` files written beside the database and pictures put into a note that is not open, `ink.ts` old records and the pen marks made from them, `library.ts` the `Library` itself, with all that takes in old notes, `search.ts` "which notes" as SQL, `safety.ts` safety copies, `trouble.ts` why something failed, `recover.ts` mending, `lend.ts` a list of tables for a file that lost its own, `whole.ts` files written whole or not at all |
+| `src/main/library/` | `schema.ts` tables, `base.ts` database, `places.ts` spaces, notebooks, tags, tasks, settings, `notes.ts` notes, versions, files, `lists.ts` the lists, the search with what each note was found by, saved searches, `order.ts` tags on many notes, renamed and taken off, a second copy, `links.ts` what links can point at, their names, rows by id and what points here, `todos.ts` the to-dos of all notes (kept in memory by note and `rev`) and the ticking of one, `readWords.ts` the words in pictures: which wait, what was read, what the owner made of it, `copied.ts` what the Drive copy reads and writes down, `comments.ts` remarks on words, `attach.ts` files written beside the database and pictures put into a note that is not open, `ink.ts` old records and the pen marks made from them, `library.ts` the `Library` itself, with all that takes in old notes, `search.ts` "which notes" as SQL, `safety.ts` safety copies, `trouble.ts` why something failed, `recover.ts` mending, `lend.ts` a list of tables for a file that lost its own, `whole.ts` files written whole or not at all |
 | `src/main/ocr/` | Reading the words in pictures. `reading.ts` which picture and when, `computer.ts` the computer's side (idle, battery, making a huge picture smaller in a hidden window, starting the process), `reader.ts` the process that reads, `worker.cjs` its reading thread; both shut off from the network. A picture with Hindi on it is read a second time in Hindi alone, for its numbers only (`src/shared/ocr/numerals.ts`). `scripts/build.mjs` puts them, tesseract.js, its core and the two languages into `dist/ocr`, which stays outside `app.asar` |
+| `src/main/drive/` | The Drive copy. `drive.ts` when it is written, `copy.ts` one round of it, `names.ts` names that Windows takes, `disk.ts` all it asks of the disk, `folder.ts` whose folder it is and making it. See "The Drive copy" |
 | `src/main/keeper/` | `keeper.ts` opens and checks the library, copies, mending, looking into a copy; `rescue.ts` words kept aside at closing |
 | `src/main/files/` | `files.ts` keeping, opening and saving files, the clipboard, getting a web picture; `web.ts` the fetch itself, `sniff.ts` a picture by its first bytes, `names.ts` safe names. Large files are read and written in parts, first into `Library/files/parts`, which is cleared at each start |
 | `src/main/old/` | The old Aven's notes. `old.ts` answers the door; `profile.ts` (the old folder), `drive.ts`, `bundle.ts` read, all into the shape of `types.ts`; `turn.ts` one note, `files.ts` what stands beside it, `bring.ts` the run, `numbers.ts` its report; `ink.ts` places old pen marks, `oldPage.ts` opens the hidden page for it |
@@ -63,7 +66,8 @@ The window shows and edits. It has no Node, no network and no file access; a str
 | `versions` | Older texts, packed |
 | `settings` | `key` to JSON |
 | `legacy` | Every record of the old app, exactly as it was. The first under its id, each later one under `id@time`. `newId` is what it became here (null: left out, or a file that is missing), `rev` that of the new note at that moment. Kinds: `note`, `file` (pictures, recordings, documents, drawings), `pageInk` and `revisions` (by the id of the note), `notebook`, `space`, `task`, `search`, `scratchpad`, `meta` |
-| `outbox` | What the Drive copy still has to write |
+| `outbox` | What the Drive copy still has to write. A row goes when all of it is written, and only if no newer change came meanwhile |
+| `copied` | What Aven wrote into the folder of the copy: by kind and id, its place there and the hash of what was written. The kinds stand in `copied.ts` |
 | `find` | Search words (FTS5), to be compared and never shown: all in NFC, without `char(2)` and `char(3)`, and without the joiners in Hindi words (`toCompare` in `found.ts`; typed words lose theirs in `parse.ts`). What is shown of a found note comes from the note itself: title, body, extra (the first line the tags, then the words in pictures). Made from the notes |
 
 `has` is a list of words with spaces around each: ` picture hl:green open-todo `. Search uses it for `has:` and `hl:`.
@@ -84,7 +88,7 @@ Rules that keep this safe:
 
 ## Recipes
 
-**A new thing the window can ask for.** Write the method in `Library` or `Places` (a new file with `class Safety extends Places` if one grows past 400 lines; put it into the chain `Library extends Todos extends Attach extends Comments extends Links extends Order extends OldInk extends Lists extends Notes extends Places extends Base`). Add its name to `LIBRARY_CALLS`. Test it in `test/library.test.ts`. Now `library.name(...)` works in the window, typed.
+**A new thing the window can ask for.** Write the method in `Library` or `Places` (a new file with `class Safety extends Places` if one grows past 400 lines; put it into the chain `Library extends Copied extends ReadWords extends Todos extends Attach extends Comments extends Links extends Order extends OldInk extends Lists extends Notes extends Places extends Base`). Add its name to `LIBRARY_CALLS`. Test it in `test/library.test.ts`. Now `library.name(...)` works in the window, typed.
 
 **Something that is not the library** (old notes, Drive, AI, printing). The second door. A folder in `src/main/` with one class; one line per call in `AppApi` and `APP_CALLS` in `src/shared/api.ts`, named like `'old.find'`; give it its answer in the list in `main.ts`, which the types insist on. In the window: `ask('old.find')`. What main has to tell by itself goes out as `News` (`{ about: 'trouble', text }`, more kinds as needed), heard with `onNews`.
 
@@ -118,7 +122,8 @@ Rules that keep this safe:
 | `pictureFails` | by web address, why its picture could not be got; beside the notes, so that failing changes none | 6 |
 | `home` | `{ order: string[], hidden: string[] }` of the parts of Home | 8 |
 | `pictures` | `{ read }`: read the words in pictures | 9 |
-| `drive` | `{ on, folder, lastAt }` | 10 |
+| `drive` | `{ on, folder }`: of this computer, never in the copy. When it was last written stands in `copied` | 10 |
+| `libraryId` | which library this is; the copy says it in `_aven/about.json` | 10 |
 | `ai` | `{ on, model, language }`, never the key | 11 |
 
 ## When something goes wrong
@@ -139,6 +144,19 @@ They come as `pageInk` records in `legacy` and wait there. The window asks for t
 `Library.bringInk` writes it: only marks may differ (`sameButMarks`), the text before becomes a version, `updatedAt` stays, `rev` goes up in the note and in its `legacy` rows alike, so the note still counts as not changed here. A `pageInk` row is done when its `newId` is the note and its `rev` is not behind that of the `note` row. Placing again starts from the version before.
 
 The numbers that decide "sure" are `RULES` in `settle.ts`, with how they were found. After a change there run `test/settle.test.ts` and `test/app/old-ink.mjs`, and look at the lines with "on the right ones". `REAL_NOTES=<folder> test/app/realInk.mjs` says in numbers how the strokes of real notes lie on each layout, and nothing of the notes.
+
+## The Drive copy
+
+`Drive` starts a round 20 s after the last write (`poke`), at the latest 5 minutes after the first; every 5 minutes it looks whether something waits. A round (`Copy`) goes only into a folder whose `_aven/about.json` names this library, and never makes that folder: `makeFolder` does, when the person chose it. The order: what a cut-off round had begun, old files that could not be moved, folders of notebooks, then each note (its files, the exact note, the readable one), other files, places, once a week the safety copy, `about.json`.
+
+`put` writes every file. It holds the hash of what lies there against `copied` (someone else changed it: into `_aven/trash/<day>/` first), writes `<name>.part-aven` to the last byte, looks again, and renames. What makes it safe to stop anywhere:
+
+- `going` in `copied` is written before the file: at the next start a file that got its name is known by its hash, and half a one is removed.
+- A file with a new name leaves its old one as `old`, which stays there until that one lies in the trash.
+- A folder of a notebook keeps the notebook's name beside it. If it changes, all notes of it are written again.
+- When a note gets another place, the notes that link to it are put into `outbox` (`tellLinked`). No note changes by that.
+
+Whatever cannot be written or read now ends with `Later`, and its row stays; a folder that is gone or a full disk ends the round with `Stop`. `test/driveKilled.test.ts` stops it before, in and after each single write; `test/app/driveKit.mjs` holds a copy against its library without any code of Aven's.
 
 ## Speed that must stay
 

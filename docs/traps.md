@@ -87,6 +87,17 @@ Each of these cost time once. Read the part that belongs to your phase.
 - A line that is being drawn over a drawing made the browser paint the whole drawing again with every move. The sheet's SVG has a layer of its own (`will-change`). The time of the handler does not show it: look at the frames (`penFrames.mjs`).
 - A node view that throws keeps the whole note from opening. What is read from an attribute there must bear anything (`readable`, `heightOf` in `box.ts`).
 
+## The Drive copy (phase 10)
+
+- On Windows "polity" and "Polity" are one file. A new name that differs only so must not be written first and the old one moved after: that moves the new file.
+- `mkdir` with `recursive` makes the whole path again when a drive has gone. Make one folder at a time, from the copy's own on.
+- A read of a file that is only in the cloud can hang, and each hanging read holds one of the four threads that all files of the app share. `RealDisk` gives up waiting and begins nothing new until it came back.
+- A file that says whose the folder is may never be away, not for a moment: `about.json` is never moved to the trash.
+- A setting that the copy writes about itself must not count as a change, or the copy never comes to an end (`NOT_COPIED`).
+- Notes typed in while a round goes on belong to the next round. Else a round never ends while one types.
+- Markdown is read differently by each program. `test/fixtures/readMarkdown.ts` reads what was written with a parser that knows nothing of Aven. It found: a note that begins with `---` is taken for a head; `!` before a link makes a picture of it; an address swallows a link right behind it; "7." under a line of words is no list.
+- `<b>` and `**` are not the same to a reader: `**Q1.**x` shows its stars.
+
 ## React and the window
 
 - A `querySelector` with two selectors answers the first in the page, not the first named: ask twice.

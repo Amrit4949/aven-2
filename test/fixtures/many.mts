@@ -1,5 +1,6 @@
-/* npx tsx test/fixtures/many.mts <folder> [pictures]: 2,000 made-up notes, 300 of them with to-dos, for timing.
-   With `pictures`, the first 1,000 notes also hold a picture each whose words were read. */
+/* npx tsx test/fixtures/many.mts <folder> [pictures] [KB]: 2,000 made-up notes, 300 of them with to-dos, for timing.
+   With `pictures`, the first 1,000 notes also hold a picture each whose words were read. Each has a few bytes, or as
+   many KB as are asked for. */
 import path from 'node:path';
 import type { DocNode } from '../../src/shared/doc/types';
 import { Library } from '../../src/main/library/library';
@@ -9,6 +10,7 @@ if (!folder) throw new Error('Give the folder of a scratch profile');
 const lib = new Library(path.join(folder, 'Library'));
 /** How many of the notes hold a read picture. */
 const PICTURES = process.argv[3] === 'pictures' ? 1000 : 0;
+const SIZE = Number(process.argv[4] ?? 0) * 1024;
 const slide =
   'Panchayati Raj पंचायती राज\nThree tiers तीन स्तर\nGram Sabha ग्राम सभा\nThe cartography of rivers मानचित्र\n';
 const sentence = 'The council of ministers is collectively responsible to the House of the People. संविधान का भाग पाँच। ';
@@ -30,7 +32,7 @@ lib.tx(() => {
       });
     if (i < PICTURES) {
       // Not a real picture: it is never looked at, only its words are searched.
-      const { id } = lib.addFile(Uint8Array.from(Buffer.from(`made-up picture ${i}`)), {
+      const { id } = lib.addFile(Uint8Array.from(Buffer.from(`made-up picture ${i}`.padEnd(SIZE, ` ${i * 7919}`))), {
         kind: 'picture',
         mime: 'image/png',
         words: `Slide ${i}\n${slide.repeat(4)}`,

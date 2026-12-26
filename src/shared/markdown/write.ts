@@ -65,18 +65,25 @@ const COLOURS = ['red', 'blue', 'green', 'purple', 'orange', 'grey'];
 /** A break inside a line of words. In Markdown two spaces and a new line. */
 const BREAK: Record<How, string> = { md: '  \n', html: '<br>' };
 
-type MarkWriter = (inside: string, mark: DocMark, how: How, w: Writer) => string;
+/** What stands right before and right after the words of a mark; empty at the ends of a line. */
+interface Beside {
+  before: string;
+  after: string;
+}
+type MarkWriter = (inside: string, mark: DocMark, how: How, w: Writer, beside: Beside) => string;
 const tag =
   (name: string): MarkWriter =>
   (inside) =>
     `<${name}>${inside}</${name}>`;
-/** Signs count only beside a letter. Everywhere else the same is said with a tag. */
+/** Signs count only beside a letter, or between a space and any other sign: "**Q1.** x", but not "**Q1.**x". Where
+    they would not, the same is said with a tag. */
 const signs =
   (sign: string, name: string): MarkWriter =>
-  (inside, _mark, how) =>
-    how === 'md' && startsWithLetter(inside) && endsWithLetter(inside)
-      ? sign + inside + sign
-      : `<${name}>${inside}</${name}>`;
+  (inside, _mark, how, _w, { before, after }) => {
+    const opens = startsWithLetter(inside) || (!/^[*~=`]/.test(inside) && /^\s?$/.test(before));
+    const closes = endsWithLetter(inside) || (!/[*~=`]$/.test(inside) && /^\s?$/.test(after));
+    return how === 'md' && opens && closes ? sign + inside + sign : `<${name}>${inside}</${name}>`;
+  };
 
 const MARKS: Record<MarkName, MarkWriter> = {
   bold: signs('**', 'b'),
@@ -352,7 +359,7 @@ class Writer {
       this.inLink ||= mark.type === 'link';
       const inside = this.inside(group, mark, how);
       this.inLink = linked;
-      out = this.marked(out, mark, inside, how);
+      out = this.marked(out, mark, inside, how, runs[end]?.node);
       i = end;
     }
     return out;
@@ -375,14 +382,16 @@ class Writer {
   }
 
   /** A mark round words: the space at its ends stays outside, where it does no harm. */
-  private marked(before: string, mark: DocMark, inside: string, how: How): string {
+  private marked(before: string, mark: DocMark, inside: string, how: How, next?: DocNode): string {
     const words = inside.trim();
     if (!words) return before + inside;
     const at = inside.length - inside.trimStart().length;
     const [lead, tail] = [inside.slice(0, at), inside.slice(at + words.length)];
     const write = (MARKS as Partial<Record<string, MarkWriter>>)[mark.type];
     if (!write) return before + inside;
-    return joined(before + lead, write(words, mark, how, this), how) + tail;
+    const after = next ? (next.type === 'hardBreak' ? ' ' : (next.text ?? 'x')) : '';
+    const beside = { before: (before + lead).slice(-1), after: (tail + after).slice(0, 1) };
+    return joined(before + lead, write(words, mark, how, this, beside), how) + tail;
   }
 
   words(text: string, how: How): string {
