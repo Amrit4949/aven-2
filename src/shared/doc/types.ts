@@ -16,6 +16,36 @@ export type MarkName =
   | 'ring'
   | 'ink';
 
+/** Every block, and everything that stands in a line of words. `noteSchema()` knows the same ones
+    (`test/markdown.test.ts` compares them). */
+export type NodeName =
+  | 'doc'
+  | 'paragraph'
+  | 'heading'
+  | 'bulletList'
+  | 'orderedList'
+  | 'listItem'
+  | 'taskList'
+  | 'taskItem'
+  | 'blockquote'
+  | 'callout'
+  | 'details'
+  | 'detailsSummary'
+  | 'detailsContent'
+  | 'codeBlock'
+  | 'table'
+  | 'tableRow'
+  | 'tableHeader'
+  | 'tableCell'
+  | 'horizontalRule'
+  | 'drawing'
+  | 'text'
+  | 'hardBreak'
+  | 'picture'
+  | 'recording'
+  | 'attachment'
+  | 'noteLink';
+
 export interface DocMark {
   type: MarkName;
   attrs?: Record<string, unknown>;
