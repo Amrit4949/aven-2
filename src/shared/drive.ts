@@ -20,7 +20,8 @@ export type ChooseHow = 'ask' | 'found' | 'above' | 'sure';
 /** What came of choosing a folder. Nothing was written, but for `on`. */
 export type Chosen =
   | { how: 'on'; inDrive: boolean }
-  | { how: 'cancelled' | 'long' }
+  | { how: 'cancelled' }
+  | { how: 'long' }
   /** `above`: the nearest folder above it that can be used. */
   | { how: Refused; above: string | null }
   /** The folder holds the library of another computer, or one that cannot be told whose it is. */

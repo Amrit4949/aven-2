@@ -120,6 +120,8 @@ interface App {
   look: Look;
   full: boolean;
   dialog: Dialog;
+  /** The group Settings opens with; null: the first. */
+  settingsAt: string | null;
   saving: SaveState;
   /** Why saving fails, while it does. */
   why: Why | null;
@@ -152,7 +154,9 @@ interface App {
   noteOpened: (id: string) => void;
   setSetting: (key: string, value: unknown) => void;
   set: (
-    part: Partial<Pick<App, 'full' | 'dialog' | 'news' | 'toast' | 'chosen' | 'editing' | 'enter' | 'arrive'>>,
+    part: Partial<
+      Pick<App, 'full' | 'dialog' | 'settingsAt' | 'news' | 'toast' | 'chosen' | 'editing' | 'enter' | 'arrive'>
+    >,
   ) => void;
 }
 
@@ -238,6 +242,7 @@ export const useApp = create<App>((set, get) => {
     look: readLook(),
     full: false,
     dialog: null,
+    settingsAt: null,
     saving: 'saved',
     why: null,
     news: null,

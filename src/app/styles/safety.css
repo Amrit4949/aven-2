@@ -208,13 +208,17 @@
   flex: 1;
   padding: 20px;
 }
-.set-ok {
+.set-ok,
+.set-wait {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   font-size: 13px;
   font-weight: 500;
   color: var(--pen-green);
+}
+.set-wait {
+  color: var(--text-2);
 }
 
 .reading h3 {

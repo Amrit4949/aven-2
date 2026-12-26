@@ -85,6 +85,8 @@ await runPart('numerals');
 await runPart('readSpeed');
 /* Writes 2,000 notes and 1,000 pictures into a folder and times each letter typed meanwhile. */
 await runPart('driveSpeed');
+/* Switches the Drive copy on and off in Settings, with folders that come and go. */
+await runPart('drive');
 /* Kills Aven while it writes a large file. */
 await runPart('driveKill');
 /* Times how long a slow web picture is waited for. */

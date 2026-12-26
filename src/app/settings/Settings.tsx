@@ -1,6 +1,7 @@
 /* Settings: groups on the left, the chosen group on the right. A new group is one more entry in GROUPS. */
 
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { DriveGroup } from './DriveGroup';
 import { ImportGroup } from './ImportGroup';
 import { LibraryGroup } from './LibraryGroup';
 import { SettingRow } from './SettingRow';
@@ -91,13 +92,16 @@ export const GROUPS: Group[] = [
   { id: 'appearance', name: 'Appearance', icon: 'appearance', body: Appearance },
   { id: 'writing', name: 'Writing', icon: 'pen', body: WritingGroup },
   { id: 'library', name: 'Library and trash', icon: 'folder', body: LibraryGroup },
+  { id: 'drive', name: 'Drive copy', icon: 'cloudOk', body: DriveGroup },
   { id: 'import', name: 'Import and export', icon: 'bringIn', body: ImportGroup },
   { id: 'shortcuts', name: 'Shortcuts', icon: 'keyboard', body: Shortcuts },
 ];
 
-export function Settings({ groups = GROUPS, first = 'appearance' }: { groups?: Group[]; first?: string }) {
+export function Settings({ groups = GROUPS, first }: { groups?: Group[]; first?: string }) {
   const set = useApp((s) => s.set);
-  const [open, setOpen] = useState(first);
+  const at = useApp((s) => s.settingsAt);
+  const [open, setOpen] = useState(first ?? at ?? 'appearance');
+  useEffect(() => set({ settingsAt: null }), [set]);
   const close = () => set({ dialog: null });
   useLayer(close);
   const box = useDialog();

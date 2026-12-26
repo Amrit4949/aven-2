@@ -277,6 +277,13 @@ body,
 .side-foot > .icon-btn {
   color: var(--text-2);
 }
+.side-late {
+  padding-bottom: 4px;
+}
+.side-late .side-row {
+  font-size: 13px;
+  color: var(--text-2);
+}
 
 .note-list {
   container-type: inline-size;
@@ -630,6 +637,27 @@ body,
 }
 .set-note {
   margin-top: 12px;
+}
+/* A question in Settings, right below what was pressed. */
+.set-ask {
+  margin: 12px 0;
+  padding: 12px;
+  border-radius: var(--r-md);
+  background: var(--ground);
+}
+.set-ask p {
+  margin: 0 0 12px;
+  max-width: 60ch;
+  overflow-wrap: anywhere;
+}
+.set-ask > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.set-row > div:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 /* Too narrow for two columns: the groups stand above what they open. */
 @media (width < 600px) {

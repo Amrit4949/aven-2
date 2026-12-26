@@ -22,6 +22,7 @@ import { Icon } from '../ui/Icon';
 import { menuAt, Popover, type Anchor } from '../ui/layers';
 import { useNow } from '../ui/useNow';
 import { dragged } from '../ui/drag';
+import { DriveLate } from './DriveLate';
 import { PlaceMenu, type Target } from './placeMenu';
 import { RenameRow, Row } from './SideRow';
 import { readSections, SECTIONS, type SectionId } from './sections';
@@ -270,6 +271,7 @@ export function Sidebar() {
         </div>
         {order.filter((id) => !hidden.includes(id)).map((id) => section[id]())}
       </div>
+      <DriveLate />
       <div className="side-foot">
         <Row icon="settings" label="Settings" onClick={() => set({ dialog: 'settings' })} />
         <IconButton
