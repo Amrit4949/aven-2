@@ -1,0 +1,21 @@
+name: measure
+# Only while phase 10 is reviewed: what the main process waits for on a Windows disk. It is taken out again.
+on:
+  push:
+    paths: ['.github/measure/**']
+permissions:
+  contents: read
+jobs:
+  waits:
+    runs-on: windows-latest
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        machine: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: node --no-warnings .github/measure/waits.mjs 12
