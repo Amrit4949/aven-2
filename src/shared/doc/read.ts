@@ -117,3 +117,14 @@ export function cutsPenWork(was: string, now: DocNode): boolean {
   const before = penWork(JSON.parse(was) as DocNode);
   return before >= 20 && penWork(now) < before / 2;
 }
+
+const recordingsIn = (node: DocNode): string[] => [
+  ...(node.type === 'recording' && node.attrs?.id ? [String(node.attrs.id)] : []),
+  ...(node.content ?? []).flatMap(recordingsIn),
+];
+/** A recording is taken out: the text with it goes into the history, so that it can be had again. */
+export function cutsRecording(was: string, now: DocNode): boolean {
+  if (!was.includes('"recording"')) return false;
+  const after = new Set(recordingsIn(now));
+  return recordingsIn(JSON.parse(was) as DocNode).some((id) => !after.has(id));
+}

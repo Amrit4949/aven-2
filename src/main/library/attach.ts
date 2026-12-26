@@ -11,6 +11,8 @@ export interface FileFacts {
   name: string;
   mime: string;
   size: number;
+  /** How long a recording is, where that is known. */
+  seconds?: number;
 }
 
 /** A web picture that was got: the file it is kept in. `px` null: shown at its own width. */
@@ -25,7 +27,7 @@ export class Attach extends Comments {
   keepFile(id: string, size: number, info: NewFile): FileInfo {
     return this.tx(() => {
       this.run(
-        'INSERT OR IGNORE INTO files (id, kind, name, mime, size, width, height, seconds, data, createdAt) VALUES (?, ?, ?, ?, ?, ?, ?, NULL, ?, ?)',
+        'INSERT OR IGNORE INTO files (id, kind, name, mime, size, width, height, seconds, data, createdAt) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
         id,
         info.kind,
         info.name ?? '',
@@ -33,6 +35,7 @@ export class Attach extends Comments {
         size,
         info.width ?? null,
         info.height ?? null,
+        info.seconds ?? null,
         info.data ? JSON.stringify(info.data) : null,
         this.now(),
       );
@@ -45,8 +48,10 @@ export class Attach extends Comments {
 
   /** The names and sizes of files a note shows as chips. */
   filesInfo(ids: string[]): FileFacts[] {
-    const found = ids.map((id) => this.one<Row>('SELECT id, name, mime, size FROM files WHERE id = ?', id));
-    return found.filter((row) => row !== undefined) as unknown as FileFacts[];
+    const found = ids.map((id) => this.one<Row>('SELECT id, name, mime, size, seconds FROM files WHERE id = ?', id));
+    return found
+      .filter((row) => row !== undefined)
+      .map(({ seconds, ...row }) => (seconds === null ? row : { ...row, seconds })) as unknown as FileFacts[];
   }
 
   /** The strokes an old drawing was made of, kept beside its picture; null for any other file. */

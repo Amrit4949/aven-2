@@ -1,6 +1,20 @@
 /* Starts the app: one window, one library, nothing else open to the outside. */
 
-import { app, dialog, Menu, net, protocol, safeStorage, session, shell, type BrowserWindow } from 'electron';
+import {
+  app,
+  dialog,
+  Menu,
+  net,
+  powerMonitor,
+  powerSaveBlocker,
+  protocol,
+  safeStorage,
+  session,
+  shell,
+  systemPreferences,
+  type BrowserWindow,
+  type WebContents,
+} from 'electron';
 import { existsSync } from 'node:fs';
 import { homedir, hostname } from 'node:os';
 import path from 'node:path';
@@ -15,6 +29,7 @@ import { DriveDoor } from './drive/door';
 import { Drive } from './drive/drive';
 import { driveRoots } from './drive/place';
 import { Files } from './files/files';
+import { serveInParts } from './files/serve';
 import { Keeper } from './keeper/keeper';
 import { why } from './library/trouble';
 import { computer } from './ocr/computer';
@@ -23,6 +38,8 @@ import { readOldKey } from './old/key';
 import { Old, oldFolder } from './old/old';
 import { CannotRead } from './old/types';
 import { computerLocker, Secrets, testLocker } from './secrets';
+import { guardMicrophone } from './voice/allow';
+import { Voice } from './voice/voice';
 import { openWindow, shown } from './window';
 import { PLAIN } from '../shared/trouble';
 
@@ -37,6 +54,12 @@ else app.setPath('userData', path.join(app.getPath('appData'), 'Aven 2'));
 app.on('session-created', (made) => {
   made.setSpellCheckerLanguages([]);
   made.setSpellCheckerEnabled(false);
+  // No page of any session may listen. The window's own session is told again below.
+  guardMicrophone(
+    made,
+    () => false,
+    () => true,
+  );
 });
 protocol.registerSchemesAsPrivileged([
   { scheme: 'aven', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } },
@@ -63,6 +86,7 @@ let reading: Reading;
 let drive: Drive;
 let back: BackDoor;
 let helper: Helper;
+let voice: Voice;
 let win: BrowserWindow | null = null;
 
 /** Where Google Drive is looked for. A test names a folder of its own, and without one there is none: a test must never
@@ -99,6 +123,7 @@ function serve(): void {
       // a picture or recording of the library: aven://app/file/<id>
       const info = keeper.current?.fileOf(name.slice(6));
       if (!info) return new Response('Not found', { status: 404 });
+      if (info.mime.startsWith('audio/')) return serveInParts(info.path, info.mime, request.headers.get('range'));
       return net.fetch(pathToFileURL(info.path).href, { headers: request.headers });
     }
     const file = path.join(root, name === '/' ? 'index.html' : name);
@@ -200,9 +225,19 @@ else {
     void files.emptyOpened().catch(() => undefined);
     void files.clearParts().catch(() => undefined);
     serve();
-    session.defaultSession.setPermissionRequestHandler((_w, what, answer) =>
-      answer(what === 'media' || what === 'clipboard-sanitized-write'),
-    );
+    voice = new Voice(app.getPath('userData'), {
+      library: () => keeper.use(),
+      mayListen: () =>
+        process.platform !== 'win32' || systemPreferences.getMediaAccessStatus('microphone') !== 'denied',
+      stayAwake: () => {
+        const id = powerSaveBlocker.start('prevent-app-suspension');
+        return () => powerSaveBlocker.stop(id);
+      },
+    });
+    // A computer that is put to sleep all the same: the window stops the recording and keeps it.
+    powerMonitor.on('suspend', () => tell({ about: 'voice', what: 'suspend' }));
+    const listening = (from: WebContents | null) => voice.listening && from !== null && from === win?.webContents;
+    guardMicrophone(session.defaultSession, listening, (what) => what === 'clipboard-sanitized-write');
     openDoors(
       () => win,
       () => keeper.use(),
@@ -267,6 +302,16 @@ else {
         'ai.models': () => helper.models(),
         'ai.ask': (ask) => helper.ask(ask),
         'ai.stop': (id) => helper.stop(String(id)),
+        'voice.begin': (noteId, notebookId, name) => voice.begin(noteId, notebookId, name),
+        'voice.add': (id, bytes) => voice.add(id, bytes),
+        'voice.end': (id, seconds) => voice.end(String(id), seconds),
+        'voice.keep': async (id) => {
+          const kept = await voice.keep(id);
+          if (kept.ok) drive.poke();
+          return kept;
+        },
+        'voice.done': (id) => voice.done(id),
+        'voice.left': () => voice.left(),
       },
       (paths) => files.take(paths),
       {
@@ -281,8 +326,15 @@ else {
     );
     const show = () => {
       win = openWindow();
+      // A window that is gone or loaded anew records nothing any more.
+      const deaf = () => void voice.end();
+      win.webContents.on('render-process-gone', deaf);
+      win.webContents.on('did-start-navigation', (details) => {
+        if (details.isMainFrame && !details.isSameDocument) deaf();
+      });
       win.on('closed', () => {
         win = null;
+        deaf();
         app.quit(); // the hidden page that reads old notes is a window too, and must not keep Aven running
       });
     };

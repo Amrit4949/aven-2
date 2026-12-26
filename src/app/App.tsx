@@ -18,6 +18,7 @@ import { TroubleBar } from './shell/TroubleBar';
 import { TitleBar } from './shell/TitleBar';
 import { inTrash, useApp } from './state/app';
 import { useHelper } from './state/helper';
+import { VoiceStrip } from './voice/Strip';
 import { Button } from './ui/controls';
 import { Icon } from './ui/Icon';
 import { Tips } from './ui/Tips';
@@ -65,8 +66,10 @@ export function App() {
               <p>Notes moved to the trash wait here. Choose one to read it or bring it back.</p>
             </div>
           )}
+          {!listOnly && <VoiceStrip />}
         </main>
       </div>
+      {listOnly && <VoiceStrip />}
       {dialog === 'search' && <SearchDialog />}
       {dialog === 'settings' && <Settings />}
       {dialog === 'history' && spot.noteId && <History noteId={spot.noteId} />}

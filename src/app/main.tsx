@@ -1,3 +1,4 @@
+import { finishLeft } from './voice/recorder';
 import { createRoot } from 'react-dom/client';
 import './styles/tokens.css';
 import './styles/controls.css';
@@ -9,6 +10,7 @@ import './styles/note-view.css';
 import './styles/home.css';
 import './styles/tasks.css';
 import './styles/safety.css';
+import './styles/voice.css';
 import './styles/bring.css';
 import './styles/helper.css';
 import { mendedLines } from '../shared/trouble';
@@ -41,6 +43,7 @@ else {
   await useApp.getState().start();
   root.render(<App />);
   void offerOld().then(offerBack).then(placeWaiting);
+  void finishLeft();
   const { back, waiting, mended } = state;
   const news = [
     ...(mended ? ['The mending of your library is finished.', ...mendedLines(mended)] : []),

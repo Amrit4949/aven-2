@@ -4,6 +4,7 @@ import type { Extensions } from '@tiptap/core';
 import { fileView } from '../../editor/plugins/fileView';
 import { drawingView } from '../../editor/plugins/drawingView';
 import { pictureView } from '../../editor/plugins/pictureView';
+import { recordingView } from '../../editor/plugins/recordingView';
 import { Attachment, Drawing, Picture, Recording } from '../../editor/schema/nodes';
 import { fileUrl } from '../../shared/files';
 import { library } from '../state/library';
@@ -39,6 +40,15 @@ const files = {
       .catch(() => null),
 };
 
+const recordings = {
+  facts: (id: string) =>
+    library
+      .filesInfo([id])
+      .then((found) => (found[0] ? { seconds: found[0].seconds ?? null } : null))
+      .catch(() => null),
+  icon: (name: 'play' | 'pause' | 'more') => icon(name)(),
+};
+
 export const withPictures = (schema: Extensions): Extensions =>
   schema.map((e) => {
     if (e.name === 'picture')
@@ -47,6 +57,6 @@ export const withPictures = (schema: Extensions): Extensions =>
       });
     if (e.name === 'drawing') return Drawing.extend({ addNodeView: () => drawingView });
     if (e.name === 'attachment') return Attachment.extend({ addNodeView: () => fileView(files, icon('file')) });
-    if (e.name === 'recording') return Recording.extend({ addNodeView: () => fileView(files, icon('mic')) });
+    if (e.name === 'recording') return Recording.extend({ addNodeView: () => recordingView(recordings) });
     return e;
   });

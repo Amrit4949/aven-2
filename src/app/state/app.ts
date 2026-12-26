@@ -166,6 +166,12 @@ interface App {
 export const openNoteSaver: { flush: () => Promise<boolean> } = { flush: flushAll };
 /** Other places that hold words which are not saved yet. Each is asked when the window closes. */
 export const beforeClosing = new Set<() => void>();
+/** What has to be finished before the window closes: a recording that runs. */
+export const closing = new Set<() => Promise<unknown>>();
+/** The note a recording is being made for: empty as it looks, it is not put away. */
+export const keptOpen: { note: string | null } = { note: null };
+/** Told when the computer is about to sleep. */
+export const sleeping = new Set<() => void>();
 
 /** Told how far the bringing in of old notes is, and that of notes from the Drive copy, while either goes on. */
 export const bringing: {
@@ -192,7 +198,7 @@ async function leaveFresh(): Promise<boolean> {
   fresh = null;
   const clean = await openNoteSaver.flush();
   // While words cannot be saved, what the library holds is not what was typed: leave it alone.
-  if (clean && id) await library.trashIfEmpty(id);
+  if (clean && id && id !== keptOpen.note) await library.trashIfEmpty(id);
   return clean;
 }
 
@@ -262,11 +268,13 @@ export const useApp = create<App>((set, get) => {
         if (news.about === 'ai') asking.piece?.(news.id, news.text);
         else if (news.about === 'old') bringing.tell?.(news.done, news.total, news.ink === true);
         else if (news.about === 'back') bringing.back?.(news.done, news.total);
+        else if (news.about === 'voice') for (const stop of sleeping) stop();
         else set({ news: news.text });
       });
       window.aven.onFlush(async () => {
         // A picture still being written goes into its note first; a few seconds at the most.
-        await Promise.race([pastesDone(), new Promise((done) => setTimeout(done, 3000))]);
+        const finished = Promise.all([pastesDone(), ...[...closing].map((end) => end())]);
+        await Promise.race([finished, new Promise((done) => setTimeout(done, 3000))]);
         for (const save of beforeClosing) save();
         // Words that already failed to be saved are put aside before they are tried again. On a held
         // file each try takes a second, and the person may not wait for all of them.

@@ -20,6 +20,7 @@ interface Version {
 }
 const WHY: Record<string, string> = {
   'before a big cut': 'Before a big cut',
+  'before a recording was taken out': 'Before a recording was taken out',
   'before going back': 'Before going back',
   'changed in two places': 'Before a change made in two places',
   'before mending': 'Before the library was mended',

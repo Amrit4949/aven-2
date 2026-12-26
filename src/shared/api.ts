@@ -9,6 +9,7 @@ import type { BackAsk, BackFrom, BackLook, BroughtBack } from './back';
 import type { ChooseHow, Chosen, CopyState } from './drive';
 import type { Taken, TakeResult, WebPicture } from './files';
 import type { PictureWords } from './ocr/words';
+import type { AddResult, BeginResult, KeepResult, LeftRecording } from './voice';
 import type { BroughtIn, InkDone, LeaveOut, OldFrom, OldLook } from './old';
 
 export const LIBRARY_CALLS = [
@@ -180,6 +181,18 @@ export interface AppApi {
   /** Sends one question to Google. Pieces of the answer come as news. Only a press of the person calls this. */
   'ai.ask': (ask: AiAsk) => Promise<AiAnswer>;
   'ai.stop': (id: string) => void;
+  /** Before the microphone is opened: the only time it may be. */
+  'voice.begin': (noteId: string, notebookId: string, name: string) => Promise<BeginResult>;
+  /** The next piece of the sound. */
+  'voice.add': (id: string, bytes: Uint8Array) => Promise<AddResult>;
+  /** The recording is over: the microphone is closed to Aven again. */
+  'voice.end': (id: string, seconds: number) => Promise<void>;
+  /** Puts the sound into the library. */
+  'voice.keep': (id: string) => Promise<KeepResult>;
+  /** It stands in its note, or was thrown away: what was kept aside goes. */
+  'voice.done': (id: string) => Promise<void>;
+  /** Recordings that were not finished. */
+  'voice.left': () => Promise<LeftRecording[]>;
 }
 export const APP_CALLS = [
   'library.state',
@@ -227,6 +240,12 @@ export const APP_CALLS = [
   'ai.models',
   'ai.ask',
   'ai.stop',
+  'voice.begin',
+  'voice.add',
+  'voice.end',
+  'voice.keep',
+  'voice.done',
+  'voice.left',
 ] as const satisfies readonly (keyof AppApi)[];
 export type AppCall = keyof AppApi;
 
@@ -242,7 +261,9 @@ export type News =
   /** Bringing notes back from the Drive copy. */
   | { about: 'back'; done: number; total: number }
   /** The next piece of the helper's answer to the question `id`. */
-  | { about: 'ai'; id: string; text: string };
+  | { about: 'ai'; id: string; text: string }
+  /** The computer is going to sleep. */
+  | { about: 'voice'; what: 'suspend' };
 
 export type Theme = 'light' | 'paper' | 'dark';
 export interface AvenBridge {

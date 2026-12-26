@@ -50,7 +50,7 @@ export const heading = (level: 1 | 2 | 3) => ({
   },
 });
 /** Some commands need an answer first (a link's address, a comment's words). The note view listens and shows the box. */
-export type Ask = 'link' | 'comment' | 'picture' | 'file';
+export type Ask = 'link' | 'comment' | 'picture' | 'file' | 'recording';
 export const ask = (e: Editor, what: Ask) => {
   e.view.dom.dispatchEvent(new CustomEvent<Ask>('note-ask', { bubbles: true, detail: what }));
 };

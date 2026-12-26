@@ -31,6 +31,7 @@ import { Outline } from './Outline';
 import { Lit } from './Lit';
 import { PenBar } from './PenBar';
 import { PictureTools } from './PictureTools';
+import { RecordingTools } from '../voice/RecordingTools';
 import { SelectionBar } from './SelectionBar';
 import { TableMenu } from './TableMenu';
 import { Toolbar } from './Toolbar';
@@ -162,6 +163,7 @@ export function NoteView({ editor }: { editor: Editor }) {
       {note && dialog === 'comments' && <CommentList editor={editor} noteId={note.id} readOnly={trashed} />}
       {note && dialog === 'outline' && <Outline editor={editor} />}
       {note && <PictureTools key={`pictures-${note.id}`} editor={editor} readOnly={trashed} />}
+      {note && <RecordingTools key={`recordings-${note.id}`} editor={editor} readOnly={trashed} />}
       {note && <DrawingTools key={`drawings-${note.id}`} editor={editor} readOnly={trashed} />}
       {note && <EditMenu key={`edit-${note.id}`} editor={editor} readOnly={trashed} />}
       <Lit editor={editor} />

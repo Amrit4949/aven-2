@@ -9,7 +9,7 @@ import { existsSync, statSync } from 'node:fs';
 import path from 'node:path';
 import type { SQLInputValue } from 'node:sqlite';
 import { deflateRawSync, inflateRawSync } from 'node:zlib';
-import { cutsPenWork, readFacts } from '../../shared/doc/read';
+import { cutsPenWork, cutsRecording, readFacts } from '../../shared/doc/read';
 import { emptyDoc, type NoteDoc } from '../../shared/doc/types';
 import { toCompare, type Found } from '../../shared/search/found';
 import { NO_NOTE } from '../../shared/trouble';
@@ -188,8 +188,10 @@ export class Notes extends Places {
         const bigCut =
           (old.text.length > 400 && readFacts(change.doc).text.length < old.text.length / 2) ||
           cutsPenWork(old.doc, change.doc);
-        if (t - last >= VERSION_GAP || bigCut)
-          this.keepVersion(id, old.updatedAt, old.title, old.doc, bigCut ? 'before a big cut' : 'edit');
+        const unrecorded = cutsRecording(old.doc, change.doc);
+        const reason = unrecorded ? 'before a recording was taken out' : bigCut ? 'before a big cut' : 'edit';
+        if (t - last >= VERSION_GAP || bigCut || unrecorded)
+          this.keepVersion(id, old.updatedAt, old.title, old.doc, reason);
       }
       this.run(
         'UPDATE notes SET doc = ?, title = ?, page = ?, updatedAt = ?, rev = rev + 1 WHERE id = ?',

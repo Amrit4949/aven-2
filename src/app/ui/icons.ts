@@ -64,6 +64,8 @@ export const ICONS = {
   toggle: 'M5 7l5 5-5 5zM13 7h7M13 12h7M13 17h4',
   alignLeft: 'M4 6h16M4 12h10M4 18h13',
   // things
+  play: 'M8 5.5L18.5 12 8 18.5z',
+  pause: 'M9 5.5v13M15 5.5v13',
   picture: `${box(3.5, 5, 17, 14)}${dot(8.5, 9.7, 1.3)}M4 17l5-4.5 3.5 3L16 12l4.3 4`,
   mic: `${box(9, 3.5, 6, 11, 3)}M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5`,
   file: 'M6.5 3.5h7l4.5 4.5v12.5H6.5zM13.5 3.5V8H18',

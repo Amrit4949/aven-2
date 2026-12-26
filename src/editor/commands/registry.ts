@@ -4,6 +4,7 @@
 
    Keys: never Ctrl+Alt. On Indian keyboards that is AltGr, which types ₹ and Hindi signs. */
 
+import { recordingNow } from '../plugins/recordAt';
 import { Extension, type Editor } from '@tiptap/core';
 import { closeHistory } from '@tiptap/pm/history';
 import { TextSelection } from '@tiptap/pm/state';
@@ -54,6 +55,7 @@ export type CommandId =
   | 'date'
   | 'picture'
   | 'file'
+  | 'recording'
   | 'tidy'
   | 'drawing'
   | 'hideMarks'
@@ -322,6 +324,13 @@ export const COMMANDS: Record<CommandId, Command> = Object.fromEntries(
         icon: 'file',
         can: (e) => e.isEditable,
         run: (e) => ask(e, 'file'),
+      },
+      {
+        id: 'recording',
+        label: 'Recording',
+        icon: 'mic',
+        can: (e) => e.isEditable && !recordingNow.on,
+        run: (e) => ask(e, 'recording'),
       },
       {
         id: 'tidy',

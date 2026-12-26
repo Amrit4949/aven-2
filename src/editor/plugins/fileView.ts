@@ -1,4 +1,4 @@
-/* A file or recording kept with a note: a chip with its name and size. A press opens a copy of it; a right press
+/* A file kept with a note: a chip with its name and size. A press opens a copy of it; a right press
    offers the rest. A program can only be saved. */
 import type { NodeViewRendererProps } from '@tiptap/core';
 import type { Node as PMNode } from '@tiptap/pm/model';
@@ -33,7 +33,7 @@ export function fileView(source: FileSource, icon: () => Node) {
     dom.append(press);
     let shown = '';
     const draw = () => {
-      const file = String(node.attrs.name ?? '') || (node.type.name === 'recording' ? 'Recording' : 'File');
+      const file = String(node.attrs.name ?? '') || 'File';
       name.textContent = file;
       press.dataset.tip = isProgram(file)
         ? 'A program is not opened from a note. Press to save a copy'

@@ -39,6 +39,7 @@ const BLOCKS: CommandId[] = ['text', 'heading1', 'heading2', 'heading3', 'quote'
 const INSERT: CommandId[] = [
   'picture',
   'file',
+  'recording',
   'table',
   'drawing',
   'toggle',
@@ -110,6 +111,7 @@ const WHY: Partial<Record<CommandId, string>> = {
   answers: 'This note has no hidden answers',
   bigger: 'It is as large as it can be',
   smaller: 'It is as small as it can be',
+  recording: 'A recording is running',
 };
 export const rowsOf = (editor: Editor, ids: CommandId[], done: () => void, tools?: Tools): MenuRow[] =>
   ids.map((id) => {

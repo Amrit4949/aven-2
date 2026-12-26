@@ -115,12 +115,20 @@ const ENDINGS: Record<string, string> = {
   'image/webp': 'webp',
   'image/bmp': 'bmp',
   'image/svg+xml': 'svg',
+  'audio/webm': 'webm',
+  'audio/mpeg': 'mp3',
+  'audio/mp4': 'm4a',
+  'audio/wav': 'wav',
+  'audio/ogg': 'ogg',
+  'audio/aac': 'aac',
 };
 
 export async function saveAs(id: string, name: string): Promise<void> {
   try {
     const [file] = await library.filesInfo([id]);
     let as = name || file?.name || 'picture';
+    // A recording is named with its time, and a ":" may not stand in the name of a file.
+    if (file?.mime.startsWith('audio/')) as = as.replace(/:/g, '.');
     const ending = ENDINGS[file?.mime ?? ''];
     if (ending && !/\.[a-z0-9]{2,5}$/i.test(as)) as = `${as}.${ending}`;
     if (await ask('file.save', id, as)) say('Saved');
