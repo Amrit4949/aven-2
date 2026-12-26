@@ -121,7 +121,17 @@ await runPart('oldDrawings');
 await runPart('penFrames');
 // Only on a computer that has real notes: they print numbers and nothing else.
 if (process.env.REAL_NOTES)
-  for (const part of ['realInk', 'realAnswers', 'realPaste', 'realTasks', 'realSearch', 'realPictures', 'realDrive', 'realHelper']) // prettier-ignore
+  for (const part of [
+    'realInk',
+    'realAnswers',
+    'realPaste',
+    'realTasks',
+    'realSearch',
+    'realPictures',
+    'realDrive',
+    'realHelper',
+  ])
+    // prettier-ignore
     await runPart(part);
 const lane = async () => {
   for (let part = parts.shift(); part; part = parts.shift()) await runPart(part);
