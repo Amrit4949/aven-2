@@ -38,7 +38,9 @@ export function readable(part: DocNode, closed: (bid: string) => boolean): Reada
       return caption ? [words(caption)] : [];
     }
     if (n.type === 'details') {
-      const [line, box] = n.content ?? [];
+      // A part cut out of a note may hold only one of the two.
+      const line = n.content?.find((c) => c.type === 'detailsSummary');
+      const box = n.content?.find((c) => c.type === 'detailsContent');
       const top = visit({ type: 'paragraph', content: line?.content ?? [] });
       if (closed(String(n.attrs?.bid ?? ''))) {
         hidden += 1;
@@ -145,6 +147,7 @@ function item(node: DocNode, lead: string): string {
 function blockOf(n: DocNode): string {
   switch (n.type) {
     case 'paragraph':
+    case 'detailsSummary':
       return linesOf(n.content);
     case 'heading':
       return `${'#'.repeat(Math.min(3, Math.max(1, Number(n.attrs?.level) || 1)))} ${inline(n.content ?? []).replace(/\n/g, ' ')}`;

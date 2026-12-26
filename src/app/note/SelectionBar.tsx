@@ -9,12 +9,14 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { COMMANDS } from '../../editor/commands/registry';
 import { penKey } from '../../editor/pen/penLayer';
 import { done } from '../state/actions';
+import { useHelper, useReady } from '../state/helper';
 import { library } from '../state/library';
 import { flushAll } from '../state/savers';
 import { shown } from '../state/shown';
 import { IconButton, Stepper } from '../ui/controls';
 import { Popover, useMenu } from '../ui/layers';
 import { Menu } from '../ui/Menu';
+import { openHelper } from './helperOpen';
 import { HighlightTool, Tool, useTools, type Tools } from './Toolbar';
 
 export function SelectionBar({ editor }: { editor: Editor }) {
@@ -38,7 +40,9 @@ export function SelectionBar({ editor }: { editor: Editor }) {
       window.removeEventListener('pointerup', up);
     };
   }, [editor]);
-  return chosen && !pressing ? <Bar editor={editor} from={chosen.from} to={chosen.to} /> : null;
+  // While the helper is asked about words, the bar would stand in its way.
+  const asking = useHelper((s) => s.box !== null);
+  return chosen && !pressing && !asking ? <Bar editor={editor} from={chosen.from} to={chosen.to} /> : null;
 }
 
 function Bar({ editor, from, to }: { editor: Editor; from: number; to: number }) {
@@ -99,9 +103,24 @@ function Bar({ editor, from, to }: { editor: Editor; from: number; to: number })
         />
       </div>
       <div className="tool-group">
+        <AskButton editor={editor} />
         <More editor={editor} from={from} to={to} />
       </div>
     </div>
+  );
+}
+
+/** Only with a key and switched on: else no trace of the helper. */
+function AskButton({ editor }: { editor: Editor }) {
+  if (!useReady()) return null;
+  return (
+    <IconButton
+      icon="sparkle"
+      label="Ask about these words"
+      keys="Ctrl+J"
+      small
+      onClick={() => shown.note && openHelper(editor, shown.note.id, false)}
+    />
   );
 }
 

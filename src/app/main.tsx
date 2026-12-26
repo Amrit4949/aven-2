@@ -10,6 +10,7 @@ import './styles/home.css';
 import './styles/tasks.css';
 import './styles/safety.css';
 import './styles/bring.css';
+import './styles/helper.css';
 import { mendedLines } from '../shared/trouble';
 import { App } from './App';
 import { offerBack } from './back/run';

@@ -1,6 +1,7 @@
 /* Settings: groups on the left, the chosen group on the right. A new group is one more entry in GROUPS. */
 
 import { useEffect, useState, type ReactNode } from 'react';
+import { AiGroup } from './AiGroup';
 import { DriveGroup } from './DriveGroup';
 import { ImportGroup } from './ImportGroup';
 import { LibraryGroup } from './LibraryGroup';
@@ -9,6 +10,7 @@ import { WritingGroup } from './WritingGroup';
 import { useDialog } from '../ui/useDialog';
 import { APP_KEYS, NOTE_KEYS, WRITING_KEYS } from '../keys';
 import { useApp } from '../state/app';
+import { useReady } from '../state/helper';
 import { IconButton, Kbd, Stepper } from '../ui/controls';
 import { Icon } from '../ui/Icon';
 import type { IconName } from '../ui/icons';
@@ -66,6 +68,8 @@ function Appearance() {
 }
 
 function Shortcuts() {
+  const ready = useReady();
+  const note = ready ? [...NOTE_KEYS, { label: 'Ask the helper', keys: 'Ctrl+J' }] : NOTE_KEYS;
   const part = (title: string, rows: { label: string; keys: string }[]) => (
     <>
       <h3>{title}</h3>
@@ -82,7 +86,7 @@ function Shortcuts() {
   return (
     <>
       {part('Anywhere', APP_KEYS)}
-      {part('Open note', NOTE_KEYS)}
+      {part('Open note', note)}
       {part('Writing', WRITING_KEYS)}
     </>
   );
@@ -93,6 +97,7 @@ export const GROUPS: Group[] = [
   { id: 'writing', name: 'Writing', icon: 'pen', body: WritingGroup },
   { id: 'library', name: 'Library and trash', icon: 'folder', body: LibraryGroup },
   { id: 'drive', name: 'Drive copy', icon: 'cloudOk', body: DriveGroup },
+  { id: 'ai', name: 'AI helper', icon: 'sparkle', body: AiGroup },
   { id: 'import', name: 'Import and export', icon: 'bringIn', body: ImportGroup },
   { id: 'shortcuts', name: 'Shortcuts', icon: 'keyboard', body: Shortcuts },
 ];

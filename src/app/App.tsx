@@ -17,6 +17,7 @@ import { Toast } from './shell/Toast';
 import { TroubleBar } from './shell/TroubleBar';
 import { TitleBar } from './shell/TitleBar';
 import { inTrash, useApp } from './state/app';
+import { useHelper } from './state/helper';
 import { Button } from './ui/controls';
 import { Icon } from './ui/Icon';
 import { Tips } from './ui/Tips';
@@ -25,6 +26,15 @@ import { useWindowSize } from './ui/useWindowSize';
 export function App() {
   const { spot, look, full, dialog, newNote } = useApp();
   useEffect(listenForKeys, []);
+  // Whether there is a key; the key itself never comes to the window. Nothing is asked of the internet.
+  useEffect(
+    () =>
+      void useHelper
+        .getState()
+        .look()
+        .catch(() => undefined),
+    [],
+  );
   const editor = useKeptEditor();
   const notes = spot.place.view === 'notes';
   const size = useWindowSize();

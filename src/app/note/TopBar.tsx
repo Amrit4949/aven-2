@@ -17,6 +17,8 @@ import { Icon } from '../ui/Icon';
 import { Popover, useMenu } from '../ui/layers';
 import { useWindowSize } from '../ui/useWindowSize';
 import { copyLink } from './copyLink';
+import { chosenRange, openHelper } from './helperOpen';
+import { useReady } from '../state/helper';
 import { answerTables } from '../../editor/commands/answers';
 import { COMMANDS } from '../../editor/commands/registry';
 
@@ -153,6 +155,20 @@ function NoteMenu({ editor, note, change, reload, write, find, close }: Props & 
       set({ dialog: 'comments' });
     },
   };
+  const ready = useReady();
+  const askRows: MenuRow[] = ready
+    ? [
+        {
+          icon: 'sparkle',
+          label: chosenRange(editor) ? 'Ask about the chosen words' : 'Ask about this note',
+          keys: 'Ctrl+J',
+          onPick: () => {
+            close();
+            void write().then(() => openHelper(editor, note.id, true));
+          },
+        },
+      ]
+    : [];
   const tables = answerTables(editor.state.doc).length;
   const answerRows: MenuRow[] =
     tables && !trashed
@@ -222,6 +238,7 @@ function NoteMenu({ editor, note, change, reload, write, find, close }: Props & 
                           void write().then(() => duplicateNote(note.id));
                         },
                       },
+                      ...askRows,
                       finding,
                       outline,
                       comments,

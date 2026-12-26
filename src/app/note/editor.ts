@@ -4,6 +4,7 @@ import { useEditor, type Editor, type UseEditorOptions } from '@tiptap/react';
 import { Answers } from '../../editor/commands/answers';
 import { Keys } from '../../editor/commands/registry';
 import { Wrap } from '../../editor/commands/wrap';
+import { AskedRange } from '../../editor/plugins/askedRange';
 import { CopyOut, plainText } from '../../editor/plugins/copyOut';
 import { Paste } from '../../editor/plugins/paste';
 import { Pen } from '../../editor/pen/penLayer';
@@ -22,6 +23,7 @@ const extensions = [
   Folding,
   Answers,
   Find,
+  AskedRange,
   NoteLinks,
   LinkPicker,
   Pen.configure({ say }),

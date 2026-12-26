@@ -57,6 +57,9 @@ await runPart('keyboard');
    page, and the signs sent after it begin a new one. So nothing else may open a window meanwhile. */
 await runPart('hindi');
 await runPart('hindiWords');
+/* The helper, against a small server here: Hindi composed while an answer grows, so by itself. Then where its key
+   goes and does not go, and the key of the old Aven. */
+await runPart('helper');
 /* Home and the Tasks page: Hindi composed, rows dragged, and the page timed with 2,000 notes. */
 await runPart('tasks');
 /* The note kept while Home or Tasks is shown, with a slow library, and the clipboard. It times letters too. */

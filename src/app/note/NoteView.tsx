@@ -21,6 +21,9 @@ import { DrawingTools } from './DrawingTools';
 import { Comments } from './Comments';
 import { EditMenu } from './EditMenu';
 import { FindBar } from './FindBar';
+import { HelperBox } from './HelperBox';
+import { openHelper } from './helperOpen';
+import { isReady } from '../state/helper';
 import { LinkBox } from './LinkBox';
 import { LinkedFrom } from './LinkedFrom';
 import { LinkPicker } from './LinkPicker';
@@ -64,6 +67,11 @@ export function NoteView({ editor }: { editor: Editor }) {
         e.preventDefault();
         // Already open, it hears the key itself.
         setFinding((f) => (f?.id === note.id ? f : { id: note.id, replace: name === 'ctrl+h' }));
+        return;
+      }
+      if (name === 'ctrl+j' && isReady() && !useApp.getState().dialog && note.trashedAt === null) {
+        e.preventDefault();
+        openHelper(editor, note.id, true);
         return;
       }
       // In the note the editor hears it. A note just opened from the list, or one in the trash, has not got the focus.
@@ -163,6 +171,7 @@ export function NoteView({ editor }: { editor: Editor }) {
           <LinkBox editor={editor} />
           {note && <LinkPicker key={note.id} editor={editor} note={note} write={write} />}
           <TableMenu editor={editor} />
+          {note && <HelperBox editor={editor} noteId={note.id} title={note.title} />}
         </>
       )}
     </section>

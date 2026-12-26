@@ -20,7 +20,7 @@ protocol.registerSchemesAsPrivileged([
 ]);
 
 /** Runs inside the page. */
-async function fill(extra) {
+async function fill(extra, key) {
   const db = await new Promise((done, fail) => {
     const q = indexedDB.open('aven', 2);
     q.onupgradeneeded = () => {
@@ -219,7 +219,7 @@ async function fill(extra) {
   for (const f of files) await put('attachments', f);
   localStorage.setItem('aven.theme', 'paper');
   localStorage.setItem('aven.note.zoom', '110');
-  localStorage.setItem('aven_gemini_config', JSON.stringify({ apiKey: 'made-up-key', model: 'made-up-model' }));
+  localStorage.setItem('aven_gemini_config', JSON.stringify({ apiKey: key, model: 'made-up-model' }));
   // Everything as it stands in the database, without the bytes.
   const all = {};
   for (const store of ['notes', 'notebooks', 'tasks', 'meta', 'attachments'])
@@ -254,7 +254,8 @@ void app.whenReady().then(async () => {
     return;
   }
   const all = await win.webContents.executeJavaScript(
-    `(${fill})(${args[1] === 'empty' ? null : Number(args[1] ?? 0)})`,
+    // A test of the helper makes its own key at each run: nothing in this project may look like one.
+    `(${fill})(${args[1] === 'empty' ? null : Number(args[1] ?? 0)}, ${JSON.stringify(process.env.AVEN_OLD_KEY ?? 'made-up-key')})`,
   );
   if (args[2]) writeFileSync(path.resolve(args[2]), JSON.stringify(all));
   process.stdout.write(`${all.notes.length} notes, written by Chromium ${process.versions.chrome}\n`);

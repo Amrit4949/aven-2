@@ -13,6 +13,9 @@ import { chosenPicture, type PictureAsk } from '../../editor/plugins/pictureView
 import { isProgram } from '../../shared/files';
 import { couldNot } from '../../shared/trouble';
 import { useApp } from '../state/app';
+import { useHelper, useReady } from '../state/helper';
+import { shown } from '../state/shown';
+import { openForPicture } from './helperOpen';
 import { ask } from '../state/ask';
 import { library } from '../state/library';
 import { asTrouble } from '../state/trouble';
@@ -48,12 +51,15 @@ function useOldDrawing(editor: Editor, pos: number | null): boolean {
   return found?.id === id && found.old;
 }
 
+/** Opens the helper's box for one picture. */
+type AskAbout = (id: string, pos: number) => void;
+
 /** The rows for one picture, the same in its bar and its menu. */
 function rowsFor(
   editor: Editor,
   pos: number,
   readOnly: boolean,
-  show: { large: () => void; words: (id: string) => void },
+  show: { large: () => void; words: (id: string) => void; ask?: AskAbout },
   done: () => void,
   old = false,
 ) {
@@ -95,6 +101,10 @@ function rowsFor(
       onPick: run(() => show.words(id)),
       ...(old ? { off: true, why: 'Handwriting cannot be read' } : {}),
     },
+    // Only with a key and switched on: else no trace of the helper.
+    ...(show.ask && !readOnly && !old
+      ? ([{ icon: 'sparkle', label: 'Read with the helper', onPick: run(() => show.ask!(id, pos)) }] as MenuRow[])
+      : []),
     { icon: 'bringIn', label: 'Save as…', onPick: run(() => void actions.saveAs(id, caption)) },
   ];
   return { sizes, rows, remove: readOnly ? null : remove };
@@ -116,6 +126,9 @@ export function PictureTools({ editor, readOnly }: { editor: Editor; readOnly: b
   const [words, setWords] = useState<{ id: string; over: 'words' | 'picture' } | null>(null);
   const dialog = useApp((s) => s.dialog);
   const set = useApp((s) => s.set);
+  const askHelper: AskAbout | undefined = useReady()
+    ? (id, pos) => shown.note && openForPicture(editor, shown.note.id, id, pos)
+    : undefined;
 
   useEffect(() => {
     const el = editor.view.dom;
@@ -206,7 +219,7 @@ export function PictureTools({ editor, readOnly }: { editor: Editor; readOnly: b
   const menuIsOld = useOldDrawing(editor, menu ? menu.pos : null);
   const menuRows =
     menu &&
-    rowsFor(editor, menu.pos, readOnly, { large: large(menu.pos), words: showWords }, () => setMenu(null), menuIsOld);
+    rowsFor(editor, menu.pos, readOnly, { large: large(menu.pos), words: showWords, ask: askHelper }, () => setMenu(null), menuIsOld); // prettier-ignore
   const file = fileMenu?.file;
   const fileRows: MenuRow[] = file
     ? [
@@ -232,7 +245,9 @@ export function PictureTools({ editor, readOnly }: { editor: Editor; readOnly: b
     : [];
   return (
     <>
-      {!big && !menu && !words && <PictureBar editor={editor} readOnly={readOnly} large={large} words={showWords} />}
+      {!big && !menu && !words && (
+        <PictureBar editor={editor} readOnly={readOnly} large={large} words={showWords} ask={askHelper} />
+      )}
       {menu && menuRows && (
         <Popover at={menu.at} onClose={() => setMenu(null)}>
           <Menu
@@ -290,12 +305,15 @@ function PictureBar({
   readOnly,
   large,
   words,
+  ask,
 }: {
   editor: Editor;
   readOnly: boolean;
   large: (pos: number) => () => void;
   words: (id: string) => void;
+  ask?: AskAbout;
 }) {
+  const asking = useHelper((s) => s.box !== null);
   const chosen = useEditorState({
     editor,
     selector: ({ editor: e }) => {
@@ -303,8 +321,9 @@ function PictureBar({
       return picture && e.isFocused ? { pos: picture.pos, attrs: JSON.stringify(picture.node.attrs) } : null;
     },
   });
-  return chosen ? (
-    <Bar editor={editor} pos={chosen.pos} readOnly={readOnly} show={{ large: large(chosen.pos), words }} />
+  // While the helper is asked about something, the bar would stand in its way.
+  return chosen && !asking ? (
+    <Bar editor={editor} pos={chosen.pos} readOnly={readOnly} show={{ large: large(chosen.pos), words, ask }} />
   ) : null;
 }
 
@@ -317,7 +336,7 @@ function Bar({
   editor: Editor;
   pos: number;
   readOnly: boolean;
-  show: { large: () => void; words: (id: string) => void };
+  show: { large: () => void; words: (id: string) => void; ask?: AskAbout };
 }) {
   const box = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {

@@ -9,6 +9,7 @@ import type { Why } from '../../shared/api';
 import { narrowed, parseQuery } from '../../shared/search/parse';
 import { couldNot } from '../../shared/trouble';
 import { library } from './library';
+import { asking } from './asking';
 import { applyLook, keepLook, opened, readLook, type Look } from './look';
 import type { SaveState } from './saver';
 import { pastesDone } from '../../editor/plugins/paste';
@@ -258,7 +259,8 @@ export const useApp = create<App>((set, get) => {
       applyLook(get().look);
       onSaving((saving, why) => set({ saving, why }));
       window.aven.onNews((news) => {
-        if (news.about === 'old') bringing.tell?.(news.done, news.total, news.ink === true);
+        if (news.about === 'ai') asking.piece?.(news.id, news.text);
+        else if (news.about === 'old') bringing.tell?.(news.done, news.total, news.ink === true);
         else if (news.about === 'back') bringing.back?.(news.done, news.total);
         else set({ news: news.text });
       });
