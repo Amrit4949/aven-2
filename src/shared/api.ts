@@ -173,7 +173,7 @@ export interface AppApi {
   'ai.state': () => Promise<AiState>;
   'ai.keep': (key: string) => Promise<KeyResult>;
   'ai.forget': () => Promise<void>;
-  /** Takes the key the old Aven kept, from a copy of its folder. */
+  /** Takes the key the old Aven kept, reading its folder. */
   'ai.old': () => Promise<OldKeyResult>;
   /** Asks Google for its list of models. */
   'ai.models': () => Promise<AiModels>;

@@ -7,7 +7,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { News } from '../shared/api';
 import { Gemini, serviceAddress } from './ai/gemini';
-import { Helper, oldKeyWork } from './ai/helper';
+import { Helper } from './ai/helper';
 import { openDoors } from './doors';
 import { BackDoor } from './drive/backDoor';
 import { RealDisk } from './drive/disk';
@@ -187,7 +187,7 @@ else {
       oldKey: () => {
         const folder = oldFolder();
         if (!folder) return Promise.reject(new CannotRead('none'));
-        return readOldKey(folder, oldKeyWork(app.getPath('userData'), Date.now()));
+        return readOldKey(folder);
       },
     });
     const files = new Files(

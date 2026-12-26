@@ -148,7 +148,7 @@ export function AiGroup() {
       {field && canKeep && looked && oldHere && (
         <SettingRow
           name="The key of the old Aven"
-          note="It is read from a copy of the old folder, which is removed at once. The old Aven stays as it is."
+          note="It is read out of the old folder, which is not changed, and no copy of it is made."
         >
           <Button
             label="Use the key of the old Aven"

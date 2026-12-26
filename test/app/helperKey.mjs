@@ -1,7 +1,7 @@
 /* npm run test:app: where the key of the helper goes, and where it does not. It lies locked in `secrets.json` and
    nowhere else: not in the library, a safety copy, the Drive folder, `library-copy.db`, the window or anything Aven
-   prints. A computer that cannot lock keeps none. The key of the old Aven is taken from a copy of its folder, which
-   is gone at once, and the old folder stays as it was to the byte. Every key here is made at run time. */
+   prints. A computer that cannot lock keeps none. The key of the old Aven is read out of its folder without any
+   copy of it, and the folder stays as it was to the byte. Every key here is made at run time. */
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync } from 'node:fs';
@@ -135,12 +135,21 @@ await page.keyboard.press('Escape');
 // ---- the key of the old Aven ------------------------------------------------------------------------
 const oldFolder = path.join(root, 'old');
 const oldKey = madeKey();
-const made = spawnSync(
-  electronPath,
-  [...(process.platform === 'linux' ? ['--no-sandbox'] : []), 'reference/make-old-profile.cjs', oldFolder, '0', path.join(root, 'records.json')], // prettier-ignore
-  { encoding: 'utf8', env: { ...process.env, AVEN_OLD_KEY: oldKey } },
+/** Written by the old Aven's own Electron where the checks have one (33), and twice: the second start sorts what
+    the first wrote into a table, as the files of an app that was used for long are. */
+const write = (what) =>
+  spawnSync(
+    process.env.AVEN_OLD_ELECTRON || electronPath,
+    [...(process.platform === 'linux' ? ['--no-sandbox'] : []), 'reference/make-old-profile.cjs', oldFolder, what, path.join(root, 'records.json')], // prettier-ignore
+    { encoding: 'utf8', env: { ...process.env, AVEN_OLD_KEY: oldKey } },
+  ).status;
+if (write('0') !== 0 || write('again') !== 0) throw new Error('No stand-in for the old Aven');
+const storage = path.join(oldFolder, 'Local Storage', 'leveldb');
+process.stdout.write(
+  `     its Local Storage: ${readdirSync(storage)
+    .filter((f) => /\.(ldb|log)$/.test(f))
+    .join(', ')}\n`,
 );
-if (made.status !== 0) throw new Error('No stand-in for the old Aven');
 /** Every file of the old folder: its name, time and bytes. */
 const print = () =>
   filesIn(oldFolder)
@@ -151,7 +160,10 @@ const print = () =>
     )
     .join('\n');
 const before = print();
-check('the stand-in holds its key as the old Aven did', holders(oldKey, [oldFolder]).length > 0);
+check(
+  'the stand-in holds its key in a table, as the old Aven did',
+  readdirSync(storage).some((f) => f.endsWith('.ldb')),
+);
 process.env.AVEN_OLD = oldFolder;
 await again();
 // The old notes are offered at this start; not now.
@@ -170,8 +182,8 @@ check(
 );
 check('the old folder is the same to the byte', print() === before);
 const work = path.join(profile, 'OldWork');
-const left = () => (existsSync(work) ? filesIn(work) : []);
-check('the copy of it is gone at once', !left().some((f) => path.relative(work, f).startsWith('key-')), left().join());
+const copies = () => (existsSync(work) ? readdirSync(work).filter((f) => f.startsWith('key-')) : []);
+check('no copy of it was made', !copies().length, copies().join());
 const after = holders(oldKey, [profile, drive]);
 check('the old key is nowhere in Aven but locked', !after.length, after.map((f) => path.relative(root, f)).join());
 check(

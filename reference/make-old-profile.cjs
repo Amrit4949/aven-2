@@ -2,7 +2,8 @@
      npx electron reference/make-old-profile.cjs <folder> [number of extra notes] [file for the records]
      The records are also written as JSON into that file, so that a test can compare. With `hold` in
      place of a number, an existing folder is opened and held, as the old app does while it runs.
-     With `empty`, the library is made and nothing is put into it.
+     With `empty`, the library is made and nothing is put into it. With `again`, a folder that is there is only
+     opened and closed, as at another start of the old app.
    The shapes are the old app's own; the words are invented. Tests use it. Never point it at a real folder. */
 const { app, BrowserWindow, protocol } = require('electron');
 const { writeFileSync } = require('node:fs');
@@ -251,6 +252,12 @@ void app.whenReady().then(async () => {
   if (holding) {
     await win.webContents.executeJavaScript(`(${hold})()`);
     process.stdout.write('held\n');
+    return;
+  }
+  if (args[1] === 'again') {
+    // Looking at its storage opens it, and what lay in its log is then sorted into a table.
+    await win.webContents.executeJavaScript('localStorage.length');
+    app.quit();
     return;
   }
   const all = await win.webContents.executeJavaScript(

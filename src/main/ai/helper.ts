@@ -2,7 +2,6 @@
    only here, just before it is used, and is given to nobody else. */
 
 import { readFile, stat } from 'node:fs/promises';
-import path from 'node:path';
 import {
   aiSettings,
   type AiAnswer,
@@ -34,7 +33,7 @@ export interface HelperNeeds {
   library: () => Library;
   gemini: Gemini;
   tell: (news: News) => void;
-  /** Reads the key of the old Aven from a copy of its folder. */
+  /** Reads the key of the old Aven out of its folder. */
   oldKey: () => Promise<OldKey | null>;
 }
 
@@ -141,6 +140,3 @@ export class Helper {
     if (this.running && (id === undefined || this.running.id === id)) this.running.stop.abort();
   }
 }
-
-/** Where the copy of the old folder is made: a folder of its own, under the one that is swept at each start. */
-export const oldKeyWork = (userData: string, now: number): string => path.join(userData, 'OldWork', `key-${now}`);

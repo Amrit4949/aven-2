@@ -4,7 +4,7 @@ Newest first. One entry per session: what works now, what was decided, what is o
 
 ## Next
 
-Phase 11, the helper: "Do phase 11. Read `docs/phases/11-ai-helper.md`." Phase 10 is reviewed and in `main`. The owner tries the copy on their own computer: "On the owner's computer" in the review of phase 10. The owner's real library has not been brought in yet; that list begins with it.
+The review of phase 11, on the branch `phase-11`: "Review phase 11. Follow `docs/review.md`." `main` holds up to phase 10. The owner tries the copy on their own computer ("On the owner's computer" in the review of phase 10) and, after the review, the helper (the same heading in the entry of phase 11). The owner's real library has not been brought in yet; the first of those lists begins with it.
 
 ## Open points
 
@@ -16,7 +16,7 @@ Phase 11, the helper: "Do phase 11. Read `docs/phases/11-ai-helper.md`." Phase 1
 - In the sidebar, the focus goes back to a row a moment after its name is typed with Enter (`RenameRow`). Phase 08 found that such a moment can take the focus out of the field one has gone to, and end a Hindi word being composed there; it mended its own, this one was not tried (phase 08).
 - Tasks without a day are ordered by dragging only, not by keys (phase 08).
 - "Choose a day" shows its day in the order of Windows' language (month first on an English (United States) one). The day set is named in words beside the task (phase 08).
-- Not built yet, though the plan speaks of it: printing, the AI helper, recording.
+- Not built yet, though the plan speaks of it: printing, recording.
 - **A Hindi number on a picture is read rightly about 19 times in 20** (764 of 800 on fresh made-up slides). A search for one can miss a picture that shows it (phase 09).
 - A picture that cannot be opened three times in a row, as while another program holds its file, counts as read without words. Its words can be typed in "Copy text" (phase 09, seen in the code, not tried).
 - A duplicate of a note starts with its headings folded as the note itself says, not as they were folded here.
@@ -81,7 +81,7 @@ So the rule of 50 ms is still not kept there while a large first copy is written
 
 **Not proven.** The real Drive for Desktop: that it is found, and what it says when files are only in the cloud. A USB stick. A real power cut: it is played by putting back the library as it last lay on the disk.
 
-**The owner's real notes,** by the owner's session at c6022d6, numbers only: all seven tests all good, and the same as at c1f43b4, line for line but for times. After it the app changed only in what is done on a full disk and when the copy is switched off in the middle.
+**The owner's real notes,** by the owner's session at c6022d6, numbers only: all seven tests all good, and the same as at c1f43b4, line for line but for times. After it the app changed only in what is done on a full disk and when the copy is switched off in the middle. After the review, on `main` at da76338, the owner's session ran all seven again: all good, the same as at c6022d6 line for line except times.
 
 - `realDrive.mjs`: each line that must be 0 is 0, in the copy, there and back with the copy of the library and without it, and after a new title and the trash. 11 notes and 11 files came back, all 11 notes checked. A second time nothing was added or removed, and no more safety copies made. The folder of the copy was only read, and the old folder is the same to the byte.
 - `realPaste`: every block of all 9 notes as it was. `realInk`: letter by letter the same in all 11. `realAnswers`: a typed letter 37 ms at most. `realTasks`: 13 ms at most. `realSearch`: 12 ms at most. `realPictures`: 110 searches, each found its note, 6 ms at most; nothing asked of the internet.
