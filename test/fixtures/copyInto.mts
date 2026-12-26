@@ -1,15 +1,16 @@
-/* npx tsx test/fixtures/copyInto.mts <profile> <folder> [heavy]: switches the Drive copy on for a scratch profile, into
+/* npx tsx test/fixtures/copyInto.mts <profile> <folder> [heavy] [library]: switches the Drive copy on for a scratch profile, into
    a folder in scratch. Stands in for the switch in Settings. Prints nothing that is in the library. With `heavy` it
-   first puts in 300 made-up notes, two of them with a file of 60 MB, which take a while to write. */
+   first puts in 300 made-up notes, two of them with a file of 60 MB, which take a while to write. With `library` the
+   safety copy of the day is made first, so that the copy of the whole library goes along. */
 import path from 'node:path';
 import { RealDisk } from '../../src/main/drive/disk';
 import { makeFolder } from '../../src/main/drive/folder';
 import { Library } from '../../src/main/library/library';
 
-const [profile, parent, heavy] = process.argv.slice(2);
+const [profile, parent, ...more] = process.argv.slice(2);
 if (!profile || !parent) throw new Error('Give a scratch profile and a folder');
 const lib = new Library(path.join(profile, 'Library'));
-if (heavy)
+if (more.includes('heavy'))
   for (let i = 0; i < 300; i += 1) {
     const text = `${i} संविधान का भाग पाँच and the council of ministers`;
     const file = i % 150 === 75 ? lib.addFile(Buffer.alloc(60 << 20, `made up ${i} `), { kind: 'document', name: `${i}.bin`, mime: 'application/x' }).id : null; // prettier-ignore
@@ -17,6 +18,7 @@ if (heavy)
     const content = [{ type: 'paragraph', content: [{ type: 'text', text }, ...more] }];
     lib.createNote({ title: `Note ${i % 100}`, doc: { type: 'doc', content } });
   }
+if (more.includes('library')) await lib.backupNow();
 const { how, root } = await makeFolder(lib, new RealDisk(), parent, { computer: 'test', sure: true });
 if (how !== 'new' && how !== 'ours') throw new Error(how);
 lib.saveSetting('drive', { on: true, folder: root });

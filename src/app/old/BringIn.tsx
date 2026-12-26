@@ -193,7 +193,7 @@ export function BringIn() {
   );
 }
 
-function Frame({
+export function Frame({
   title,
   box,
   close,

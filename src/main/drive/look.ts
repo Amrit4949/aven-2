@@ -7,6 +7,7 @@ import { DatabaseSync } from 'node:sqlite';
 import type { BackLook, HistoryThere } from '../../shared/back';
 import { dayOf } from '../../shared/text/days';
 import type { Library } from '../library/library';
+import { INBOX } from '../library/base';
 import { BACK_RUN } from '../library/back';
 import { MIGRATIONS, migrate } from '../library/schema';
 import { soundBeside } from '../library/safety';
@@ -113,7 +114,7 @@ export async function openCopyOf(
       look: {
         ok: true,
         notes: own.length,
-        notebooks: rowsIn(places?.notebooks).filter((b) => b.deletedAt === null).length,
+        notebooks: rowsIn(places?.notebooks).filter((b) => b.deletedAt === null && b.id !== INBOX).length,
         files: files.size,
         computer: about.computer,
         writtenAt: about.writtenAt,

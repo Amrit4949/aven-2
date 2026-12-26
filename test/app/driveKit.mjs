@@ -154,3 +154,71 @@ export function compare(profile, root) {
 }
 /** What of it is wrong, in words and numbers. */
 export const wrongIn = (numbers) => Object.entries(numbers).slice(3).filter(([, n]) => n !== 0).map(([what, n]) => `${what}: ${n}`); // prettier-ignore
+
+/** The library that was brought back against the one it came from, in numbers. Everything but the first three is to be
+    0. `history`: the copy of the whole library was taken too. */
+export function compareBack(one, two, { history }) {
+  const text = (v) => JSON.stringify(v, (_k, x) => (x instanceof Uint8Array ? Buffer.from(x).toString('hex') : x));
+  const by = (profile, sql, key = 'id') => {
+    const out = new Map();
+    for (const row of ask(profile, sql)) out.set(row[key], [...(out.get(row[key]) ?? []), text(row)]);
+    return out;
+  };
+  /** How many of the first have no equal in the second. */
+  const apart = (sql, key) => {
+    const [a, b] = [by(one, sql, key), by(two, sql, key)];
+    return [...a].filter(([k, rows]) => rows.join() !== (b.get(k) ?? []).join()).length;
+  };
+  const setting = (profile, key) => JSON.parse(ask(profile, 'SELECT value FROM settings WHERE key = ?', key)[0]?.value ?? '{}') ?? {}; // prettier-ignore
+  const count = (profile, table) => ask(profile, `SELECT count(*) AS n FROM ${table}`)[0].n;
+  const [folds, theirs] = [setting(one, 'folds'), setting(two, 'folds')];
+  const library = path.join(two, 'Library', 'files');
+  const kept = new Map(filesIn(library).map((p) => [path.basename(p).split('.')[0], p]));
+  const versions = 'SELECT noteId, at, title, hex(doc) AS doc, why FROM versions ORDER BY noteId, at';
+  const out = {
+    notes: count(one, 'notes'),
+    files: count(one, 'files'),
+    'older texts': count(one, 'versions'),
+    'notes that differ in a letter of the doc': apart('SELECT id, doc FROM notes'),
+    'notes that differ in title, times, place, look or trash': apart(
+      'SELECT id, notebookId, title, kind, source, page, pinnedAt, createdAt, updatedAt, trashedAt, rev FROM notes',
+    ),
+    'notes too many': count(two, 'notes') - count(one, 'notes'),
+    'notes that differ in tags': apart('SELECT noteId, tag FROM note_tags ORDER BY noteId, tag', 'noteId'),
+    'notes that differ in comments': apart('SELECT * FROM comments ORDER BY noteId, createdAt, rowid', 'noteId'),
+    'notes that differ in folds': Object.keys({ ...folds, ...theirs }).filter((id) => text(folds[id]) !== text(theirs[id])).length, // prettier-ignore
+    'notes that differ in what search knows': apart('SELECT noteId, title, body, extra FROM find', 'noteId'),
+    'rows of files that differ': apart('SELECT * FROM files'),
+    'pictures and files not there or not whole': ask(one, 'SELECT id FROM files').filter(({ id }) => {
+      const file = kept.get(id);
+      return !file || hash(readFileSync(path.join(library, file))) !== id;
+    }).length,
+    'notebooks, spaces, tags, tasks and searches that differ': ['notebooks', 'spaces', 'tasks', 'searches'].reduce(
+      (sum, t) => sum + apart(`SELECT * FROM ${t} ORDER BY id`),
+      apart('SELECT * FROM tags', 'path'),
+    ),
+  };
+  if (history) {
+    out['notes that differ in their history'] = apart(versions, 'noteId');
+    out['old records that differ'] = apart('SELECT * FROM legacy ORDER BY kind, oldId', 'oldId');
+  } else out['older texts that came without the copy of the library'] = count(two, 'versions');
+  return out;
+}
+/** Every row that is not about when this program did its work, to see that nothing was added or removed. */
+export const everything = (profile) =>
+  hash(
+    [
+      ...['notes', 'files', 'notebooks', 'spaces', 'tasks', 'searches', 'comments'].map(
+        (t) => `SELECT * FROM ${t} ORDER BY id`,
+      ),
+      'SELECT * FROM note_tags ORDER BY noteId, tag',
+      'SELECT * FROM tags ORDER BY path',
+      'SELECT * FROM versions ORDER BY noteId, at',
+      'SELECT * FROM legacy ORDER BY kind, oldId',
+      "SELECT * FROM settings WHERE key NOT IN ('broughtBack', 'backRun') ORDER BY key",
+    ]
+      .map((sql) =>
+        JSON.stringify(ask(profile, sql), (_k, v) => (v instanceof Uint8Array ? Buffer.from(v).toString('hex') : v)),
+      )
+      .join('\n') + print(path.join(profile, 'Library', 'files')),
+  );

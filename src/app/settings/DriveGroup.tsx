@@ -7,6 +7,10 @@ import { ask } from '../state/ask';
 import { asTrouble } from '../state/trouble';
 import { Button, Switch } from '../ui/controls';
 import { Icon } from '../ui/Icon';
+import { useApp } from '../state/app';
+import { lastBack, openBack, useBack } from '../back/run';
+import { useRun } from '../old/run';
+import { cameIn } from '../../shared/back';
 import { SettingRow } from './SettingRow';
 
 const NAME = 'Keep a copy in Drive';
@@ -58,6 +62,12 @@ export function DriveGroup() {
   const [asking, setAsking] = useState<Asking | null>(null);
   const [busy, setBusy] = useState(false);
   const [wrong, setWrong] = useState('');
+  const { settings, set } = useApp();
+  const back = useBack((s) => s.phase);
+  const old = useRun((s) => s.phase);
+  const report = useBack((s) => s.report);
+  const going = back.at === 'going' || old.at === 'going';
+  const last = lastBack(settings);
 
   const doing = async (work: () => Promise<unknown>) => {
     setBusy(true);
@@ -103,6 +113,9 @@ export function DriveGroup() {
         <Ask words={words(asking)}>
           {asking.how === 'found' && (
             <Button kind="primary" label="Make it there" disabled={busy} onClick={() => choose('found')} />
+          )}
+          {asking.how === 'other' && (
+            <Button kind="primary" label="Bring it in" disabled={busy || going} onClick={() => openBack('chosen')} />
           )}
           {'above' in asking && asking.above && (
             <Button kind="primary" label="Use the folder above it" disabled={busy} onClick={() => choose('above')} />
@@ -159,10 +172,42 @@ export function DriveGroup() {
           <Button label="Compare and write" disabled={busy} onClick={() => void doing(() => ask('drive.again'))} />
         </SettingRow>
       )}
+      <h3>If this computer is lost</h3>
+      {back.at === 'going' ? (
+        <SettingRow name="Bringing your notes back" note={`${num(back.done)} of ${num(back.total)}`}>
+          <Button label="Show" onClick={() => set({ dialog: 'back' })} />
+        </SettingRow>
+      ) : (
+        <SettingRow
+          name="Bring back from a copy"
+          note={
+            going
+              ? 'Old notes are being brought in. This can follow when they are here.'
+              : 'Adds what is missing here. The later text of a note stays, the other goes into its History. Nothing is removed.'
+          }
+        >
+          <Button label="Bring back" disabled={going} onClick={() => openBack(state.folder ? 'own' : 'found')} />
+        </SettingRow>
+      )}
+      {last && !going && (
+        <SettingRow
+          name="Last report"
+          note={`${dayWords(last.at)}: ${count(cameIn(last), 'note', 'notes')} came back.`}
+        >
+          <Button label="See report" onClick={report} />
+        </SettingRow>
+      )}
+      <h3>What is not in the copy</h3>
+      <p className="set-note">
+        The older texts of notes, under History, are copied once a week with the whole library: those made since then
+        are not there yet. Keys and passwords never are, nor which folder the copy lies in.
+      </p>
     </>
   );
 }
 
+const num = (n: number) => n.toLocaleString('en-IN');
+const dayWords = (at: number) => new Date(at).toLocaleDateString('en-IN', { day: 'numeric', month: 'long' });
 const count = (n: number, one: string, many: string) => `${n.toLocaleString('en-IN')} ${n === 1 ? one : many}`;
 const nameOf = (t: { path: string }) => t.path.split('/').at(-1);
 

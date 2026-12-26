@@ -203,7 +203,9 @@ else {
         'drive.again': () => copy.again(),
         'drive.open': () => copy.open(),
         'drive.seen': () => copy.seen(),
-        'back.offer': () => back.offer(),
+        // A test names a folder where a Drive may be, and is not asked at each start without one.
+        'back.offer': () =>
+          process.env.AVEN_PROFILE && !process.env.AVEN_DRIVES ? { ask: false, found: false } : back.offer(),
         'back.look': (from) => back.look(from),
         'back.bring': async (ask) => {
           alone(old);

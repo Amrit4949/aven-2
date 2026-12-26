@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { BringBack } from './back/BringBack';
 import { Customize } from './home/Customize';
 import { Home } from './home/Home';
 import { listenForKeys } from './keys';
@@ -62,6 +63,7 @@ export function App() {
       {dialog === 'copies' && <Copies />}
       {dialog === 'customize' && <Customize />}
       {dialog === 'bring' && <BringIn />}
+      {dialog === 'back' && <BringBack />}
       <Toast />
       <Tips />
     </div>

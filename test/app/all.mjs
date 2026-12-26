@@ -87,6 +87,10 @@ await runPart('readSpeed');
 await runPart('driveSpeed');
 /* Switches the Drive copy on and off in Settings, with folders that come and go. */
 await runPart('drive');
+/* Brings a copy back at the first start of a new Aven, and into one that is in use. */
+await runPart('driveBack');
+/* Times each letter typed while 2,000 notes and 1,000 pictures are brought back. */
+await runPart('driveBackSpeed');
 /* Kills Aven while it writes a large file. */
 await runPart('driveKill');
 /* Times how long a slow web picture is waited for. */

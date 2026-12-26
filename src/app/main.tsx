@@ -12,6 +12,7 @@ import './styles/safety.css';
 import './styles/bring.css';
 import { mendedLines } from '../shared/trouble';
 import { App } from './App';
+import { offerBack } from './back/run';
 import { offerOld, placeWaiting } from './old/run';
 import { Recover } from './recover/Recover';
 import { useApp } from './state/app';
@@ -38,7 +39,7 @@ if (!state.ok) root.render(<Recover first={state} />);
 else {
   await useApp.getState().start();
   root.render(<App />);
-  void offerOld().then(placeWaiting);
+  void offerOld().then(offerBack).then(placeWaiting);
   const { back, waiting, mended } = state;
   const news = [
     ...(mended ? ['The mending of your library is finished.', ...mendedLines(mended)] : []),

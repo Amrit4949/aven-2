@@ -177,7 +177,7 @@ export function Report({ report: r, close }: { report: BroughtIn; close: () => v
 }
 
 /** The report holds only ids, so the titles are asked for when it is shown. */
-function useTitles(look: Row[]): Record<string, string> {
+export function useTitles(look: { noteId: string }[]): Record<string, string> {
   const [titles, setTitles] = useState<Record<string, string>>({});
   useEffect(() => {
     let left = false;
