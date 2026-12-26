@@ -1,0 +1,25 @@
+# For one measurement of phase 10; taken out again.
+name: measure
+on:
+  push:
+    branches: [phase-10]
+    paths: ['.github/workflows/measure.yml']
+defaults:
+  run:
+    shell: bash
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: node node_modules/electron/install.js
+      - run: npm run build
+      - run: for j in 8000 3000 1000 8000 3000 1000; do echo "== journal $j"; JOURNAL=$j node test/app/driveSpeed.mjs || true; done

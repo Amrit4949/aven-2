@@ -16,15 +16,22 @@ export const watchHolds = (app) =>
     }
     const seen = { work: [], gaps: [] };
     globalThis.holds = seen;
+    // Windows counts this in steps of 16 ms.
+    const used = () => {
+      const { user, system } = process.threadCpuUsage();
+      return (user + system) / 1000;
+    };
     const timed = (owner, key, name) => {
       const old = owner[key];
       owner[key] = function clocked(...args) {
         const from = performance.now();
+        const cpu = used();
         try {
           return Reflect.apply(old, this, args);
         } finally {
           const ms = performance.now() - from;
-          if (ms >= 1) seen.work.push({ name: name(this, args), at: performance.timeOrigin + from, ms });
+          if (ms >= 1)
+            seen.work.push({ name: name(this, args), at: performance.timeOrigin + from, ms, cpu: used() - cpu });
         }
       };
     };
@@ -72,10 +79,6 @@ export const watchHolds = (app) =>
       for (const e of list.getEntries())
         seen.work.push({ name: 'clearing up memory', at: performance.timeOrigin + e.startTime, ms: e.duration });
     }).observe({ entryTypes: ['gc'] });
-    const used = () => {
-      const { user, system } = process.threadCpuUsage();
-      return (user + system) / 1000;
-    };
     let last = performance.now();
     let before = used();
     seen.ticking = setInterval(() => {
@@ -102,7 +105,7 @@ export async function holds(app, most = 6) {
         .filter((w) => w.at < at + ms && w.at + w.ms > at)
         .sort((a, b) => b.ms - a.ms)
         .slice(0, 5);
-      return { ms: Math.round(ms), computing: Math.round(computing), still: stoodStill(at, at + ms), work: inside.map((w) => `${w.name} ${Math.round(w.ms)}`) }; // prettier-ignore
+      return { ms: Math.round(ms), computing: Math.round(computing), still: stoodStill(at, at + ms), work: inside.map((w) => `${w.name} ${Math.round(w.ms)}${w.cpu >= 10 ? ` (${Math.round(w.cpu)} computing)` : ''}`) }; // prettier-ignore
     });
 }
 
