@@ -63,7 +63,7 @@ try {
   doing = 'making the library as the version before left it';
   const db = new DatabaseSync(library);
   db.exec(`DROP INDEX files_to_read; ALTER TABLE files DROP COLUMN readAt; ALTER TABLE files DROP COLUMN tries;
-    ALTER TABLE files DROP COLUMN fixedAt; PRAGMA user_version = 3;`);
+    ALTER TABLE files DROP COLUMN fixedAt; DROP TABLE IF EXISTS copied; PRAGMA user_version = 3;`);
   db.close();
   const before = { notes: notes(), versions: versions(), words: JSON.stringify(oldWords()) };
   const found = rows('SELECT noteId, title, body, extra FROM find ORDER BY noteId');

@@ -72,7 +72,11 @@ Phase 10, steps 6 to 9: choosing the folder, what Aven says of the copy, bringin
 
 **Not proven.** The real Drive for Desktop: files that are only in the cloud are played by a disk that refuses. A folder on a USB stick. Nothing on the owner's computer.
 
-**The owner's real notes.** `test/app/realDrive.mjs` is ready and was named to the owner's session. On a made-up folder of 11 notes, 2 of them in the trash, with pen marks and 11 pictures, it is all good. Its result on the real ones is not known here.
+**The owner's real notes,** by the owner's session at 1eba556, numbers only. (After it came only `longJournal`, the word for a folder that is gone, and tests.)
+
+- `realDrive.mjs`, new: all good. 11 notes, 9 of them live, 11 pictures: each exact note equal in every column, each readable file with every letter, every name valid on Windows, no half file; 34 files in the copy. Copying changed no note, version, old record or row of a file, and the old folder is the same to the byte. The same after one note was renamed and one put into the trash.
+- `realSearch`, `realAnswers`, `realPaste`, `realInk`, `realTasks`: the same as on `main`, line for line but for times.
+- `realPictures.mjs` went red: it makes a library of version 3 by taking columns away, and left the new table `copied` in it, a library that cannot be. The test takes that table away too now. On made-up notes it is all good again. **A later migration needs the same there.**
 
 **Checks, with their real results.**
 
