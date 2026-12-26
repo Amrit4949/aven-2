@@ -152,7 +152,11 @@ await answer(stick);
 await button('Change').click();
 check('a folder outside of Drive is fine, and is said to stay here', await says('This folder is not in Google Drive.'));
 await until(() => waiting(profile) === 0, 60_000);
-check('the whole copy is there too', wrongIn(compare(profile, path.join(stick, 'Aven Library'))).length === 0);
+// Nothing waits any more, but the round goes on: the copy of the whole library is written last. It is done when it
+// says so.
+check('and it says when all of it is there', await says('Everything is copied.', 60_000), await group.innerText());
+numbers = compare(profile, path.join(stick, 'Aven Library'));
+check('the whole copy is there too', wrongIn(numbers).length === 0, wrongIn(numbers).join('; '));
 await answer(root);
 await button('Change').click();
 check('"Aven Library" itself: the folder it lies in is offered', await says('This is "Aven Library" itself'));
