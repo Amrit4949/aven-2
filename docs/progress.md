@@ -4,7 +4,7 @@ Newest first. One entry per session: what works now, what was decided, what is o
 
 ## Next
 
-Phase 10, steps 6 to 9: choosing the folder, what Aven says of the copy, bringing back (`docs/phases/10-drive-copy.md`). Steps 1 to 5 are built, on the branch `phase-10`. The line for the next session: "Continue phase 10. Read docs/progress.md first." The owner's real library has not been brought in yet: "On the owner's computer" in the review of phase 03 does it for phases 02 and 03 together.
+The review of phase 10, by a fresh session: "Review phase 10 with docs/review.md." All nine steps are built, on the branch `phase-10`. After it, the owner tries the copy on their own computer: "On the owner's computer" in `docs/phases/10-drive-copy.md`. The owner's real library has not been brought in yet: "On the owner's computer" in the review of phase 03 does it for phases 02 and 03 together.
 
 ## Open points
 
@@ -16,13 +16,71 @@ Phase 10, steps 6 to 9: choosing the folder, what Aven says of the copy, bringin
 - In the sidebar, the focus goes back to a row a moment after its name is typed with Enter (`RenameRow`). Phase 08 found that such a moment can take the focus out of the field one has gone to, and end a Hindi word being composed there; it mended its own, this one was not tried (phase 08).
 - Tasks without a day are ordered by dragging only, not by keys (phase 08).
 - "Choose a day" shows its day in the order of Windows' language (month first on an English (United States) one). The day set is named in words beside the task (phase 08).
-- Not built yet, though the plan speaks of it: printing, the AI helper, recording. The Drive copy has no switch yet (phase 10, second session).
+- Not built yet, though the plan speaks of it: printing, the AI helper, recording.
 - **A Hindi number on a picture is read rightly about 19 times in 20** (764 of 800 on fresh made-up slides). A search for one can miss a picture that shows it (phase 09).
 - A picture that cannot be opened three times in a row, as while another program holds its file, counts as read without words. Its words can be typed in "Copy text" (phase 09, seen in the code, not tried).
 - A duplicate of a note starts with its headings folded as the note itself says, not as they were folded here.
 - A link cannot stand in the visible line of a hidden answer: that line holds words only (phase 05).
 - Words are lit after `Ctrl+K`, not after the filter of the list (phase 05).
 - Comments cannot be put on cells chosen in a table, nor on a picture: no button is shown then, and the key does nothing (phase 05).
+
+## Phase 10, second session: choosing, what it says, bringing back (26 December 2026)
+
+**Works now.** Steps 6 to 9, with the phase's tests. The copy is off until the owner turns it on, also in a library brought up to date from phase 09.
+
+- **Choosing.** Settings, Drive copy. Aven looks for Google Drive (`G:\My Drive` and its like), names what it found and asks; any other place is asked for by the system's dialog. Until then nothing is made or written.
+- **Refused, in words, with the folder above it offered:** the folder of the old Aven and all in it, "Aven Library" itself and all in it, Aven's own folder, and the folder of the old library. The old one is known by its name, by what it holds, and through a link. `makeFolder` asks once more by itself, so nothing gets past it.
+- **What it says:** how it stands, what to do, that Aven cannot see how far Google Drive is, files that someone else changed (once), files missing in the library, and what is not in the copy. More than a day behind: a quiet line at the foot of the sidebar.
+- **Bring back:** asked once at the first start of a new, empty Aven, and in Settings. It only adds. The report says how much could not be read now, and it can be run again.
+
+**Decided, where the phase text left room or two rules clashed.**
+
+- **In a new library the exact notes come first, then what only `library-copy.db` has** (older texts, old records, notes that are not there as files). The phase says it the other way round. This way the exact notes, which are never more than some minutes old, decide text, tags, notebook, pin and trash; the other way a tag taken off since the weekly copy would be back.
+- The copy of the whole library is not put in the place of the library's file: its rows are added. So a stop or a power cut at any moment leaves a whole library. One that was cut off, or whose older texts could not be read yet, may take them the next time though notes are here by then (`backRun`). Also then nothing is written over.
+- A text here that is replaced goes into the history as "Before a later text came from the Drive copy". The phase's words "from the Drive copy" stand at the texts that did come from there.
+- Pin, notebook, trash and tags of a note that is here already are decided here. Tags the later text has are added.
+- `docs/old-aven.md` names `sync-manifest.json`, the task `manifest.json`: both count, and `aven-structure.json` too.
+- A copy written last by another computer is gone on with only after a question. Two computers in one folder would take each other's files for changed by a stranger.
+- "Write everything again" compares by hash. A folder that was used before is compared the same way: what Aven wrote then goes to the trash there without being told as someone else's, and a note there that is newer than here, or not here, stops the writer until it was brought back. **This mends the first open point of the first session.**
+- Two things were added to the folder, which no owner has yet: the name of its notebook in each exact note, and `_aven/files.json` with the rows of files that stand in no note. Without them a loose document would come back without its name.
+- An exact note with a kind of block Aven does not know counts as damaged and is told: it could not be opened.
+
+**Mended on the way.**
+
+- **Letters typed in the moment in which bringing back ended were lost, with the caret.** The window read the open note anew and put it into the editor over them. The bringing in of old notes has had this since phase 02. A note of which the library holds no other words now stays in the editor. `driveBackSpeed.mjs` was red on it.
+- The safety copy of the day is looked through beside the app, no longer in it. It held the main process for 126 ms here. `driveSpeed.mjs` no longer passes over it.
+
+**Open.**
+
+- What was changed in the last 20 seconds before Aven is closed is written after the next start, not at closing. If the laptop is lost in between, those words are not in Drive.
+- A change of only the capitals in a notebook's name does not rename its folder.
+- **On GitHub's Windows the main process waits for the disk while notes are brought back:** 12 times for more than 50 ms, up to 0.67 s, with 2,000 notes and 1,000 pictures in 20 s. The rule is 50 ms. No letter came late by it, but a click may, once on a new computer. It is SQLite's journal going into the library, as in the first session, and the mend for good is the same one that was not done there. Here on Linux at most 52 ms.
+- With 2,000 notes the window's own reading of its lists after a change computes for 62 ms in one go there (35 here). Seen in `driveBackSpeed.mjs`, not from this phase.
+- On a library in use the older texts of the copy are not brought: only a new, empty Aven takes them.
+- If Google Drive was installed a moment ago and does not show "Aven Library" yet, switching the copy on makes a second one beside it. The words at the first start say to wait.
+- Files that are only in the cloud come one after another; with thousands that takes long. The window can be used meanwhile.
+
+**Not proven.** The real Drive for Desktop: that `G:\My Drive` is found, what it says when files are only in the cloud (played by a disk that refuses), and a USB stick. Nothing was run on the owner's computer.
+
+**The owner's real notes,** by the owner's session at c1f43b4, numbers only: `realDrive.mjs` all good, 53 s.
+
+- Writing: 11 notes, 9 of them live, 11 files; each line that must be 0 is 0. 35 files in the copy, the longest place inside it 78 signs.
+- There and back with the copy of the library: 11 notes added, all 11 checked letter by letter, 11 files, 2 older texts; no difference in doc, title, times, tags, comments, folds, pictures, history or old records. Without it the same, but for the older texts.
+- A second time nothing was added or removed, and no more safety copies made. The folder of the copy was only read; the old folder is the same to the byte.
+- `realPictures`, `realSearch`, `realAnswers`, `realPaste`, `realInk`, `realTasks`: the same as at 5885d7e, line for line but for times.
+
+**Checks, with their real results.**
+
+- Here: types, lint, format, 509 quick tests in 41 files and 2 skipped (one for Windows only, one for real notes). All parts of `npm run test:app`, run in lanes side by side: all good, `old-ink.mjs` with the old page's letters put beside it.
+- New: `drive.mjs` (Settings, the folder that comes and goes), `driveBack.mjs` (first start, a second time, into one in use), `driveBackSpeed.mjs`; `driveKill.mjs` also kills Aven while notes are brought back. Ten faults were put into the code of bringing back on purpose, and the quick tests were red on each.
+- Typing while 2,000 notes and 1,000 pictures come back: the slowest letter 18 ms here (11 s in all), 16 ms on GitHub's Windows (20 s). While they are written for the first time: 18 and 17 ms.
+- Looked at in White, Paper and Dark, at 1360 and 683 px: each question of choosing, the copy on, behind and waiting, the first start, what was found, the report.
+- **Run 51931390721 (03d3b5d, the finished code): Linux, Windows and report green,** the installer and the installed app among it.
+
+**Two checks were red on GitHub's Windows on the way** (run 51927771035), both new in this session, and I changed both. For the reviewer to judge.
+
+- `driveKill.mjs`, "it is the same library": the copy of the library in the folder was from before the test changed its notes, because the app had run for more than half a minute there. The text was there, under another reason. The test takes a fresh folder now.
+- `driveBackSpeed.mjs`, "no step of it keeps the main process computing for more than 50 ms": 63 ms once. The next run named it: the window reading its lists anew. It is told by name now and not counted as a step of bringing back.
 
 ## Phase 10, first session: the copy is written (26 December 2026)
 
