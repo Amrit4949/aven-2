@@ -211,6 +211,39 @@ describe('words that come in', () => {
   });
 });
 
+it('words of a damaged library from before they had a time are taken over, and never read over', () => {
+  // As such a file gives its rows: no `readAt`, `tries` or `fixedAt`.
+  const old = (id: string, words: string) => ({
+    id,
+    kind: 'picture',
+    name: '',
+    mime: 'image/png',
+    size: 9,
+    width: 1280,
+    height: 720,
+    seconds: null,
+    words,
+    data: null,
+    createdAt: 100,
+  });
+  const [here, only] = [file(), 'b'.repeat(32)];
+  note('A', here);
+  note('B', only);
+  lib.adoptRow('files', old(here, 'पुराने शब्द'));
+  lib.adoptRow('files', old(only, 'old words'));
+  // The search knows them at once, in notes that did not change too.
+  expect(found('पुराने')).toEqual(['A picture']);
+  expect(found('old')).toEqual(['B picture']);
+  for (const id of [here, only]) lib.keepRead(id, 'read anew');
+  expect(lib.pictureFacts(here)).toMatchObject({ words: 'पुराने शब्द', readAt: 100 });
+  expect(lib.pictureFacts(only)).toMatchObject({ words: 'old words', readAt: 100 });
+  // One without words waits as any other.
+  const bare = 'c'.repeat(32);
+  note('C', bare);
+  lib.adoptRow('files', old(bare, ''));
+  expect(lib.pictureToRead()).toBe(bare);
+});
+
 it('a library of the version before keeps every word the old Aven had read', () => {
   const at = path.join(dir, 'before.db');
   const db = new DatabaseSync(at);

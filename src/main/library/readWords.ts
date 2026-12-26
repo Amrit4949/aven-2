@@ -4,6 +4,7 @@
 
 import type { PictureCounts } from '../../shared/ocr/words';
 import type { Row } from './base';
+import type { Adopted } from './places';
 import { Todos } from './todos';
 
 export interface PictureFacts {
@@ -91,6 +92,38 @@ export class ReadWords extends Todos {
       );
       if (done.changes) this.reword(id);
     });
+  }
+
+  /** A picture's row from another file of this library, a damaged one or a copy, brings its words along. */
+  override adoptRow(table: Adopted, row: Row): void {
+    if (table !== 'files') return super.adoptRow(table, row);
+    // From before words had a time. They were read by the old Aven, and none of them may be read over.
+    const came = row.words && typeof row.readAt !== 'number' ? { ...row, readAt: row.createdAt ?? 0 } : row;
+    const id = String(row.id);
+    const words = () => this.one<{ words: string }>('SELECT words FROM files WHERE id = ?', id)?.words ?? '';
+    this.tx(() => {
+      const before = words();
+      super.adoptRow(table, came);
+      this.adoptWords(came);
+      // Also in notes that did not change, which nothing else tells the search of.
+      if (words() !== before) this.reword(id);
+    });
+  }
+
+  /** Words typed in the other file are taken where none were typed here since; words read there, where there are
+      none here. */
+  private adoptWords({ id = null, words = null, readAt = null, fixedAt = null }: Row): void {
+    if (typeof words !== 'string' || typeof readAt !== 'number') return;
+    const where =
+      typeof fixedAt === 'number' ? '(fixedAt IS NULL OR fixedAt < ?)' : "fixedAt IS NULL AND words = '' AND ? IS NULL";
+    this.run(
+      `UPDATE files SET words = ?, readAt = ?, fixedAt = ? WHERE id = ? AND ${where}`,
+      words,
+      readAt,
+      fixedAt,
+      id,
+      fixedAt,
+    );
   }
 
   pictureCounts(): PictureCounts {
