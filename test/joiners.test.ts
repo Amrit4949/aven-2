@@ -94,6 +94,12 @@ describe('in the library', () => {
     expect(titles(PLAIN)).toContain('slide');
   });
 
+  it('after a figure too, where the index and the marks once did not agree', () => {
+    lib.createNote({ title: 'a', doc: doc(`भाग 2${ZWNJ}षेत्र और`) });
+    expect(marks(`2षे`)).toEqual([`भाग ⟨2${ZWNJ}षेत्र⟩ और`]);
+    expect(marks('षेत्र')).toEqual([`भाग ⟨2${ZWNJ}षेत्र⟩ और`]);
+  });
+
   it('no note loses a joiner by it', () => {
     const { id } = lib.createNote({ title: WITH, doc: doc(`${WITH} और ${APART}`) });
     lib.list({ query: PLAIN });

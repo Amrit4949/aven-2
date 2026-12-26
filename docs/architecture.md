@@ -28,7 +28,7 @@ The window shows and edits. It has no Node, no network and no file access; a str
 | `src/shared/files.ts` | Limits, which names are programs, the words of a web picture that did not come |
 | `src/main/` | `main.ts` start, `window.ts` the window and how it closes, `doors.ts` the two doors, checked |
 | `src/main/library/` | `schema.ts` tables, `base.ts` database, `places.ts` spaces, notebooks, tags, tasks, settings, `notes.ts` notes, versions, files, `lists.ts` the lists, the search with what each note was found by, saved searches, `order.ts` tags on many notes, renamed and taken off, a second copy, `links.ts` what links can point at, their names, rows by id and what points here, `todos.ts` the to-dos of all notes (kept in memory by note and `rev`) and the ticking of one, `readWords.ts` the words in pictures: which wait, what was read, what the owner made of it, `comments.ts` remarks on words, `attach.ts` files written beside the database and pictures put into a note that is not open, `ink.ts` old records and the pen marks made from them, `library.ts` the `Library` itself, with all that takes in old notes, `search.ts` "which notes" as SQL, `safety.ts` safety copies, `trouble.ts` why something failed, `recover.ts` mending, `lend.ts` a list of tables for a file that lost its own, `whole.ts` files written whole or not at all |
-| `src/main/ocr/` | Reading the words in pictures. `reading.ts` which picture and when, `computer.ts` the computer's side (idle, battery, making a huge picture smaller in a hidden window, starting the process), `reader.ts` the process that reads, `worker.cjs` its reading thread; both shut off from the network. `scripts/build.mjs` puts them, tesseract.js, its core and the two languages into `dist/ocr`, which stays outside `app.asar` |
+| `src/main/ocr/` | Reading the words in pictures. `reading.ts` which picture and when, `computer.ts` the computer's side (idle, battery, making a huge picture smaller in a hidden window, starting the process), `reader.ts` the process that reads, `worker.cjs` its reading thread; both shut off from the network. A picture with Hindi on it is read a second time in Hindi alone, for its numbers only (`src/shared/ocr/numerals.ts`). `scripts/build.mjs` puts them, tesseract.js, its core and the two languages into `dist/ocr`, which stays outside `app.asar` |
 | `src/main/keeper/` | `keeper.ts` opens and checks the library, copies, mending, looking into a copy; `rescue.ts` words kept aside at closing |
 | `src/main/files/` | `files.ts` keeping, opening and saving files, the clipboard, getting a web picture; `web.ts` the fetch itself, `sniff.ts` a picture by its first bytes, `names.ts` safe names. Large files are read and written in parts, first into `Library/files/parts`, which is cleared at each start |
 | `src/main/old/` | The old Aven's notes. `old.ts` answers the door; `profile.ts` (the old folder), `drive.ts`, `bundle.ts` read, all into the shape of `types.ts`; `turn.ts` one note, `files.ts` what stands beside it, `bring.ts` the run, `numbers.ts` its report; `ink.ts` places old pen marks, `oldPage.ts` opens the hidden page for it |
@@ -49,7 +49,7 @@ The window shows and edits. It has no Node, no network and no file access; a str
 | `src/app/shell/` | `Sidebar.tsx`, `SideRow.tsx` a row and its renaming, `placeMenu.tsx` what a right press offers, `sideDrag.ts`, `sections.ts` |
 | `src/app/ui/` | Shared parts: `Menu.tsx` (with a field that filters), `pickers.tsx` (notebook, tag), `drag.ts`, `controls.tsx` (Button, IconButton, Segmented, Switch, Tick, Stepper, Dialog, Kbd), `layers.tsx` (Popover, useMenu, useLayer), `onlyWindowLeft.ts` for a field that keeps its words when it is left, `hindiFields.ts` Hindi before other letters in every field, `icons.ts`, `Tips.tsx` |
 | `mockups/` | Screens drawn with the real parts, not connected yet |
-| `test/` | `*.test.ts` quick tests, `fixtures/` made-up notes, `app/` tests that use the real app; `hand.mjs` moves the real mouse, `keyboard.mjs` presses the keys of Windows itself, `penFrames.mjs` measures the frames that show a line being drawn, `pasteWords.mjs` holds the words around what is pasted, `moreTools.mjs` presses what is under More, `realInk.mjs` and `realAnswers.mjs` need `REAL_NOTES` |
+| `test/` | `*.test.ts` quick tests, `fixtures/` made-up notes, `app/` tests that use the real app; `hand.mjs` moves the real mouse, `keyboard.mjs` presses the keys of Windows itself, `penFrames.mjs` measures the frames that show a line being drawn, `pasteWords.mjs` holds the words around what is pasted, `holds.mjs` tells by name what held up the main process, `moreTools.mjs` presses what is under More, `realInk.mjs` and `realAnswers.mjs` need `REAL_NOTES` |
 
 ## The tables
 
@@ -64,7 +64,7 @@ The window shows and edits. It has no Node, no network and no file access; a str
 | `settings` | `key` to JSON |
 | `legacy` | Every record of the old app, exactly as it was. The first under its id, each later one under `id@time`. `newId` is what it became here (null: left out, or a file that is missing), `rev` that of the new note at that moment. Kinds: `note`, `file` (pictures, recordings, documents, drawings), `pageInk` and `revisions` (by the id of the note), `notebook`, `space`, `task`, `search`, `scratchpad`, `meta` |
 | `outbox` | What the Drive copy still has to write |
-| `find` | Search words (FTS5), all in NFC and without `char(2)` and `char(3)`: title, body, extra (the first line the tags, then the words in pictures). Made from the notes |
+| `find` | Search words (FTS5), to be compared and never shown: all in NFC, without `char(2)` and `char(3)`, and without the joiners in Hindi words (`toCompare` in `found.ts`; typed words lose theirs in `parse.ts`). What is shown of a found note comes from the note itself: title, body, extra (the first line the tags, then the words in pictures). Made from the notes |
 
 `has` is a list of words with spaces around each: ` picture hl:green open-todo `. Search uses it for `has:` and `hl:`.
 
@@ -98,7 +98,7 @@ Rules that keep this safe:
 
 **A new block or mark.** Its schema in `src/editor/schema/`, its look in `note.css` for all three themes, its case in `readFacts`, in the Markdown writer (phase 10), and a line in `docs/note-format.md`.
 
-**A slow job** (reading pictures, copying, importing). In a `utilityProcess` (as `src/main/ocr/`), or in small steps with `setImmediate` between them. The main process answers the window; it must never be busy for more than 50 ms.
+**A slow job** (reading pictures, copying, importing). In a `utilityProcess` (as `src/main/ocr/`), or in small steps with `setImmediate` between them. The main process answers the window; it must never be busy for more than 50 ms. Every write waits until it lies on the disk, on GitHub's Windows for up to 0.2 s: what a slow job writes by itself, and can work out again, goes through `lightTx`, which does not wait. Never a word that someone wrote.
 
 ## Settings kept in the library
 

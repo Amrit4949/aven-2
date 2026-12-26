@@ -144,6 +144,41 @@ const kit = await withAven(async ({ kit, handle, line, press }) => {
   kit.check('the same in a task typed over', (await edit.inputValue()) === 'राज्यराज्यसंविधान', await edit.inputValue());
   await press(['enter']);
   kit.check('and Enter keeps it whole', await until(() => tasks().startsWith('राज्यराज्यसंविधान')), tasks());
+  // The words of a picture, and the search box. The picture is an empty one that came with its words.
+  const picture = await page.evaluate(async () => {
+    const canvas = new OffscreenCanvas(300, 200);
+    canvas.getContext('2d').fillRect(0, 0, 300, 200);
+    const bytes = new Uint8Array(await (await canvas.convertToBlob({ type: 'image/png' })).arrayBuffer());
+    const info = { kind: 'picture', mime: 'image/png', width: 300, height: 200, words: 'संविधान' };
+    return (await window.aven.call('addFile', [bytes, info])).id;
+  });
+  const words = () => kit.one('SELECT words FROM files WHERE id = ?', picture).words;
+  await kit.fresh('Picture', [{ type: 'paragraph', content: [{ type: 'picture', attrs: { id: picture } }] }]);
+  await page.locator('.note .pic img').first().click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Copy text' }).click();
+  const box = page.getByRole('dialog', { name: 'Words in this picture' });
+  const field = box.locator('textarea');
+  await field.waitFor();
+  await atStart(field);
+  await press('jepd/');
+  kit.check('the same in the words of a picture', (await field.inputValue()) === 'राज्यसंविधान', await field.inputValue()); // prettier-ignore
+  await press(['back']);
+  await press('/');
+  await press(['enter']);
+  await box.getByRole('button', { name: 'Done' }).click();
+  kit.check('and they are kept as typed', await until(() => words() === 'राज्य\nसंविधान'), words());
+  await page.keyboard.press('Control+k');
+  const search = page.locator('.palette input');
+  await search.waitFor();
+  await press('jepd/');
+  const marked = () => page.locator('.palette-row', { hasText: 'Picture' }).first().locator('mark.found').allTextContents(); // prettier-ignore
+  kit.check('the same in the search box', (await search.inputValue()) === 'राज्य', await search.inputValue());
+  kit.check('and it finds the picture by it', await until(async () => (await marked()).join() === 'राज्य'));
+  await search.fill('संविधान');
+  await atStart(search);
+  await press('jepd/');
+  kit.check('also typed before other words there', (await search.inputValue()) === 'राज्यसंविधान', await search.inputValue()); // prettier-ignore
+  await page.keyboard.press('Escape');
   if (!seen[0].includes('र')) say((await kit.page.evaluate(() => window.heard)).join(' | '));
 });
 

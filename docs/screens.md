@@ -83,7 +83,7 @@ A list made by a search ("Show all in the list", or a saved search) marks the fo
 
 ## Search (`Ctrl+K`)
 
-One field. Empty: opened last, the last eight searches ("Forget these" forgets them), and actions. Typed: notes, notebooks, actions, and a last row "Show all 34 in the list" (`Ctrl+Enter`) beside "Save this search". Arrows choose, Enter opens. A note shows the words round the found one with the word marked; a small sign says when it was found in a picture or a tag. In the note that opens, the words and phrases typed are lit and the first is scrolled to, until something is written or Escape is pressed. Below: the special words; a press puts one into the field. While `#`, `tag:`, `in:` or `has:` is typed, what fits is offered first. A special word the search does not know is named in a line: it is looked for as written, and left out if nothing would be found with it.
+One field. Empty: opened last, the last eight searches ("Forget these" forgets them), and actions. Typed: notes, notebooks, actions, and a last row "Show all 34 in the list" (`Ctrl+Enter`) beside "Save this search". Arrows choose, Enter opens. A note shows the words round the found one with the word marked; a small sign says when it was found in a picture or a tag. A Hindi word is the same with the joiners some keyboards put into it and without. In the note that opens, the words and phrases typed are lit and the first is scrolled to, until something is written or Escape is pressed. Below: the special words; a press puts one into the field. While `#`, `tag:`, `in:` or `has:` is typed, what fits is offered first. A special word the search does not know is named in a line: it is looked for as written, and left out if nothing would be found with it.
 
 ## Home
 

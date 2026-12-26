@@ -69,6 +69,8 @@ Each of these cost time once. Read the part that belongs to your phase.
 - A reader that cannot start never says so: `createWorker` neither ends nor fails. Give it a time, and count nothing against a picture until it has started.
 - `nativeImage` works in the main process and nowhere lighter: a `utilityProcess` has none. Making a picture of 27 million dots smaller held the main process for 0.6 s, and 60 million for 0.9 s. A hidden window does it instead.
 - electron-builder takes `dist/ocr/node_modules` along although `!node_modules/**` is said, and leaves out its type files. Everything the reader loads must be in `dist/ocr`: in the project it would be found in `node_modules` and hide that.
+- What held the main process on Windows while slides were read was neither the reader nor its start: it was `COMMIT`, waiting for the disk (0 ms of computing in 230). Do not guess: `watchHolds` and `tellHolds` (`test/app/holds.mjs`) name the work.
+- The reader is as sure of a wrong Hindi number ("3" for "३", "oly" for "०७") as of any word, so its sureness tells nothing. Read in Hindi alone it knows them, but there "vs" is "४५" and "go" is "६०": letters that may be a word are never replaced.
 - GitHub's machines stand untouched, so whatever waits for an idle computer starts in the middle of a test. `startApp` says somebody is there.
 
 ## The pen and the drawing box (phase 07)
@@ -127,6 +129,7 @@ Each of these cost time once. Read the part that belongs to your phase.
 - A change of the page can be made in `compositionstart`: the browser writes the word after it. It then needs a place of its own there, or it writes the first sign twice: `setStoredMarks` makes one.
 - A piece of a link that ends at the caret: the browser writes behind the link, not in it.
 - Compare text after `normalize('NFC')`. Letters are not the same as code units: cut words with `Intl.Segmenter`, not with `slice`.
+- A joiner (U+200D, U+200C) inside a Hindi word ends the word for FTS5. Both sides are compared without them (`joiners.ts`); a joiner after a figure counts too, one inside an emoji does not. A test of search that compares with a library that never had joiners finds such faults at once.
 - `\b` and `\w` in patterns know only English. Use `[\p{L}\p{M}\p{N}]` with `u`.
 
 ## GitHub and cloud sessions

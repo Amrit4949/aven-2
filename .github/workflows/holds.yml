@@ -27,12 +27,7 @@ jobs:
       - run: npm ci
       - run: node node_modules/electron/install.js
       - run: node scripts/build.mjs
-      - run: |
-          export AVEN_DISK_LOG="$RUNNER_TEMP/disk.txt"
-          cat > beside.mjs <<'EOF'
-          import { fork, spawnSync } from 'node:child_process';
-          const disk = fork('test/app/plainDisk.mjs');
-          for (let i = 0; i < 8; i += 1) spawnSync(process.execPath, ['test/app/readSpeed.mjs'], { stdio: 'inherit' });
-          disk.send('end');
-          EOF
-          node beside.mjs
+      - run: node test/app/keyboard.mjs
+      - run: node test/app/numerals.mjs
+      - run: node test/app/slides.mjs
+      - run: node test/app/readSpeed.mjs
