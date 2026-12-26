@@ -50,9 +50,10 @@ export class ReadWords extends Todos {
     };
   }
 
-  /** What the reader found. Words that are there already stay: a picture that counts as read is not written. */
+  /** What the reader found. Words that are there already stay: a picture that counts as read is not written. Lost in
+      a power cut, it is read again. */
   keepRead(id: string, words: string): void {
-    this.tx(() => {
+    this.lightTx(() => {
       const done = this.run(
         'UPDATE files SET words = ?, readAt = ? WHERE id = ? AND readAt IS NULL',
         words,
@@ -65,7 +66,7 @@ export class ReadWords extends Todos {
 
   /** A picture that could not be read. After the third time it is given up, with no words. */
   readFailed(id: string): void {
-    this.tx(() => {
+    this.lightTx(() => {
       this.run(
         `UPDATE files SET tries = tries + 1, readAt = CASE WHEN tries + 1 >= ${TRIES} THEN ? END
          WHERE id = ? AND readAt IS NULL`,

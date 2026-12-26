@@ -3,7 +3,7 @@
    them is printed. */
 import { clean, scratch, startApp, until } from './app.mjs';
 import { ask } from './library.mjs';
-import { holds, tellHolds, watchHolds } from './holds.mjs';
+import { holds, longest, tellHolds, watchHolds } from './holds.mjs';
 import { slide, SLIDES } from './slideKit.mjs';
 
 let bad = 0;
@@ -88,6 +88,7 @@ while (read() < 50 && Date.now() - began < 240_000) {
 const seconds = Math.round((Date.now() - began) / 1000);
 const held = await holds(app);
 const busiest = held[0]?.ms ?? 0;
+const keeping = await longest(app, 'COMMIT of words read');
 await page.waitForTimeout(300);
 const letters = (await page.evaluate(() => window.took)).map(Math.round).sort((a, b) => b - a);
 check('all 50 are read while one types', read() === 50, `${read()} read`);
@@ -96,6 +97,8 @@ process.stdout.write(
     `busy for ${busiest} ms at most (the test's own look at memory: ${look} ms); the reader held ${Math.round(memory / 1024)} MB at most\n`,
 );
 tellHolds(held);
+/* What still holds it is a letter typed being saved, which waits for the disk as every save of a note must. */
+check('keeping what was read never waits for the disk', keeping <= 50, `${keeping} ms`);
 check('no typed letter is later than 50 ms', letters.length > 0 && letters[0] <= 50, `${letters[0]} ms`);
 await page.waitForTimeout(1000);
 await until(async () => (await page.locator('.save-state').textContent()) === 'All changes saved');

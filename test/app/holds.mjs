@@ -30,7 +30,14 @@ export const watchHolds = (app) =>
     };
     const { DatabaseSync, StatementSync } = process.getBuiltinModule('node:sqlite');
     const short = (sql) => String(sql).replace(/\s+/g, ' ').trim().slice(0, 60);
-    timed(DatabaseSync.prototype, 'exec', (_db, [sql]) => short(sql));
+    // Words read are written without waiting for the disk (`lightTx`); every other write waits.
+    let light = false;
+    timed(DatabaseSync.prototype, 'exec', (_db, [sql]) => (light && sql === 'COMMIT' ? 'COMMIT of words read' : short(sql))); // prettier-ignore
+    const exec = DatabaseSync.prototype.exec;
+    DatabaseSync.prototype.exec = function noted(sql) {
+      if (sql.startsWith('PRAGMA synchronous')) light = sql.endsWith('NORMAL');
+      return Reflect.apply(exec, this, [sql]);
+    };
     timed(DatabaseSync.prototype, 'prepare', (_db, [sql]) => `preparing ${short(sql)}`);
     for (const key of ['run', 'get', 'all']) timed(StatementSync.prototype, key, (made) => short(made.sourceSQL));
     const fs = process.getBuiltinModule('node:fs');
@@ -98,6 +105,13 @@ export async function holds(app, most = 6) {
       return { ms: Math.round(ms), computing: Math.round(computing), still: stoodStill(at, at + ms), work: inside.map((w) => `${w.name} ${Math.round(w.ms)}`) }; // prettier-ignore
     });
 }
+
+/** The longest that one kind of work took since it was last asked to watch, in ms. */
+export const longest = (app, name) =>
+  app.evaluate(
+    (_e, sought) => Math.round(Math.max(0, ...globalThis.holds.work.filter((w) => w.name === sought).map((w) => w.ms))),
+    name,
+  );
 
 export const tellHolds = (list) => {
   for (const h of list)

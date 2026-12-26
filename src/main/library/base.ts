@@ -96,6 +96,19 @@ export class Base {
     }
   }
 
+  /** Like `tx`, for what can be worked out again: it is not waited for until it lies on the disk. On a slow disk that
+      wait held the whole app for up to 0.2 s, typed letters with it. It is whole or not there at all, as ever, but a
+      power cut in the next moment may take it back. Never for a word that someone wrote. */
+  protected lightTx<T>(work: () => T): T {
+    if (this.inTx) return work();
+    this.db.exec('PRAGMA synchronous = NORMAL');
+    try {
+      return this.tx(work);
+    } finally {
+      this.db.exec('PRAGMA synchronous = FULL');
+    }
+  }
+
   /** Whether the database file is whole, as far as a quick look can tell. */
   sound(): boolean {
     try {

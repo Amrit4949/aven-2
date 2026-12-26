@@ -141,6 +141,30 @@ describe('words that come in', () => {
     expect(lib.pictureToRead()).toBeNull();
   });
 
+  it('are not waited for until they lie on the disk; words the owner types, and notes, are', () => {
+    // As the library stands when each write ends: 1 does not wait for the disk, 2 does.
+    const waits: number[] = [];
+    const exec = lib.db.exec.bind(lib.db);
+    const now = () => (lib.db.prepare('PRAGMA synchronous').get() as { synchronous: number }).synchronous;
+    lib.db.exec = (sql) => {
+      if (sql === 'COMMIT' || sql === 'ROLLBACK') waits.push(now());
+      exec(sql);
+    };
+    const [id, other] = [file(), file()];
+    note('A', id, other);
+    waits.length = 0;
+    lib.keepRead(id, 'read');
+    lib.readFailed(other);
+    lib.savePictureWords(id, 'typed');
+    note('B', id);
+    expect(waits).toEqual([1, 1, 2, 2]);
+    // One that fails leaves nothing light behind it.
+    exec('DROP TABLE outbox');
+    expect(() => lib.keepRead(other, 'read')).toThrow();
+    expect(now()).toBe(2);
+    expect(lib.pictureFacts(other)!.words).toBe('');
+  });
+
   it('typed by the owner are kept whole, however long', () => {
     const id = file();
     note('A', id);
