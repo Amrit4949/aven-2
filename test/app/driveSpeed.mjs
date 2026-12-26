@@ -5,7 +5,7 @@ import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { clean, scratch, startApp, until } from './app.mjs';
 import { compare, switchOn, waiting, written, wrongIn } from './driveKit.mjs';
-import { holds, tellHolds, watchHolds } from './holds.mjs';
+import { holds, tellHolds, timesOf, watchHolds } from './holds.mjs';
 import { ask } from './library.mjs';
 
 let bad = 0;
@@ -60,12 +60,15 @@ while (written(profile) < 2000 && Date.now() - began < 400_000)
   }
 const seconds = Math.round((Date.now() - began) / 1000);
 const held = await holds(app);
+const often = (await holds(app, 10_000)).filter((h) => h.ms > 50).length;
+// `holds.mjs` calls every write that does not wait for the disk so: here nearly all of them are the copy's.
+const full = (await timesOf(app, 'COMMIT of words read')).filter((ms) => ms > 25);
 await page.waitForTimeout(300);
 const letters = (await page.evaluate(() => window.took)).map(Math.round).sort((a, b) => b - a);
 check('2,000 notes are written while one types', written(profile) >= 2000, `${written(profile)}`);
 process.stdout.write(
   `     ${typed} letters in ${seconds} s; the slowest ${letters.slice(0, 5).join(' ')} ms; ` +
-    `the main process was held ${held[0]?.ms ?? 0} ms at most\n`,
+    `the main process was held ${held[0]?.ms ?? 0} ms at most, ${often} times for more than 50\n`,
 );
 tellHolds(held);
 check('no typed letter is later than 50 ms', letters.length > 0 && letters[0] <= 50, `${letters[0]} ms`);
@@ -74,6 +77,8 @@ check('no typed letter is later than 50 ms', letters.length > 0 && letters[0] <=
 const own = held.filter((h) => !h.work.some((w) => w.startsWith('PRAGMA quick_check')));
 const computing = Math.max(0, ...own.map((h) => h.computing));
 check('no step of it keeps the main process computing for more than 50 ms', computing <= 50, `${computing} ms`);
+// Now and then SQLite puts its journal into the library, and that waits for the disk (`longJournal`).
+check('writing down what was copied seldom waits for the disk', full.length <= 10, `${full.length} times: ${full.join(' ')} ms`); // prettier-ignore
 check('the note that was typed in follows', await until(() => waiting(profile) === 0, 90_000), `${waiting(profile)} wait`); // prettier-ignore
 await page.waitForTimeout(1000);
 const text = ask(profile, "SELECT text FROM notes WHERE title = 'Typing'")[0].text;

@@ -101,6 +101,14 @@ export class Copied extends ReadWords {
     return id;
   }
 
+  /** While thousands of files are written down one by one, SQLite's journal may grow to 32 MB in place of 4. Each time
+      it is full it is put into the library, which waits for the disk: 20 times in a first copy of 2,000 notes, about
+      0.2 s each on a slow disk, and twice with this. Nothing is less safe by it: what is in the journal is on the disk
+      as before, and typed words wait for it as ever. */
+  longJournal(on: boolean): void {
+    this.db.exec(`PRAGMA wal_autocheckpoint = ${on ? 8000 : 1000}; PRAGMA journal_size_limit = ${4 << 20}`);
+  }
+
   // ---- what was written --------------------------------------------------------------------------
 
   copied(kind: CopiedKind, id: string): CopiedRow | null {

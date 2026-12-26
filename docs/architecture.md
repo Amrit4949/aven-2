@@ -156,7 +156,7 @@ The numbers that decide "sure" are `RULES` in `settle.ts`, with how they were fo
 - A folder of a notebook keeps the notebook's name beside it. If it changes, all notes of it are written again.
 - When a note gets another place, the notes that link to it are put into `outbox` (`tellLinked`). No note changes by that.
 
-Whatever cannot be written or read now ends with `Later`, and its row stays; a folder that is gone or a full disk ends the round with `Stop`. `test/driveKilled.test.ts` stops it before, in and after each single write; `test/app/driveKit.mjs` holds a copy against its library without any code of Aven's.
+While more than 100 notes wait, SQLite's journal may grow (`longJournal`), so that the main process seldom waits for the disk. Whatever cannot be written or read now ends with `Later`, and its row stays; a folder that is gone or a full disk ends the round with `Stop`. `test/driveKilled.test.ts` stops it before, in and after each single write; `test/app/driveKit.mjs` holds a copy against its library without any code of Aven's.
 
 ## Speed that must stay
 

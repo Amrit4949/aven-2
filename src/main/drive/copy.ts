@@ -40,6 +40,8 @@ export interface Round {
 
 const HELD = ['EBUSY', 'EPERM', 'EACCES'];
 const FULL = ['ENOSPC', 'EDQUOT'];
+/** So many notes at once are a long round. */
+const MANY = 100;
 const WEEK = 7 * 86_400_000;
 const codeOf = (e: unknown): string => String((e as { code?: unknown } | null)?.code ?? '');
 
@@ -64,6 +66,7 @@ const idName = (id: string) => (/^[0-9a-z-]{1,40}$/.test(id) ? id : hashOf(Buffe
 
 export class Copy {
   private wrote = 0;
+  private long = false;
   private missing = 0;
   private later: 'held' | 'trouble' | null = null;
   private heldInARow = 0;
@@ -97,6 +100,9 @@ export class Copy {
         if (!this.on.stopped()) this.on.failed(e);
         doing = 'trouble';
       } else doing = e.doing ?? this.later ?? 'copied';
+    } finally {
+      // Not when Aven is closing: the library may be closed already, and takes its journal in by itself.
+      if (this.long && !this.on.stopped()) this.library.longJournal(false);
     }
     return { doing, wrote: this.wrote, missing: this.missing };
   }
@@ -107,6 +113,8 @@ export class Copy {
     // All that waits now. What is typed from here on belongs to the next round.
     const started = this.on.now();
     const waiting = library.outbox().filter((r) => r.at !== started);
+    this.long = waiting.length > MANY;
+    if (this.long) library.longJournal(true);
     await this.item(async () => {
       const owner = await this.reading(() => whose(this.on.disk, this.root, library.libraryId()));
       if (owner !== 'ours') throw new Stop(owner === 'gone' ? 'waiting' : 'other');
