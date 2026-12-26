@@ -38,11 +38,22 @@ export class Copy extends Put {
         if (!this.on.stopped()) this.on.failed(e);
         doing = 'trouble';
       } else doing = e.doing ?? this.later ?? 'copied';
+      // Where there is no room the journal must not keep some for itself: the next words typed need it.
+      if (doing === 'full' && !this.on.stopped()) this.roomAgain();
     } finally {
-      // Not when Aven is closing: the library may be closed already, and takes its journal in by itself.
-      if (this.long && !this.on.stopped()) this.library.longJournal(false);
+      // Also when it was switched off in the middle: this asks nothing of the library, which may be closed already.
+      if (this.long) this.library.longJournal(false);
     }
     return { doing, wrote: this.wrote, missing: this.missing };
+  }
+
+  private roomAgain(): void {
+    if (this.long) this.library.longJournal(false);
+    try {
+      this.library.journalIn();
+    } catch (e) {
+      this.on.failed(e); // it is tried again when nobody is at the computer
+    }
   }
 
   private async all(): Promise<void> {

@@ -137,19 +137,18 @@ describe('what is written', () => {
     });
     expect(await kit.copy({ disk })).toMatchObject({ doing: 'full' });
     expect(new Set(seen)).toEqual(new Set([64000]));
-    kit.lib.journalIn();
+    // Where there is no room the journal gives back its own at once.
     expect(pages()).toBe(1000);
     // Nobody is there while the round goes on: what is in the journal goes in, and it may still grow.
     const inIt = shakyDisk((call) => {
       if (call !== 'rename') return;
       kit.lib.journalIn();
       seen.push(pages());
-      // Enough was seen, and Windows takes long for 400 files.
-      if (seen.length === 9) throw failing('ENOSPC');
     });
     seen.length = 0;
     many('M');
-    expect(await kit.copy({ disk: inIt })).toMatchObject({ doing: 'full' });
+    // It is switched off in the middle: enough was seen, and Windows takes long for 400 files.
+    await kit.copy({ disk: inIt, stopped: () => seen.length >= 9 });
     expect(new Set(seen)).toEqual(new Set([64000]));
     expect(pages()).toBe(64000);
     kit.lib.journalIn();

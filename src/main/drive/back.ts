@@ -88,6 +88,7 @@ export class BringBack {
   async run(): Promise<BroughtBack | null> {
     const { report, library, from } = this;
     const used = report.history === 'offered';
+    let full = false;
     try {
       if (used) {
         this.db = new DatabaseSync(from.db!, { readOnly: true });
@@ -105,11 +106,16 @@ export class BringBack {
       // Older texts that could not be fetched now can still come the next time.
       if (from.history !== 'unread' && library.setting(BACK_RUN)) library.saveSetting(BACK_RUN, null);
     } catch (e) {
-      if (!(e instanceof Stopped)) throw e;
+      if (!(e instanceof Stopped)) {
+        full = why(e) === 'full';
+        throw e;
+      }
       report.stopped = true;
     } finally {
       this.db?.close();
       library.longJournal(false);
+      // The room that the journal took is needed for the next words typed.
+      if (full) library.journalIn();
     }
     this.on.tell(this.total, this.total);
     report.seconds = Math.round((Date.now() - this.began) / 1000);
