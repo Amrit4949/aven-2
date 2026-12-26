@@ -4,7 +4,7 @@ Newest first. One entry per session: what works now, what was decided, what is o
 
 ## Next
 
-Phase 11, the helper: "Do phase 11. Read `docs/phases/11-ai-helper.md`." Phase 10 is being reviewed: it is **not in `main` yet**, its last Windows run is still going. The owner tries the copy on their own computer: "On the owner's computer" in the review of phase 10. The owner's real library has not been brought in yet; that list begins with it.
+Phase 11, the helper: "Do phase 11. Read `docs/phases/11-ai-helper.md`." Phase 10 is reviewed and in `main`. The owner tries the copy on their own computer: "On the owner's computer" in the review of phase 10. The owner's real library has not been brought in yet; that list begins with it.
 
 ## Open points
 
@@ -26,8 +26,6 @@ Phase 11, the helper: "Do phase 11. Read `docs/phases/11-ai-helper.md`." Phase 1
 
 ## Review of phase 10 (26 December 2026)
 
-**A draft: the last Windows run is not over. What it still has to show is marked "to come".**
-
 **It holds, after the mends below.** Both sessions were gone through: the code read line by line, each line of "Done when" seen to work, and tried to break with odd titles (300 letters, emoji, `CON`, signs turned round, two that differ only in a joiner), two quick presses, Escape at once, the folder gone while it writes, and a full disk while notes come back.
 
 **Mended, those that could hide or lose words first.** Each has a check that is red on the code before.
@@ -42,13 +40,23 @@ Phase 11, the helper: "Do phase 11. Read `docs/phases/11-ai-helper.md`." Phase 1
 - Every look for Google Drive could leave one more thread hanging at a drive that does not answer; four of them, and Aven reads no file any more. All looks share one now.
 - A text that is in the history already was told as "older" each time, if another version of the packing had written it.
 
-**The main process waiting for the disk (against the rule of 50 ms): what it was, and what became of it.** Measured on three of GitHub's Windows machines, with made-up rows.
+**The main process waiting for the disk (against the rule of 50 ms): what it was, and what became of it.** Measured on three of GitHub's Windows machines, with made-up rows and a small program; what the whole app does there stands below.
 
-- *A typed note being saved.* It waits until its words lie on the disk, and with them all that the copy had written since. That was 0.1 to 0.8 s, once 1.4. With the journal synced beside the app it is about 10 ms, seldom 60. **Mended.**
+- *A typed note being saved.* It waits until its words lie on the disk, and with them all that the copy had written since. That was 0.1 to 0.8 s, once 1.4. With the journal synced beside the app it was about 10 ms there, seldom 60. **Less, not gone.**
 - *The journal going into the library.* 0.1 s for 4 MB, 0.3 to 1 s for 32 MB or more; another size only shares it out in another way. It is left to grow while one is at the computer, and goes in when nobody has touched it for 3 s, at the latest at 256 MB. **Mended**, but for someone who works on without 3 s of rest until that much is written. Closing Aven meanwhile can take a second longer.
 - A second connection that does it in another thread was measured too, and not taken: it would be a second hand on the only good copy of the notes, and SQLite had a fault of just that kind until version 3.51.3 (Aven has 3.54.1).
 
-On GitHub's Windows with the whole app: to come.
+In the whole app on GitHub's Windows, one run before and one after (03d3b5d and 081ae8a):
+
+| | before | now |
+| --- | --- | --- |
+| while 2,000 notes are written: held for more than 50 ms | 15 times, 145 ms at most | 11 times, 317 ms at most, 293 of them the whole disk stood still; the next 177 |
+| how long that took | 64 s | 116 s |
+| while they are brought back | 12 times, 668 ms at most | 2 times, 181 ms at most |
+| how long that took | 20 s | 27 s |
+| the slowest typed letter | 17 and 16 ms | 18 and 17 ms |
+
+So the rule of 50 ms is still not kept there while a large first copy is written. What is left is nearly all a typed note being saved, up to 0.13 s when the disk does not stand still. **That may stay:** the words have to lie on the disk before Aven says "saved", the window goes on meanwhile, and no letter came late. One wait of 177 ms was a row of the copy, and why is not known. The price is a slower first copy, once, in the background. Here on Linux no hold was over 50 ms while the notes were written.
 
 **The three checks that were changed.**
 
@@ -66,9 +74,10 @@ On GitHub's Windows with the whole app: to come.
 **Open.**
 
 - After a library was mended, only Settings says that the copy may hold later words, and after a day the sidebar. The report of the mending could say it at once.
-- With 2,000 notes the window's reading of its lists computes for 62 to 67 ms in one go. An index over the list would mend it, in a phase that changes the tables.
+- With 2,000 notes the window's reading of its lists computes for 62 to 78 ms in one go. An index over the list would mend it, in a phase that changes the tables.
 - What someone else had changed in the last moment before a power cut lies in the trash there, but the owner may not be told of it.
-- Also the points of the two sessions below, but for those on the journal.
+- While a large first copy is written on a slow disk, the main process still waits for more than 50 ms now and then (see above).
+- Also the other points of the two sessions below.
 
 **Not proven.** The real Drive for Desktop: that it is found, and what it says when files are only in the cloud. A USB stick. A real power cut: it is played by putting back the library as it last lay on the disk.
 
@@ -77,11 +86,18 @@ On GitHub's Windows with the whole app: to come.
 - `realDrive.mjs`: each line that must be 0 is 0, in the copy, there and back with the copy of the library and without it, and after a new title and the trash. 11 notes and 11 files came back, all 11 notes checked. A second time nothing was added or removed, and no more safety copies made. The folder of the copy was only read, and the old folder is the same to the byte.
 - `realPaste`: every block of all 9 notes as it was. `realInk`: letter by letter the same in all 11. `realAnswers`: a typed letter 37 ms at most. `realTasks`: 13 ms at most. `realSearch`: 12 ms at most. `realPictures`: 110 searches, each found its note, 6 ms at most; nothing asked of the internet.
 
-**Checks, with their real results.** To come.
+**Checks, with their real results.**
+
+- From a clean copy at 232c7b4, before any change: types, lint, format, 509 quick tests and 2 skipped, and all 44 app parts green. `hand.mjs` passes itself over here; it runs on GitHub.
+- At cdc8755, with the mends: all 44 app parts green. At 081ae8a, the finished code: the eleven parts that the last change touches, with two on a disk filled to the last byte.
+- Twelve faults were put into the code on purpose, and the quick tests were red on each; the two for typed letters were red in `old.mjs`.
+- **Run 51939186832 (081ae8a, the finished code): Linux, Windows and report green.** Windows: 524 quick tests and 3 skipped, all app parts, the installer and the installed app.
+- One run before it was red on Windows, by a new test of this review that wrote 200 notes one by one and passed its 30 s on the slow disk. The test is shorter now and asks the same.
+- Looked at in White, Paper and Dark, at 1360 and 683 px: choosing, the copy on, a changed file, the first start, what was found, the report.
 
 **On the owner's computer.** The old notes come first, then the copy.
 
-1. Open the page of the run: (to come). At the bottom, under "Artifacts", press "Aven-Setup". It is there until (to come).
+1. Open the page of the run: https://github.com/Amrit4949/aven-2/actions/runs/51939186832 (signed in to GitHub). At the bottom, under "Artifacts", press "Aven-Setup". It is there until 31 December 2026, in the afternoon.
 2. Open the zip file and start `Aven-Setup-0.1.0.exe`. If Windows warns: "More info", "Run anyway". The old Aven stays as it is.
 3. If Aven asks "Do you have a copy in Drive?", press "No, start new". There is none yet.
 4. Bring in the old notes, as the list "On the owner's computer" in the review of phase 03 says from its step 4 on.
