@@ -17,7 +17,7 @@ Phase 10: the Drive copy (`docs/phases/10-drive-copy.md`). The line for the next
 - Tasks without a day are ordered by dragging only, not by keys (phase 08).
 - "Choose a day" shows its day in the order of Windows' language (month first on an English (United States) one). The day set is named in words beside the task (phase 08).
 - Not built yet, though the plan speaks of it: printing, the Drive copy, the AI helper, recording.
-- **A Hindi number on a picture is read rightly about 19 times in 20** (763 of 800 on fresh made-up slides). A search for one can miss a picture that shows it (phase 09).
+- **A Hindi number on a picture is read rightly about 19 times in 20** (764 of 800 on fresh made-up slides). A search for one can miss a picture that shows it (phase 09).
 - A picture that cannot be opened three times in a row, as while another program holds its file, counts as read without words. Its words can be typed in "Copy text" (phase 09, seen in the code, not tried).
 - A duplicate of a note starts with its headings folded as the note itself says, not as they were folded here.
 - A link cannot stand in the visible line of a hidden answer: that line holds words only (phase 05).
@@ -37,12 +37,12 @@ Phase 10: the Drive copy (`docs/phases/10-drive-copy.md`). The line for the next
 
 **What held the main process on Windows: the disk.** `test/app/holds.mjs` times each question to the database, each file, the start of the reader, the handing over, memory being cleared, and how much of a hold was computing. In eight runs on GitHub's Windows the longest holds were 92, 165, 45, 230, 75, 33, 148 and 125 ms, and each but the 33 was one `COMMIT` waiting until the words lay on the disk, with 0 to 16 ms of computing. Starting the reader, handing it the picture and making `find` new are not among them. Words read by the machine can be read again, so keeping them does not wait any more (`lightTx`): whole or not there at all, as ever, but a power cut in the next moment may take them back. Whatever the owner types waits for the disk as before. After it, eight runs: 92, 36, 38, 35, 35, 35, 38 and 38 ms. The 92 was a typed note being saved, which must wait. No letter was later than 20 ms in any of the sixteen.
 
-**The red check: the reading was made better, and the check stays as it was.** Hindi numbers are taken for English letters or figures, and the reader is as sure of that as of any word. Read in Hindi alone it knows them (473 of 480), but English is lost. So a picture with Hindi on it and something doubtful is read a second time in Hindi alone, by the same process, and that counts only where a short word in a line of Hindi is nothing but Hindi figures there. A word of English letters is never replaced ("vs" looks like ४५, "go" like ६०), but for five that are no words, such as "oly" for ०७. (The first rule also replaced letters where the second reading was surer. On fresh slides that cost two real words, so it was taken out.) On 460 made-up slides at six sizes, 100 of them in other letters:
+**The red check: the reading was made better, and the check stays as it was.** Hindi numbers are taken for English letters or figures, and the reader is as sure of that as of any word. Read in Hindi alone it knows them (473 of 480), but English is lost. So a picture with Hindi on it and something doubtful is read a second time in Hindi alone, by the same process, and that counts only where a short word in a line of Hindi is nothing but Hindi figures there. A word of English letters is never replaced ("vs" looks like ४५, "go" like ६०), but for seven groups of small letters that are no words, such as "ol" and "oly" for ०७. (The first rule also replaced letters where the second reading was surer. On fresh slides that cost two real words, so it was taken out.) On 460 made-up slides at six sizes, 100 of them in other letters:
 
 | | before | now |
 | --- | --- | --- |
-| Hindi numbers, all 460 slides | 1,708 of 1,840 | 1,765 of 1,840 |
-| of these on 200 slides drawn after the rule was found | 743 of 800 | 763 of 800 |
+| Hindi numbers, all 460 slides | 1,708 of 1,840 | 1,766 of 1,840 |
+| of these on 200 slides drawn after the rule was found | 743 of 800 | 764 of 800 |
 | English numbers | 1,679 of 1,680 | 1,679 of 1,680 |
 | words | 8,832 of 8,840 | 8,832 of 8,840 |
 
@@ -61,7 +61,8 @@ It costs about 0.3 s more for such a picture. `slides.mjs` asks for "०७" and
 **Checks, with their real results.**
 
 - Clean copy of 2ae13cd, before any mend, Linux here, with the old Electron and the old page's letters: `npm run check` green.
-- fd43b33, the finished code, on GitHub's Windows, four parts only (run 51890018702): all good. The Hindi keyboard in the two new fields; every word and "०७" on the slides; 79 of 80 hard Hindi numbers, 80 of 80 English ones, 320 of 320 words; 585 letters typed while 50 slides were read, the slowest 17 ms, the main process held 45 ms at most.
+- fd43b33 on GitHub's Windows, four parts only (run 51890018702): all good. The Hindi keyboard in the two new fields; every word and "०७" on the slides; 79 of 80 hard Hindi numbers, 80 of 80 English ones, 320 of 320 words; 585 letters typed while 50 slides were read, the slowest 17 ms, the main process held 45 ms at most.
+- The same commit on GitHub's Linux still missed "०७", and nothing else until it was stopped: there the first reading says "ol", which the rule did not know. The slide as that machine drew it (in the log of run 51847930843) now gives every word, read here by the real reader.
 - 2,000 notes with 1,000 read pictures, Linux here: a list of 200 in 8 to 34 ms, the box's 20 in 3 to 17.
 - The whole run on Linux and Windows, with the installer, is the one started by the commit of this entry. Its result is written here when it has ended.
 

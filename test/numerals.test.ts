@@ -15,6 +15,7 @@ const both = (first: string, second: string) => withNumerals([line(first)], [lin
 
 it('a Hindi number taken for English letters, figures or a sign is put right', () => {
   expect(both('oly:84 अनुच्छेद पर', '०७:73 अनुच्छेद पर')).toBe('०७ अनुच्छेद पर');
+  expect(both('+:33 ol:67 अनुच्छेद', '०:41 ०७:77 अनुच्छेद')).toBe('+ ०७ अनुच्छेद');
   expect(both('अनुच्छेद 43 में', 'अनुच्छेद ५३ में')).toBe('अनुच्छेद ५३ में');
   expect(both('भाग 3, और', 'भाग ३, और')).toBe('भाग ३, और');
   expect(both('भाग © और', 'भाग ७ और')).toBe('भाग ७ और');
@@ -30,6 +31,7 @@ it('English numbers and words stay, in lines of Hindi too', () => {
   expect(both('भारत vs:80 चीन', 'भारत ४५:96 चीन')).toBe('भारत vs चीन');
   expect(both('कृषि go:80 G20', 'कृषि ६०:96 ६२०')).toBe('कृषि go G20');
   expect(both('भाग 3 और', 'भाग ३:59 और')).toBe('भाग 3 और');
+  expect(both('भाग OC और', 'भाग ०८ और')).toBe('भाग OC और');
   // Nothing in a line of English is doubted, whatever the second reading makes of it.
   expect(both('go to Part 3', '६० ४० (आ ३')).toBe('go to Part 3');
   // Hindi words, and numbers read as Hindi the first time, are as they were.

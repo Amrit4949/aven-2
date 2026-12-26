@@ -21,9 +21,9 @@ const SURE = 60;
 const HINDI = /[\u0904-\u0963\u0971-\u097f]/;
 const LATIN = /\p{Script=Latin}/u;
 const FIGURES = /^[०-९]+$/;
-/** What ००, ०४, ०६, ०७ and ७० turn into. None of these is a word, and no other letters are ever taken away: "go" may
-    be ६० and "vs" may be ४५, but they may also be what they are. */
-const NO_WORD = /^(?:o(?:o|g|y|ly)|wo)$/i;
+/** What ००, ०४, ०६, ०७, ०८ and ७० turn into. In small letters, as they come, none of these is a word, and no other
+    letters are ever taken away: "go" may be ६० and "vs" may be ४५, but they may also be what they are. */
+const NO_WORD = /^(?:o(?:o|g|[yY]|ly?|c)|wo)$/;
 
 /** The letters and figures of a word, without the signs before and after them. */
 function apart(text: string): [before: string, core: string, after: string] {
