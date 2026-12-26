@@ -130,6 +130,14 @@ describe('a question', () => {
     expect(ai.requests).toHaveLength(0);
   });
 
+  it('of a kind that Aven does not know is not sent', async () => {
+    await ready();
+    for (const job of ['nonsense', '__proto__', '', undefined])
+      expect(await helper.ask({ id: '1', job: job as never, text: 'W' })).toEqual({ ok: false, why: 'other' });
+    expect(await helper.ask(null as never)).toEqual({ ok: false, why: 'other' });
+    expect(ai.requests).toHaveLength(0);
+  });
+
   it('about a note goes only once the person has read what Google may do with it', async () => {
     await ready();
     for (const read of [undefined, '', 'an older wording']) {

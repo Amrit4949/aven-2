@@ -96,7 +96,9 @@ check(
 );
 check(
   'and offers nothing that would send a word',
-  (await kit.button('Explain').count()) === 0 && (await kit.box().getByLabel('Your question').count()) === 0,
+  (await kit.button('Explain').count()) === 0 &&
+    (await kit.box().getByLabel('Your question').count()) === 0 &&
+    (await kit.box().locator('.helper-sent').count()) === 0,
 );
 check(
   'the keys are not on the button that says it was read',

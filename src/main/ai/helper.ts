@@ -19,7 +19,7 @@ import { CannotRead } from '../old/types';
 import type { Secrets } from '../secrets';
 import type { Gemini, Part } from './gemini';
 import { onlyPicture } from './onlyPicture';
-import { questionFor } from './jobs';
+import { isJob, questionFor } from './jobs';
 
 /** The name of the key in `secrets`. */
 const KEY = 'gemini';
@@ -90,8 +90,9 @@ export class Helper {
 
   /** A new question ends the one before. */
   async ask(ask: AiAsk): Promise<AiAnswer> {
+    if (!isJob(ask?.job)) return { ok: false, why: 'other' };
     if (
-      typeof ask?.id !== 'string' ||
+      typeof ask.id !== 'string' ||
       !ask.id ||
       ![ask.title, ask.text, ask.question, ask.picture].every(string) ||
       (ask.text?.length ?? 0) + (ask.question?.length ?? 0) + (ask.title?.length ?? 0) > LONGEST

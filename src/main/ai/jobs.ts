@@ -38,6 +38,10 @@ const JOB: Record<Exclude<JobId, 'questions'>, string> = {
   try: 'Answer in one short line.',
 };
 
+/** Whether this is one of the jobs: the window's word for it is not taken. */
+export const isJob = (job: unknown): job is JobId =>
+  typeof job === 'string' && (job === 'questions' || Object.hasOwn(JOB, job));
+
 const COUNTS = [5, 10, 20];
 
 function questions(ask: AiAsk): { task: string; schema: object } {

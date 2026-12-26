@@ -201,10 +201,12 @@ function Open({ editor, box, title, close }: { editor: Editor; box: Box; title: 
           close={leave}
         />
       )}
-      <p className="helper-sent">
-        Sent to Google: {sent.line}
-        {asked ? ', and your question' : ''}
-      </p>
+      {read && (
+        <p className="helper-sent">
+          Sent to Google: {sent.line}
+          {asked ? ', and your question' : ''}
+        </p>
+      )}
     </div>,
     document.body,
   );
