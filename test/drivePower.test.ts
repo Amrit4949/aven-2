@@ -94,10 +94,10 @@ const later: [string, () => Promise<void>][] = [
 ];
 
 describe('the power goes after any file', () => {
+  // In two parts each, so that they do not take long one by one.
   for (const [name, prepare] of later)
-    it(
-      name,
-      async () => {
+    for (const part of [0, 1])
+      it(`${name}, ${part + 1} of 2`, async () => {
         await library();
         await prepare();
         const whole = kit.twin();
@@ -133,9 +133,7 @@ describe('the power goes after any file', () => {
           kit.close();
         }
         kit = base;
-      },
-      60_000,
-    );
+      }, 60_000);
 });
 
 it('no file gets its name before the library has it on the disk that it is coming', async () => {
