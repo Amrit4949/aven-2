@@ -80,6 +80,9 @@ export class BackDoor {
       const { look, opened } = await openCopyOf(this.disk, this.on.library(), chosen, work);
       this.opened = opened;
       return look;
+    } catch (e) {
+      await this.sweep(); // on a full disk half a file would keep the room that the notes need
+      throw e;
     } finally {
       this.busy = false;
     }

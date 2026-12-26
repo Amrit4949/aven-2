@@ -75,6 +75,9 @@ A list made by a search ("Show all in the list", or a saved search) marks the fo
 - **Bring in your old notes** (at the first start if the old library is there, later from Settings, Import and export). What was found, two switches, "Bring them in"; a bar with Stop, and it goes on when the dialog is closed; then the report: every word checked or not, what came, "Worth a look" with Open for each note, "Copy report" (numbers only). After the notes the same bar goes through their old pen marks, and the report has a line for them. A mark whose words are not certain is shown on a picture at the end of its note, and the note stands under "Worth a look". Marks that wait since an earlier version are placed at the start without a dialog; a toast says so.
 - **Safety copies** (Settings, "See copies"). Day, number of notes and size; "Copy now", "Open folder", and "Look inside": search its notes, read one, "Bring this note back".
 
+- **Drive copy** (Settings). Switched on, it says where Google Drive is and asks: make the folder there, another place, not now; without Google Drive the system's dialog comes at once. A folder that cannot be used is named in words, with the one above it offered. Of another library: "Bring it in" or another place. Written last by another computer: go on only if Aven is not used there any more. Then how it stands ("Everything is copied. 412 notes, 96 pictures, last at 14:05."), Open folder, Change, "Write everything again", and once what someone else had changed there. More than a day behind: a quiet line at the foot of the sidebar, which leads here.
+- **Bring back** (at the first start of a new, empty Aven: "Do you have a copy in Drive?"; later from Settings, Drive copy). What is in the copy and who wrote it when, a switch for the older texts where the library is new, "Bring back"; a bar with Stop, and it goes on when the dialog is closed; then the report: every word checked or not, what came, what could not be read now with "Bring back again", "Worth a look" with Open for each note, "Copy report" (numbers only).
+
 ## When something is wrong
 
 - A bar over the window says why words cannot be saved and what to do, and goes when a save works. Other trouble stands in it until closed.
@@ -106,7 +109,7 @@ In a note, with words chosen: ⋯ in the bar over them, Make a task.
 | Appearance | theme, app text size | starter |
 | Writing | usual size, width, paper, font of new notes; smart lines (also on the pen's bar); tidy text pasted from a PDF; read the words in pictures, with how many are read and how many wait | 5, 6, 9 |
 | Library and trash | trash, safety copies, where the library is | 1 |
-| Drive copy | on or off, folder, state, bring back | 10 |
+| Drive copy | on or off, folder, how it stands, write everything again, bring back, what is not copied | 10 |
 | AI helper | key, model, language | 11 |
 | Import and export | the old Aven: from this computer, or without it from its Drive copy or export file; last report; place old pen marks again. *Files in, everything out (13)* | 2, 3, 13 |
 | Shortcuts | every key, made from the lists | starter |
@@ -114,4 +117,4 @@ In a note, with words chosen: ⋯ in the bar over them, Make a task.
 
 ## Dialogs drawn already (`npm run mockups`)
 
-`?group=drive`. The numbers in them are made up.
+`?group=ai`, `?group=about`.

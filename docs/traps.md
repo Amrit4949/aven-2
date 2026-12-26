@@ -97,6 +97,11 @@ Each of these cost time once. Read the part that belongs to your phase.
 - Notes typed in while a round goes on belong to the next round. Else a round never ends while one types.
 - Many small writes that do not wait for the disk still do so whenever SQLite's journal is full (every 4 MB), 0.2 s each time on GitHub's Windows. A first copy filled it 20 times.
 - Markdown is read differently by each program. `test/fixtures/readMarkdown.ts` reads what was written with a parser that knows nothing of Aven. It found: a note that begins with `---` is taken for a head; `!` before a link makes a picture of it; an address swallows a link right behind it; "7." under a line of words is no list.
+- "Read the open note anew" after others came in loses letters that are typed while it is read, and the caret. `useOpenNote` keeps the note in the editor where the library holds no other words of it. Only the last second of a long test showed it.
+- The setting `drive` stands in `library-copy.db` too: brought back as it is, the copy would be on at once on the new computer, in a folder that may be another's (`NOT_COPIED`).
+- `INSERT OR IGNORE` of an older text at a moment that has one already loses it without a word. Use `keepAt`.
+- `DELETE FROM find WHERE noteId = ?` reads the whole search index. For a note that was put in a moment ago it is left out (`fresh`).
+- A test's `page.locator(…)` belongs to one start of the app. After a new start it says that the page is closed.
 - `<b>` and `**` are not the same to a reader: `**Q1.**x` shows its stars.
 
 ## React and the window
