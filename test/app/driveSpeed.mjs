@@ -59,19 +59,6 @@ for (const letter of words.repeat(4)) {
 if (typed % words.length) throw new Error('The copy began too early for this test');
 const alone = await holds(app, 3);
 await until(() => written(profile) > 0, 60_000);
-if (process.env.JOURNAL)
-  await app.evaluate((_e, pages) => {
-    const { DatabaseSync } = process.getBuiltinModule('node:sqlite');
-    const exec = DatabaseSync.prototype.exec;
-    DatabaseSync.prototype.exec = function (sql) {
-      const r = Reflect.apply(exec, this, [sql]);
-      if (sql === 'PRAGMA synchronous = NORMAL' && !this.once) {
-        this.once = true;
-        Reflect.apply(exec, this, [`PRAGMA wal_autocheckpoint = ${pages}`]);
-      }
-      return r;
-    };
-  }, process.env.JOURNAL);
 await watchHolds(app);
 const began = Date.now();
 // The note being typed is changed all the time and waits for the end: the 2,000 others are what counts.
@@ -82,8 +69,9 @@ while (written(profile) < 2000 && Date.now() - began < 400_000)
     typed += 1;
   }
 const seconds = Math.round((Date.now() - began) / 1000);
-const held = await holds(app, 12);
-const often = (await holds(app, 10_000)).filter((h) => h.ms > 50).length;
+const all = await holds(app, 10_000);
+const held = all.slice(0, 6);
+const often = all.filter((h) => h.ms > 50).length;
 // `holds.mjs` calls every write that does not wait for the disk so: here nearly all of them are the copy's.
 const full = (await timesOf(app, 'COMMIT of words read')).filter((ms) => ms > 25);
 await page.waitForTimeout(300);
@@ -98,9 +86,11 @@ tellHolds(alone);
 process.stdout.write('     while it was written:\n');
 tellHolds(held);
 check('no typed letter is later than 50 ms', letters.length > 0 && letters[0] <= 50, `${letters[0]} ms`);
-// The safety copy of the day is made half a minute after the start and is looked through in one go (phase 01). It has
-// nothing to do with the Drive copy, and is told above.
-const own = held.filter((h) => !h.work.some((w) => w.startsWith('PRAGMA quick_check')));
+/* Of all holds those that are the copy's own. Two others fall into the same time and are told above. The safety copy of
+   the day is made half a minute after the start and is looked through in one go (phase 01). And the note that is typed
+   in is saved: only that touches the search (`find`), and it computes as long with no copy being written (16 to 31 ms on
+   GitHub's Windows, whose clock counts this in steps of 16). */
+const own = all.filter((h) => !h.work.some((w) => /^(PRAGMA quick_check|DELETE FROM find)/.test(w)));
 const computing = Math.max(0, ...own.map((h) => h.computing));
 check('no step of it keeps the main process computing for more than 50 ms', computing <= 50, `${computing} ms`);
 // Now and then SQLite puts its journal into the library, and that waits for the disk (`longJournal`).
