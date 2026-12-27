@@ -19,7 +19,8 @@ import { App } from './App';
 import { offerBack } from './back/run';
 import { offerOld, placeWaiting } from './old/run';
 import { Recover } from './recover/Recover';
-import { useApp } from './state/app';
+import { agentNews, watchOwner } from './state/agent';
+import { agent, useApp } from './state/app';
 import { ask } from './state/ask';
 import { applyLook, readLook } from './state/look';
 import { asTrouble } from './state/trouble';
@@ -41,8 +42,12 @@ const state = await ask('library.state').catch((e: unknown) => ({
 
 if (!state.ok) root.render(<Recover first={state} />);
 else {
+  watchOwner();
+  agent.news = agentNews;
   await useApp.getState().start();
   root.render(<App />);
+  // From now on an app's change may come through the window.
+  void ask('agent.ready');
   void offerOld().then(offerBack).then(placeWaiting);
   void finishLeft();
   const { back, waiting, mended } = state;

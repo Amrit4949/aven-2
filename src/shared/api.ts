@@ -3,7 +3,9 @@
    process checks the name before it runs anything. The first door is the library; the
    second is everything that is not one of its methods. */
 
-import type { Library, Note, NoteChange, NoteHead } from '../main/library/library';
+import type { Library, Note, NoteChange, NoteHead, SaveResult } from '../main/library/library';
+import type { NoteDoc } from './doc/types';
+import type { AgentAnswer, AgentDoor, AgentNews, AgentPlan, AgentState, AgentUndone, AgentChange } from './agent';
 import type { AiAnswer, AiAsk, AiModels, AiState, KeyResult, OldKeyResult } from './ai';
 import type { BackAsk, BackFrom, BackLook, BroughtBack } from './back';
 import type { ChooseHow, Chosen, CopyState } from './drive';
@@ -224,6 +226,25 @@ export interface AppApi {
   /** Keeps it as a note: its pictures are fetched and kept with it. */
   'web.keep': (id: string, into: { id: string } | { name: string }) => Promise<WebKept>;
   'web.stop': () => void;
+  /** AI apps: the switches and the apps that have come. */
+  'agent.state': () => AgentState;
+  'agent.turn': (door: AgentDoor, on: boolean) => AgentState;
+  /** A stopped app may go on. */
+  'agent.letOn': (appId: string) => AgentState;
+  'agent.readOnly': (appId: string, on: boolean) => AgentState;
+  'agent.disconnect': (appId: string) => AgentState;
+  /** "What AI apps did", the newest first, from `offset`. */
+  'agent.log': (offset: number) => { changes: AgentChange[]; more: boolean };
+  'agent.undo': (changeId: string) => Promise<AgentUndone>;
+  /** The window listens: an app's change may come through it. */
+  'agent.ready': () => void;
+  /** The window does not make the change of this token itself. */
+  'agent.answer': (token: string, how: AgentAnswer) => void;
+  /** What has to be done in the editor, planned against the library as it now is. Null: it cannot be done. */
+  'agent.plan': (token: string) => AgentPlan | null;
+  /** The editor holds the change: it is written, with the editor's words. Null: save them as typed words. */
+  'agent.commit': (token: string, doc?: NoteDoc) => SaveResult | null;
+  'agent.shown': (token: string) => void;
 }
 export const APP_CALLS = [
   'library.state',
@@ -293,6 +314,18 @@ export const APP_CALLS = [
   'web.read',
   'web.keep',
   'web.stop',
+  'agent.state',
+  'agent.turn',
+  'agent.letOn',
+  'agent.readOnly',
+  'agent.disconnect',
+  'agent.log',
+  'agent.undo',
+  'agent.ready',
+  'agent.answer',
+  'agent.plan',
+  'agent.commit',
+  'agent.shown',
 ] as const satisfies readonly (keyof AppApi)[];
 export type AppCall = keyof AppApi;
 
@@ -319,6 +352,8 @@ export type News =
   | { about: 'opened' }
   /** How many notes an export has written. */
   | { about: 'export'; done: number; total: number }
+  /** A change or a note an AI app asks for. */
+  | AgentNews
   /** The computer is going to sleep. */
   | { about: 'voice'; what: 'suspend' };
 

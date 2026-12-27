@@ -10,6 +10,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Note, PageLook } from '../../main/library/library';
 import { openDoc } from '../../editor/openDoc';
 import { emptyDoc } from '../../shared/doc/types';
+import { onAgentTitle } from '../state/agent';
 import { useApp } from '../state/app';
 import { shown } from '../state/shown';
 import { library } from '../state/library';
@@ -150,6 +151,8 @@ export function useOpenNote(editor: Editor) {
 
   useKeptFolds(editor);
   useEffect(() => () => putAway(editor), [editor]);
+  // An AI app gave the open note another title: the field shows it.
+  useEffect(() => onAgentTitle((id, title) => setNote((n) => (n?.id === id ? { ...n, title } : n))), []);
 
   const change = useCallback((part: { title?: string; page?: PageLook }) => {
     if (!open.saver) return;

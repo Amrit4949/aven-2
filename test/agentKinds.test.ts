@@ -11,6 +11,7 @@ import { Apps } from '../src/main/agent/apps';
 import { blockKey } from '../src/main/agent/content';
 import { testHook } from '../src/main/agent/hook';
 import { Library } from '../src/main/library/library';
+import { mend } from '../src/main/library/recover';
 import { migrate, MIGRATIONS } from '../src/main/library/schema';
 import type { DocMark, DocNode } from '../src/shared/doc/types';
 import { fill } from './fixtures/study';
@@ -226,6 +227,16 @@ describe('around the list', () => {
     const db = new DatabaseSync(':memory:');
     migrate(db);
     db.close();
+  });
+
+  it('mending a damaged library keeps what AI apps did, and its "Undo" still works', async () => {
+    await kit.call('pin_note', { note: kit.ids.money });
+    const damaged = path.join(kit.dir, 'damaged.db');
+    kit.lib.db.exec(`VACUUM INTO '${damaged.replace(/'/g, "''")}'`);
+    const other = new Library(path.join(kit.dir, 'Mended'));
+    mend(other, damaged, null);
+    expect(other.aiChanges(10)).toEqual(kit.lib.aiChanges(10));
+    other.close();
   });
 
   it('a failure is told without a path or an error’s words', async () => {

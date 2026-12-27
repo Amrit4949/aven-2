@@ -5,6 +5,7 @@ import { create } from 'zustand';
 import type { Listed, NoteHead, SavedSearch } from '../../main/library/library';
 import type { Notebook, Space, Tag, Task } from '../../main/library/places';
 import type { Sort, Where } from '../../main/library/search';
+import type { AgentNews } from '../../shared/agent';
 import type { Why } from '../../shared/api';
 import { narrowed, parseQuery } from '../../shared/search/parse';
 import { couldNot } from '../../shared/trouble';
@@ -183,6 +184,8 @@ export const bringing: {
   tell?: (done: number, total: number, ink: boolean) => void;
   back?: (done: number, total: number) => void;
 } = {};
+/** Told what the main process asks for an AI app (`state/agent.ts`). */
+export const agent: { news?: (news: AgentNews) => void } = {};
 /** Told how many notes are on the pages so far, and how many an export has written. */
 export const printing: { tell?: (done: number, total: number) => void } = {};
 export const exporting: { tell?: (done: number, total: number) => void } = {};
@@ -288,6 +291,7 @@ export const useApp = create<App>((set, get) => {
         else if (news.about === 'import') importing.tell?.(news);
         else if (news.about === 'opened') importing.opened?.();
         else if (news.about === 'web') importing.web?.(news.done, news.total);
+        else if (news.about === 'agent') agent.news?.(news);
         else set({ news: news.text });
       });
       window.aven.onFlush(async () => {

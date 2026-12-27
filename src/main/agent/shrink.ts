@@ -1,0 +1,98 @@
+/* A picture of a note as an AI app is shown it: at most 1600 px on its long side. One that is small enough goes as it
+   is. A PNG or JPEG of a few million dots is made smaller by Electron's `nativeImage` in the main process; a larger one,
+   one that a camera turned, or a kind `nativeImage` cannot read, in a window that is on no screen, as `nativeImage`
+   would hold the app for long over it. */
+
+import { BrowserWindow, nativeImage } from 'electron';
+import { readFile, stat } from 'node:fs/promises';
+import type { Answer } from './types';
+
+export const SIDE = 1600;
+/** Larger files are made smaller, whatever their size in px. */
+const PLAIN_BYTES = 1_500_000;
+/** Up to so many dots the main process does it itself; above, it would hold the app for more than a moment. */
+const OWN_DOTS = 2_000_000;
+const SENDABLE = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'] as const;
+
+/** A camera says in its JPEG which way up it was held; the window reads that, `nativeImage` does not. */
+function turned(b: Uint8Array): boolean {
+  let i = 2;
+  while (i + 4 < b.length && b[i] === 0xff) {
+    const size = (b[i + 2]! << 8) | b[i + 3]!;
+    if (b[i + 1] === 0xe1) {
+      const tiff = Buffer.from(b.subarray(i + 10, i + 2 + size));
+      const little = tiff.toString('latin1', 0, 2) === 'II';
+      const u16 = (at: number) => (little ? tiff.readUInt16LE(at) : tiff.readUInt16BE(at));
+      const u32 = (at: number) => (little ? tiff.readUInt32LE(at) : tiff.readUInt32BE(at));
+      try {
+        const dir = u32(4);
+        for (let k = 0; k < u16(dir); k += 1)
+          if (u16(dir + 2 + k * 12) === 0x0112) return u16(dir + 2 + k * 12 + 8) > 1;
+      } catch {
+        return true;
+      }
+      return false;
+    }
+    if (b[i + 1] === 0xda) break;
+    i += 2 + size;
+  }
+  return false;
+}
+
+const picture = (bytes: Uint8Array, mime: (typeof SENDABLE)[number]): Answer['picture'] => ({
+  mime,
+  data: Buffer.from(bytes).toString('base64'),
+});
+
+/** Runs in the hidden window, on the picture it shows. Answers JPEG in base64, on white where it was see-through. */
+const DRAW = `async (side) => {
+  const picture = document.images[0];
+  await picture.decode();
+  const part = Math.min(1, side / Math.max(picture.naturalWidth, picture.naturalHeight));
+  const width = Math.max(1, Math.round(picture.naturalWidth * part));
+  const height = Math.max(1, Math.round(picture.naturalHeight * part));
+  const canvas = new OffscreenCanvas(width, height);
+  const draw = canvas.getContext('2d');
+  draw.fillStyle = '#ffffff';
+  draw.fillRect(0, 0, width, height);
+  draw.imageSmoothingQuality = 'high';
+  draw.drawImage(picture, 0, 0, width, height);
+  const bytes = new Uint8Array(await (await canvas.convertToBlob({ type: 'image/jpeg', quality: 0.85 })).arrayBuffer());
+  let text = '';
+  for (let i = 0; i < bytes.length; i += 32768) text += String.fromCharCode(...bytes.subarray(i, i + 32768));
+  return btoa(text);
+}`;
+
+async function inWindow(id: string): Promise<Answer['picture'] | null> {
+  const win = new BrowserWindow({ show: false, webPreferences: { sandbox: true } });
+  try {
+    await win.loadURL(`aven://app/file/${id}`);
+    const data = (await win.webContents.executeJavaScript(`(${DRAW})(${SIDE})`)) as string;
+    return { mime: 'image/jpeg', data };
+  } catch {
+    return null;
+  } finally {
+    win.destroy();
+  }
+}
+
+export async function shrink(id: string, mime: string, file: string, width: number | null, height: number | null): Promise<Answer['picture'] | null> {
+  const size = (await stat(file)).size;
+  const long = Math.max(width ?? Infinity, height ?? Infinity);
+  const plain = SENDABLE.find((m) => m === mime);
+  if (plain && long <= SIDE && size <= PLAIN_BYTES) return picture(await readFile(file), plain);
+  const dots = width && height ? width * height : Infinity;
+  if ((mime === 'image/png' || mime === 'image/jpeg') && dots <= OWN_DOTS) {
+    const bytes = await readFile(file);
+    if (mime === 'image/png' || !turned(bytes)) {
+      const read = nativeImage.createFromBuffer(bytes);
+      if (!read.isEmpty()) {
+        const part = Math.min(1, SIDE / Math.max(width!, height!));
+        const small = part < 1 ? read.resize({ width: Math.round(width! * part), height: Math.round(height! * part), quality: 'good' }) : read; // prettier-ignore
+        // A see-through PNG stays PNG, so that nothing turns black.
+        return mime === 'image/png' ? picture(small.toPNG(), 'image/png') : picture(small.toJPEG(85), 'image/jpeg');
+      }
+    }
+  }
+  return inWindow(id);
+} // prettier-ignore

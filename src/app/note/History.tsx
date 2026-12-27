@@ -27,6 +27,12 @@ const WHY: Record<string, string> = {
   'from the Drive copy': 'From the Drive copy',
   'before the one from the Drive copy': 'Before a later text came from the Drive copy',
   'before the old pen marks': 'Before the old pen marks were placed',
+  'before an AI change was taken back': 'Before an AI change was taken back',
+};
+/** "before Claude changed it": the name the app gave, shown as text. */
+const whyOf = (why: string): string | undefined => {
+  const app = /^before (.+) changed it$/.exec(why)?.[1];
+  return WHY[why] ?? (app ? `Before ${app} changed it` : undefined);
 };
 const day = (at: number) => new Date(at).toLocaleDateString('en-CA');
 const time = (at: number) => new Date(at).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
@@ -154,7 +160,7 @@ function Versions({
                     onClick={() => setAt(v.at)}
                   >
                     <b>{time(v.at)}</b>
-                    {WHY[v.why] && <span>{WHY[v.why]}</span>}
+                    {whyOf(v.why) && <span>{whyOf(v.why)}</span>}
                   </button>
                 </div>
               ))}

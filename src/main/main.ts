@@ -20,6 +20,7 @@ import { homedir, hostname } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { News } from '../shared/api';
+import { setUpAgent } from './agent/setup';
 import { Gemini, serviceAddress } from './ai/gemini';
 import { Helper } from './ai/helper';
 import { openDoors } from './doors';
@@ -98,6 +99,7 @@ let printing: Printing;
 let exporting: Exporting;
 let importing: Importing;
 let clipping: Clipping;
+let agent: ReturnType<typeof setUpAgent>;
 let win: BrowserWindow | null = null;
 
 /** Where Google Drive is looked for. A test names a folder of its own, and without one there is none: a test must never
@@ -184,6 +186,7 @@ else {
   });
   app.on('window-all-closed', () => app.quit());
   app.on('will-quit', () => {
+    agent?.close();
     printing?.stop();
     exporting?.stop();
     importing?.stop();
@@ -313,6 +316,17 @@ else {
       env: process.env,
     });
     serve();
+    agent = setUpAgent({
+      library: () => keeper.use(),
+      files,
+      win: () => win,
+      tell,
+      wrote: () => {
+        reading.poke();
+        drive.poke();
+      },
+      failed: (error) => keeper.failed(error),
+    });
     voice = new Voice(app.getPath('userData'), {
       library: () => keeper.use(),
       // A test may say that Windows says no.
@@ -427,6 +441,7 @@ else {
         'web.read': (address) => clipping.read(address),
         'web.keep': (id, into) => clipping.keep(id, into),
         'web.stop': () => clipping.stop(),
+        ...agent.calls,
       },
       (paths) => files.take(paths),
       (paths) => importing.offer(paths),
@@ -443,7 +458,10 @@ else {
     const show = () => {
       win = openWindow();
       // A window that is gone or loaded anew records nothing any more.
-      const deaf = () => void voice.end();
+      const deaf = () => {
+        void voice.end();
+        agent.deaf();
+      };
       win.webContents.on('render-process-gone', deaf);
       win.webContents.on('did-start-navigation', (details) => {
         if (details.isMainFrame && !details.isSameDocument) deaf();

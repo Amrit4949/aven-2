@@ -19,7 +19,7 @@ interface Step {
 const bidOf = (n: DocNode) => (typeof n.attrs?.bid === 'string' ? n.attrs.bid : null);
 
 /** The longest run of blocks that both have, in order: the places that the change did not touch. */
-function matched(a: string[], b: string[]): [number, number][] {
+export function matched(a: string[], b: string[]): [number, number][] {
   let start = 0;
   while (start < a.length && start < b.length && a[start] === b[start]) start += 1;
   let end = 0;

@@ -126,6 +126,8 @@ await runPart('figures');
 await runPart('keptFiles');
 /* Chooses words and presses keys in notes it makes, and closes Aven while a comment is typed. */
 await runPart('comments');
+/* AI apps: changes to the open note while words and Hindi are typed into it, so by itself; and 200 notes made. */
+await runPart('agent');
 /* Presses the arrows of hidden answers and headings, and starts Aven again. */
 await runPart('answers');
 /* Measures how long the window stands still while a save waits. Beside two parts that bring in old notes it measured

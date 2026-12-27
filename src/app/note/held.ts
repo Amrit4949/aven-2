@@ -4,7 +4,9 @@
 
 import type { Editor } from '@tiptap/core';
 import { closeHistory, undoDepth } from '@tiptap/pm/history';
+import type { Transaction } from '@tiptap/pm/state';
 import { useEffect } from 'react';
+import { AGENT } from '../../editor/agentApply';
 import { wordDone } from '../../editor/composing';
 import { penKey } from '../../editor/pen/penLayer';
 import { openDoc } from '../../editor/openDoc';
@@ -13,6 +15,7 @@ import { pasteKey } from '../../editor/plugins/paste';
 import { readFacts } from '../../shared/doc/read';
 import { findTodo } from '../../shared/doc/todos';
 import { emptyDoc, type NoteDoc } from '../../shared/doc/types';
+import { ownerChanged } from '../state/agent';
 import { useApp } from '../state/app';
 import { library } from '../state/library';
 import type { Saver } from '../state/saver';
@@ -25,7 +28,8 @@ export const open: {
   saver: Saver | null;
   /** Reads the words of the note that stands in the editor. */
   read: () => NoteDoc;
-  /** Ticked from another page: its next showing keeps the editor as it is, with the undo of that tick. */
+  /** Changed from another page (a to-do ticked there, or by an AI app): its next showing keeps the editor as it is,
+      with the undo of that change. */
   ticked: boolean;
   /** The note that was read and stands under the eyes; null while one is still being read, and on Home and Tasks. */
   inView: string | null;
@@ -41,7 +45,12 @@ export function useKeptEditor(): Editor {
   const editor = useNoteEditor();
   useEffect(() => {
     open.editor = editor;
-    const typed = () => open.saver?.change({ doc: open.read });
+    const typed = ({ transaction }: { transaction: Transaction }) => {
+      // An AI app's step is written by the app's change (`state/agent.ts`); the rest is the owner's.
+      if (transaction.getMeta(AGENT)) return;
+      ownerChanged();
+      open.saver?.change({ doc: open.read });
+    };
     editor.on('update', typed);
     // The library changed notes past the window. The one under the eyes is read anew; one that is only kept is
     // let go of, so that nothing that still comes to it is saved over the newer words.

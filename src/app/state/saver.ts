@@ -40,6 +40,8 @@ export class Saver {
   private since = 0;
   private running: Promise<void> = Promise.resolve();
   private why: Why | null = null;
+  /** How the words that are held now are to be written, where not as typed words are. */
+  private via: ((change: NoteChange, rev: number) => Promise<SaveResult | null>) | null = null;
 
   constructor(private parts: SaverParts) {}
 
@@ -67,6 +69,20 @@ export class Saver {
     if (this.why) return;
     this.parts.onState('saving');
     this.soon();
+  }
+
+  /** A change made past the typed words (by an AI app, in the editor): written through `write`, in its turn. What is
+      typed meanwhile waits for it, and goes on from the revision it makes. `write` answers null when it may not write
+      it so; then the words are saved as typed ones. One that fails is tried again, as a save is. */
+  through(
+    change: NoteChange,
+    write: (change: NoteChange, rev: number) => Promise<SaveResult | null>,
+  ): Promise<boolean> {
+    this.read();
+    this.held = { ...this.held, ...change };
+    this.via = write;
+    this.parts.onState('saving');
+    return this.flush();
   }
 
   /** Saves now. Answers whether nothing is left to save: false means a save failed and will be tried again. */
@@ -104,7 +120,9 @@ export class Saver {
     this.held = null;
     this.writing = change;
     try {
-      const r = await this.parts.save(change, this.parts.rev);
+      const past = this.via ? await this.via(change, this.parts.rev) : null;
+      this.via = null;
+      const r = past ?? (await this.parts.save(change, this.parts.rev));
       this.parts.rev = r.ok ? r.rev : await this.parts.refused(change);
       this.writing = null;
       this.why = null;
