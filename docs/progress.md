@@ -51,6 +51,7 @@ Built on `phase-12`, before its review, as the owner chose. `main` is untouched.
 - **Tables of one cell that look like answers are tables on paper**, as they are on screen. The dialog says how many there are and how to turn them into hidden answers.
 - **Comments are printed** after their note (the plan did not say): they are the owner's words. The Markdown has them too.
 - A picture still on the web is named, not fetched. A recording and a file are named.
+- **In Markdown a link never stands in a link** (also in the Drive copy): a web picture, a file or a note inside a link is written beside it. A Drive copy that holds a broken one keeps it until that note changes or "Write everything again" is pressed.
 - **The preview shows the first 12 notes**; the PDF holds all.
 - **"Everything" is made by the Drive copy's own writer, on a snapshot** of the database in a folder of Aven's own, with the pictures read where they are. The library itself is not written to. A library that never had a Drive copy has no id; the export gives the snapshot one.
 - A note exports as "Title.md" with "Title files" beside it. A notebook and "all notes" get a new folder.
@@ -62,7 +63,12 @@ Built on `phase-12`, before its review, as the owner chose. `main` is untouched.
 
 - **Not finished yet:** the whole check here and the Windows run were still going when this was written. No result of them is claimed.
 
-**The owner's real notes:** `test/app/realPrint.mjs` was handed to the owner's session. No lines back yet.
+**The owner's real notes,** by the owner's session (Linux), numbers only; after each time the folder was the same to the byte, no scratch folder was left, and no output holds a word of a title, a file name or a head.
+
+- **First, at 01d53a4: one fault, found by `realPrint.mjs`.** One note (a clipped web page) lost 3 words of 1,326 in Markdown: a web picture that was never got was written as a link of its own inside another link, followed at once by a third. A link in a link is not Markdown, so the outer one broke and its address stood between the halves of a word. The writer is phase 10's, so **the readable files of the Drive copy had the same fault**; the exact notes, which "Bring back" reads, were whole. Mended in 78e9336, with that shape as a fixture in `export.test.ts`.
+- The nine others (`realDrive`, `realAnswers`, `realHelper`, `realPaste`, `realPictures`, `realInk`, `realSearch`, `realTasks` against 2718af2; `realVoice` against 65ed13c): all good, line for line as before except times.
+- **At 78e9336, `realPrint.mjs` all good** (653 s). 9 live notes, 29 answer tables turned into hidden answers. Every word in order in the PDF with answers shown (9 of 9), hidden (9) and at the end (9); no line or page cut; the preview had as many pages as the PDF (9). The question set: 24 pages shown, 18 hidden, 26 at the end. 30 answers, 29 of which can be told apart: all 29 gone when hidden and after the last question when at the end. Every word back from Markdown (9). "Everything" finished, the library the same after all printing and exports, and "Bring back" gave 11 notes, 11 files and 3 older texts with no difference. 0 errors in the window, 0 addresses asked (3 pictures are missing in the copy of the folder).
+- `realDrive.mjs` at 78e9336: all good.
 
 **Not proven.** A real printer and Windows' printer dialog (played by a stand-in). The system's dialogs for a file and a folder (stood in for). How it looks printed on paper. Bringing back an "Everything" from a USB stick or Drive. A pen stroke that reaches above the first line of a page may be cut there.
 
