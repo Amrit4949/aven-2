@@ -13,21 +13,21 @@ import { useFilesIn } from './run';
 
 const num = (n: number) => n.toLocaleString('en-IN');
 const many = (n: number, one: string, more: string) => `${num(n)} ${n === 1 ? one : more}`;
-/** As many are listed; the rest are counted. */
+/** So many folders are named. What is worth a look is named to the last one: the box scrolls. */
 const SHOWN = 12;
 
-function Trouble({ problems }: { problems: Problem[] }) {
+function Trouble({ problems, more }: { problems: Problem[]; more: number }) {
   if (!problems.length) return null;
   return (
     <>
       <h3>Worth a look</h3>
       <ul className="bring-lines">
-        {problems.slice(0, SHOWN).map((p) => (
+        {problems.map((p) => (
           <li key={`${p.name}|${p.what}`}>
             <b>{p.name}</b> {TROUBLE_SAYS[p.what]}
           </li>
         ))}
-        {problems.length > SHOWN && <li>and {many(problems.length - SHOWN, 'other', 'others')}</li>}
+        {more > 0 && <li>and {many(more, 'other', 'others')}</li>}
       </ul>
     </>
   );
@@ -117,7 +117,12 @@ export function FilesIn() {
         </p>
         <p>From “{look.from}”. The files are only read, and no note you have is changed.</p>
         <Into into={into} onPick={setInto} />
-        {look.folders.length > 0 && <p>Folders that become notebooks: {look.folders.slice(0, SHOWN).join(', ')}.</p>}
+        {look.folders.length > 0 && (
+          <p>
+            Folders that become notebooks: {look.folders.slice(0, SHOWN).join(', ')}
+            {look.folders.length > SHOWN && ` and ${many(look.folders.length - SHOWN, 'other', 'others')}`}.
+          </p>
+        )}
         {look.already > 0 && (
           <SettingRow
             name="Bring in again what was brought in before"
@@ -126,7 +131,7 @@ export function FilesIn() {
             <Switch on={again} label="Bring in again what was brought in before" onToggle={setAgain} />
           </SettingRow>
         )}
-        <Trouble problems={look.problems} />
+        <Trouble problems={look.problems} more={look.more} />
       </>
     );
     foot = (
@@ -166,10 +171,15 @@ export function FilesIn() {
           <Count icon="file" n={report.files} what={report.files === 1 ? 'file' : 'files'} />
         </div>
         {report.stopped && <p>What came before “Stop” stays. Bring the same files in again to get the rest.</p>}
-        {report.notebooks.length > 0 && <p>In: {report.notebooks.slice(0, SHOWN).join(', ')}.</p>}
+        {report.notebooks.length > 0 && (
+          <p>
+            In: {report.notebooks.slice(0, SHOWN).join(', ')}
+            {report.notebooks.length > SHOWN && ` and ${many(report.notebooks.length - SHOWN, 'other', 'others')}`}.
+          </p>
+        )}
         {report.already > 0 && <p>{many(report.already, 'note was', 'notes were')} here before and passed over.</p>}
         {report.trashed > 0 && <p>{many(report.trashed, 'note was', 'notes were')} in the trash, and went there.</p>}
-        <Trouble problems={report.problems} />
+        <Trouble problems={report.problems} more={report.more} />
       </>
     );
     foot = (

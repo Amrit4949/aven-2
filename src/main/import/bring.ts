@@ -11,6 +11,7 @@ import { MAX_FILE } from '../../shared/files';
 import { enexDate } from '../../shared/import/enex';
 import type { WordsKind } from '../../shared/import/page';
 import { decodeText } from '../../shared/import/text';
+import { titled } from '../../shared/import/title';
 import {
   MAX_WORDS_FILE,
   stemOf,
@@ -37,7 +38,8 @@ export interface Tools {
   stop: () => boolean;
 }
 
-const MOST_PROBLEMS = 200;
+/** So many are listed by name; the rest are counted. */
+const MOST_PROBLEMS = 500;
 const rest = () => new Promise<void>((done) => void setImmediate(done));
 const short = (hex: string) => hex.slice(0, 32);
 
@@ -55,6 +57,7 @@ class Run {
   private readonly walked: Walked;
   private page: ReadingPage | null = null;
   private copied = false;
+  private readonly said = new Set<string>();
   private written = 0;
   private done = 0;
   private total = 0;
@@ -79,16 +82,19 @@ class Run {
     private readonly tools: Tools,
   ) {
     this.walked = walked;
-    this.look = { notes: 0, pictures: 0, files: 0, folders: walked.folders, already: 0, problems: [], from, stopped: false }; // prettier-ignore
-    this.report = { notes: 0, pictures: 0, files: 0, already: 0, trashed: 0, notebooks: [], problems: [], stopped: false, first: null }; // prettier-ignore
+    this.look = { notes: 0, pictures: 0, files: 0, folders: walked.folders, already: 0, problems: [], more: 0, from, stopped: false }; // prettier-ignore
+    this.report = { notes: 0, pictures: 0, files: 0, already: 0, trashed: 0, notebooks: [], problems: [], more: 0, stopped: false, first: null }; // prettier-ignore
     this.before = tools.library().broughtKeys();
     for (const p of walked.problems) this.problem(p.name, p.what);
   }
 
   private problem(name: string, what: Trouble): void {
-    for (const list of [this.look.problems, this.report.problems])
-      if (list.length < MOST_PROBLEMS && !list.some((p) => p.name === name && p.what === what))
-        list.push({ name, what } satisfies Problem);
+    const key = `${what} ${name}`;
+    if (this.said.has(key)) return;
+    this.said.add(key);
+    for (const told of [this.look, this.report])
+      if (told.problems.length < MOST_PROBLEMS) told.problems.push({ name, what } satisfies Problem);
+      else told.more += 1;
   }
 
   private told(): void {
@@ -100,6 +106,19 @@ class Run {
     this.look.stopped = true;
     this.report.stopped = true;
     return true;
+  }
+
+  /** Asks the reading page. One that broke or hung over a note is closed, and the next note gets a new one: else
+      every note after it would be lost too. */
+  private async readBy<T>(work: (page: ReadingPage) => Promise<T>): Promise<T> {
+    this.page ??= await this.tools.page();
+    try {
+      return await work(this.page);
+    } catch (e) {
+      this.page.close();
+      this.page = null;
+      throw e;
+    }
   }
 
   // ---- the notebooks and the first write --------------------------------------------------------
@@ -192,42 +211,46 @@ class Run {
     if (decoded.binary) return this.problem(found.name, 'not-text');
     if (!decoded.text.trim()) return this.problem(found.name, 'empty');
     if (decoded.text.includes('�')) this.problem(found.name, 'letters');
-    this.page ??= await this.tools.page();
-    const got: Incoming & { plain: boolean } = await this.page.file(decoded.text, WORDS[found.kind]!, found.name);
+    const got: Incoming & { plain: boolean } = await this.readBy((page) =>
+      page.file(decoded.text, WORDS[found.kind]!, found.name),
+    );
     for (const t of got.troubles) this.problem(found.name, t);
     if (got.plain) this.problem(found.name, 'plain');
     const key = this.keys.get(found.path)!;
     const skipped = this.before.has(key) && !this.ask?.again;
     if (this.before.has(key)) this.look.already += 1;
     if (skipped) this.report.already += 1;
+    const nothing = !got.blocks.length && !got.title;
+    // Before the first file or note is written.
+    if (this.ask && !skipped && !nothing) await this.copyFirst();
     // What a note names is its own also when the note is here already: it is nothing by itself.
     const placed = await placedRefs({
       from: found,
       refs: got.refs,
-      files: this.ask && !skipped ? this.tools.files : null,
+      files: this.ask && !skipped && !nothing ? this.tools.files : null,
       noteAt: (file) => this.ids.get(file) ?? null,
       used: skipped ? (what) => this.used.add(what) : this.useFile,
       trouble: (what) => this.problem(found.name, what),
     });
     if (skipped) return;
-    if (!got.blocks.length && !got.title) return this.problem(found.name, 'empty');
+    if (nothing) return this.problem(found.name, 'empty');
     this.look.notes += this.before.has(key) && !this.ask ? 0 : 1;
     if (!this.ask) return;
 
-    await this.copyFirst();
     const ref = (src: string): number => Number(src.slice('aven-ref:'.length));
     let blocks = put(
       got.blocks,
       (src) => (src.startsWith('aven-ref:') ? (placed[ref(src)] ?? null) : null),
       (src) => got.refs[ref(src)]?.label ?? '',
     );
-    blocks = this.linked(blocks);
+    const headed = titled(got.title, this.linked(blocks));
+    blocks = headed.blocks;
     const changed = got.updatedAt ?? Math.round(facts.mtimeMs);
     const written = got.createdAt ?? changed;
     await this.write({
       id: this.ids.get(found.path),
       notebookId: this.home(found.folder),
-      title: got.title.slice(0, 300),
+      title: headed.title,
       doc: { type: 'doc', content: blocks.length ? blocks : [{ type: 'paragraph' }] },
       tags: got.tags,
       kind: got.clip ? 'clip' : 'note',
@@ -329,11 +352,11 @@ class Run {
         return;
       }
     }
-    this.page ??= await this.tools.page();
-    const got = await this.page.note(note.content);
+    const got = await this.readBy((page) => page.note(note.content));
     if (got.locked) this.problem(name, 'locked');
     if (got.lost) this.problem(name, 'no-picture');
     if (got.plain) this.problem(name, 'plain');
+    if (note.more.length) this.problem(name, 'part');
     const created = enexDate(note.created);
     const updated = enexDate(note.updated);
     if ((note.created.trim() && created === null) || (note.updated.trim() && updated === null)) this.problem(name, 'date'); // prettier-ignore
@@ -360,12 +383,16 @@ class Run {
     // What the text does not name comes at the end, so that nothing of the note is lost.
     const loose = resources.filter((r) => !named.has(r.md5)).map((r) => nodeOf(kept.get(r.md5)!));
     if (loose.length) blocks = [...blocks, ...loose.map((n): DocNode => ({ type: 'paragraph', content: [n] }))];
+    if (note.more.length)
+      blocks.push({ type: 'codeBlock', attrs: { language: null }, content: [{ type: 'text', text: note.more.join('\n') }] }); // prettier-ignore
     if (note.cut) blocks.push({ type: 'paragraph', content: [{ type: 'text', text: '(This note was cut off in its file.)' }] }); // prettier-ignore
+    const headed = titled(title, blocks);
+    blocks = headed.blocks;
     const written = created ?? updated ?? Math.round(mtime);
     await this.write({
       id: randomUUID(),
       notebookId: this.home(found.folder),
-      title: title.slice(0, 300),
+      title: headed.title,
       doc: { type: 'doc', content: blocks.length ? blocks : [{ type: 'paragraph' }] },
       tags: note.tags,
       source: `${/^https?:\/\/\S+$/i.test(note.url) ? `${note.url} ` : ''}file:${key}`,
@@ -468,7 +495,7 @@ export async function runImport(
   ask: ImportAsk | null,
   tools: Tools,
 ): Promise<{ look: ImportLook; report: ImportReport }> {
-  const walked = await walk(chosen);
+  const walked = await walk(chosen, tools.stop);
   const from = chosen.length === 1 ? path.basename(chosen[0]!) : `${chosen.length} files`;
   return new Run(walked, from, ask, tools).go();
 }

@@ -87,7 +87,10 @@ export type Trouble =
   | 'no-file'
   | 'locked'
   | 'plain'
-  | 'unknown-kind';
+  | 'unknown-kind'
+  | 'part'
+  | 'too-many'
+  | 'too-deep';
 
 export const TROUBLE_SAYS: Record<Trouble, string> = {
   'cannot-read': 'could not be read',
@@ -103,6 +106,9 @@ export const TROUBLE_SAYS: Record<Trouble, string> = {
   locked: 'has a locked part, which cannot be read',
   plain: 'came as plain text, because its shape could not be kept',
   'unknown-kind': 'is of a kind that cannot be brought in',
+  part: 'has a part that Aven does not know: its words stand at the end of the note',
+  'too-many': 'holds too many files: what is beyond 20,000 is left out',
+  'too-deep': 'lies too deep inside other folders, and is left out',
 };
 
 /** A file or note that is worth a look, and why. */
@@ -124,6 +130,8 @@ export interface ImportLook {
   /** Notes that were brought in before and are not brought again unless asked. */
   already: number;
   problems: Problem[];
+  /** So many more than are listed. */
+  more: number;
   /** One file or folder is named; else how many were chosen. */
   from: string;
   stopped: boolean;
@@ -145,6 +153,8 @@ export interface ImportReport {
   trashed: number;
   notebooks: string[];
   problems: Problem[];
+  /** So many more than are listed. */
+  more: number;
   stopped: boolean;
   /** The first note that came in, to open it. */
   first: string | null;

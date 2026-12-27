@@ -4,8 +4,8 @@ import { mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync,
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { Base64 } from '../src/main/import/enexFile';
-import { named, walk, type Found } from '../src/main/import/walk';
+import { Base64, readEnex } from '../src/main/import/enexFile';
+import { liesIn, named, walk, type Found } from '../src/main/import/walk';
 import type { DocNode } from '../src/shared/doc/types';
 import { enexDate, EnexReader, type EnexEvent } from '../src/shared/import/enex';
 import { readMarkdown } from '../src/shared/import/markdown';
@@ -96,6 +96,43 @@ describe('exported notes', () => {
     for (const piece of ['1 < 2 and <', ' 3 & 4 &am', 'p; 5']) xml.push(piece);
     xml.end();
     expect(text).toBe('1 < 2 and < 3 & 4 & 5');
+  });
+  test('a broken tag is words, and costs no time however many there are: it is read in the main process', () => {
+    let text = '';
+    const xml = new XmlStream({ open: () => undefined, close: () => undefined, text: (t) => (text += t) });
+    const began = performance.now();
+    for (const broken of ['<a "', '<a ', '<!DOCTYPE x [ ', "<b c='<"]) for (let i = 0; i < 20; i += 1) xml.push(broken.repeat(3000)); // prettier-ignore
+    xml.end();
+    // It took minutes. The machine of the checks may be ten times slower than the one this was written on.
+    expect(performance.now() - began).toBeLessThan(2000);
+    expect(text.length).toBeGreaterThan(800_000);
+    expect(notes(read('<!DOCTYPE en-export [<!ENTITY a "x > y">]><en-export><note><title>T</title></note>', 5))[0]!.title).toBe('T'); // prettier-ignore
+  });
+  test('whatever letters the file is written in, and whatever it says of them', async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'aven-letters-'));
+    const whole = (said: string) =>
+      `<?xml version="1.0" encoding="${said}"?>\n<en-export><note><title>विधेयक 🦦</title><content>x</content></note></en-export>`;
+    const le = Buffer.from(whole('UTF-16'), 'utf16le');
+    try {
+      for (const [name, bytes] of [
+        ['UTF-8', Buffer.from(whole('UTF-8'))],
+        ['UTF-8 with a mark', Buffer.from(`\ufeff${whole('UTF-8')}`)],
+        ['UTF-8 that says UTF-16', Buffer.from(whole('UTF-16'))],
+        ['UTF-16 without a mark', le],
+        ['UTF-16 with its mark, the other way round', Buffer.concat([Buffer.from([0xfe, 0xff]), Buffer.from(le).swap16()])], // prettier-ignore
+      ] as const) {
+        const file = path.join(dir, 'x.enex');
+        writeFileSync(file, bytes);
+        const got: string[] = [];
+        await readEnex(file, { part: null, stop: () => false, read: () => undefined }, (item) => {
+          got.push(item.note.title);
+          return Promise.resolve();
+        });
+        expect([name, got]).toEqual([name, ['विधेयक 🦦']]);
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
   test('base64 strictly, in pieces', () => {
     const bytes = Buffer.from('twenty-two bytes here!');
@@ -232,6 +269,83 @@ describe('what a note may name', () => {
     const picture = walked.files.find((f) => f.name === 'inner.png')!;
     const note_ = walked.files.find((f) => f.name === 'note.md')!;
     expect(await named(note_, 'inner.png')).toBe(picture.path);
+  });
+  test('a folder "attachments" beside a folder "notes" only, and not one that is a link', async () => {
+    at('old/notes/n.md');
+    at('old/attachments/a.png');
+    at('other/words/n.md');
+    at('other/attachments/a.png');
+    at('trick/notes/n.md');
+    const kind = process.platform === 'win32' ? 'junction' : 'dir';
+    symlinkSync(path.join(dir, 'other', 'attachments'), path.join(dir, 'trick', 'attachments'), kind);
+    const from = (rel: string): Found => ({ path: path.join(dir, rel), name: 'n.md', kind: 'markdown', folder: null, root: path.dirname(path.join(dir, rel)), beside: false }); // prettier-ignore
+    expect(await named(from('old/notes/n.md'), 'attachments/a.png')).toBeTruthy();
+    expect(await named(from('other/words/n.md'), 'attachments/a.png')).toBeNull();
+    expect(await named(from('trick/notes/n.md'), 'attachments/a.png')).toBeNull();
+    expect(await named(from('old/notes/n.md'), 'attachments/../../other/attachments/a.png')).toBeNull();
+  });
+  test('a folder that is a link (on Windows a junction) is not gone into, and is named', async () => {
+    at('far/secret.md');
+    at('far/secret.png');
+    at('near/note.md');
+    const kind = process.platform === 'win32' ? 'junction' : 'dir';
+    symlinkSync(path.join(dir, 'far'), path.join(dir, 'near', 'way'), kind);
+    const walked = await walk([path.join(dir, 'near')]);
+    expect(walked.files.map((f) => f.name)).toEqual(['note.md']);
+    expect(walked.problems).toEqual([{ name: 'way', what: 'cannot-read' }]);
+    expect(await named(walked.files[0]!, 'way/secret.png')).toBeNull();
+  });
+  test('whatever way an address outside is written, nothing there is named', async () => {
+    const out = path.join(dir, 'secret.png');
+    const slashed = out.replaceAll('\\', '/');
+    for (const target of [
+      out,
+      slashed,
+      encodeURI(slashed),
+      `file:///${slashed}`,
+      `file://${slashed}`,
+      `FILE:${slashed}`,
+      '..\\..\\secret.png',
+      '%2e%2e/%2e%2e/secret.png',
+      '..%2F..%2Fsecret.png',
+      'inner.png/../../../secret.png',
+      './/../../secret.png',
+      `\\\\localhost\\${out.replace(':', '$')}`,
+      `//localhost/${slashed.replace(':', '$')}`,
+      `\\\\?\\${out}`,
+      `\\\\.\\${out}`,
+      `%5C%5Clocalhost%5C${out.replace(':', '$')}`,
+      `C:secret.png`,
+      '~/secret.png',
+      '',
+      '.',
+      '..',
+    ])
+      expect([target, await named(note, target)]).toEqual([target, null]);
+  });
+  test('a whole disk may be the folder: a USB stick with notes at its top', () => {
+    const win = path.win32;
+    for (const [file, folder, is] of [
+      ['E:\\pics\\a.png', 'E:\\', true],
+      ['E:\\a.png', 'E:\\', true],
+      ['e:\\Notes\\a.png', 'E:\\notes', true],
+      ['E:\\notes', 'E:\\notes', false],
+      ['E:\\notes2\\a.png', 'E:\\notes', false],
+      ['F:\\a.png', 'E:\\', false],
+      ['\\\\server\\share\\a.png', 'E:\\', false],
+      ['\\\\server\\share\\a.png', '\\\\server\\share\\', true],
+    ] as const)
+      expect([file, folder, liesIn(file, folder, win)]).toEqual([file, folder, is]);
+    expect(liesIn('/pics/a.png', '/', path.posix)).toBe(true);
+    expect(liesIn('/pics/..a.png', '/pics', path.posix)).toBe(true);
+  });
+  test('what lies too deep is named, and looking can be stopped', async () => {
+    at(`deep/${'d/'.repeat(14)}far down.md`);
+    at('deep/top.md');
+    const walked = await walk([path.join(dir, 'deep')]);
+    expect(walked.files.map((f) => f.name)).toEqual(['top.md']);
+    expect(walked.problems).toEqual([{ name: 'd', what: 'too-deep' }]);
+    expect((await walk([path.join(dir, 'deep')], () => true)).files).toEqual([]);
   });
   test('the files beside a saved page are no notes of their own', async () => {
     at('saved/Page.html');

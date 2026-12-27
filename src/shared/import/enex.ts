@@ -13,6 +13,8 @@ export interface EnexNote {
   updated: string;
   tags: string[];
   url: string;
+  /** Words of parts of the note that are not known here, a line each: "name: words". */
+  more: string[];
   /** The file ended, or went wrong, in the middle of this note. */
   cut: boolean;
   /** Its text is longer than a note can be: it was not kept. */
@@ -43,7 +45,10 @@ interface Resource {
   name: string;
   data: boolean;
 }
-const SHORT = 4000;
+/** A name or a title longer than this is cut. */
+const SHORT = 64 * 1024;
+/** The parts of a note that are known. */
+const PARTS = new Set(['title', 'content', 'created', 'updated', 'tag', 'resource', 'note-attributes']);
 
 export class EnexReader {
   /** A file of exported notes was seen at all. */
@@ -53,6 +58,8 @@ export class EnexReader {
   private path: string[] = [];
   private note: EnexNote | null = null;
   private resource: Resource | null = null;
+  /** Words of a part that is not known, as they come. */
+  private words = '';
 
   constructor() {
     this.xml = new XmlStream({
@@ -88,11 +95,22 @@ export class EnexReader {
     if (name === 'note') {
       this.seen = true;
       this.finish(true);
-      this.note = { title: '', content: '', created: '', updated: '', tags: [], url: '', cut: false, tooLarge: false };
+      this.note = {
+        title: '',
+        content: '',
+        created: '',
+        updated: '',
+        tags: [],
+        url: '',
+        more: [],
+        cut: false,
+        tooLarge: false,
+      };
       this.path = ['note'];
       return;
     }
     if (!this.note) return;
+    this.wordsEnd();
     if (name === 'resource') {
       this.closeResource(true);
       this.resource = { mime: '', name: '', data: false };
@@ -111,9 +129,17 @@ export class EnexReader {
       this.finish(false);
       return;
     }
+    this.wordsEnd();
     if (name === 'resource') this.closeResource(false);
     const at = this.path.lastIndexOf(name);
     if (at > 0) this.path.length = at;
+  }
+
+  /** Words of a part that is not known are kept with the name they had. */
+  private wordsEnd(): void {
+    const words = this.words.replace(/\s+/g, ' ').trim();
+    this.words = '';
+    if (words) this.note?.more.push(`${this.path.at(-1)}: ${words}`);
   }
 
   private text(text: string): void {
@@ -124,6 +150,10 @@ export class EnexReader {
     const res = this.resource;
     if (here === 'data' && parent === 'resource' && res?.data) {
       this.out.push({ type: 'data', text });
+      return;
+    }
+    if (this.path.length > 1 && !PARTS.has(this.path[1]!)) {
+      if (this.words.length < SHORT) this.words += text;
       return;
     }
     const add = (s: string) => (s.length < SHORT ? s + text : s);
@@ -152,6 +182,7 @@ export class EnexReader {
   private finish(cut: boolean): void {
     const note = this.note;
     if (!note) return;
+    this.wordsEnd();
     this.closeResource(cut);
     this.note = null;
     this.path = [];

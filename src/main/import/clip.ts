@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto';
 import type { News } from '../../shared/api';
 import type { DocNode, NoteDoc } from '../../shared/doc/types';
 import { decodeText } from '../../shared/import/text';
+import { titled } from '../../shared/import/title';
 import type { WebKept, WebLook, WebPreview, WebTrouble } from '../../shared/import/web';
 import type { Files } from '../files/files';
 import { imageOf } from '../files/sniff';
@@ -80,11 +81,12 @@ export class Clipping {
       if (signal.aborted) throw new WebError('stopped');
       if (read.letters < 25) throw new WebError('scripts');
       const already = this.options.library().hasSource(got.url);
+      const { title, blocks } = titled(read.title, read.blocks);
       this.preview = {
         id: randomUUID(),
         url: got.url,
-        title: read.title.slice(0, 300),
-        blocks: read.blocks,
+        title,
+        blocks,
         pictures: sources(read.blocks).size,
         already,
         little: read.scripted && read.letters < 400,

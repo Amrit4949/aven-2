@@ -42,6 +42,7 @@ for (const [net, bits] of [
   ['2001::', 32],
   ['2001:db8::', 32],
   ['2002::', 16],
+  ['3fff::', 20],
 ] as const)
   AWAY.addSubnet(net, bits, 'ipv6');
 /** The part of IPv6 that the web's public addresses are given from, and IPv4 written as IPv6. */
@@ -49,6 +50,20 @@ const PUBLIC6 = new BlockList();
 PUBLIC6.addSubnet('2000::', 3, 'ipv6');
 const MAPPED = new BlockList();
 MAPPED.addSubnet('::ffff:0:0', 96, 'ipv6');
+const SHARED = new BlockList();
+SHARED.addSubnet('64:ff9b::', 96, 'ipv6');
+
+/** The IPv4 address inside one of `64:ff9b::/96`: how a network that speaks only IPv6, as many phones' do, writes the
+    address of a site that has only IPv4. Null: it is no such address. */
+function inside(address: string): string | null {
+  if (!SHARED.check(address, 'ipv6')) return null;
+  // As the web writes it: the last 32 bits in one or two parts, nothing for zeros.
+  const [, after = ''] = new URL(`http://[${address}]/`).hostname.slice(1, -1).split('::');
+  const parts = after.split(':').map((p) => parseInt(p || '0', 16));
+  const low = parts.at(-1)!;
+  const high = parts.length > 1 ? parts.at(-2)! : 0;
+  return [high >> 8, high & 255, low >> 8, low & 255].join('.');
+}
 
 export function isPublic(address: string): boolean {
   const kind = isIP(address);
@@ -56,6 +71,8 @@ export function isPublic(address: string): boolean {
   if (kind !== 6 || address.includes('%')) return false;
   // "::ffff:127.0.0.1" is this computer: BlockList holds it against the IPv4 rules.
   if (MAPPED.check(address, 'ipv6')) return !AWAY.check(address, 'ipv6');
+  const old = inside(address);
+  if (old) return isPublic(old);
   return PUBLIC6.check(address, 'ipv6') && !AWAY.check(address, 'ipv6');
 }
 

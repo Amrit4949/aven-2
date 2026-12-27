@@ -6,6 +6,7 @@ import { RealDisk } from '../src/main/drive/disk';
 import { exportEverything } from '../src/main/export/everything';
 import { Exporting, type ExportNeeds } from '../src/main/export/export';
 import { exportMarkdown, type MarkdownJob } from '../src/main/export/markdown';
+import { writeNew } from '../src/main/export/newFile';
 import { Library } from '../src/main/library/library';
 import type { DocNode } from '../src/shared/doc/types';
 import { all, bring, full, whole } from './fixtures/backKit';
@@ -143,6 +144,49 @@ describe('Markdown', () => {
     expect(done).toEqual({ name: 'Polity (2)', notes: 2, missing: 0 });
     expect([...filesIn(to).keys()].sort()).toEqual(['Polity (2)/States.md', 'Polity (2)/Union.md']);
     expect(pointed(readFileSync(path.join(to, 'Polity (2)', 'States.md'), 'utf8'))).toEqual(['Union.md']);
+  });
+
+  test('until all of it is written its name says so, and half a file never has a real name', async () => {
+    const book = lib.saveNotebook({ name: 'Polity' }).id;
+    for (const title of ['A', 'B', 'C']) lib.createNote({ title, notebookId: book, doc: doc(title) });
+    const to = folder('out');
+    let seen = 0;
+    const stopped = exportMarkdown({
+      ...job(to, { notebook: book }),
+      stopped: () => (seen += 1) > 2,
+      tell: () => expect(readdirSync(to)).toEqual(['Polity (not finished)']),
+    });
+    await expect(stopped).rejects.toMatchObject({ wrote: 'Polity (not finished)' });
+    expect(readdirSync(path.join(to, 'Polity (not finished)')).sort()).toEqual(['A.md', 'B.md']);
+    // The next one is a new folder, and what is left of the first stays.
+    expect((await exportMarkdown(job(to, { notebook: book }))).name).toBe('Polity');
+    expect(readdirSync(to).sort()).toEqual(['Polity', 'Polity (not finished)']);
+
+    // The power goes while a file is written: what lies there does not look like a file of notes.
+    const at = folder('one');
+    let there: string[] = [];
+    const bytes = {
+      *[Symbol.iterator]() {
+        yield Buffer.from('the first half');
+        there = readdirSync(at);
+        throw new Error('the power went');
+      },
+    };
+    await expect(writeNew(at, 'Title', '.pdf', bytes as unknown as string)).rejects.toThrow('the power went');
+    expect(there).toEqual(['Title.pdf.part-aven']);
+    expect(readdirSync(at)).toEqual([]);
+    writeFileSync(path.join(at, 'Title.pdf'), 'mine');
+    writeFileSync(path.join(at, 'Title.pdf.part-aven'), 'left of an earlier one');
+    expect(await writeNew(at, 'Title', '.pdf', 'whole')).toBe('Title (2).pdf');
+    expect(
+      readdirSync(at)
+        .map((n) => [n, readFileSync(path.join(at, n), 'utf8')])
+        .sort(),
+    ).toEqual([
+      ['Title (2).pdf', 'whole'],
+      ['Title.pdf', 'mine'],
+      ['Title.pdf.part-aven', 'left of an earlier one'],
+    ]);
   });
 
   test('a picture whose file is gone is counted, and the note goes all the same', async () => {

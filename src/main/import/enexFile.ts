@@ -62,7 +62,9 @@ function lettersOf(head: Buffer): string {
   if ((head[0] === 0xfe && head[1] === 0xff) || (head[0] === 0 && head[1] === 0x3c)) return 'utf-16be';
   const said = /<\?xml[^>]*encoding\s*=\s*["']([\w-]+)["']/i.exec(head.toString('latin1', 0, 200))?.[1];
   try {
-    return said ? new TextDecoder(said).encoding : 'utf-8';
+    const named = said ? new TextDecoder(said).encoding : 'utf-8';
+    // A file whose first line could be read as single letters is not written in UTF-16, whatever it says.
+    return named.startsWith('utf-16') ? 'utf-8' : named;
   } catch {
     return 'utf-8';
   }
@@ -158,7 +160,7 @@ export async function readEnex(
         part: w.part,
       });
     } else {
-      const item = { note: e.note, resources, damaged, letters: e.note.content.includes('�') };
+      const item = { note: e.note, resources, damaged, letters: `${e.note.title}${e.note.content}`.includes('�') };
       resources = [];
       damaged = 0;
       await each(item);

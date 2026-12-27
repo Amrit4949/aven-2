@@ -22,6 +22,20 @@ function saidIn(bytes: Uint8Array): string | null {
   }
 }
 
+/** How many letters could not be read, and how many that are not English could. Counted without making a list of
+    them: the file may be megabytes, and the main process waits. */
+function counted(text: string): { broken: number; whole: number } {
+  let broken = 0;
+  let whole = 0;
+  for (let i = 0; i < text.length; i += 1) {
+    const code = text.charCodeAt(i);
+    if (code === 0xfffd) broken += 1;
+    // The second half of a sign outside the first 65,536 is not one more.
+    else if (code > 0x7f && (code < 0xdc00 || code > 0xdfff)) whole += 1;
+  }
+  return { broken, whole };
+}
+
 export function decodeText(bytes: Uint8Array, html = false): Decoded {
   const [a, b, c] = bytes;
   if (a === 0xff && b === 0xfe) return { text: decode('utf-16le', bytes), binary: false };
@@ -36,8 +50,7 @@ export function decodeText(bytes: Uint8Array, html = false): Decoded {
     } catch {
       // A file that is UTF-8 but for a few broken bytes is read as UTF-8, or every Hindi letter would be lost.
       const loose = decode('utf-8', bytes);
-      const broken = loose.split('�').length - 1;
-      const whole = [...loose].filter((ch) => ch > '\u007f' && ch !== '�').length;
+      const { broken, whole } = counted(loose);
       text = whole > broken * 4 ? loose : decode('windows-1252', bytes);
     }
   return { text, binary: text.includes('\u0000') };

@@ -29,6 +29,8 @@ type State = 'words' | 'cdata' | 'comment';
 export class XmlStream {
   private buf = '';
   private state: State = 'words';
+  /** A tag has come: a declaration with brackets only stands before the first one. */
+  private begun = false;
 
   constructor(private readonly sink: XmlSink) {}
 
@@ -100,7 +102,11 @@ export class XmlStream {
       this.words('<');
       return at + 1;
     }
-    // The end of the tag: the first ">" outside quotes (and, for a declaration, outside brackets).
+    // The end of the tag: the first ">" outside quotes (and, for a declaration, outside brackets). Another "<" before
+    // it means that this one is broken. So each sign is looked at once, however damaged the file is: this runs in the
+    // main process.
+    const brackets = after === '!' && !this.begun;
+    let broken = false;
     let quote = '';
     let deep = 0;
     let end = -1;
@@ -109,18 +115,23 @@ export class XmlStream {
       if (quote) {
         if (c === quote) quote = '';
       } else if (c === '"' || c === "'") quote = c;
-      else if (after === '!' && c === '[') deep += 1;
-      else if (after === '!' && c === ']') deep -= 1;
-      else if (c === '>' && deep <= 0) {
+      else if (brackets && c === '[') deep += 1;
+      else if (brackets && c === ']') deep -= 1;
+      else if (c === '<' && deep <= 0) {
+        broken = true;
+        break;
+      } else if (c === '>' && deep <= 0) {
         end = i;
         break;
       }
     }
     if (end < 0) {
-      if (!last && rest <= LONGEST) return null;
+      if (!last && !broken && rest <= LONGEST) return null;
+      this.begun = true;
       this.words('<');
       return at + 1;
     }
+    if (after !== '?') this.begun = true;
     this.tag(s.slice(at + 1, end));
     return end + 1;
   }

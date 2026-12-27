@@ -3,7 +3,7 @@
    read: what the writer notes down (`copied`, `outbox`) goes into the snapshot. The pictures and files are read from
    the library where they lie. */
 
-import { copyFile, mkdir, rename, rm, stat } from 'node:fs/promises';
+import { copyFile, mkdir, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { Copy } from '../drive/copy';
 import { RealDisk, type Disk } from '../drive/disk';
@@ -13,7 +13,8 @@ import { Library } from '../library/library';
 import { copyAs, copyName } from '../library/safety';
 import type { CopyDoing } from '../../shared/drive';
 import { dayOf } from '../../shared/text/days';
-import { newFolder, Stopped, TooDeep } from './markdown';
+import { freeFolder, newFolder, Stopped, TooDeep } from './markdown';
+import { called, NOT_FINISHED } from './newFile';
 
 export const EVERYTHING = 'Everything from Aven';
 const README = [
@@ -62,7 +63,7 @@ export async function exportEverything(job: EverythingJob): Promise<EverythingDo
   const disk = job.disk ?? new RealDisk();
   const name = `${EVERYTHING} ${dayOf(now)}`;
   // Room for the names of the notes in a folder whose name may still get " (not finished)".
-  if (!roomIn(path.join(job.folder, `${name} (not finished)`))) throw new TooDeep();
+  if (!roomIn(path.join(job.folder, `${name}${NOT_FINISHED}`))) throw new TooDeep();
   let snapshot: Library | null = null;
   try {
     const backups = path.join(job.work, 'backups');
@@ -74,7 +75,7 @@ export async function exportEverything(job: EverythingJob): Promise<EverythingDo
     snapshot = new Library(job.work, { files: job.library.files });
     const total = snapshot.noteIds().length;
 
-    const begun = await newFolder(job.folder, `${name} (not finished)`);
+    const begun = await newFolder(job.folder, `${name}${NOT_FINISHED}`);
     const root = path.join(job.folder, begun);
     await disk.mkdir(path.join(root, OWN));
     const about = await disk.write(path.join(root, ABOUT), aboutText(snapshot.libraryId(), job.computer, now));
@@ -103,22 +104,12 @@ export async function exportEverything(job: EverythingJob): Promise<EverythingDo
     if (job.stopped()) throw new Stopped(begun);
     if (round.doing !== 'copied') throw new NotAll(round.doing);
     job.tell(total, total);
-    const final = await freeName(job.folder, name);
-    await rename(root, path.join(job.folder, final));
+    const final = await freeFolder(job.folder, name);
+    await called(root, path.join(job.folder, final));
     return { name: final, notes: total, missing: round.missing };
   } finally {
     snapshot?.close();
     // Only the snapshot: the library's files are not in it.
     await rm(job.work, { recursive: true, force: true, maxRetries: 5 }).catch(() => undefined);
   }
-}
-
-/** A name that nothing in the folder has, for the finished export. */
-async function freeName(folder: string, wanted: string): Promise<string> {
-  for (let n = 1; n < 1000; n += 1) {
-    const name = n === 1 ? wanted : `${wanted} (${n})`;
-    const there = await stat(path.join(folder, name)).catch(() => null);
-    if (!there) return name;
-  }
-  throw new Error('No name is free');
 }

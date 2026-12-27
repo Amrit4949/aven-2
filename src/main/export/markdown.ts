@@ -3,7 +3,7 @@
    or a file of their own name that was not there, so that nothing there is ever written over or added to. */
 
 import { constants } from 'node:fs';
-import { copyFile, mkdir, readdir } from 'node:fs/promises';
+import { copyFile, mkdir, readdir, stat } from 'node:fs/promises';
 import path from 'node:path';
 import type { NoteDoc } from '../../shared/doc/types';
 import type { ExportWhat } from '../../shared/export';
@@ -12,7 +12,7 @@ import { writeMarkdown } from '../../shared/markdown/write';
 import { dayOf } from '../../shared/text/days';
 import { folderName, freeName, nameKey, noteName, roomIn } from '../drive/names';
 import type { ExactNote, Library } from '../library/library';
-import { writeNew } from './newFile';
+import { called, NOT_FINISHED, writeNew } from './newFile';
 
 export interface MarkdownJob {
   library: Library;
@@ -37,6 +37,8 @@ export class Stopped extends Error {
 }
 /** The chosen folder is too deep for the names that go into it. */
 export class TooDeep extends Error {}
+/** A name of a note has room for so many letters at least. */
+const LEAST_NAME = 8;
 
 const taken = (e: unknown) => (e as { code?: unknown }).code === 'EEXIST';
 const gone = (e: unknown) => (e as { code?: unknown }).code === 'ENOENT';
@@ -51,6 +53,16 @@ export async function newFolder(parent: string, wanted: string): Promise<string>
     } catch (e) {
       if (!taken(e)) throw e;
     }
+  }
+  throw new Error('No name is free');
+}
+
+/** A name that nothing in the folder has, for the finished export. */
+export async function freeFolder(folder: string, wanted: string): Promise<string> {
+  for (let n = 1; n < 1000; n += 1) {
+    const name = n === 1 ? wanted : `${wanted} (${n})`;
+    const there = await stat(path.join(folder, name)).catch(() => null);
+    if (!there) return name;
   }
   throw new Error('No name is free');
 }
@@ -76,6 +88,8 @@ class Markdown {
   private readonly names = new Map<string, Set<string>>();
   private readonly made = new Set<string>();
   private readonly room;
+  /** What the folder made for them is called once all of it is written. */
+  private wanted = '';
 
   constructor(private readonly job: MarkdownJob) {
     const room = roomIn(job.folder);
@@ -106,7 +120,10 @@ class Markdown {
       job.tell(done, ids.length);
       await breathe();
     }
-    return { name: top || first, notes: done, missing: this.missing };
+    if (!top) return { name: first, notes: done, missing: this.missing };
+    const name = await freeFolder(job.folder, this.wanted);
+    await called(path.join(job.folder, top), path.join(job.folder, name));
+    return { name, notes: done, missing: this.missing };
   }
 
   private book(exact: ExactNote): string {
@@ -118,10 +135,16 @@ class Markdown {
   private async lay(ids: string[], what: ExportWhat): Promise<string> {
     const { folder, library } = this.job;
     let top = '';
-    if ('all' in what) top = await newFolder(folder, `Notes from Aven ${dayOf(this.job.now ?? Date.now())}`);
+    if ('all' in what) this.wanted = `Notes from Aven ${dayOf(this.job.now ?? Date.now())}`;
     else if ('notebook' in what) {
       const name = library.notebooks().find((b) => b.id === what.notebook)?.name ?? 'Inbox';
-      top = await newFolder(folder, folderName(name, this.room.folder));
+      this.wanted = folderName(name, this.room.folder);
+    }
+    // Until all of it is there its name says so: after a power cut half of the notes would look like all of them.
+    if (this.wanted) {
+      const deepest = `${this.wanted}${NOT_FINISHED}${'all' in what ? `/${'x'.repeat(this.room.folder)}` : ''}`;
+      if (this.room.note(deepest) < LEAST_NAME) throw new TooDeep();
+      top = await newFolder(folder, `${this.wanted}${NOT_FINISHED}`);
     }
     const books = new Map<string, string>();
     for (const [i, id] of ids.entries()) {

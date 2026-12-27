@@ -1,7 +1,7 @@
 /* What was chosen, as a list of files to read. Folders are gone through; a folder of the files a note or a saved web
    page keeps beside it ("Title files") is only looked into for what that note names. Nothing is opened here. */
 
-import { readdir, realpath, stat } from 'node:fs/promises';
+import { lstat, readdir, realpath, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { kindOfName, type FileKind, type Problem } from '../../shared/import/types';
 
@@ -26,12 +26,30 @@ export interface Walked {
 const NOISE = /^(\..*|thumbs\.db|desktop\.ini)$/i;
 /** More than this and something else than a folder of notes was chosen. */
 const MOST = 20_000;
+/** And so many things of any kind: a whole disk was chosen. */
+const MOST_SEEN = 200_000;
+const DEEPEST = 12;
 
 const COMPANION = /^(.*?)(?:_files| files|-files)$/i;
 
-export async function walk(chosen: string[]): Promise<Walked> {
+/** Whether a file lies in a folder, both by their true names. The folder may be a whole disk ("E:\\"). */
+export function liesIn(
+  file: string,
+  folder: string,
+  on: Pick<typeof path, 'relative' | 'isAbsolute' | 'sep'> = path,
+): boolean {
+  const rel = on.relative(folder, file);
+  return rel !== '' && rel !== '..' && !rel.startsWith(`..${on.sep}`) && !on.isAbsolute(rel);
+}
+
+/** Whether it is a link that leads elsewhere. A list of a folder calls a file or folder of OneDrive a link too. */
+const isLink = async (full: string) => (await lstat(full).catch(() => null))?.isSymbolicLink() ?? true;
+
+export async function walk(chosen: string[], stop: () => boolean = () => false): Promise<Walked> {
   const out: Walked = { files: [], folders: [], problems: [] };
   const seen = new Set<string>();
+  let met = 0;
+  let many = false;
   const add = (file: Omit<Found, 'kind' | 'name'>) => {
     const name = path.basename(file.path);
     const kind = kindOfName(name);
@@ -57,24 +75,31 @@ export async function walk(chosen: string[]): Promise<Walked> {
       list.filter((e) => e.isFile() && /\.(md|markdown|html?)$/i.test(e.name)).map((e) => e.name.replace(/\.[^.]+$/, '')), // prettier-ignore
     );
     for (const entry of list) {
-      if (out.files.length >= MOST) return;
+      if (many || stop()) return;
+      if (out.files.length >= MOST || (met += 1) > MOST_SEEN) {
+        many = true;
+        out.problems.push({ name: path.basename(root) || root, what: 'too-many' });
+        return;
+      }
       if (NOISE.test(entry.name)) continue;
       const full = path.join(dir, entry.name);
       // A link that leads elsewhere is not followed: what was chosen is what is read.
-      if (entry.isSymbolicLink()) {
+      const linked = entry.isSymbolicLink();
+      if (linked && (await isLink(full))) {
         const real = await realpath(full).catch(() => null);
-        const rootReal = await realpath(root);
-        const inside = real?.startsWith(rootReal + path.sep) && (await stat(real).catch(() => null))?.isFile();
+        const inside = real && liesIn(real, await realpath(root)) && (await stat(real).catch(() => null))?.isFile();
         if (inside) add({ path: full, root, folder, beside });
         else out.problems.push({ name: entry.name, what: 'cannot-read' });
         continue;
       }
-      if (entry.isDirectory()) {
+      const facts = linked ? await stat(full).catch(() => null) : entry;
+      if (facts?.isDirectory()) {
         const stem = COMPANION.exec(entry.name)?.[1];
         // The export of one notebook keeps its files in a folder "files".
         const companion = beside || (stem !== undefined && notes.has(stem)) || (entry.name === 'files' && notes.size > 0); // prettier-ignore
-        if (deep < 12) await into(full, root, companion ? folder : entry.name, companion, deep + 1);
-      } else if (entry.isFile()) add({ path: full, root, folder, beside });
+        if (deep < DEEPEST) await into(full, root, companion ? folder : entry.name, companion, deep + 1);
+        else out.problems.push({ name: entry.name, what: 'too-deep' });
+      } else if (facts?.isFile()) add({ path: full, root, folder, beside });
     }
   };
 
@@ -110,10 +135,13 @@ export async function named(from: Found, target: string): Promise<string | null>
     const real = await realpath(candidate).catch(() => null);
     if (!real || !(await stat(real)).isFile()) continue;
     const under = [dir, from.root];
-    if (rel.startsWith('attachments/')) under.push(path.join(dir, '..', 'attachments'));
+    // Only beside a folder "notes", and only a folder that stands there itself: a link could lead anywhere.
+    const beside = path.join(dir, '..', 'attachments');
+    if (rel.startsWith('attachments/') && /^notes$/i.test(path.basename(dir)) && !(await isLink(beside)))
+      under.push(beside);
     for (const folder of under) {
       const top = await realpath(folder).catch(() => null);
-      if (top && real.startsWith(top + path.sep)) return real;
+      if (top && liesIn(real, top)) return real;
     }
   }
   return null;
