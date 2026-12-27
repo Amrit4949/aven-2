@@ -227,8 +227,11 @@ else {
     serve();
     voice = new Voice(app.getPath('userData'), {
       library: () => keeper.use(),
-      mayListen: () =>
-        process.platform !== 'win32' || systemPreferences.getMediaAccessStatus('microphone') !== 'denied',
+      // A test may say that Windows says no.
+      shut: () =>
+        process.env.AVEN_PROFILE && process.env.AVEN_TEST_SHUT
+          ? true
+          : process.platform === 'win32' && systemPreferences.getMediaAccessStatus('microphone') === 'denied',
       stayAwake: () => {
         const id = powerSaveBlocker.start('prevent-app-suspension');
         return () => powerSaveBlocker.stop(id);

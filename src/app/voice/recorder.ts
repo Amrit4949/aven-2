@@ -24,6 +24,8 @@ interface VoiceState {
   seconds: number;
   /** How loud, from 0 to 1. */
   level: number;
+  /** Windows says no, and the recording runs all the same: the strip says where to look. */
+  shut: boolean;
   /** What happened, until it is closed. */
   said: string[];
   waiting: Waiting[];
@@ -34,6 +36,7 @@ export const useVoice = create<VoiceState>(() => ({
   title: '',
   seconds: 0,
   level: 0,
+  shut: false,
   said: [],
   waiting: [],
 }));
@@ -48,14 +51,14 @@ const HAPPENED: Record<Exclude<Why, 'stop' | 'close'>, string> = {
   full: 'The disk is full, so the recording was stopped.',
   failed: 'The recording stopped by itself.',
 };
-export const DENIED =
-  'Windows does not let Aven use the microphone. Allow it in Windows Settings, Privacy, Microphone.';
+const ALLOW = 'Windows Settings, Privacy, Microphone';
+export const DENIED = `Windows does not let Aven use the microphone. Allow it in ${ALLOW}.`;
+export const PERHAPS_SHUT = `Windows says that it may keep the microphone shut. If the level does not move, see ${ALLOW}.`;
 const NO_MICROPHONE: Record<string, string> = {
   NotFoundError: 'No microphone was found.',
   NotAllowedError: DENIED,
   SecurityError: DENIED,
-  NotReadableError:
-    'The microphone could not be opened. Another program may hold it, or see Windows Settings, Privacy, Microphone.',
+  NotReadableError: `The microphone could not be opened. Another program may hold it, or see ${ALLOW}.`,
 };
 
 /** The recording that runs now. */
@@ -99,7 +102,7 @@ function idle(): void {
   now = null;
   recordingNow.on = false;
   keptOpen.note = null;
-  set({ phase: 'idle', noteId: null, level: 0, seconds: 0 });
+  set({ phase: 'idle', noteId: null, level: 0, seconds: 0, shut: false });
 }
 
 export function start(): Promise<void> {
@@ -128,8 +131,7 @@ async function begin(): Promise<void> {
   const begun = await ask('voice.begin', note.id, note.notebookId, nameFor(new Date()));
   if (!begun.ok) {
     idle();
-    if (begun.why === 'denied') say(DENIED);
-    else if (begun.why === 'full') say('The disk is full: no recording was started.');
+    if (begun.why === 'full') say('The disk is full: no recording was started.');
     else say('The recording could not be started.');
     return;
   }
@@ -170,13 +172,14 @@ async function begin(): Promise<void> {
     // Pulled out, or taken by Windows.
     for (const track of stream.getAudioTracks()) track.onended = () => void stop('microphone');
     recorder.start(1000);
-    set({ phase: 'recording' });
+    set({ phase: 'recording', shut: begun.shut });
   } catch (e) {
     if (stream) release(stream);
     await ask('voice.end', begun.id, 0);
     await ask('voice.done', begun.id);
     idle();
-    say(NO_MICROPHONE[(e as Error).name] ?? 'The recording could not be started.');
+    const failed = NO_MICROPHONE[(e as Error).name] ?? 'The recording could not be started.';
+    say(begun.shut && !failed.includes(ALLOW) ? `${failed} ${DENIED}` : failed);
   }
 }
 

@@ -42,8 +42,8 @@ interface Running {
 
 export interface VoiceHost {
   library: () => Library;
-  /** Whether Windows lets programs use the microphone. */
-  mayListen: () => boolean;
+  /** Whether Windows says that it does not let programs use the microphone. */
+  shut: () => boolean;
   /** Keeps the computer from falling asleep until the answer is called. */
   stayAwake: () => () => void;
 }
@@ -77,7 +77,6 @@ export class Voice {
     if (this.running || this.starting) return { ok: false, why: 'busy' };
     if (![noteId, notebookId, name].every((x) => typeof x === 'string' && x.length <= 200))
       throw new Error('Not allowed');
-    if (!this.host.mayListen()) return { ok: false, why: 'denied' };
     this.starting = true;
     const id = randomUUID();
     try {
@@ -88,7 +87,7 @@ export class Voice {
       const file = await open(this.sound(id), 'a');
       this.running = { id, facts, file, synced: Date.now(), last: Promise.resolve(), full: false };
       this.letSleep = this.host.stayAwake();
-      return { ok: true, id };
+      return { ok: true, id, shut: this.host.shut() };
     } catch (e) {
       await this.remove(id);
       return { ok: false, why: why(e) === 'full' ? 'full' : 'other' };

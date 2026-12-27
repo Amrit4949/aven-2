@@ -16,7 +16,7 @@ let voice: Voice;
 const make = () =>
   new Voice(dir, {
     library: () => library,
-    mayListen: () => true,
+    shut: () => false,
     stayAwake: () => {
       awake += 1;
       return () => (awake -= 1);

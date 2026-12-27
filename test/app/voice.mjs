@@ -360,5 +360,20 @@ await again();
 page = kit.page;
 check('a next start says nothing and adds nothing', (await page.locator('.voice').count()) === 0 && recordingsIn(note(six)).length === 1); // prettier-ignore
 
+// ---- Windows says no, and it works all the same ----------------------------------------------------
+process.env.AVEN_TEST_SHUT = '1';
+await again();
+page = kit.page;
+await kit.open('Closed early');
+await page.locator('.note p').first().click();
+const count = recordingsIn(note(sql("SELECT id FROM notes WHERE title = 'Closed early'")[0].id)).length;
+await record(page);
+check('where Windows says no, the strip says where to allow it', (await said()).includes('Windows Settings, Privacy, Microphone'), await said()); // prettier-ignore
+await wait(1500);
+await stop(page);
+await saved();
+check('and records all the same what it is given', recordingsIn(note(sql("SELECT id FROM notes WHERE title = 'Closed early'")[0].id)).length === count + 1 && (await page.locator('.voice').count()) === 0); // prettier-ignore
+delete process.env.AVEN_TEST_SHUT;
+
 check('the library is sound', ask(profile, 'PRAGMA integrity_check')[0].integrity_check === 'ok');
 await kit.end();

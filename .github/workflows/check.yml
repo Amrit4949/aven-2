@@ -105,7 +105,8 @@ jobs:
   windows:
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[windows]')
     runs-on: windows-latest
-    timeout-minutes: 45
+    # With the tests of recording a whole run is over 40 minutes on a slow day of that disk.
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
