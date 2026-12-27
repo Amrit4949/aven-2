@@ -57,9 +57,10 @@ Check phase 12 (branch `phase-12`): "Check phase 12. Read `docs/review.md` and `
 
 **Checks, with their real results.**
 
-- Here: `npm run check` green on 05ce8e8 (604 quick tests and 2 skipped, every app part). What changed after it was checked by `voice`, `voiceCopy`, `keys`, the quick tests of `voice`, and the Windows run below.
+- Here: one whole `npm run check`, begun on 05ce8e8, **ended red**: 604 quick tests and 2 skipped, and every app part good but `voice.mjs`, where a check for the history was added while the run went on and pressed a button that is not there. The check was mended and `voice`, `voiceCopy` and `keys` were green here; the whole of it was not run here again. It ran whole on the finished code on GitHub, below.
+- **Two red runs.** 52029954331 (97a9f0e): Linux green, Windows red in the four parts that record, from Windows' "denied" (see "Decided"). The one before it, on 6a7faaf: Linux red in the history check above.
 - New: `voice.test.ts`; `voice.mjs`, `voiceCopy.mjs`, `voiceHour.mjs`, `realVoice.mjs`; `voiceDisk.mjs` (a disk really full, 60 MB, all good here and in the Linux job); more in `old.mjs` and `keys.mjs`.
-- **An hour, really recorded in real time, here** (`AVEN_HOUR=1`, on 2718af2 or close to it): 14.8 MB; the disk asked 1,765 times, 6.1 ms at most; the window never drew nothing for more than 24 ms while recording; stopped and kept in 0.8 s; three jumps, each under 20 ms; 40 ms at most while jumping.
+- **An hour, really recorded in real time, here** (`AVEN_HOUR=1`, on the code of 2718af2): 14.8 MB; the disk asked 1,765 times, 6.1 ms at most; the window never drew nothing for more than 24 ms while recording; stopped and kept in 0.8 s; three jumps, each under 20 ms; 40 ms at most while jumping.
 - **An hour made**, in every run (`webmHour.mjs`): ten seconds recorded by Aven, their packets of sound written again with later times, and fed through the recorder's own way piece by piece. It is the same head, packets, rate and size as an hour recorded; it lacks only the waiting. On Windows: 14.2 MB, stopped and kept in 0.9 s, the window 24 ms at most, jumps under 15 ms; the main process was once held 67 ms while it played, computing nothing.
 - **Run 52034118022 (65ed13c): Linux, Windows and report green**, with the installer and the installed app. Windows: 603 quick tests and 3 skipped.
 - Looked at in White, Paper and Dark at 1360 and 683 px: the strip, its question, the player, its menu, Insert, Home. The line about Windows and the question as they are now, at 150 %, in White only.
