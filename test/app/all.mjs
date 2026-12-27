@@ -144,6 +144,7 @@ if (process.env.REAL_NOTES)
     'realDrive',
     'realHelper',
     'realVoice',
+    'realPrint',
   ])
     // prettier-ignore
     await runPart(part);
