@@ -10,7 +10,7 @@ import { safeName, within } from '../src/main/files/names';
 import { imageOf, mimeByName } from '../src/main/files/sniff';
 import { getPicture } from '../src/main/files/web';
 import { Library } from '../src/main/library/library';
-import { isProgram, sizeName } from '../src/shared/files';
+import { isProgram, nameToSave, sizeName } from '../src/shared/files';
 import type { DocNode } from '../src/shared/doc/types';
 import { gif, jpeg, pngOf } from './fixtures/pictures';
 
@@ -170,5 +170,16 @@ describe('pictures and files into notes', () => {
     const id = '00000000-0000-4000-8000-000000000777';
     library.appendBlocks(id, 'inbox', [para({ type: 'text', text: 'new' })]);
     expect(library.readNote(id).doc.content[0]!.content![0]!.text).toBe('new');
+  });
+});
+
+describe('the name a file is saved under', () => {
+  it('has an ending, also that of a recording named with its time', () => {
+    expect(nameToSave('Recording, 22 Dec, 14:05', 'audio/webm')).toBe('Recording, 22 Dec, 14.05.webm');
+    expect(nameToSave('Class 3.12', 'audio/mp4')).toBe('Class 3.12.m4a');
+    expect(nameToSave('Class.MP3', 'audio/mpeg')).toBe('Class.MP3');
+    expect(nameToSave('Map', 'image/png')).toBe('Map.png');
+    expect(nameToSave('notes.pdf', 'application/pdf')).toBe('notes.pdf');
+    expect(safeName(nameToSave('कक्षा 9:30', 'audio/webm'))).toBe('कक्षा 9.30.webm');
   });
 });
