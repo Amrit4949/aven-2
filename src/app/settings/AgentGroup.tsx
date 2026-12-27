@@ -46,7 +46,6 @@ export function AgentGroup() {
 
   return (
     <>
-      <h3>AI apps</h3>
       <p className="set-note">
         Claude, Gemini and other AI apps can find, read, make, change and delete your notes. Before every change the
         note goes into its History, every change can be undone here, and nothing is deleted for good.
