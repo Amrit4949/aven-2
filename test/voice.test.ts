@@ -2,9 +2,10 @@
    leaves the text with it in the history. The bytes here stand for sound; nothing listens. */
 
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { open } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Library } from '../src/main/library/library';
 import { Voice } from '../src/main/voice/voice';
 import type { NoteDoc } from '../src/shared/doc/types';
@@ -57,6 +58,19 @@ describe('a recording', () => {
     expect(voice.listening).toBe(false);
     expect(awake).toBe(0);
     expect(await voice.add(id, sound(4))).toBe('failed');
+  });
+
+  it('is asked onto the disk itself with every piece, before the piece is answered', async () => {
+    const id = await started();
+    const probe = await open(path.join(dir, 'probe'), 'w');
+    const sync = vi.spyOn(Object.getPrototypeOf(probe) as typeof probe, 'sync');
+    await probe.close();
+    for (const n of [1, 2, 3]) {
+      expect(await voice.add(id, sound(n))).toBe('ok');
+      expect(sync).toHaveBeenCalledTimes(n);
+    }
+    sync.mockRestore();
+    await voice.end(id);
   });
 
   it('goes into the library, and only the part files go once it stands in its note', async () => {

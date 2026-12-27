@@ -1,5 +1,5 @@
 /* npm run test:app: an hour's recording is stopped, kept and jumped in without the window halting, and the disk is
-   asked every two seconds meanwhile, which is timed.
+   asked with every piece meanwhile, which is timed.
 
    Run plain, the hour is made: ten seconds are recorded by Aven itself from Chromium's made-up sound, their packets
    of sound are written again and again with their later times (webmHour.mjs), and these pieces of a second go the
@@ -9,7 +9,7 @@
 import { until } from './app.mjs';
 import { p, startHelper, t } from './helperKit.mjs';
 import { holds, tellHolds, watchHolds } from './holds.mjs';
-import { FAKE_SOUND, fileOf, jump, parts, press, record, recordingsIn, stop, times, watchTracks } from './voiceKit.mjs'; // prettier-ignore
+import { FAKE_SOUND, fileOf, jump, partBytes, parts, press, record, recordingsIn, stop, times, watchTracks } from './voiceKit.mjs'; // prettier-ignore
 import { piecesOf } from './webmHour.mjs';
 
 const real = Number(process.env.AVEN_HOUR ?? 0);
@@ -66,7 +66,7 @@ await stop(page);
 await kit.saved();
 const short = fileOf(profile, recordingsIn(note())[0].attrs.id).bytes;
 process.stdout.write(`     in ten seconds the disk was asked ${asked.length} times, ${asked.map((ms) => ms.toFixed(1)).join(' ')} ms\n`); // prettier-ignore
-check('every two seconds or so the pieces are put onto the disk itself', asked.length >= 4, `${asked.length}`);
+check('every piece, one a second, is put onto the disk itself', asked.length >= 8, `${asked.length}`);
 await page.keyboard.press('Control+z');
 await kit.saved();
 
@@ -107,6 +107,10 @@ if (real) {
   await fromNow();
   await syncs();
   await until(async () => (await page.evaluate(() => window.left())) === 0, 120_000);
+  // An hour's pieces came in some seconds, and each is put onto the disk by itself. Stop is timed as it is after an
+  // hour: with nothing still on its way.
+  const all = pieces.reduce((sum, b64) => sum + Buffer.byteLength(b64, 'base64'), 0);
+  check('every piece is on the disk before Stop', await until(() => partBytes(profile) === all, 120_000), `${partBytes(profile)} of ${all} bytes`); // prettier-ignore
 }
 const size = () => fileOf(profile, recordingsIn(note())[0]?.attrs.id)?.bytes.length;
 await wait(1500);

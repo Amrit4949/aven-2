@@ -1,5 +1,5 @@
 /* A recording while it is made. Each piece of sound is put at the end of `Recording/<id>.webm` as it comes, and
-   onto the disk itself every two seconds, so that a crash or a power cut loses a few seconds at most. Beside it
+   onto the disk itself before the next one is taken, so that a crash or a power cut loses a second or two. Beside it
    `<id>.json` says which note it belongs to. The files go only when the recording stands in its note, or when the
    person threw it away. */
 
@@ -19,8 +19,6 @@ import type { Library } from '../library/library';
 import { why } from '../library/trouble';
 import { writeWhole } from '../library/whole';
 
-/** So often the pieces are put onto the disk itself. */
-const SYNC_EVERY = 2000;
 const ID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 
 interface Facts {
@@ -34,7 +32,6 @@ interface Running {
   id: string;
   facts: Facts;
   file: FileHandle;
-  synced: number;
   /** Every write waits for the one before it. */
   last: Promise<unknown>;
   full: boolean;
@@ -85,7 +82,7 @@ export class Voice {
       // What it belongs to is on the disk before the first sound of it is.
       writeWhole(this.note(id), JSON.stringify(facts));
       const file = await open(this.sound(id), 'a');
-      this.running = { id, facts, file, synced: Date.now(), last: Promise.resolve(), full: false };
+      this.running = { id, facts, file, last: Promise.resolve(), full: false };
       this.letSleep = this.host.stayAwake();
       return { ok: true, id, shut: this.host.shut() };
     } catch (e) {
@@ -104,10 +101,7 @@ export class Voice {
       try {
         // Writes to the last byte, or says why not: `write` would call a part of it a success.
         await now.file.writeFile(bytes);
-        if (Date.now() - now.synced >= SYNC_EVERY) {
-          await now.file.sync();
-          now.synced = Date.now();
-        }
+        await now.file.sync();
         return 'ok';
       } catch (e) {
         now.full = why(e) === 'full';
