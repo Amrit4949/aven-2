@@ -19,7 +19,21 @@ const SEPARATOR_CELL = /^:?-+:?$/;
 /* A linked picture was written back with one stray backslash: [![alt\\](picture)](address). */
 const mend = (body: string) => body.replace(/(\[!\[[^\]\n\\]{0,300})\\(\]\([^()\s]*\)\]\()/g, '$1$2');
 
-export function readBody(body: string, ctx: InlineContext = {}): NoteDoc {
+/** How a file from elsewhere reads what an old note never holds: blocks of HTML. */
+export interface BodyContext extends InlineContext {
+  block?: {
+    /** Whether a block of its own may begin with this line. */
+    starts: (line: string) => boolean;
+    /** The block that begins at `lines[i]`, and the line after it; null: it is words after all. */
+    read: (
+      lines: string[],
+      i: number,
+      inner: (lines: string[]) => DocNode[],
+    ) => { nodes: DocNode[]; end: number } | null;
+  };
+}
+
+export function readBody(body: string, ctx: BodyContext = {}): NoteDoc {
   const lines = mend(body).replace(/\r\n?/g, '\n').replace(/\t/g, '    ').split('\n');
   const content = readBlocks(lines, ctx);
   return { type: 'doc', content: content.length ? content : [{ type: 'paragraph' }] };
@@ -27,7 +41,7 @@ export function readBody(body: string, ctx: InlineContext = {}): NoteDoc {
 
 const blank = (l: string | undefined) => l === undefined || !l.trim();
 
-const paragraph = (text: string, ctx: InlineContext): DocNode => withWords({ type: 'paragraph' }, text, ctx);
+const paragraph = (text: string, ctx: BodyContext): DocNode => withWords({ type: 'paragraph' }, text, ctx);
 
 function withWords(node: DocNode, text: string, ctx: InlineContext): DocNode {
   const content = readInline(text, ctx);
@@ -35,8 +49,9 @@ function withWords(node: DocNode, text: string, ctx: InlineContext): DocNode {
 }
 
 /** Does this line start something other than an ordinary paragraph? */
-function startsBlock(lines: string[], i: number): boolean {
+function startsBlock(lines: string[], i: number, ctx: BodyContext): boolean {
   const l = lines[i] as string;
+  if (ctx.block?.starts(l)) return true;
   return HEADING.test(l) || FENCE.test(l) || RULE.test(l) || QUOTE.test(l) || ITEM.test(l) || !!tableAt(lines, i);
 }
 
@@ -44,7 +59,7 @@ function startsBlock(lines: string[], i: number): boolean {
    character: no real note goes there, and a paste of thousands of ">" must not either. */
 const MAX_DEPTH = 20;
 
-function readBlocks(lines: string[], ctx: InlineContext, depth = 0): DocNode[] {
+function readBlocks(lines: string[], ctx: BodyContext, depth = 0): DocNode[] {
   if (depth > MAX_DEPTH) return [paragraph(lines.join('\n').trim(), ctx)];
   const out: DocNode[] = [];
   let i = 0;
@@ -52,6 +67,13 @@ function readBlocks(lines: string[], ctx: InlineContext, depth = 0): DocNode[] {
     const line = lines[i] as string;
     if (blank(line)) {
       i += 1;
+      continue;
+    }
+
+    const own = ctx.block?.starts(line) ? ctx.block.read(lines, i, (inner) => readBlocks(inner, ctx, depth + 1)) : null;
+    if (own) {
+      out.push(...own.nodes);
+      i = own.end;
       continue;
     }
 
@@ -126,7 +148,7 @@ function readBlocks(lines: string[], ctx: InlineContext, depth = 0): DocNode[] {
 
     const text: string[] = [line.trim()];
     i += 1;
-    while (i < lines.length && !blank(lines[i]) && !startsBlock(lines, i)) {
+    while (i < lines.length && !blank(lines[i]) && !startsBlock(lines, i, ctx)) {
       text.push((lines[i] as string).trim());
       i += 1;
     }
@@ -165,7 +187,7 @@ function listEnd(lines: string[], from: number): number {
 
 type Kind = 'bulletList' | 'orderedList' | 'taskList';
 
-function buildList(lines: string[], ctx: InlineContext, depth: number): DocNode[] {
+function buildList(lines: string[], ctx: BodyContext, depth: number): DocNode[] {
   const base = indentOf(lines[0] as string);
   const items: { kind: Kind; start: number; checked: boolean; first: string; rest: string[] }[] = [];
   let width = 0;
@@ -192,13 +214,16 @@ function buildList(lines: string[], ctx: InlineContext, depth: number): DocNode[
   const out: DocNode[] = [];
   for (const it of items) {
     // Lines straight under the item's first line go on with it; the rest are its own blocks.
-    const head = [it.first];
+    // A point that begins with a block of HTML: the line of the point stays empty, the block stands under it.
+    const block = ctx.block?.starts(it.first);
+    const head = block ? [] : [it.first];
     let k = 0;
-    while (k < it.rest.length && !blank(it.rest[k]) && !startsBlock(it.rest, k)) {
+    while (!block && k < it.rest.length && !blank(it.rest[k]) && !startsBlock(it.rest, k, ctx)) {
       head.push((it.rest[k] as string).trim());
       k += 1;
     }
-    const content = [paragraph(head.join('\n').trim(), ctx), ...readBlocks(it.rest.slice(k), ctx, depth + 1)];
+    const under = block ? [it.first, ...it.rest] : it.rest.slice(k);
+    const content = [paragraph(head.join('\n').trim(), ctx), ...readBlocks(under, ctx, depth + 1)];
     const node: DocNode =
       it.kind === 'taskList'
         ? { type: 'taskItem', attrs: { checked: it.checked }, content }
@@ -300,7 +325,7 @@ function tableAt(lines: string[], i: number): Table | null {
   };
 }
 
-function buildTable(t: Table, ctx: InlineContext): DocNode {
+function buildTable(t: Table, ctx: BodyContext): DocNode {
   const width = Math.max(t.head.length, ...t.rows.map((r) => r.length));
   const cell = (type: 'tableHeader' | 'tableCell', text: string, col: number): DocNode => {
     const align = t.align[col] ?? null;

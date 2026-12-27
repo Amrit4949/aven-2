@@ -3,8 +3,8 @@
 
 import type { El, Html } from '../../shared/paste/tree';
 
-export function readDom(html: string): El {
-  const body = new DOMParser().parseFromString(html, 'text/html').body;
+/** An element of such a document, and all in it, as the tree. */
+export function treeOf(root: Element): El {
   const read = (node: Node, depth: number): Html | null => {
     if (node.nodeType === Node.TEXT_NODE) return node.textContent ?? '';
     if (node.nodeType !== Node.ELEMENT_NODE) return null;
@@ -18,5 +18,7 @@ export function readDom(html: string): El {
         : [...el.childNodes].map((k) => read(k, depth + 1)).filter((k) => k !== null);
     return { tag: el.localName.toLowerCase(), attrs, kids };
   };
-  return read(body, 0) as El;
+  return read(root, 0) as El;
 }
+
+export const readDom = (html: string): El => treeOf(new DOMParser().parseFromString(html, 'text/html').body);

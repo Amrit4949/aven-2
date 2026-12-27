@@ -19,6 +19,8 @@ export function openDoors(
   answers: AppAnswers,
   /** Takes files that the bridge read the places of: dropped or pasted ones. */
   take: (paths: string[]) => Promise<unknown>,
+  /** The same, for files that are to come in as notes of their own. */
+  offer: (paths: string[]) => boolean,
   /** Told after a write of the first door has worked, and of every error. */
   hear: { wrote: (name: LibraryCall, args: unknown[], result: unknown) => void; failed: (error: unknown) => void },
 ): void {
@@ -48,6 +50,10 @@ export function openDoors(
       hear.failed(e);
       throw tagged(e);
     }
+  });
+  ipcMain.handle('bring-in', (event, paths: unknown) => {
+    check(event, Array.isArray(paths) && paths.every((p) => typeof p === 'string'), []);
+    return offer(paths as string[]);
   });
   ipcMain.handle('app', async (event, name: AppCall, args: unknown[]) => {
     const known = (APP_CALLS as readonly string[]).includes(name);

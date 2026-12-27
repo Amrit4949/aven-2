@@ -43,6 +43,10 @@ The window shows and edits. It has no Node, no network and no file access; a str
 | `src/main/old/` | The old Aven's notes. `old.ts` answers the door; `held.ts` whether the old Aven is open, `profile.ts` (the old folder), `drive.ts`, `bundle.ts` read, all into the shape of `types.ts`; `key.ts` the old Aven's key, read out of the bytes of its `Local Storage` (`leveldb.ts`) without any copy, `turn.ts` one note, `files.ts` what stands beside it, `bring.ts` the run, `numbers.ts` its report; `ink.ts` places old pen marks, `oldPage.ts` opens the hidden page for it |
 | `src/print/` | The hidden page notes are printed from (`aven://print/`, built into `dist/print`): `render.ts` draws notes with the schema's own drawing, read-only, also for the preview in the dialog; `print.css` paper, `page.css` the A4 sheets. See "Printing" |
 | `src/main/print/` | `print.ts` the door: preview, PDF and paper, progress and stop; `page.ts` the hidden window |
+| `src/shared/import/` | Files coming in: `types.ts` the kinds and what both sides are told, `text.ts` bytes as words, `markdown.ts` a Markdown file, `plainText.ts` a text file, `html.ts` a page of HTML and the text of an exported note, `xml.ts` XML in pieces, `enex.ts` exported notes (.enex), `fits.ts` blocks held against the schema. See "Coming in" |
+| `src/read-page/` | The hidden page that reads them (`aven://read-page/`, built into `dist/read-page`): DOMParser, the cleaning of a paste, Readability for web pages |
+| `src/main/import/` | `door.ts` the door, `walk.ts` what was chosen as a list of files and what a note may name, `bring.ts` one run (looked at or brought in), `resolve.ts` what a note names, `enexFile.ts` a file of exported notes read in pieces, `page.ts` the hidden window |
+| `src/app/files-in/` | The dialog of files coming in |
 | `src/main/export/` | `export.ts` the door; `markdown.ts` notes as Markdown with their files; `everything.ts` the Drive copy's writer run on a snapshot of the database; `newFile.ts` a new file beside those there, never over one, and where nothing is written |
 | `src/old-page/` | That hidden page (`aven://old-page/`, built into `dist/old-page`): `sheet.css` the old app's three layouts, `sheet.ts` a note laid out in them, `main.ts` finds the words under the strokes and draws the page |
 | `src/editor/schema/` | `noteSchema()`: every mark and block a note can hold |
@@ -209,6 +213,14 @@ Rules of `print.css` that keep words safe: nothing with words in it is positione
 ## Export
 
 Export only reads the library. Markdown (`export/markdown.ts`) uses the writer and names of the Drive copy, and decides every name before it writes, so that links between the exported notes work. All it writes is new (`wx`, `COPYFILE_EXCL`, new folders). "Everything" (`export/everything.ts`) takes a checked copy of the database into `ExportWork/<time>`, opens it as a `Library` whose pictures are the real ones (`Library(folder, { files })`), and lets the Drive copy's own writer (`Copy`) write it into a new folder. What the writer notes down (`outbox`, `copied`, a new `libraryId` if there was none) goes into the snapshot, which is removed afterwards. The result is a Drive copy, so `back/` takes it.
+
+## Coming in
+
+The window names no place: `import.pick` asks by the system's dialog, a drop onto the list goes through the bridge (`bringFiles`, which reads the places), and files that Windows gives Aven come by the command line. Main keeps them until the person presses "Bring in". `import.look` and `import.bring` are the same run (`bring.ts`), once without writing.
+
+A file is only read. Each note file is read by the reading page: main puts the words under a name the page fetches (`aven://read-page/job/<id>`), and the page answers blocks. What a note names beside it (`walk.ts`, `named`) must lie under its folder or the chosen one; nothing else on the computer can be pulled in by a note. Each note is new: `takeIn` writes it in one step that does not wait for the disk, every tenth step is put there beside the app, and the end of the run waits. Its `source` holds `file:<mark>` (the first half of the SHA-256 of its bytes, or of an exported note's title, text, date and files), which is how the same file is known again. Before the first write a safety copy `before-bringing-in-…` is made.
+
+An exported-notes file is read 256 KB at a time (`xml.ts`, `enex.ts`): a resource's base64 goes straight into a part beside the library, its MD5 by which the text names it worked out as it goes. One note's text lies in memory, never the file.
 
 ## Speed that must stay
 

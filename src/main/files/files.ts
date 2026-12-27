@@ -48,7 +48,8 @@ export class Files {
     }
   }
 
-  private async newPart(): Promise<string> {
+  /** A new name among the parts, which are cleared at each start. */
+  async newPart(): Promise<string> {
     await mkdir(this.parts, { recursive: true });
     return path.join(this.parts, `${randomUUID()}.part`);
   }
@@ -77,6 +78,17 @@ export class Files {
       ...(picture?.width ? { width: picture.width } : {}),
       ...(picture?.height ? { height: picture.height } : {}),
     };
+  }
+
+  /** A part that was written whole and hashed (`id`) takes its place in the library. */
+  async adopt(part: string, id: string, size: number, info: NewFile): Promise<Taken> {
+    const target = this.target(id, info.mime);
+    const there = await stat(target).catch(() => null);
+    if (there?.size !== size) {
+      await mkdir(path.dirname(target), { recursive: true });
+      await rename(part, target);
+    } else await rm(part, { force: true });
+    return this.record(info, id, size);
   }
 
   /** Where the file with these bytes lies, or is to be written. */

@@ -4,7 +4,7 @@
 import type { DocNode, NoteDoc } from '../../shared/doc/types';
 import type { Row } from './base';
 import { Comments } from './comments';
-import type { FileInfo, NewFile } from './notes';
+import type { FileInfo, NewFile, NewNote } from './notes';
 
 export interface FileFacts {
   id: string;
@@ -44,6 +44,26 @@ export class Attach extends Comments {
         id,
       ) as unknown as FileInfo;
     });
+  }
+
+  // ---- files brought in --------------------------------------------------------------------------
+
+  /** What was brought in from files before, by its mark, and the note it became: each such note says it in its
+      `source`. */
+  broughtKeys(): Map<string, string> {
+    const rows = this.all<{ id: string; source: string }>("SELECT id, source FROM notes WHERE source LIKE '%file:%'");
+    return new Map(
+      rows.flatMap((r) => {
+        const key = /(?:^| )file:([0-9a-f]{32})$/.exec(r.source)?.[1];
+        return key ? [[key, r.id] as const] : [];
+      }),
+    );
+  }
+
+  /** A note of a file that is brought in. It is new, and nothing here changes. It is not waited for until it lies on
+      the disk: all of it is still in its file, and the end of the run waits for everything before it. */
+  takeIn(note: NewNote): void {
+    this.lightTx(() => this.createNote(note));
   }
 
   /** The names and sizes of files a note shows as chips. */

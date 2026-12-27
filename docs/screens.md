@@ -96,6 +96,16 @@ Only with a key kept and the helper switched on; else nothing of it is shown but
 
 A recording and a file are named, a picture on the web that was not got is named and not fetched; comments stand after their note. While it works: how many notes are on the pages, then "Making the pages…", and "Stop".
 
+## Files in
+
+Settings, Import and export ("Bring in files", "Bring in a folder"), or files dropped onto the list. Markdown, text, web pages, exported notes (.enex), pictures, PDF and sound. Nothing is written yet: a box says "38 notes, 112 pictures, into Polity." with the notebook to change, the folders that become notebooks, what was brought in before (a switch brings it again) and what is worth a look. "Bring in"; a bar with "Stop", and it goes on when the box is closed; then what came, with "Open the first".
+
+- A Markdown file's facts at the top ("title", "tags", "created"…) are its title, tags and days; the head Aven's export writes is read back as such. Pictures and files beside it come with it; "[[Title]]" and links to other files of the same run lead to those notes.
+- Text is UTF-8, UTF-16 with its mark, else Windows-1252; lines a PDF broke are mended. A web page is cleaned as a paste is; its scripts and hidden parts do not come.
+- A picture still on the web stays a chip with "Get it", as after a paste. Nothing is fetched.
+- Pictures, PDFs and sound that no note names become notes with the file in them.
+- A damaged file brings in what can be read; the box names what cannot, and why.
+
 ## Export
 
 From a note's ⋯ or a notebook's menu ("Export as Markdown"), or Settings, Import and export. A folder is chosen in the system's dialog. Nothing is ever written over or into a folder that was there: each export makes a new file or folder, " (2)" if the name is taken. The Drive copy, the old Aven's folders and Aven's own are refused, in words.
@@ -150,7 +160,7 @@ In a note, with words chosen: ⋯ in the bar over them, Make a task.
 | Library and trash | trash, safety copies, where the library is | 1 |
 | Drive copy | on or off, folder, how it stands, write everything again, bring back, what is not copied | 10 |
 | AI helper | on or off, key, model, language, try it, what Google may do with what is sent | 11 |
-| Import and export | out: everything, all notes as Markdown or PDF. The old Aven: from this computer, or without it from its Drive copy or export file; last report; place old pen marks again. *Files in (13)* | 2, 3, 13 |
+| Import and export | in: files, a folder, a web page. Out: everything, all notes as Markdown or PDF. The old Aven: from this computer, or without it from its Drive copy or export file; last report; place old pen marks again | 2, 3, 13 |
 | Shortcuts | every key, made from the lists | starter |
 | About | version, licences | 14 |
 

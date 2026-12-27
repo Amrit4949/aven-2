@@ -9,6 +9,7 @@ import type { BackAsk, BackFrom, BackLook, BroughtBack } from './back';
 import type { ChooseHow, Chosen, CopyState } from './drive';
 import type { ExportDone, ExportWhat } from './export';
 import type { Taken, TakeResult, WebPicture } from './files';
+import type { ImportAsk, ImportLook, ImportOutcome } from './import/types';
 import type { PictureWords } from './ocr/words';
 import type { PrintDone, PrintOptions, PrintPreview } from './print';
 import type { AddResult, BeginResult, KeepResult, LeftRecording } from './voice';
@@ -207,6 +208,16 @@ export interface AppApi {
   /** Asks for a folder, and writes all notes there as the Drive copy has them, so that "Bring back" takes them. */
   'export.everything': () => Promise<ExportDone>;
   'export.stop': () => void;
+  /** Asks for files or a folder to bring in. False: nothing was chosen. */
+  'import.pick': (kind: 'files' | 'folder') => Promise<boolean>;
+  /** Whether files wait to be brought in: dropped, or given by Windows. */
+  'import.waiting': () => boolean;
+  /** What would come in from them. Nothing is written. Null: nothing is chosen. */
+  'import.look': () => Promise<ImportLook | null>;
+  /** Brings them in. It only adds, and the files are only read. */
+  'import.bring': (ask: ImportAsk) => Promise<ImportOutcome>;
+  'import.stop': () => void;
+  'import.leave': () => void;
 }
 export const APP_CALLS = [
   'library.state',
@@ -267,6 +278,12 @@ export const APP_CALLS = [
   'export.markdown',
   'export.everything',
   'export.stop',
+  'import.pick',
+  'import.waiting',
+  'import.look',
+  'import.bring',
+  'import.stop',
+  'import.leave',
 ] as const satisfies readonly (keyof AppApi)[];
 export type AppCall = keyof AppApi;
 
@@ -285,6 +302,10 @@ export type News =
   | { about: 'ai'; id: string; text: string }
   /** How many notes are on the pages so far. Then they are made into pages, which tells nothing. */
   | { about: 'print'; done: number; total: number }
+  /** How far looking at files or bringing them in has got, in bytes of what was chosen. */
+  | { about: 'import'; phase: 'look' | 'bring'; done: number; total: number; notes: number }
+  /** Windows gave Aven files to bring in. */
+  | { about: 'opened' }
   /** How many notes an export has written. */
   | { about: 'export'; done: number; total: number }
   /** The computer is going to sleep. */
@@ -304,6 +325,8 @@ export interface AvenBridge {
   /** Keeps files that were dropped or pasted from the computer. Their places on the disk are read by the
       bridge and go to the main process; the window never sees them. A file with none is answered as null. */
   takeFiles: (files: File[]) => Promise<TakeResult & { without: number[] }>;
+  /** Offers files that were dropped to be brought in as notes of their own. False: none has a place on the disk. */
+  bringFiles: (files: File[]) => Promise<boolean>;
 }
 declare global {
   interface Window {

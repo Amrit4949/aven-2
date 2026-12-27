@@ -40,6 +40,15 @@ export const printPage = {
   build: { outDir: '../../dist/print', emptyOutDir: true, target: 'chrome150', chunkSizeWarningLimit: 1500 },
 };
 
+/** The hidden page that reads files and web pages that are brought in (dist/read-page). */
+export const readPage = {
+  configFile: false,
+  logLevel: 'warn',
+  root: 'src/read-page',
+  base: './',
+  build: { outDir: '../../dist/read-page', emptyOutDir: true, target: 'chrome150', chunkSizeWarningLimit: 1500 },
+};
+
 /* The reader of words in pictures. The installed app keeps this folder outside app.asar, so everything it loads
    lies in it: the library that reads, its core and the two languages. Nothing of it is ever fetched from the web. */
 const OCR = 'dist/ocr';
@@ -97,6 +106,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
     build({ logLevel: 'warn' }),
     build(oldPage),
     build(printPage),
+    build(readPage),
     build(reader),
     ...parts.map((p) => build(p)),
   ]);

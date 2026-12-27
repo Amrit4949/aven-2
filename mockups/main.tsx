@@ -17,6 +17,7 @@ window.aven = {
   setScale: () => undefined,
   platform: 'win32',
   takeFiles: async () => ({ files: [], tooLarge: [], failed: [], without: [] }),
+  bringFiles: async () => false,
 };
 const { GROUPS, Settings } = await import('../src/app/settings/Settings');
 type Group = (typeof GROUPS)[number];

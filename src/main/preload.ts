@@ -27,5 +27,6 @@ const bridge: AvenBridge = {
     const without = paths.flatMap((p, i) => (p ? [] : [i]));
     return ipcRenderer.invoke('take', paths.filter(Boolean)).then((taken: TakeResult) => ({ ...taken, without }));
   },
+  bringFiles: (files) => ipcRenderer.invoke('bring-in', files.map((f) => webUtils.getPathForFile(f)).filter(Boolean)),
 };
 contextBridge.exposeInMainWorld('aven', bridge);

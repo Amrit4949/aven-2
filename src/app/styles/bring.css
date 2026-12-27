@@ -145,3 +145,8 @@ input.pad-tab {
 .scratch.has-tabs textarea {
   min-height: 0;
 }
+
+/* The menu of notebooks is opened from the dialog of files coming in, so it lies above it. */
+body:has(> #root .dialog.bring) > .layer {
+  z-index: 1350;
+}

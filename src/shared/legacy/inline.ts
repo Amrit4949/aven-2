@@ -6,6 +6,7 @@
    know stays in the text as the characters it is: words are never dropped. */
 
 import type { DocMark, DocNode } from '../doc/types';
+import { isSafeUrl, readFileTarget, readWritten, unescape, written, type OpenTag, type TagOps } from './tags';
 
 const ESCAPABLE = /[!-/:-@[-`{-~]/;
 const SPACE = /\s/;
@@ -14,11 +15,16 @@ const PICTURE_EXT = new Set(['jpg', 'jpeg', 'png', 'webp', 'gif', 'svg']);
 const AUDIO_EXT = new Set(['webm', 'mp3', 'wav', 'm4a', 'ogg', 'aac']);
 const VIDEO_PAGE = /^https?:\/\/(?:www\.|m\.)?(?:youtube(?:-nocookie)?\.com|youtu\.be)\/\S+$/i;
 
-export const isSafeUrl = (url: string): boolean => /^(https?:\/\/|mailto:)\S+$/i.test(url);
+export { isSafeUrl };
 
 export interface InlineContext {
   /** Finds the id of the note an old [[link]] points at, or null when there is none. */
   resolveNote?: (title: string) => string | null;
+  /** A Markdown file that is brought in: a few HTML tags, signs written out ("&lt;") and addresses in "<…>"
+      are read too. An old note has none of these, and keeps its signs as they are. */
+  html?: boolean;
+  /** What a link or picture that is no web address stands for; null: it stays as it is written. */
+  local?: (target: string, label: string, image: boolean) => DocNode | null;
 }
 
 type Piece = { kind: 'text'; text: string } | { kind: 'node'; node: DocNode; marks?: DocMark[] };
@@ -66,8 +72,6 @@ function runAt(s: string, i: number): string {
   while (k < s.length && s[k] === s[i]) k += 1;
   return s.slice(i, k);
 }
-
-const unescape = (s: string): string => s.replace(/\\([!-/:-@[-`{-~])/g, '$1');
 
 /** `(address)` straight after a "]": the address and where it ends. */
 function readTarget(s: string, at: number): { url: string; end: number } | null {
@@ -133,9 +137,25 @@ export function readInline(source: string, ctx: InlineContext = {}): DocNode[] {
     pieces.push({ kind: 'node', node: n, marks });
   };
 
+  const tags: OpenTag[] = [];
+  const tagOps: TagOps = {
+    add: (text) => (buf += text),
+    node,
+    start,
+    finish,
+    local: ctx.local,
+  };
   let i = 0;
   while (i < s.length) {
     const c = s[i] as string;
+
+    if (ctx.html && (c === '<' || c === '&')) {
+      const end = readWritten(s, i, tags, tagOps);
+      if (end > 0) {
+        i = end;
+        continue;
+      }
+    }
 
     if (c === '\\' && i + 1 < s.length && ESCAPABLE.test(s[i + 1] as string)) {
       buf += s[i + 1];
@@ -167,7 +187,15 @@ export function readInline(source: string, ctx: InlineContext = {}): DocNode[] {
 
     if (c === '!' && s[i + 1] === '[') {
       const close = closing.get(i + 1) ?? -1;
-      const target = close > 0 ? targetAt(close + 1) : null;
+      const target = close > 0 ? ((ctx.local ? readFileTarget(s, close + 1) : null) ?? targetAt(close + 1)) : null;
+      if (target && ctx.local && !/^https?:\/\//i.test(target.url)) {
+        const made = ctx.local(target.url, readCaption(s.slice(i + 2, close)).caption, true);
+        if (made) {
+          node(made);
+          i = target.end;
+          continue;
+        }
+      }
       if (target) {
         const ref = PICTURE_REF.exec(target.url);
         const { caption, width, px } = readCaption(s.slice(i + 2, close));
@@ -223,7 +251,15 @@ export function readInline(source: string, ctx: InlineContext = {}): DocNode[] {
 
     if (c === '[') {
       const close = closing.get(i) ?? -1;
-      const target = close > 0 ? targetAt(close + 1) : null;
+      const target = close > 0 ? ((ctx.local ? readFileTarget(s, close + 1) : null) ?? targetAt(close + 1)) : null;
+      if (target && ctx.local && !isSafeUrl(target.url)) {
+        const made = ctx.local(target.url, written(unescape(s.slice(i + 1, close))), false);
+        if (made) {
+          node(made);
+          i = target.end;
+          continue;
+        }
+      }
       if (target && isSafeUrl(target.url) && close > i + 1) {
         const inner = readInline(s.slice(i + 1, close), ctx);
         flush();

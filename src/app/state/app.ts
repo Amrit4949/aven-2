@@ -9,6 +9,7 @@ import type { Why } from '../../shared/api';
 import { narrowed, parseQuery } from '../../shared/search/parse';
 import { couldNot } from '../../shared/trouble';
 import { library } from './library';
+import { ask } from './ask';
 import { asking } from './asking';
 import { applyLook, keepLook, opened, readLook, type Look } from './look';
 import type { SaveState } from './saver';
@@ -32,6 +33,8 @@ export type Dialog =
   | 'copies'
   | 'bring'
   | 'back'
+  | 'files'
+  | 'web'
   | 'picture'
   | 'words'
   | 'customize'
@@ -183,6 +186,11 @@ export const bringing: {
 /** Told how many notes are on the pages so far, and how many an export has written. */
 export const printing: { tell?: (done: number, total: number) => void } = {};
 export const exporting: { tell?: (done: number, total: number) => void } = {};
+/** Told how far files coming in are, and that Windows gave Aven files. */
+export const importing: {
+  tell?: (news: { phase: 'look' | 'bring'; done: number; total: number; notes: number }) => void;
+  opened?: () => void;
+} = {};
 
 /** The notes opened last, the last first; where fewer were opened, those changed last follow. */
 const RECENT = 12;
@@ -276,6 +284,8 @@ export const useApp = create<App>((set, get) => {
         else if (news.about === 'print') printing.tell?.(news.done, news.total);
         else if (news.about === 'export') exporting.tell?.(news.done, news.total);
         else if (news.about === 'voice') for (const stop of sleeping) stop();
+        else if (news.about === 'import') importing.tell?.(news);
+        else if (news.about === 'opened') importing.opened?.();
         else set({ news: news.text });
       });
       window.aven.onFlush(async () => {
@@ -295,6 +305,8 @@ export const useApp = create<App>((set, get) => {
       await get()
         .refresh()
         .catch((e: unknown) => set({ news: couldNot(asTrouble(e).why) }));
+      // Files that Windows gave Aven at its start are looked at once the notes are there.
+      if (await ask('import.waiting').catch(() => false)) importing.opened?.();
     },
     go: (place, noteId = null) => visit({ place, noteId }),
     openNote: (id, then) => {

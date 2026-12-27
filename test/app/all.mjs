@@ -113,6 +113,11 @@ await runPart('print');
 await runPart('printMany');
 /* Exports from a note, a notebook and Settings, and brings "Everything" back into a new Aven. */
 await runPart('export');
+/* Files coming in, with the system's dialog stood in for and a file dropped onto the list; there and back as
+   Markdown; and a large file, with the window and the main process timed. */
+await runPart('filesIn');
+await runPart('filesBack');
+await runPart('filesBig');
 /* Uses the clipboard, drags and zooms with the pointer, and starts Aven again. */
 await runPart('figures');
 await runPart('keptFiles');

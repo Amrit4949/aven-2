@@ -10,6 +10,7 @@ import { NoteView } from './note/NoteView';
 import { BringIn } from './old/BringIn';
 import { PrintDialog } from './print/PrintDialog';
 import { ExportDialog } from './export/ExportDialog';
+import { FilesIn } from './files-in/FilesIn';
 import { SearchDialog } from './search/SearchDialog';
 import { Copies } from './settings/Copies';
 import { Settings } from './settings/Settings';
@@ -81,6 +82,7 @@ export function App() {
       {dialog === 'back' && <BringBack />}
       {dialog === 'print' && <PrintDialog />}
       {dialog === 'export' && <ExportDialog />}
+      {dialog === 'files' && <FilesIn />}
       <Toast />
       <Tips />
     </div>

@@ -29,6 +29,8 @@ import { DriveDoor } from './drive/door';
 import { Drive } from './drive/drive';
 import { driveRoots } from './drive/place';
 import { Files } from './files/files';
+import { Importing } from './import/door';
+import { JOBS, openReadingPage } from './import/page';
 import { serveInParts } from './files/serve';
 import { Keeper } from './keeper/keeper';
 import { why } from './library/trouble';
@@ -92,6 +94,7 @@ let helper: Helper;
 let voice: Voice;
 let printing: Printing;
 let exporting: Exporting;
+let importing: Importing;
 let win: BrowserWindow | null = null;
 
 /** Where Google Drive is looked for. A test names a folder of its own, and without one there is none: a test must never
@@ -104,6 +107,17 @@ async function askForFolder(title: string, at: string | null): Promise<string | 
   const ask = { title, properties: ['openDirectory' as const], ...(at ? { defaultPath: at } : {}) };
   const { canceled, filePaths } = await (win ? dialog.showOpenDialog(win, ask) : dialog.showOpenDialog(ask));
   return canceled ? null : (filePaths[0] ?? null);
+}
+/** The system's dialog for files or a folder to bring in. */
+async function askForFiles(kind: 'files' | 'folder', endings: string[]): Promise<string[] | null> {
+  const ask = {
+    title: kind === 'folder' ? 'Choose a folder to bring in' : 'Choose files to bring in',
+    defaultPath: app.getPath('documents'),
+    properties: kind === 'folder' ? ['openDirectory' as const] : ['openFile' as const, 'multiSelections' as const],
+    ...(kind === 'files' ? { filters: [{ name: 'Notes, pictures and files', extensions: endings }] } : {}),
+  };
+  const { canceled, filePaths } = await (win ? dialog.showOpenDialog(win, ask) : dialog.showOpenDialog(ask));
+  return canceled ? null : filePaths;
 }
 /** The computer's own lock. A test on Linux, which has none here, may stand one of its own in its place. */
 function keyStore(): Secrets {
@@ -127,11 +141,15 @@ async function showFolder(folder: string): Promise<void> {
 function serve(): void {
   protocol.handle('aven', async (request) => {
     const url = new URL(request.url);
-    // Three pages live here: the window, and the hidden ones that lay old notes out (aven://old-page/) and
-    // print notes (aven://print/).
-    const page = url.hostname === 'old-page' || url.hostname === 'print' ? url.hostname : 'app';
+    // Four pages live here: the window, and the hidden ones that lay old notes out (aven://old-page/), print notes
+    // (aven://print/) and read what is brought in (aven://read-page/).
+    const page = ['old-page', 'print', 'read-page'].includes(url.hostname) ? url.hostname : 'app';
     const root = path.join(here, '..', page);
     const name = decodeURIComponent(url.pathname);
+    if (page === 'read-page' && name.startsWith('/job/')) {
+      const words = JOBS.get(name.slice(5));
+      return words === undefined ? new Response('Not found', { status: 404 }) : new Response(words);
+    }
     if (name.startsWith('/file/')) {
       // a picture or recording of the library: aven://app/file/<id>
       const info = keeper.current?.fileOf(name.slice(6));
@@ -159,6 +177,7 @@ else {
   app.on('will-quit', () => {
     printing?.stop();
     exporting?.stop();
+    importing?.stop();
     helper?.stop();
     drive?.stop();
     back?.stop();
@@ -259,6 +278,18 @@ else {
     // Copies that were opened last time are not wanted any more.
     void files.emptyOpened().catch(() => undefined);
     void files.clearParts().catch(() => undefined);
+    importing = new Importing({
+      library: () => keeper.use(),
+      files,
+      page: () => openReadingPage(win),
+      tell,
+      choose: askForFiles,
+      wrote: () => {
+        reading.poke();
+        drive.poke();
+      },
+      failed: (error) => keeper.failed(error),
+    });
     serve();
     voice = new Voice(app.getPath('userData'), {
       library: () => keeper.use(),
@@ -300,6 +331,7 @@ else {
         'old.look': (from) => old.look(from),
         'old.bring': (leave) => {
           alone(back);
+          alone(importing);
           return old.bring(leave);
         },
         'old.stop': () => old.stop(),
@@ -319,6 +351,7 @@ else {
         'back.look': (from) => back.look(from),
         'back.bring': async (ask) => {
           alone(old);
+          alone(importing);
           const report = await back.bring(ask);
           reading.poke();
           drive.poke();
@@ -359,8 +392,19 @@ else {
         'export.markdown': (what) => exporting.markdown(what),
         'export.everything': () => exporting.everything(),
         'export.stop': () => exporting.stop(),
+        'import.pick': (kind) => importing.pick(kind),
+        'import.waiting': () => importing.waiting(),
+        'import.look': () => importing.look(),
+        'import.bring': (ask) => {
+          alone(old);
+          alone(back);
+          return importing.bring(ask);
+        },
+        'import.stop': () => importing.stop(),
+        'import.leave': () => importing.leave(),
       },
       (paths) => files.take(paths),
+      (paths) => importing.offer(paths),
       {
         wrote: (call, args, result) => {
           rescue.wrote(call, args, result);

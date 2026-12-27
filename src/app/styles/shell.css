@@ -295,6 +295,10 @@ body,
   min-height: 0;
   padding-right: 8px;
 }
+.note-list.is-over {
+  outline: 2px dashed var(--select);
+  outline-offset: -4px;
+}
 .list-head {
   height: 44px;
   display: flex;

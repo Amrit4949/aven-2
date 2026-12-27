@@ -1,7 +1,7 @@
-/* Settings, Import and export: the old Aven, and the way out (OutGroup). Files in come with phase 13's second
-   half. */
+/* Settings, Import and export: files and web pages in, the way out (OutGroup), and the old Aven. */
 
 import { useEffect, useState } from 'react';
+import { useFilesIn } from '../files-in/run';
 import { inkLine } from '../old/Report';
 import { inkReport, lastReport, openBringIn, useRun } from '../old/run';
 import { useApp } from '../state/app';
@@ -26,8 +26,19 @@ export function ImportGroup() {
   const day = last && new Date(last.at).toLocaleDateString('en-IN', { day: 'numeric', month: 'long' });
   const other = here === false || notHere;
   const instead = other ? undefined : 'Not needed: the old library on this computer holds more.';
+  const { pick } = useFilesIn.getState();
   return (
     <>
+      <h3>Into Aven</h3>
+      <SettingRow
+        name="Files"
+        note="Markdown, text, web pages, exported notes (.enex), pictures, PDF and sound. They are only read."
+      >
+        <Button label="Bring in files" onClick={() => void pick('files')} />
+      </SettingRow>
+      <SettingRow name="A folder" note="With all in it. Folders inside become notebooks of their own name.">
+        <Button label="Bring in a folder" onClick={() => void pick('folder')} />
+      </SettingRow>
       <OutGroup />
       <h3>The old Aven</h3>
       {going && (

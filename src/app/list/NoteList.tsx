@@ -1,9 +1,10 @@
 /* The middle column: the notes of the place one is in. It shows 200 of them and loads 200 more as its end
    comes near, so that every note of a long list can be reached. */
 
-import { memo, useRef } from 'react';
+import { memo, useRef, useState } from 'react';
 import type { Sort } from '../../main/library/search';
 import { hasWords, inTrash, isSearch, placeKey, placeName, useApp } from '../state/app';
+import { useFilesIn } from '../files-in/run';
 import { UnknownWords } from '../search/found';
 import { IconButton } from '../ui/controls';
 import { Icon } from '../ui/Icon';
@@ -44,6 +45,7 @@ export const NoteList = memo(function NoteList() {
   const rows = useRows();
   const size = useWindowSize();
   const now = useNow();
+  const [over, setOver] = useState(false);
   if (place.view !== 'notes') return null;
   const trash = inTrash(place);
   const search = isSearch(place);
@@ -61,7 +63,23 @@ export const NoteList = memo(function NoteList() {
     filterButton.current?.querySelector('button')?.focus();
   };
   return (
-    <section className="note-list" aria-label={name}>
+    <section
+      className={over ? 'note-list is-over' : 'note-list'}
+      aria-label={name}
+      // Files of the computer dropped onto the list come in as notes of their own.
+      onDragOver={(e) => {
+        if (trash || !e.dataTransfer.types.includes('Files')) return;
+        e.preventDefault();
+        setOver(true);
+      }}
+      onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget as Node | null) && setOver(false)}
+      onDrop={(e) => {
+        setOver(false);
+        if (trash || !e.dataTransfer.files.length) return;
+        e.preventDefault();
+        void useFilesIn.getState().drop([...e.dataTransfer.files]);
+      }}
+    >
       {chosen.length ? (
         <SeveralBar ids={chosen} notes={picked} trash={trash} />
       ) : (
