@@ -339,6 +339,47 @@ for (const [id, name] of [
 }
 site.close();
 
+// AI apps: Settings with apps that came (one stopped), what they did, and a note's History after their changes.
+await page.keyboard.press('Escape');
+await page.evaluate(() => window.aven.ask('agent.turn', ['here', true]));
+const agent = (app_, name, input) => app.evaluate((_e, args) => globalThis.avenAgent(...args), ['here', app_, name, input]); // prettier-ignore
+const hindi = await agent('Claude', 'search_notes', { words: 'कार्यपालिका' });
+const id_ = hindi.result.notes[0].id;
+const read = await agent('Claude', 'read_note', { note: id_ });
+await agent('Claude', 'add_comment', { note: id_, rev: read.result.rev, block: read.result.blocks[0].block, words: 'मुख्य', text: 'Also read Article 75.' }); // prettier-ignore
+await agent('Claude', 'tag_note', { note: id_, tag: 'polity/union' });
+for (let i = 0; i < 21; i += 1) {
+  const made = await agent('Gemini', 'make_note', { title: `A made-up page ${i + 1}` });
+  await agent('Gemini', 'delete_note', { note: made.result.note });
+}
+for (const [themeId, name] of [
+  ['white', 'White'],
+  ['paper', 'Paper'],
+  ['dark', 'Dark'],
+]) {
+  await size(1360);
+  await theme(name);
+  for (const width of [1360, 683]) {
+    await size(width);
+    await page.keyboard.press('Control+,');
+    await page.locator('.set-groups .side-row', { hasText: 'AI apps' }).click();
+    await page.locator('.agent-change').first().waitFor();
+    await shot(`${themeId}-${width}-ai-apps`);
+    await page.locator('.set-scroll').evaluate((el) => (el.scrollTop = 600));
+    await shot(`${themeId}-${width}-ai-apps-did`);
+    await page.keyboard.press('Escape');
+  }
+}
+await size(1360);
+await page.keyboard.press('Control+k');
+await page.locator('.palette input').fill('कार्यपालिका');
+await page.locator('.palette-row', { hasText: 'संघ की कार्यपालिका' }).first().click();
+await page.locator('.note-top [aria-label="Note options"]').click();
+await page.locator('.layer [role="menuitem"]', { hasText: 'History' }).click();
+await size(683);
+await shot('dark-683-ai-history');
+await page.keyboard.press('Escape');
+
 if (trouble.length) say(`the window complained: ${trouble.join(' | ')}`);
 await app.close();
 clean(profile);
