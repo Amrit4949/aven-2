@@ -140,7 +140,10 @@ jobs:
           node node_modules/electron/install.js
           echo "AVEN_OLD_ELECTRON=$(node -p "require('electron')")" >> "$GITHUB_ENV"
       - run: npm test 2>&1 | tee -a look/log.txt
+      # With [big] in the message the large file of exported notes is a whole gigabyte (test/app/filesBig.mjs).
       - run: npm run test:app 2>&1 | tee -a look/log.txt
+        env:
+          AVEN_BIG_MB: ${{ contains(github.event.head_commit.message, '[big]') && '1024' || '' }}
       - name: A library folder that may not be written to
         # Not bash: started from there, a program may pass over the rights of files.
         shell: pwsh
