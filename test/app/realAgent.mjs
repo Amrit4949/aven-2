@@ -87,6 +87,18 @@ const gone = (before) => {
   return [...before].filter((r) => !now.has(r)).length;
 };
 
+const LINK = /\[((?:\\.|[^\]\\])*)\]\((?:[^()\s]|\([^()]*\))*\)/g;
+const PICTURE = new RegExp(`!${LINK.source}`, 'g');
+/** Links and pictures as their words. Pictures first: one that begins a link's words would end them early. */
+const unlinked = (md) => {
+  let out = md.replace(PICTURE, ' $1 ');
+  for (let last = ''; last !== out;) {
+    last = out;
+    out = out.replace(LINK, ' $1 ');
+  }
+  return out;
+};
+
 /** The words of a block's Markdown, without what only says how they look. Code is left as it is. */
 const plain = (md) =>
   md
@@ -94,12 +106,13 @@ const plain = (md) =>
     .map((part, i) =>
       i % 2
         ? part
-        : part
-            .replace(/<img [^>]*?alt="([^"]*)"[^>]*>/g, ' $1 ')
-            .replace(/<((?:https?|mailto):[^>\s]*)>/g, ' $1 ')
-            .replace(/<\/?(br|details|summary)\s*\/?>/g, ' ')
-            .replace(/<[^>]*>/g, '')
-            .replace(/!?\[((?:\\.|[^\]\\])*)\]\((?:[^()\s]|\([^()]*\))*\)/g, ' $1 ')
+        : unlinked(
+            part
+              .replace(/<img [^>]*?alt="([^"]*)"[^>]*>/g, ' $1 ')
+              .replace(/<((?:https?|mailto):[^>\s]*)>/g, ' $1 ')
+              .replace(/<\/?(br|details|summary)\s*\/?>/g, ' ')
+              .replace(/<[^>]*>/g, ''),
+          )
             .replace(/\\([!-/:-@[-`{-~])/g, '$1')
             .replace(/&lt;/g, '<')
             .replace(/&gt;/g, '>')

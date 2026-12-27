@@ -77,7 +77,10 @@ Steps 1 to 3 are done, on the branch `phase-13b`. **No app can reach Aven yet:**
 
 - No AI app has called any of this: there is no door.
 - Hindi was composed through Chromium's own input method, not Windows' keyboard.
-- The owner's real notes: `REAL_NOTES=<folder> node test/app/realAgent.mjs` is for the owner's session (numbers only). The owner's session was asked to run `realImport`, `realDrive`, `realPictures` and `realPaste` again too.
+- The owner's real notes, run by the owner's session at b19c310 (Linux, numbers only; the folder the same to the byte, no scratch folder left, no word of the owner's in the output):
+  - The 11 other real tests: all good, each line for line as its last run except times.
+  - `realAgent.mjs`: 1 BAD, which was the test's. Read whole: 8 of 9 notes, 11,491 words, 3 not there. All the rest held: reading changed 0 rows and added 0; 488 blocks, none that can only be moved or taken out; all 23 kinds of change made and taken back; 11 of 11 notes back to the byte; 0 rows not as they were; 0 addresses asked. 2 pictures were asked for in vain.
+  - The cause: the test took links out of the Markdown in one pass, so a link whose words begin with a picture kept its address between two words. Mended in the test, and reproduced with a made-up note first. **The test has not yet run again on the real notes.**
 
 **On the owner's computer:** nothing to try yet.
 
