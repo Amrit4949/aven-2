@@ -428,12 +428,16 @@ const shut = bwrite('shut.md', 'a file that cannot be read');
 let holder = null;
 let said = '';
 if (process.platform === 'win32') {
-  // As `driveFolder.test.ts` holds one: by no share at all.
-  const hold = `$f = [IO.File]::Open('${shut}', 'Open', 'Read', 'None'); 'held'; [Console]::In.ReadLine() | Out-Null; $f.Close()`; // prettier-ignore
+  // Held with no share at all, as `driveFolder.test.ts` holds one. A virus scanner may still have the new file
+  // open for a moment, and then it cannot be had alone: so it is asked for again.
+  const hold = `$f = $null; foreach ($i in 1..100) { try { $f = [IO.File]::Open('${shut}', 'Open', 'Read', 'None'); break } catch { $why = $_; Start-Sleep -Milliseconds 100 } }; if ($f) { 'held' } else { "not held: $why" }; [Console]::In.ReadLine() | Out-Null; if ($f) { $f.Close() }`; // prettier-ignore
   holder = spawn('powershell', ['-NoProfile', '-Command', hold]);
   holder.stderr.on('data', (d) => (said += d));
   await new Promise((done) => {
-    holder.stdout.once('data', done);
+    holder.stdout.once('data', (d) => {
+      said += d;
+      done();
+    });
     setTimeout(done, 30_000);
   });
 } else {
