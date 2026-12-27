@@ -119,11 +119,13 @@ const markdownOf = async (name) => {
   const folder = path.join(out, name);
   mkdirSync(folder);
   await chooseFolder(app, folder);
+  // Only this export's own message says that its file is whole: one of the note before may still stand.
+  await soon(async () => !(await toast()).includes('Exported'), 15_000);
   await page.getByRole('button', { name: 'Note options' }).click();
   await page.getByRole('menuitem', { name: 'Export as Markdown' }).click();
   const made = () => readdirSync(folder).find((f) => f.endsWith('.md'));
-  await soon(async () => (await toast()).includes('Exported') && Boolean(made()), 60_000);
-  const file = made();
+  const said = await soon(async () => (await toast()).includes('Exported') && Boolean(made()), 60_000);
+  const file = said ? made() : undefined;
   return file ? readFileSync(path.join(folder, file), 'utf8') : null;
 };
 
@@ -173,6 +175,7 @@ try {
   say(`${process.platform}; notes that came and are not in the trash: ${notes.length}`);
   const openNote = async (id) => {
     await page.locator(`.list-row[data-note="${id}"]`).click();
+    if (!(await soon(async () => (await page.locator(`.list-row.is-open[data-note="${id}"]`).count()) === 1))) wrong('the note did not open'); // prettier-ignore
     await wait(700);
   };
 

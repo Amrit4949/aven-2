@@ -124,14 +124,14 @@ const brought = (before) =>
   sql("SELECT id, title, doc, source FROM notes WHERE source LIKE '%file:%'").filter((n) => !before.has(n.id));
 
 /** Each note against the one that came for it. Says how many came whole, and how many words did not. */
-const compare = (what, originals, came, names, pick) => {
+const compare = (what, originals, came, names, pick, wanted = (doc) => doc) => {
   const pool = [...came];
   let whole = 0;
   let words = 0;
   let lost = 0;
   let none = 0;
   for (const note of originals) {
-    const want = [...wordsOf(note.title), ...printed(JSON.parse(note.doc), 'shown', names)];
+    const want = [...wordsOf(note.title), ...printed(wanted(JSON.parse(note.doc)), 'shown', names)];
     words += want.length;
     const candidates = pick(note, pool);
     let best = null;
@@ -223,11 +223,23 @@ try {
   }, files);
   const added = await bringIn('Bring in files', 'As plain files');
   say(`.md files chosen: ${files.length}; notes that came of them: ${added}`);
-  compare('as plain files', originals, brought(had), names, (note, pool) => {
-    const key = keyOf.get(note.id);
-    const own = key ? pool.filter((c) => c.source.endsWith(`file:${key}`)) : [];
-    return own.length ? own : pool.filter((c) => c.title === note.title);
-  });
+  // The old page's picture, with its few words, is made from the folder's pen marks when the whole folder comes in. A
+  // Markdown file alone holds no pen marks: that block is no word of the file.
+  const oldPage = (n) => n.type === 'details' && n.attrs?.bid === 'old-page';
+  const fileOnly = (doc) => ({ ...doc, content: (doc.content ?? []).filter((n) => !oldPage(n)) });
+  say(`notes with a block of old pen marks, which no .md file holds: ${originals.filter((n) => JSON.parse(n.doc).content.some(oldPage)).length}`); // prettier-ignore
+  compare(
+    'as plain files',
+    originals,
+    brought(had),
+    names,
+    (note, pool) => {
+      const key = keyOf.get(note.id);
+      const own = key ? pool.filter((c) => c.source.endsWith(`file:${key}`)) : [];
+      return own.length ? own : pool.filter((c) => c.title === note.title.trim());
+    },
+    fileOnly,
+  );
   let changed = kept(before);
   say(`rows that were there and are not as they were: ${changed}`);
   if (changed) wrong('what was there before changed');
@@ -241,8 +253,9 @@ try {
   say(`notes that came of the exported Markdown: ${back}`);
   compare('there and back as Markdown', originals, brought(had), names, (note, pool) => {
     const first = note.title || (printed(JSON.parse(note.doc), 'shown', names)[0] ?? '');
-    const own = pool.filter((c) => c.title === note.title);
-    return own.length || note.title ? own : pool.filter((c) => letters(c.title).startsWith(letters(first)));
+    // A space at the end of a title is nothing that a heading keeps.
+    const own = pool.filter((c) => c.title.trim() === note.title.trim());
+    return own.length || note.title.trim() ? own : pool.filter((c) => letters(c.title).startsWith(letters(first)));
   });
   changed = kept(before);
   say(`rows that were there and are not as they were: ${changed}`);
