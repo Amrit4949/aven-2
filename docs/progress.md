@@ -96,7 +96,13 @@ Linux, here:
 - GitHub's Linux job: green on 1ea1d1c (run 52141612153).
 - Pictures of Settings, AI apps, in White, Paper and Dark at 1360 and 683 px, and of History, looked at. The heading that repeated the title was taken out. At 150 % nothing is cut off (`run.mjs`).
 
-Windows: **the run of 147e3f3 (52151640271, `[windows] [keep]`) was still going when this was written.** Its result is not known yet.
+Windows: **green.** The run of 147e3f3 (52151640271, `[windows] [keep]`; Windows 44 min, Linux 28 min):
+
+- Quick tests: 745 passed, 5 skipped. Every app test: all good.
+- `test/app/agent.mjs`: all good, the typing ones too (the app changes another block while keys come, a word is composed, the change is refused after 20 s of typing; no letter lost, and `Ctrl+Z` takes back only the app's change). 200 notes made in 1,586 ms; the longest hold 53 ms, 15 of it computing, the others 41 ms or less. Looking at two large pictures held 44 ms (all computing) and 16 ms.
+- The installed app has no hook for tests, the old Aven is as it was, and installing over the first keeps the note. The installer is the run's artifact `Aven-Setup`.
+- Its pictures of Settings, AI apps (White, Paper, Dark; 1360 and 683 px) and of History with Hindi were looked at.
+- Seen in the log and not of this session: while 1,912 notes are brought in, the note list's queries once held the main process 102 ms (94 computing). The phase 13 review's run (52126756269) had the same at 119 ms.
 
 **Next session: "Do phase 13b, steps 4 and 5."**
 
