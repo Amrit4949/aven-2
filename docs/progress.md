@@ -61,7 +61,7 @@ Phase 13, second session: "Do phase 13, steps 4 to 6. Start from the branch phas
    - **What the disk costs now,** asked every second: 3 to 8 ms as a rule; once in the real hour 410 ms, when GitHub's disk stood still. It is not on the thread that answers the window, so nobody sees it.
 7. **Nothing of a recording reaches Google.** `readable` in `send.ts` leaves out the whole of it, name and sound. Seen in the request (`voice.mjs`).
 8. **The two red runs.** No check was loosened: the first pressed a button that is not there, the second was the app itself refusing to record, and its mend added checks. The longer time for the Windows job is needed.
-9. **Real notes.** The player, the recorder, the part files and "Save as" changed. **The owner's session should run again: `realVoice` and `realPictures`.**
+9. **Real notes.** The player, the recorder, the part files and "Save as" changed. The owner's session ran the tests again on the finished code: see below.
 10. The list for the owner is below and takes the place of the one in the entry of phase 12.
 
 **A window nobody looks at:** tried by hand without the test tool, which tells every page that it is seen. Hidden for 400 s, never less than 37 KB came in ten seconds, and Stop kept it in 52 ms.
@@ -76,6 +76,11 @@ Phase 13, second session: "Do phase 13, steps 4 to 6. Start from the branch phas
   - Second: all good but the last of those lines, for a hold of 49 ms (see "Open points").
   - Third: **green, with the installer and the installed app.** 608 quick tests and 3 skipped, every app part. The Tasks page 176 ms.
 - Looked at in White and Dark at 1360 and 683 px: the strip, its question, the tip of Pause, the player with its name, its menu.
+
+**The owner's real notes,** by the owner's session at 00617b3 (Linux), as it told this one: all nine tests all good, each the same as before line for line except times. The folder of notes was the same to the byte, no scratch folder was left, and no output holds a word of a title, a file name or a head.
+
+- `realVoice` 149 s, held against 65ed13c.
+- Held against 2718af2: `realPictures` 21 s, `realDrive` 54 s, `realPaste` 61 s, `realAnswers` 38 s, `realInk` 108 s, `realSearch` 8 s, `realTasks` 15 s, `realHelper` 112 s.
 
 **Not proven.** A real microphone and Windows' sign. Windows really refusing one that is there. A microphone pulled out, a computer put to sleep or its lid closed. A power cut. An hour on a battery. A recording of the owner's old Aven.
 
