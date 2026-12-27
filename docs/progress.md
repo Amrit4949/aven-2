@@ -4,10 +4,10 @@ Newest first. One entry per session: what works now, what was decided, what is o
 
 ## Next
 
-1. **The review of phase 13:** "Review phase 13." It is on the branch `phase-13`, both sessions; `main` is merged into it up to 01438c8.
-2. **Phase 12 is reviewed** (below). The owner tries it by the list "On the owner's computer" in that review.
+1. **Wait for the owner's session: a new phase for AI apps comes before phase 14.**
+2. **The owner tries phases 12 and 13** by the lists "On the owner's computer" in their reviews below. One installer serves both.
 
-The first line of "Done when" of phase 11 is still the owner's too (the answers of the helper), and so are the owner's steps of phases 12 and 13 below.
+The first line of "Done when" of phase 11 is still the owner's too (the answers of the helper).
 
 ## Open points
 
@@ -20,7 +20,6 @@ The first line of "Done when" of phase 11 is still the owner's too (the answers 
 - Tasks without a day are ordered by dragging only, not by keys (phase 08).
 - "Choose a day" shows its day in the order of Windows' language (month first on an English (United States) one). The day set is named in words beside the task (phase 08).
 - **A question for the owner: shall Pause let the microphone go?** Windows' sign stays on while a recording is paused. See the review of phase 12, point 5.
-- **`driveSpeed.mjs` can be red on Windows for a hold that was short enough.** It asks that the main process never computes for more than 50 ms, and Windows counts computing in steps of 16 ms: in run 52067735648 a hold of 49 ms in all was counted as 63 ms of computing, and the line was red. A hold cannot compute for longer than it lasts; `holds.mjs` could take the smaller of the two. Left to a session of its own, so that no check is changed to get past it (phase 10).
 - "Compare and write" (Drive copy) can begin up to 20 s late when it is pressed while a round is still going on: a change noted meanwhile puts the pressed one off (`poke` over `plan` in `drive.ts`; read in the code, not shown). `drive.mjs` waits 15 s for it and was red once in the review of phase 12, green 9 times. Nothing is lost by it (phase 10).
 - The name of a recording is counted among the words of its note, as the name of a file is (phase 12).
 - A recording's player cannot be reached by keys from within the note: Tab indents there (phase 12; the same for a file chip).
@@ -31,6 +30,87 @@ The first line of "Done when" of phase 11 is still the owner's too (the answers 
 - Words are lit after `Ctrl+K`, not after the filter of the list (phase 05).
 - **Two quick tests come near their 30 s on GitHub's Windows** and pass it now and then: `lend.test.ts` (phase 1) and `driveBackCut.test.ts` (phase 10); red in 2 of the 9 finished Windows runs of phase 11. A single test takes about 20 s there and 0.4 s on Linux. Not known: what of it waits so often for the disk. If it is the mending of a damaged library, the owner would wait too (review of phase 11).
 - Comments cannot be put on cells chosen in a table, nor on a picture: no button is shown then, and the key does nothing (phase 05).
+
+## Review of phase 13 (27 December 2026)
+
+**It holds, after the mends below,** but for what only the owner's computer, a printer and real files of other programs can show. Both sessions were read line by line, the lines of "Done when" were judged, and it was tried to break: a power cut at seven moments of bringing in, the reading page crashed in the middle, damaged and odd files, a slow and an endless server, addresses of this computer written in 20 ways, links and junctions, a USB stick, ten files opened at once.
+
+**Mended, what can lose words first. Each has a check, but for 11.** Those of 2 to 9 were run on the builder's code and failed there; 1 and 10 were seen by hand before they were mended.
+
+1. **Words of an exported note vanished without a word.** A link in it that is no full address ("www.example.org", "page.pdf") became an empty picture, its words gone; a picture written into the text too. Now "www.…" is a link, a picture in the text is kept, and any other keeps its words and its address. (`filesTrouble.mjs`)
+2. **After one note that broke the reading page, every note after it was lost too** ("could not be read"). Now the next note gets a new page. (`bring.test.ts`, `filesTrouble.mjs`: the page is really crashed)
+3. **What was left out without a word:** a title over 300 signs was cut; a part of an exported note that the plan does not describe was dropped; more than 20,000 files, or folders more than 12 deep, were passed over. A title now stands whole at the head of its note, the words of such a part at its end, and the rest is named. (`bring.test.ts`, `import.test.ts`)
+4. **Only 12 of the things worth a look were named, and more than 200 were not even counted.** Now each is named, up to 500, and the rest counted rightly. (`filesTrouble.mjs`, `bring.test.ts`)
+5. **A file of the first note was written before the safety copy.** Now the copy is first. (`bring.test.ts`)
+6. **Half an export could look whole after a power cut.** A file is now written under another name and gets its own when it lies on the disk. A folder of Markdown is called "… (not finished)" until then, as "Everything" was. Still nothing is ever written over. (`export.test.ts`, `printMany.mjs`)
+7. **A damaged .enex could stop Aven for minutes:** 300 KB of broken tags held it for 17 s. Now each sign is looked at once. A file in UTF-8 that says UTF-16 was refused whole; it is read. (`import.test.ts`)
+8. **Notes at the top of a USB stick lost their pictures** ("E:\note.md"). (`import.test.ts`)
+9. **On a phone's hotspot many sites would have been refused** as "this computer or its own network": such networks write a site's old address inside a new one (`64:ff9b::`). It is let through if the address inside is public. (`web.test.ts`)
+10. A to-do whose box stands inside "<span>" or "<b>" lost its box; a done box in the middle of a line too. (`filesTrouble.mjs`)
+11. A folder that OneDrive keeps in the cloud may be told to Aven as a link, and would not have been gone into. Now only a real link is. (Read in the code of Node; not tried with OneDrive.)
+12. Looking through a whole disk chosen by mistake could not be stopped. (`import.test.ts`)
+
+**The points of the owner's session.**
+
+1. **Public.** No string shaped like a Google key, no name, e-mail address or personal path in the files, in any of the 321 commits of all branches, or in the logs of phase 13's six Windows runs. The other notes program is named nowhere.
+2. **Old data first.**
+   - Bringing in only adds, and the files given are the same to the byte: held on the builder's code too (`filesIn.mjs`). The order of the safety copy: mend 5.
+   - **What a note may name.** `..`, absolute paths, `\\server\share`, `\\?\`, `file:`, "%2e", links and junctions: none was let through, on Linux and on Windows. One narrowing: a folder "attachments" beside the note's folder counted for every note, also as a link that leads elsewhere. Now only beside a folder "notes" (the old Aven's), and never as a link. A hard link cannot be told from the file itself.
+   - **A power cut** at seven moments of a run of 24 notes: the library was sound, what lay on the disk was whole, with its pictures, and the same file then brought exactly the rest.
+   - **78e9336 and the Drive copy.** A copy written by `main`'s code was gone over with this code: 0 of 140 files written, also after "Write everything again", none put in the trash there, nobody told of a stranger. A changed note wrote its own files only.
+3. **Printing.** The looser check is right in kind: the hold comes from Chromium putting tags and outline together, both asked for by the plan, once for each PDF. On Windows 0 to 78 ms of computing for 341 pages in six runs, 62 in the last; here 72. But 300 left too much room: it is 200 now. The dialog may be closed meanwhile; then one typed letter can come up to a tenth of a second late.
+   - Nothing of mupdf is installed: `installed.mjs` now looks through all 83 files of Aven's own in the installed app, by name and inside: none holds it (run 52126756269).
+   - Run 52045454545 is as explained: two checks of older menus, and `several.mjs`.
+   - A made-up question set of 25 pages with answers at the end was looked at as pictures: nothing cut, Hindi whole.
+4. **Web pages.** Redirects to `127.0.0.1`, `[::1]`, `169.254.169.254`, `0.0.0.0`, the same inside IPv6, decimal, octal and hexadecimal: all refused, and nothing was connected to. A name is looked up anew for each address and the address connected to is the one that was checked. Endless answers, packed ones too, are left at 10 MB and the connection is let go; one that drips ends at 20 s; one that breaks off is not taken for a page.
+   - **"Get it" keeps phase 06's way.** It asks one address, which its chip names, after a press that says so; it sends no cookies, says nothing of what came back to anybody, and keeps only a picture. A picture on one's own network may well be wanted. A kept web page has no such chip.
+5. **Opened with Aven.** Spaces, Hindi, "&" and brackets in the name; ten files and a folder from seven starts at once; six starts while the first was still starting; a file given while 400 others came in: none lost. (`openedWith.mjs`) A file of a kind Aven does not take is passed over without a word when Windows gives it.
+6. **The red runs.** No check was loosened. The cause given for each is what its log shows. The two older tests are mended, neither by asking for less:
+   - `driveSpeed.mjs`: in run 52107676685 the 62 ms of computing were counted in a hold of 55 ms at most. Windows counts in steps of 16. `holds.mjs` now never says more than the hold lasted.
+   - `several.mjs`: three times the same press, "Restore" on 500 notes right after Aven was killed. It still has 5 s, but the time for which the disk held it is left out, as at the start of the app, and it says what held it. In the last run the press was quick each time, so **what held it in the three red runs is not proven**: the disk stood still shortly before each, and in one the main process gave no answer either. If it comes again, the log names the work.
+7. **Packages.** As the entry says: `@mozilla/readability` 0.6.0 and, for tests, `mupdf`. The licence texts are step 3 of phase 14.
+8. **The owner's real notes.** After the entry below was written, the owner's session ran `realImport.mjs` at f8e4ca6: all good, the same as at 633b392 line for line except times. The folder was the same to the byte, no scratch folder was left, and no output holds a word of the owner's. **On the mended code (f07a5f3)** it ran the two that pass through what was changed, as it told this one (Linux; the folder the same to the byte, no scratch folder left, no word of the owner's in the output):
+   - `realImport.mjs`: all good, 311 s, line for line as at f8e4ca6 except times. As plain files 9 of 9 notes with every word in order, 11,423 words, none missing; out as Markdown and back 9 of 9, 11,430 words, none missing. No row that was there changed, 0 errors in the window, 0 addresses asked.
+   - `realPrint.mjs`: all good, 716 s, line for line as at 633b392 except times.
+9. **The list for the owner** below takes the place of both lists of phase 13. Phase 12's stands in its review; this installer serves both.
+
+**Checks, with their real results.**
+
+- **The builder's code (616db8d), a clean copy, here:** 650 quick tests and 2 skipped, and by themselves the eight app parts of phase 13 and `old-ink.mjs` (with its letters): all good. The older parts were not run whole on it here: a first run was spoiled by this review, which changed the copy under it. They are held by run 52113668789, green on Linux and Windows.
+- **The mended code (f07a5f3), a clean copy, here:** 668 quick tests and 2 skipped, and every app part green but one line of `old-ink.mjs`, 403 of 412: this machine lacks the letters of the old page, as in earlier reviews. With them that part is all good.
+- **Run 52126756269 (f07a5f3, the mended code):** **Linux, Windows and report green, with the installer and the installed app.** Windows: 665 quick tests and 5 skipped, and every app part. Linux: 668 and 2 skipped.
+  - A gigabyte of exported notes on Windows (1,022 MB, 1,928 notes): looked at in 18 s, the rest after "Stop" in 74 s; no frame later than 33 ms; the main process never held over 50 ms; memory from 340 to 824 MB.
+  - 300 notes: PDF 2.1 s, Markdown 2.6 s, Everything 6.7 s.
+  - What opens each kind of file is as it was, after installing and after removing.
+- Only this file changed after f07a5f3.
+- 5,000 Markdown files in 25 folders, each naming three others: looked at in 14 s, in after 35 s; the main process was held over 50 ms once (73, waiting for the disk).
+- Looked at in White and Dark at 1360 and 683 px: the box before and after with 40 things worth a look, Settings, the print dialog.
+
+**Not proven.** A real printer, Windows' printer dialog, how it looks on paper. A real file of exported notes: the reader is written from the plan's description only. A web page of a real site, a site behind a proxy. Windows' "Open with" list and a real drop onto the icon by hand. A folder in OneDrive. A real power cut. A real phone's network.
+
+**Open.**
+
+- A file of a kind Aven does not take, given by "Open with", is passed over without a word.
+- "Brought in before" also counts notes that were deleted here since; the switch brings them again.
+- Folders with numbers are listed as 1, 10, 11, 2.
+
+**On the owner's computer.** About 25 minutes. Your notes stay as they are: whatever comes in is new, and whatever goes out is a new file. The same installer serves the list of phase 12 (in its review below).
+
+1. **Install.** Open https://github.com/Amrit4949/aven-2/actions/runs/52126756269 (signed in to GitHub). At the bottom, under "Artifacts", press "Aven-Setup". It is there until the evening of 1 January 2027. Open the zip file and start `Aven-Setup-0.1.0.exe`. If Windows warns: "More info", "Run anyway".
+2. **The question set as PDF, answers at the end.** Make a copy of the note first: ⋯, "Duplicate". In the copy: ⋯, "Turn answer tables into hidden answers". Press `Ctrl+P`, choose "At the end", "Save as PDF". Look at every page: is any line cut at the top or bottom? Does any answer show before "Answers"? Is Hindi whole?
+3. **On paper,** if you have a printer: in the same box press "Print" and print one page. Can you read it well?
+4. **Export a notebook:** press the right button on a notebook, "Export as Markdown", and choose an empty folder. Open one file. Are the words and pictures there? Does the name of the new folder say "(not finished)"? It should not.
+5. **Export everything:** Settings, "Import and export", "Export everything", and choose a folder (not "Aven Library" or "Aven Notes": Aven refuses those).
+6. **Bring in a folder** of Markdown files: Settings, "Import and export", "Bring in a folder". Read what the box says before you press "Bring in". Did the notes come, with their pictures? If the folder is in OneDrive or on a USB stick, say so.
+7. **A text file:** "Bring in files". Is Hindi whole, if it has any?
+8. **A saved web page:** in your browser press Ctrl+S, then in Aven "Bring in files" and choose the .html file. Words and pictures?
+9. **An exported notes file (.enex),** if you have one: "Bring in files". How many notes does the box say, and how many came? What stands under "Worth a look"?
+10. **A web page by its address:** Insert, "Bring in a web page", paste an address, "Show", then "Keep". Is it the article, with its pictures? If you use your phone's internet, try it there too.
+11. **Drop** a Markdown file onto the list of notes.
+12. **Open with:** in Windows press the right button on a .md file, "Open with", "Aven 2" (it may stand under "Choose another app"). Does Aven show the box? Then open the same file by two presses, as usual: does it still open in your usual program?
+13. **What to tell the next session,** without a word of your notes: yes or no for each step; how many notes came of how many; on which page something was cut; and for anything wrong, what kind of thing it was (a table, a picture, a heading, Hindi) and the words of any message Aven showed. No picture of the screen that shows a note.
+
+**Files changed by this review:** `docs/architecture.md`, `docs/progress.md`, `docs/screens.md`, `docs/traps.md`, `src/app/files-in/FilesIn.tsx`, `src/main/export/everything.ts`, `src/main/export/markdown.ts`, `src/main/export/newFile.ts`, `src/main/import/bring.ts`, `src/main/import/clip.ts`, `src/main/import/enexFile.ts`, `src/main/import/walk.ts`, `src/main/import/web.ts`, `src/shared/import/enex.ts`, `src/shared/import/html.ts`, `src/shared/import/text.ts`, `src/shared/import/title.ts`, `src/shared/import/types.ts`, `src/shared/import/xml.ts`, `test/app/all.mjs`, `test/app/filesTrouble.mjs`, `test/app/holds.mjs`, `test/app/installed.mjs`, `test/app/openedWith.mjs`, `test/app/printMany.mjs`, `test/app/several.mjs`, `test/bring.test.ts`, `test/export.test.ts`, `test/fixtures/incoming.d.mts`, `test/import.test.ts`, `test/web.test.ts`.
 
 ## Phase 13, second session: files and web pages in (27 December 2026)
 
@@ -94,17 +174,7 @@ Steps 4 to 6. `main` was merged in first (the one clash was in this file: both t
 - **Two older tests can be red on GitHub's Windows:** `several.mjs` (2 of the 5 Windows runs of this session, and once in the first): a press on "Restore" ran out of time while the disk stood still; in one of them the window did not answer for 3 s either. `driveSpeed.mjs` (1 of 5): 62 ms counted as computing, see the open point above. Neither runs code that this session changed, and no check was changed.
 - Looking reads a file once and bringing in once more; a gigabyte is read twice.
 
-**On the owner's computer.** About 15 minutes. Your notes stay as they are; everything that comes in is new.
-
-1. **Install.** Open https://github.com/Amrit4949/aven-2/actions/runs/52113668789 (signed in to GitHub). At the bottom, under "Artifacts", press "Aven-Setup". It is there until 1 January 2027. Open the zip file and start `Aven-Setup-0.1.0.exe`. If Windows warns: "More info", "Run anyway".
-2. **A folder of Markdown files.** Settings, "Import and export", "Bring in a folder". Read what the box says before you press "Bring in". Did the notes come, with their pictures?
-3. **A text file:** "Bring in files". Is Hindi whole, if it has any?
-4. **A web page saved from your browser** (Ctrl+S in the browser): "Bring in files", choose the .html file. Words and pictures?
-5. **An exported notes file (.enex),** if you have one: "Bring in files". How many notes does the box say, and how many came?
-6. **A web page by its address:** Insert, "Bring in a web page", paste an address, "Show", then "Keep". Is it the article, with its pictures?
-7. **Drop** a Markdown file onto the list of notes.
-8. **Open with:** in Windows, press the right button on a .md file, "Open with", "Aven 2" (it may stand under "Choose another app"). Does Aven show the box? Then open the same file by two presses, as usual: does it still open in your usual program?
-9. **What to tell the next session,** without a word of your notes: yes or no for each step; how many notes came of how many; and for anything wrong, what kind of thing it was (a table, a picture, a heading, Hindi) and the words of any message Aven showed. No picture of the screen that shows a note.
+**On the owner's computer:** see the list in the review of phase 13 above, which takes the place of the one that stood here.
 
 ## Review of phase 12 (27 December 2026)
 
@@ -230,15 +300,7 @@ Built on `phase-12`, before its review, as the owner chose. `main` is untouched.
 - **While Chromium makes a big PDF, the main process is held once:** with 300 notes (341 pages) 65 to 105 ms on Linux, 79 ms on one Windows run and not at all over 50 on the last. The rule is 50. It is the tags and the outline that the plan asks for. The dialog is up meanwhile, so no letter is typed.
 - Steps 4 to 6 (files in, a web page, files opened with Aven) are not built.
 
-**On the owner's computer.**
-
-1. **Install.** Open https://github.com/Amrit4949/aven-2/actions/runs/52051091064 (signed in to GitHub). At the bottom, under "Artifacts", press "Aven-Setup". It is there until the end of 31 December 2026. Open the zip file and start `Aven-Setup-0.1.0.exe`. If Windows warns: "More info", "Run anyway". Your notes stay as they are.
-2. **The question set, answers at the end.** Its answers are tables of one cell. To keep your note as it is, first make a copy: ⋯, "Duplicate". In the copy: ⋯, "Turn answer tables into hidden answers". Then press `Ctrl+P`, choose "At the end", and "Save as PDF".
-3. **Look at every page** of that PDF. Is any line cut at the top or bottom edge? Is any answer showing before "Answers"? Is Hindi whole?
-4. If you have a printer: in the same dialog press "Print" and print **one page** on paper. Are the letters large enough to read?
-5. **Export a notebook** as Markdown: press the right button on a notebook, "Export as Markdown", and choose an empty folder. Open one file: are the words and pictures there?
-6. **Export everything:** Settings, "Import and export", "Export everything", and choose a folder (not the "Aven Library" or "Aven Notes" folder: Aven will refuse them).
-7. **What to tell the next session,** without a word of your notes: did steps 2 to 6 work; on which page was something cut or wrong, and what kind of thing it was (a table, a picture, a heading); was the print readable.
+**On the owner's computer:** see the list in the review of phase 13 above, which takes the place of the one that stood here.
 
 ## Phase 12: voice (27 December 2026)
 
