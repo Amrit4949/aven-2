@@ -4,7 +4,7 @@ Newest first. One entry per session: what works now, what was decided, what is o
 
 ## Next
 
-1. **Wait for the owner's session: a new phase for AI apps comes before phase 14.**
+1. **Do phase 13b (AI apps), steps 1 to 3.** Then steps 4 and 5, a review, steps 6 to 8, and a review that tries to break the sign-in first. Phase 14 comes after it.
 2. **The owner tries phases 12 and 13** by the lists "On the owner's computer" in their reviews below. One installer serves both.
 
 The first line of "Done when" of phase 11 is still the owner's too (the answers of the helper).
@@ -30,6 +30,12 @@ The first line of "Done when" of phase 11 is still the owner's too (the answers 
 - Words are lit after `Ctrl+K`, not after the filter of the list (phase 05).
 - **Two quick tests come near their 30 s on GitHub's Windows** and pass it now and then: `lend.test.ts` (phase 1) and `driveBackCut.test.ts` (phase 10); red in 2 of the 9 finished Windows runs of phase 11. A single test takes about 20 s there and 0.4 s on Linux. Not known: what of it waits so often for the disk. If it is the mending of a damaged library, the owner would wait too (review of phase 11).
 - Comments cannot be put on cells chosen in a table, nor on a picture: no button is shown then, and the key does nothing (phase 05).
+
+## The owner's session: a phase for AI apps (27 December 2026)
+
+Phase 13 is in `main` as its review left it (4d39527). On the owner's word, a new phase comes before phase 14: `docs/phases/13b-ai-apps.md`. AI apps, Claude and Gemini above all, may find, read, make, change and delete every note once the owner switches it on, and every change goes into History first and can be undone: Claude's desktop app on this computer, and online, through the owner's own address, the Gemini app and Claude on the web and the phone. The owner's words are E6 and E7 in `docs/demand.md`. `docs/decisions.md` has 17 and a changed 14, and the MCP server is no longer left out.
+
+It brings two packages, both MIT: `@modelcontextprotocol/sdk` 1.32.3 in the app, and `@anthropic-ai/mcpb` 2.1.2 at build time and in tests only.
 
 ## Review of phase 13 (27 December 2026)
 

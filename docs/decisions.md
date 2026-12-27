@@ -19,9 +19,10 @@ Each was made with a reason, and each can be changed by the owner. A phase follo
 | 11 | Look and pane sizes belong to the computer; everything else to the library | A laptop and a big screen need different sizes |
 | 12 | Drive: Aven writes, Drive for Desktop uploads. Nothing there is ever deleted by Aven, only moved to its own `_aven/trash` | The old "Pull from Drive" could overwrite notes |
 | 13 | The AI helper is Google's Gemini with the owner's own key, kept locked by Windows | They have a key and use it. In the old app the key lay open in a settings file |
-| 14 | No sign-in, no server, no counting of use | It is a private notebook |
+| 14 | No sign-in to Aven, no server of ours, no counting of use. AI apps (17) sign in only to the owner's own laptop, and only when the owner lets them | It is a private notebook |
 | 15 | Hindi and English are equals: bundled fonts, search, input method | UPSC material is in both, and the old app could read Hindi in pictures. None was seen in the notes read |
 | 16 | Which headings are folded is kept beside the notes (the setting `folds`), never in a note | Folding is reading. In the note, each fold would write the whole note anew, give it a new `rev`, and could make a second copy of it or bring it into the Drive copy as changed. Beside it, the worst that can go wrong is a fold that is open again. It is not lost to the Drive copy or to "Everything" (phases 10, 13): both hold the settings, and every safety copy does. The PDF or Markdown of one note shows all its words, folded or not |
+| 17 | AI apps may find, read, make, change and delete notes, all of them, once the owner switches it on: Claude's desktop app on this computer; online, through the owner's own address, the Gemini app and Claude on the web and the phone. Every change goes into History first and can be undone; nothing is deleted for good | Asked on 27 December 2026 (E6, E7): "It should have full function", "both Gemini and Claude chat app", "We will build online too, so that Gemini could access also". Off until switched on, because what an app reads goes to its company. Phase 13b |
 
 ## Left out at first
 
@@ -30,7 +31,7 @@ Each can come back if it is missed; the data for it is kept.
 | Left out | Why |
 | --- | --- |
 | Links map (the picture of notes joined by lines) | Each note shows what links to it instead (phase 5) |
-| Supabase connection, the MCP server | No wish for them was found; each is one more way for notes to leave the computer |
+| Supabase connection | No wish for it was found; it is one more way for notes to leave the computer. The MCP server, left out here at first, was asked for on 27 December 2026: see 17 |
 | Slab, script and handwritten letters; page sizes A4, 1280, 1800, 2800 | See 8. Printing has real A4 |
 | Live web pages inside a note (`html:live`) | Runs foreign code beside the notes |
 | A video that plays inside a note | Needs a foreign page inside the note. An old one comes in as a link, which opens in the browser |
@@ -46,4 +47,4 @@ Each can come back if it is missed; the data for it is kept.
 | Q1 | Where does this project live? | Answered on 22 December 2026: in a private repository on GitHub |
 | Q2 | Is Aven used on one computer or on several? | One. With several, a phase for joining both sides follows phase 10 |
 | Q3 | Is there a pen or a touch screen? | Mouse, pen and touch all work; phase 7 is tried with what there is |
-| Q4 | Is anything on the "left out" list missed? | Left out |
+| Q4 | Is anything on the "left out" list missed? | The MCP server, answered on 27 December 2026 (17). The rest stays left out |
