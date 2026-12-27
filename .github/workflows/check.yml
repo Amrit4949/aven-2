@@ -173,6 +173,24 @@ jobs:
           compression-level: 0
           if-no-files-found: error
 
+  # An hour's recording in real time, which no other run waits for: only where the message asks for it.
+  hour:
+    if: contains(github.event.head_commit.message, '[hour]')
+    runs-on: windows-latest
+    timeout-minutes: 80
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: node node_modules/electron/install.js
+      - run: node scripts/build.mjs
+      - run: node test/app/voiceHour.mjs
+        env:
+          AVEN_HOUR: 1
+
   report:
     needs: windows
     if: ${{ !cancelled() && needs.windows.result != 'skipped' }}
