@@ -50,7 +50,8 @@ it('a library of the version before: every row of every table as it was, and the
 
   const lib = new Library(path.join(dir, 'old'));
   expect(rows(lib.db, names)).toEqual(before);
-  expect(tables(lib.db)).toEqual([...names, 'copied'].sort());
+  // The tables that came since: of migration 6 and of migration 7 (AI apps). Every row that was there is as it was.
+  expect(tables(lib.db)).toEqual([...names, 'copied', 'ai_changes'].sort());
   expect(lib.db.prepare('PRAGMA user_version').get()).toEqual({ user_version: MIGRATIONS.length });
   expect(lib.list({ query: 'Money' }).total).toBe(1);
   lib.close();

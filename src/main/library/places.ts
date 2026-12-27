@@ -43,6 +43,7 @@ export const ADOPTED = {
   versions: { key: ['noteId', 'at'], newest: false, tell: null },
   legacy: { key: ['kind', 'oldId'], newest: false, tell: null },
   searches: { key: ['id'], newest: false, tell: null },
+  ai_changes: { key: ['id'], newest: false, tell: null },
 } as const;
 export type Adopted = keyof typeof ADOPTED;
 

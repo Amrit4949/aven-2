@@ -73,6 +73,14 @@ export const MIGRATIONS: string[] = [
      name stays the same, and Aven knows its own files. `copied.ts` says which kinds there are. */ `
   CREATE TABLE copied (kind TEXT NOT NULL, id TEXT NOT NULL, path TEXT NOT NULL, hash TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (kind, id)) STRICT, WITHOUT ROWID;
   `,
+  /* 7: "What AI apps did": one row for each change an app made, with what takes it back. `after` is the note's text as
+     the change left it, packed, for a change of words. A new table only: no row that was there is touched. */ `
+  CREATE TABLE ai_changes (
+    id TEXT PRIMARY KEY, at INTEGER NOT NULL, app TEXT NOT NULL, action TEXT NOT NULL, noteId TEXT,
+    what TEXT NOT NULL, undo TEXT NOT NULL, after BLOB, undoneAt INTEGER, undoneBy TEXT) STRICT;
+  CREATE INDEX ai_changes_by_time ON ai_changes(at);
+  CREATE INDEX ai_changes_by_app ON ai_changes(app, at);
+  `,
 ];
 
 /** The library was made by a later Aven than this one. Nothing in it may be touched. */

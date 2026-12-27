@@ -6,7 +6,16 @@
    know stays in the text as the characters it is: words are never dropped. */
 
 import type { DocMark, DocNode } from '../doc/types';
-import { isSafeUrl, readFileTarget, readWritten, unescape, written, type OpenTag, type TagOps } from './tags';
+import {
+  isSafeUrl,
+  readFileTarget,
+  readWritten,
+  unescape,
+  written,
+  type OpenTag,
+  type OwnTag,
+  type TagOps,
+} from './tags';
 
 const ESCAPABLE = /[!-/:-@[-`{-~]/;
 const SPACE = /\s/;
@@ -25,6 +34,8 @@ export interface InlineContext {
   html?: boolean;
   /** What a link or picture that is no web address stands for; null: it stays as it is written. */
   local?: (target: string, label: string, image: boolean) => DocNode | null;
+  /** Tags that only this reader knows. */
+  tag?: OwnTag;
 }
 
 type Piece = { kind: 'text'; text: string } | { kind: 'node'; node: DocNode; marks?: DocMark[] };
@@ -144,6 +155,7 @@ export function readInline(source: string, ctx: InlineContext = {}): DocNode[] {
     start,
     finish,
     local: ctx.local,
+    own: ctx.tag,
   };
   let i = 0;
   while (i < s.length) {

@@ -43,7 +43,7 @@ const TAG_MARKS: Record<string, DocMark['type']> = {
 const COLOURS = ['red', 'blue', 'green', 'purple', 'orange', 'grey'];
 const RINGS = ['red', 'blue', 'green', 'yellow', 'black'];
 
-const attrOf = (attrs: string, name: string): string =>
+export const attrOf = (attrs: string, name: string): string =>
   new RegExp(`\\s${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s"'>]+))`, 'i')
     .exec(attrs)
     ?.slice(1)
@@ -84,7 +84,16 @@ export interface TagOps {
   start: (key: string, mark: DocMark, source: string) => void;
   finish: (key: string) => void;
   local?: (target: string, label: string, image: boolean) => DocNode | null;
+  own?: OwnTag;
 }
+/** Tags that only one reader knows (that of AI apps' Markdown). Asked before the tags here. Answers where the tag ends,
+    -1 where it is words, or null to read it as here. */
+export type OwnTag = (
+  s: string,
+  tag: { all: string; name: string; attrs: string; closing: boolean; end: number },
+  tags: OpenTag[],
+  ops: TagOps,
+) => number | null;
 
 /** A tag, an address or a sign written out at `at`. Where it ends, or -1 where it is words. */
 export function readWritten(s: string, at: number, tags: OpenTag[], ops: TagOps): number {
@@ -112,6 +121,8 @@ export function readWritten(s: string, at: number, tags: OpenTag[], ops: TagOps)
   const [all, closing, raw, attrs = ''] = m;
   const name = raw!.toLowerCase();
   const end = at + all.length;
+  const own = ops.own?.(s, { all, name, attrs, closing: Boolean(closing), end }, tags, ops) ?? null;
+  if (own !== null) return own;
   if (name === 'br') {
     ops.node({ type: 'hardBreak' });
     return end;

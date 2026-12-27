@@ -34,7 +34,7 @@ export interface MarkdownPlaces {
   comments?: Remark[];
 }
 
-type How = 'md' | 'html';
+export type How = 'md' | 'html';
 interface Run {
   node: DocNode;
   marks: DocMark[];
@@ -70,7 +70,7 @@ interface Beside {
   before: string;
   after: string;
 }
-type MarkWriter = (inside: string, mark: DocMark, how: How, w: Writer, beside: Beside) => string;
+export type MarkWriter = (inside: string, mark: DocMark, how: How, w: Writer, beside: Beside) => string;
 const tag =
   (name: string): MarkWriter =>
   (inside) =>
@@ -109,8 +109,8 @@ const MARKS: Record<MarkName, MarkWriter> = {
 };
 const penName = (mark: DocMark) => ['red', 'blue', 'green', 'yellow'].find((c) => c === mark.attrs?.color) ?? 'black';
 
-type NodeWriter = Record<How, (n: DocNode, w: Writer) => string>;
-const both = (write: (n: DocNode, w: Writer, how: How) => string): NodeWriter => ({
+export type NodeWriter = Record<How, (n: DocNode, w: Writer) => string>;
+export const both = (write: (n: DocNode, w: Writer, how: How) => string): NodeWriter => ({
   md: (n, w) => write(n, w, 'md'),
   html: (n, w) => write(n, w, 'html'),
 });
@@ -230,9 +230,9 @@ const NODES: Record<NodeName, NodeWriter> = {
   ),
 };
 
-const levelOf = (n: DocNode) => Math.min(3, Math.max(1, Number(n.attrs?.level) || 1));
+export const levelOf = (n: DocNode) => Math.min(3, Math.max(1, Number(n.attrs?.level) || 1));
 const kindOf = (n: DocNode) => ['tip', 'warning', 'question'].find((k) => k === n.attrs?.kind) ?? 'note';
-const angled = (place: string) => (/[\s()\\]|[^\u0020-\u007e]/.test(place) ? `<${place}>` : place);
+export const angled = (place: string) => (/[\s()\\]|[^\u0020-\u007e]/.test(place) ? `<${place}>` : place);
 const plainOf = (n: DocNode): string => n.text ?? (n.content ?? []).map(plainOf).join('');
 const longest = (text: string) => Math.max(0, ...(text.match(/`+/g) ?? []).map((run) => run.length));
 const isList = (n: DocNode) => n.type.endsWith('List');
@@ -290,7 +290,10 @@ export function onlyKnown(n: DocNode): boolean {
   return n.content === undefined || (Array.isArray(n.content) && n.content.every(onlyKnown));
 }
 
-class Writer {
+export class Writer {
+  /** How each block and mark is written. The writer for AI apps (`shared/agent/markdown.ts`) takes others for some. */
+  protected nodes: Partial<Record<string, NodeWriter>> = NODES;
+  protected markWriters: Partial<Record<string, MarkWriter>> = MARKS;
   private drawn = 0;
   private readonly remarks = new Map<string, number>();
   private readonly signed = new Set<string>();
@@ -304,7 +307,7 @@ class Writer {
   }
 
   write(n: DocNode, how: How): string {
-    const own = (NODES as Partial<Record<string, NodeWriter>>)[n.type];
+    const own = this.nodes[n.type];
     // A kind from a later Aven: its words at least.
     if (!own) return n.text ? this.words(n.text, how) : this.blocks(n.content, how);
     return own[how](n, this);
@@ -348,7 +351,7 @@ class Writer {
   }
 
   /** Whether it is written as a link of its own. */
-  private ownLink(n: DocNode): boolean {
+  protected ownLink(n: DocNode): boolean {
     const id = String(n.attrs?.id ?? '');
     if (n.type === 'recording' || n.type === 'attachment') return this.places.file(id) !== null;
     if (n.type === 'noteLink') return this.places.note(id) !== null;
@@ -432,12 +435,12 @@ class Writer {
   }
 
   /** A mark round words: the space at its ends stays outside, where it does no harm. */
-  private marked(before: string, mark: DocMark, inside: string, how: How, next?: DocNode): string {
+  protected marked(before: string, mark: DocMark, inside: string, how: How, next?: DocNode): string {
     const words = inside.trim();
     if (!words) return before + inside;
     const at = inside.length - inside.trimStart().length;
     const [lead, tail] = [inside.slice(0, at), inside.slice(at + words.length)];
-    const write = (MARKS as Partial<Record<string, MarkWriter>>)[mark.type];
+    const write = this.markWriters[mark.type];
     if (!write) return before + inside;
     const after = next ? (next.type === 'hardBreak' ? ' ' : (next.text ?? 'x')) : '';
     const beside = { before: (before + lead).slice(-1), after: (tail + after).slice(0, 1) };
@@ -527,6 +530,9 @@ function headOf(head: Head): string {
     '---',
   ].join('\n');
 }
+
+/** The writers as they stand, for one that writes some kinds otherwise. */
+export const written = { nodes: NODES, marks: MARKS };
 
 export function writeMarkdown(doc: NoteDoc, places: MarkdownPlaces): string {
   const w = new Writer(places);

@@ -89,6 +89,8 @@ export function mend(
       }
     }
     for (const table of ['tasks', 'comments', 'settings', 'versions', 'legacy', 'searches'] as const) rows(table);
+    // A library from before AI apps has no such table, and is not the worse for it.
+    if (reader.knows('ai_changes')) rows('ai_changes');
   } finally {
     from.close();
     giveBack();
@@ -110,6 +112,14 @@ class Reader {
       this.answered = true;
     } catch {
       this.broke = true;
+    }
+  }
+
+  knows(name: string): boolean {
+    try {
+      return Boolean(this.db.prepare('SELECT 1 FROM sqlite_master WHERE name = ?').get(name));
+    } catch {
+      return false;
     }
   }
 

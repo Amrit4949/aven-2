@@ -81,7 +81,7 @@ const BLOCK = /^\s{0,3}<(!--|details|table|p|div|ul|ol|dl|blockquote|pre|h[1-6]|
 const HOLDS = new Set(['table', 'ul', 'ol', 'dl', 'blockquote', 'pre']);
 
 /** The line on which the tag opened at `from` is closed, or -1. */
-function closing(lines: string[], from: number, name: string): number {
+export function closing(lines: string[], from: number, name: string): number {
   const tags = new RegExp(`<(/?)${name}(?=[\\s/>])`, 'gi');
   let deep = 0;
   for (let i = from; i < lines.length; i += 1)
