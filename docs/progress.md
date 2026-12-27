@@ -4,7 +4,7 @@ Newest first. One entry per session: what works now, what was decided, what is o
 
 ## Next
 
-Phase 12, recording: "Do phase 12. Read `docs/phases/12-voice.md`." Phase 11 is reviewed. Its first line of "Done when" is the owner's: they try each job on their own notes and say what they think of the answers, by the list "On the owner's computer" in the review of phase 11. The next session begins with what they say, and betters `src/main/ai/jobs.ts` by it. The owner's real library has not been brought in yet; the list in the review of phase 10 begins with it.
+Check phase 12 (branch `phase-12`): "Check phase 12. Read `docs/review.md` and `docs/progress.md`." Then the owner tries it by the list "On the owner's computer" in its entry below. The first line of "Done when" of phase 11 is still the owner's too (the answers of the helper).
 
 ## Open points
 
@@ -16,7 +16,9 @@ Phase 12, recording: "Do phase 12. Read `docs/phases/12-voice.md`." Phase 11 is 
 - In the sidebar, the focus goes back to a row a moment after its name is typed with Enter (`RenameRow`). Phase 08 found that such a moment can take the focus out of the field one has gone to, and end a Hindi word being composed there; it mended its own, this one was not tried (phase 08).
 - Tasks without a day are ordered by dragging only, not by keys (phase 08).
 - "Choose a day" shows its day in the order of Windows' language (month first on an English (United States) one). The day set is named in words beside the task (phase 08).
-- Not built yet, though the plan speaks of it: printing, recording.
+- Not built yet, though the plan speaks of it: printing.
+- The name of a recording is counted among the words of its note, as the name of a file is (phase 12).
+- A recording's player cannot be reached by keys from within the note: Tab indents there (phase 12; the same for a file chip).
 - **A Hindi number on a picture is read rightly about 19 times in 20** (764 of 800 on fresh made-up slides). A search for one can miss a picture that shows it (phase 09).
 - A picture that cannot be opened three times in a row, as while another program holds its file, counts as read without words. Its words can be typed in "Copy text" (phase 09, seen in the code, not tried).
 - A duplicate of a note starts with its headings folded as the note itself says, not as they were folded here.
@@ -24,6 +26,62 @@ Phase 12, recording: "Do phase 12. Read `docs/phases/12-voice.md`." Phase 11 is 
 - Words are lit after `Ctrl+K`, not after the filter of the list (phase 05).
 - **Two quick tests come near their 30 s on GitHub's Windows** and pass it now and then: `lend.test.ts` (phase 1) and `driveBackCut.test.ts` (phase 10); red in 2 of the 9 finished Windows runs of phase 11. A single test takes about 20 s there and 0.4 s on Linux. Not known: what of it waits so often for the disk. If it is the mending of a damaged library, the owner would wait too (review of phase 11).
 - Comments cannot be put on cells chosen in a table, nor on a picture: no button is shown then, and the key does nothing (phase 05).
+
+## Phase 12: voice (27 December 2026)
+
+**Works now.** All six steps, with Chromium's made-up sound. No microphone was listened to.
+
+- **Insert, Recording:** a strip with a red dot, time, level, the note it is for, Pause, Stop and "Throw away", which asks. It stays on other notes and pages and never takes the keys.
+- **Stop** puts "Recording, 22 Dec, 14:05" where the caret was when it began. The caret does not move, a Hindi word being composed is finished first, and one undo takes it out. If that note is not open, it goes to its end.
+- **The player:** play, line to jump, time, 1×, 1.25×, 1.5×, 2×, ⋯ with Rename, Save as, Delete. One plays at a time. Playing changes nothing.
+- **Old recordings** play and jump, with their old name and length. The stand-in for the old Aven now holds a real one, recorded by Electron 33 as the test runs; the old folder stays the same to the byte. From a Drive folder, webm, m4a and wav play; a file that is no sound says "Cannot be played here". None is changed.
+
+**Never lose a recording.**
+
+- Each second's piece goes to `%APPDATA%\Aven 2\Recording\` at once, and onto the disk itself every two seconds. Killed, the next start puts it into its note and says so.
+- **A power cut can lose about the last 3 seconds** (the second not yet sent, and up to two not yet on the disk). No power cut was tried: only that the disk is asked was seen. **The cost, on GitHub's Windows:** 3 to 4.5 ms each time, 24 ms at most, not on the thread that answers the window. On Linux about 1 ms.
+- Disk full, microphone taken away, computer asleep, window closed: the recording stops, what was recorded is kept, the strip says which. On a full disk the library takes the file as a second name for the same bytes, so it needs no room; if the note cannot be written, "Try again" or the next start does it.
+- **Delete, or an undo after Stop, takes it out of the note and never out of the library.** It comes back with undo (`Ctrl+Y` after an undo), or later by ⋯, History, "Before a recording was taken out": that text is kept at once, however soon after the last one. In the trash it stays with its note.
+- It is in the safety copy (its row), the Drive copy (the file) and comes back with "Bring back". A recording still running is in neither.
+
+**The microphone** is allowed only between `voice.begin` and `voice.end`, only to Aven's window, only for sound. Camera and screen are refused before, during and after (also the old `chromeMediaSource` way). After Stop, Throw away, closing or an error no sound track is live. The helper is told no sound; the line at its foot counts the words only.
+
+**Decided, where the text left room.**
+
+- **Windows' word that the microphone is shut is never believed alone.** GitHub's Windows answered "denied" while sound could be had, and the first build refused to record there (run 52029954331). Now it always tries. If it fails, the words say where to allow it; if it works although Windows says no, a line in the strip says where to look.
+- **Sleep stops the recording**, it does not pause it: a sleeping computer may give the microphone to nobody afterwards.
+- **While paused, Windows' microphone sign stays on:** the microphone is still held, so that Resume goes on in the same file.
+- A note that was left and opened again: the recording goes to the old place if the words or the block can be told, else to the end.
+- The answers to "Throw away" are in the strip, not a dialog, so the keys stay in the note.
+- The Windows job may take 60 minutes now (was 45): a whole run took 39.
+
+**Checks, with their real results.**
+
+- Here: `npm run check` green on 05ce8e8 (604 quick tests and 2 skipped, every app part). What changed after it was checked by `voice`, `voiceCopy`, `keys`, the quick tests of `voice`, and the Windows run below.
+- New: `voice.test.ts`; `voice.mjs`, `voiceCopy.mjs`, `voiceHour.mjs`, `realVoice.mjs`; `voiceDisk.mjs` (a disk really full, 60 MB, all good here and in the Linux job); more in `old.mjs` and `keys.mjs`.
+- **An hour, really recorded in real time, here** (`AVEN_HOUR=1`, on 2718af2 or close to it): 14.8 MB; the disk asked 1,765 times, 6.1 ms at most; the window never drew nothing for more than 24 ms while recording; stopped and kept in 0.8 s; three jumps, each under 20 ms; 40 ms at most while jumping.
+- **An hour made**, in every run (`webmHour.mjs`): ten seconds recorded by Aven, their packets of sound written again with later times, and fed through the recorder's own way piece by piece. It is the same head, packets, rate and size as an hour recorded; it lacks only the waiting. On Windows: 14.2 MB, stopped and kept in 0.9 s, the window 24 ms at most, jumps under 15 ms; the main process was once held 67 ms while it played, computing nothing.
+- **Run 52034118022 (65ed13c): Linux, Windows and report green**, with the installer and the installed app. Windows: 603 quick tests and 3 skipped.
+- Looked at in White, Paper and Dark at 1360 and 683 px: the strip, its question, the player, its menu, Insert, Home. The line about Windows and the question as they are now, at 150 %, in White only.
+
+**The owner's real notes,** by the owner's session at 2718af2 (Linux), numbers only; the folder was the same to the byte, no scratch folder was left, and no output holds a word of a title, a file name or a head.
+
+- `realVoice.mjs`: all good. 9 live notes, 23 recordings (3 places in 5 notes, 2 in 4 that have no bullet or table cell). All 23: the note the same but for the recording, at the caret, caret unmoved, plays and jumps, in the library and the Drive copy, one undo the same, redo brings it back. Stop with another note open: right. 0 errors, 0 addresses.
+- `realDrive`, `realHelper`, `realPaste`, `realPictures`, `realAnswers`, `realInk`, `realSearch`, `realTasks`: all good, line for line as at 84d9ee5 except times.
+- Changed since then: what happens when Windows says no, and the look of the strip.
+
+**Not proven.** A real microphone. Windows' microphone sign. Windows really refusing. A microphone really pulled out and a computer really put to sleep (both were played). A power cut. A closed lid. A recording of the owner's old Aven.
+
+**On the owner's computer.**
+
+1. **Install.** Open https://github.com/Amrit4949/aven-2/actions/runs/52034118022 (signed in to GitHub). At the bottom, under "Artifacts", press "Aven-Setup". It is there until the end of 31 December 2026. Open the zip file and start `Aven-Setup-0.1.0.exe`. If Windows warns: "More info", "Run anyway". The old Aven and your notes stay as they are.
+2. Open a note, put the caret somewhere, press "Insert", "Recording". Speak for a minute. **Look whether the level moves** and whether Windows shows its microphone sign at the bottom right.
+3. If a line says that Windows may keep the microphone shut, and the level moves all the same, tell the next session.
+4. Press Stop. The sign should go. Play it, move the line to jump, press `1×` to change the speed. Is your voice there and clear?
+5. Record again, and close Aven with its ✕ while it records. Open it again: the recording should be in the note.
+6. If your old Aven had a recording and you have brought your notes in, play one of them.
+7. If you like: record with the lid closed for a moment, or with a headset that you pull out.
+8. **What to tell the next session,** without a word of your notes: did the level move; did the sign show only while recording (and while paused); was the sound clear; did it play, jump and change speed; was it still there after closing; any words the strip said.
 
 ## Review of phase 11 (26 December 2026)
 
