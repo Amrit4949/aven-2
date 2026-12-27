@@ -52,7 +52,7 @@ const HAPPENED: Record<Exclude<Why, 'stop' | 'close'>, string> = {
   failed: 'The recording stopped by itself.',
 };
 const ALLOW = 'Windows Settings, Privacy, Microphone';
-export const DENIED = `Windows does not let Aven use the microphone. Allow it in ${ALLOW}.`;
+export const DENIED = `Windows does not let Aven use the microphone. Allow it for desktop apps in ${ALLOW}.`;
 export const PERHAPS_SHUT = `Windows says that it may keep the microphone shut. If the level does not move, see ${ALLOW}.`;
 const NO_MICROPHONE: Record<string, string> = {
   NotFoundError: 'No microphone was found.',
@@ -74,6 +74,8 @@ let now: {
   since: number | null;
   /** Every piece waits for the one before it. */
   sent: Promise<unknown>;
+  /** The recorder has ended and given its last piece. */
+  over: Promise<void>;
   was: RecordAt | null;
 } | null = null;
 /** What is on its way, so that closing can wait for it. */
@@ -136,25 +138,30 @@ async function begin(): Promise<void> {
     return;
   }
   let stream: MediaStream | null = null;
+  let sound: AudioContext | null = null;
+  let timer = 0;
   try {
     stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     const recorder = new MediaRecorder(stream, {
       mimeType: `${RECORDING_TYPE};codecs=opus`,
       audioBitsPerSecond: BITS,
     });
-    const sound = new AudioContext();
+    sound = new AudioContext();
     const meter = sound.createAnalyser();
     meter.fftSize = 512;
     sound.createMediaStreamSource(stream).connect(meter);
     const wave = new Float32Array(meter.fftSize);
     let ticks = 0;
-    const timer = window.setInterval(() => {
+    timer = window.setInterval(() => {
       meter.getFloatTimeDomainData(wave);
       const loud = Math.sqrt(wave.reduce((sum, v) => sum + v * v, 0) / wave.length);
       set({ level: now?.since === null ? 0 : Math.min(1, Math.sqrt(loud) * 1.6), seconds: elapsed() / 1000 });
       // The name of the note may be typed while it is recorded for.
       if (ticks++ % 10 === 0) void titleOf(note.id).then(({ title }) => set({ title }));
     }, 150);
+    const over = new Promise<void>((done) => {
+      recorder.addEventListener('stop', () => done(), { once: true });
+    });
     now = {
       id: begun.id,
       noteId: note.id,
@@ -165,15 +172,23 @@ async function begin(): Promise<void> {
       before: 0,
       since: performance.now(),
       sent: Promise.resolve(),
+      over,
       was,
     };
     recorder.ondataavailable = (e) => piece(begun.id, e.data);
     recorder.onerror = () => void stop('failed');
     // Pulled out, or taken by Windows.
-    for (const track of stream.getAudioTracks()) track.onended = () => void stop('microphone');
+    const [track] = stream.getAudioTracks();
+    if (track) track.onended = () => void stop('microphone');
+    // However it ended: a strip whose time runs on while nothing is recorded would lose a whole class.
+    void over.then(() => {
+      if (now?.id === begun.id) void stop(track?.readyState === 'ended' ? 'microphone' : 'failed');
+    });
     recorder.start(1000);
     set({ phase: 'recording', shut: begun.shut });
   } catch (e) {
+    clearInterval(timer);
+    void sound?.close().catch(() => undefined);
     if (stream) release(stream);
     await ask('voice.end', begun.id, 0);
     await ask('voice.done', begun.id);
@@ -211,13 +226,9 @@ export function resume(): void {
 /** The recorder gives its last piece and ends; then the microphone is let go. */
 async function halt(running: NonNullable<typeof now>): Promise<void> {
   clearInterval(running.timer);
-  const { recorder } = running;
-  await new Promise<void>((done) => {
-    if (recorder.state === 'inactive') return void setTimeout(done, 100);
-    recorder.addEventListener('stop', () => done(), { once: true });
-    setTimeout(done, 2000);
-    recorder.stop();
-  });
+  // One that ended by itself may still have its last piece to give.
+  if (running.recorder.state !== 'inactive') running.recorder.stop();
+  await Promise.race([running.over, new Promise((done) => setTimeout(done, 2000))]);
   release(running.stream);
   void running.sound.close().catch(() => undefined);
   await running.sent;
@@ -288,7 +299,7 @@ export async function finishLeft(): Promise<void> {
     const kept = await ask('voice.keep', rec.id);
     if (kept.ok && (await putRecording(kept.recording, null))) {
       await ask('voice.done', rec.id);
-      const { title, trashed } = await titleOf(rec.noteId);
+      const { title, trashed } = await titleOf(kept.recording.noteId);
       say(`A recording of ${day} was not finished. It is kept in the note “${title}”${trashed ? ', which is in the trash' : ''}.`); // prettier-ignore
     } else if (kept.ok || kept.why !== 'empty') {
       set((s) => ({ waiting: [...s.waiting, { id: rec.id, was: null }] }));

@@ -110,6 +110,12 @@
   /* Grey: red is rare. */
   accent-color: var(--text-2);
 }
+.rec-name {
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .rec-time {
   color: var(--text-2);
   font-variant-numeric: tabular-nums;

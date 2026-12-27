@@ -204,6 +204,9 @@ const [sound] = ask(one, "SELECT id, name, size, seconds, mime FROM files WHERE 
 const stored = path.join(one, 'Library', 'files', sound.id.slice(0, 2), `${sound.id}.webm`);
 check('it has its old name, length and size', sound.name === old.name && sound.seconds === old.duration && sound.size === old.size && sound.mime === 'audio/webm' && old.size > 3000, JSON.stringify({ sound, old })); // prettier-ignore
 const bytes = readFileSync(stored);
+// Its day is nowhere on the screen, but it is kept, to the letter, in the old record.
+const [{ record }] = ask(one, "SELECT record FROM legacy WHERE kind = 'file' AND oldId = ?", old.id);
+check('its old date is kept', JSON.parse(record).createdAt === old.createdAt, record.slice(0, 200));
 const [bill] = ask(
   one,
   "SELECT id, doc, rev, updatedAt FROM notes WHERE title = 'Money Bill' AND doc LIKE '%\"recording\"%'",

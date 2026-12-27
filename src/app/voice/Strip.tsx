@@ -53,6 +53,7 @@ export function VoiceStrip() {
                 kind="secondary"
                 label={phase === 'paused' ? 'Resume' : 'Pause'}
                 disabled={!running}
+                data-tip={phase === 'paused' ? undefined : 'Pause. The microphone stays on until you press Stop'}
                 onClick={phase === 'paused' ? resume : pause}
               />
               <Button kind="secondary" label="Stop" disabled={!running} onClick={() => void stop()} />

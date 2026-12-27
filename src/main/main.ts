@@ -267,8 +267,10 @@ else {
         process.env.AVEN_PROFILE && process.env.AVEN_TEST_SHUT
           ? true
           : process.platform === 'win32' && systemPreferences.getMediaAccessStatus('microphone') === 'denied',
+      // The screen stays on too. Asked only for the computer itself, Windows forgets it on a newer laptop (Modern
+      // Standby) that runs on its battery, five minutes after it would have slept: in the middle of a class.
       stayAwake: () => {
-        const id = powerSaveBlocker.start('prevent-app-suspension');
+        const id = powerSaveBlocker.start('prevent-display-sleep');
         return () => powerSaveBlocker.stop(id);
       },
     });

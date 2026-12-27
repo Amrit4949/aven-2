@@ -17,7 +17,7 @@ await app.close();
 clean(profile);
 
 // The longest first, so that the short ones fill the gaps.
-const parts = ['oldStop', 'old', 'safety', 'writing', 'run', 'keys', 'quiet'];
+const parts = ['oldStop', 'old', 'voiceGone', 'safety', 'voiceTrouble', 'writing', 'run', 'keys', 'quiet'];
 let bad = 0;
 const clock = () => new Date().toISOString().slice(11, 19);
 const notes = scratch();

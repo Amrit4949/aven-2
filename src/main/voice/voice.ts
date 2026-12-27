@@ -1,5 +1,5 @@
 /* A recording while it is made. Each piece of sound is put at the end of `Recording/<id>.webm` as it comes, and
-   onto the disk itself every two seconds, so that a crash or a power cut loses a few seconds at most. Beside it
+   onto the disk itself before the next one is taken, so that a crash or a power cut loses a second or two. Beside it
    `<id>.json` says which note it belongs to. The files go only when the recording stands in its note, or when the
    person threw it away. */
 
@@ -19,8 +19,6 @@ import type { Library } from '../library/library';
 import { why } from '../library/trouble';
 import { writeWhole } from '../library/whole';
 
-/** So often the pieces are put onto the disk itself. */
-const SYNC_EVERY = 2000;
 const ID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 
 interface Facts {
@@ -34,7 +32,6 @@ interface Running {
   id: string;
   facts: Facts;
   file: FileHandle;
-  synced: number;
   /** Every write waits for the one before it. */
   last: Promise<unknown>;
   full: boolean;
@@ -44,7 +41,7 @@ export interface VoiceHost {
   library: () => Library;
   /** Whether Windows says that it does not let programs use the microphone. */
   shut: () => boolean;
-  /** Keeps the computer from falling asleep until the answer is called. */
+  /** Keeps the computer and its screen from falling asleep until the answer is called. */
   stayAwake: () => () => void;
 }
 
@@ -85,7 +82,7 @@ export class Voice {
       // What it belongs to is on the disk before the first sound of it is.
       writeWhole(this.note(id), JSON.stringify(facts));
       const file = await open(this.sound(id), 'a');
-      this.running = { id, facts, file, synced: Date.now(), last: Promise.resolve(), full: false };
+      this.running = { id, facts, file, last: Promise.resolve(), full: false };
       this.letSleep = this.host.stayAwake();
       return { ok: true, id, shut: this.host.shut() };
     } catch (e) {
@@ -104,10 +101,7 @@ export class Voice {
       try {
         // Writes to the last byte, or says why not: `write` would call a part of it a success.
         await now.file.writeFile(bytes);
-        if (Date.now() - now.synced >= SYNC_EVERY) {
-          await now.file.sync();
-          now.synced = Date.now();
-        }
+        await now.file.sync();
         return 'ok';
       } catch (e) {
         now.full = why(e) === 'full';
@@ -144,7 +138,8 @@ export class Voice {
       // Below: the sound is kept all the same, in a note of its own.
     }
     const at = (await stat(this.sound(id))).mtimeMs;
-    return { noteId: randomUUID(), notebookId: INBOX, name: 'Recording', startedAt: at };
+    // Always the same note, however often this is asked: a second one would hold the recording twice.
+    return { noteId: id, notebookId: INBOX, name: 'Recording', startedAt: at };
   }
 
   /** The recording goes into the library like a picture. The part files stay until it stands in its note. */
@@ -201,9 +196,13 @@ export class Voice {
     }
   }
 
+  /** Windows may hold a file for a moment after it was closed, so it is tried again. A sound that will not go keeps
+      the note of where it belongs: without that it would come back in a note of its own. */
   private async remove(id: string): Promise<void> {
-    await rm(this.sound(id), { force: true }).catch(() => undefined);
-    await rm(this.note(id), { force: true }).catch(() => undefined);
+    const gone = (file: string) => rm(file, { force: true, recursive: true, maxRetries: 5, retryDelay: 100 });
+    await gone(this.sound(id))
+      .then(() => gone(this.note(id)))
+      .catch(() => undefined);
   }
 
   /** The recording stands in its note, or the person threw it away: the part files go. Never a file of the
@@ -214,21 +213,39 @@ export class Voice {
     await this.remove(id);
   }
 
+  /** How much sound came: none too where the file was never made. Any other trouble is an error, not "none". */
+  private async bytesOf(id: string): Promise<number> {
+    try {
+      return (await stat(this.sound(id))).size;
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code === 'ENOENT') return 0;
+      throw e;
+    }
+  }
+
   /** Recordings that are still lying here and are not being made now. */
   async left(): Promise<LeftRecording[]> {
     const names = await readdir(this.folder).catch(() => []);
+    // Facts that were being written when Aven was killed. Those written before stand whole beside them.
+    for (const name of names)
+      if (/^(.*)\.json\.part$/.exec(name)?.[1]?.match(ID))
+        await rm(path.join(this.folder, name), { force: true }).catch(() => undefined);
     const ids = new Set(names.map((n) => n.replace(/\.(webm|json)$/, '')).filter((n) => ID.test(n)));
     const out: LeftRecording[] = [];
     for (const id of ids) {
       if (id === this.running?.id) continue;
-      const size = (await stat(this.sound(id)).catch(() => null))?.size;
-      // Stopped before the first sound came: there is nothing to keep.
-      if (!size) {
-        await this.remove(id);
-        continue;
+      try {
+        // Stopped before the first sound came: there is nothing to keep. One that only cannot be looked at now is
+        // left where it is, for the next start.
+        if (!(await this.bytesOf(id))) {
+          await this.remove(id);
+          continue;
+        }
+        const { noteId, notebookId, name, startedAt } = await this.facts(id);
+        out.push({ id, noteId, notebookId, name, startedAt });
+      } catch {
+        // The others are told all the same.
       }
-      const { noteId, notebookId, name, startedAt } = await this.facts(id);
-      out.push({ id, noteId, notebookId, name, startedAt });
     }
     return out.sort((a, b) => a.startedAt - b.startedAt);
   }

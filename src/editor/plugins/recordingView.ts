@@ -1,4 +1,4 @@
-/* A recording in a note: play, a line to jump on, the time, the speed, and ⋯ for the rest. Playing is only looking:
+/* A recording in a note: its name, play, a line to jump on, the time, the speed, and ⋯ for the rest. Playing is only looking:
    nothing here ever changes the note. One recording plays at a time. */
 
 import type { NodeViewRendererProps } from '@tiptap/core';
@@ -10,6 +10,8 @@ import { letter } from '../composing';
 export interface RecordingSource {
   /** Null: the file is not in the library. */
   facts: (id: string) => Promise<{ seconds: number | null } | null>;
+  /** Whether its file lies in the library. */
+  there: (id: string) => Promise<boolean>;
   icon: (name: 'play' | 'pause' | 'more') => Node;
 }
 /** The menu of one recording is asked for. */
@@ -22,6 +24,9 @@ export interface RecordingAsk {
 
 const SPEEDS = [1, 1.25, 1.5, 2];
 let playing: HTMLAudioElement | null = null;
+/** How often a file did not play. The player keeps what an address once gave, also "not found": a file that is back
+    is asked for under another address. */
+const failed = new Map<string, number>();
 
 export function recordingView(source: RecordingSource) {
   return ({ node: start, getPos }: NodeViewRendererProps) => {
@@ -43,6 +48,7 @@ export function recordingView(source: RecordingSource) {
       return b;
     };
     const play = button('rec-play', 'Play');
+    const title = el('span', 'rec-name');
     const line = el('input', 'rec-line');
     line.type = 'range';
     line.min = '0';
@@ -53,7 +59,7 @@ export function recordingView(source: RecordingSource) {
     const more = button('rec-more', 'More for this recording');
     more.append(source.icon('more'));
     const trouble = el('span', 'rec-trouble');
-    dom.append(letter(), play, line, time, speed, more, trouble);
+    dom.append(letter(), play, title, line, time, speed, more, trouble);
 
     let audio: HTMLAudioElement | null = null;
     let known: Promise<number> | null = null;
@@ -104,12 +110,18 @@ export function recordingView(source: RecordingSource) {
           else sound.currentTime = 1e10;
         });
         sound.addEventListener('error', () => {
-          cannot('Cannot be played here. “Save as” gives the file.');
+          const id = shown;
+          failed.set(id, (failed.get(id) ?? 0) + 1);
+          void source.there(id).then((there) => {
+            if (!gone && shown === id)
+              cannot(there ? 'Cannot be played here. “Save as” gives the file.' : 'Not on this computer');
+          });
           fail(new Error('cannot play'));
         });
       });
       for (const e of ['timeupdate', 'play', 'pause', 'ended', 'seeked']) sound.addEventListener(e, draw);
-      sound.src = fileUrl(String(node.attrs.id));
+      const again = failed.get(shown);
+      sound.src = fileUrl(shown) + (again ? `?${again}` : '');
       return known;
     };
 
@@ -163,6 +175,8 @@ export function recordingView(source: RecordingSource) {
     };
     const show = () => {
       const name = String(node.attrs.name ?? '') || 'Recording';
+      // Cut short where it is long: the pointer resting on it shows the whole.
+      title.textContent = name;
       dom.title = name;
       dom.setAttribute('aria-label', name);
       line.setAttribute('aria-label', `Place in ${name}`);

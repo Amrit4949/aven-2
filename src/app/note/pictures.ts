@@ -46,6 +46,11 @@ const recordings = {
       .filesInfo([id])
       .then((found) => (found[0] ? { seconds: found[0].seconds ?? null } : null))
       .catch(() => null),
+  there: (id: string) =>
+    fetch(fileUrl(id), { headers: { Range: 'bytes=0-0' } }).then(
+      (answer) => answer.status !== 404,
+      () => true,
+    ),
   icon: (name: 'play' | 'pause' | 'more') => icon(name)(),
 };
 

@@ -2,12 +2,20 @@
    leaves the text with it in the history. The bytes here stand for sound; nothing listens. */
 
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { open, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Library } from '../src/main/library/library';
 import { Voice } from '../src/main/voice/voice';
 import type { NoteDoc } from '../src/shared/doc/types';
+
+// The disk itself, but for a file that a test says is held by another program.
+vi.mock('node:fs/promises', async (real) => {
+  const fs = await real<typeof import('node:fs/promises')>();
+  return { ...fs, stat: vi.fn(fs.stat), rm: vi.fn(fs.rm) };
+});
+const held = () => Promise.reject(Object.assign(new Error('held'), { code: 'EPERM' }));
 
 let dir: string;
 let library: Library;
@@ -59,6 +67,19 @@ describe('a recording', () => {
     expect(await voice.add(id, sound(4))).toBe('failed');
   });
 
+  it('is asked onto the disk itself with every piece, before the piece is answered', async () => {
+    const id = await started();
+    const probe = await open(path.join(dir, 'probe'), 'w');
+    const sync = vi.spyOn(Object.getPrototypeOf(probe) as typeof probe, 'sync');
+    await probe.close();
+    for (const n of [1, 2, 3]) {
+      expect(await voice.add(id, sound(n))).toBe('ok');
+      expect(sync).toHaveBeenCalledTimes(n);
+    }
+    sync.mockRestore();
+    await voice.end(id);
+  });
+
   it('goes into the library, and only the part files go once it stands in its note', async () => {
     const id = await started();
     await voice.add(id, sound(7));
@@ -99,7 +120,45 @@ describe('a recording', () => {
     writeFileSync(path.join(dir, 'Recording', `${id}.json`), '{"noteId":');
     const [left] = await voice.left();
     expect([left?.notebookId, left?.name]).toEqual(['inbox', 'Recording']);
-    expect((await voice.keep(id)).ok).toBe(true);
+    // The same note each time it is asked, or a second try would make a second note with it.
+    const kept = await voice.keep(id);
+    expect(kept.ok && kept.recording.noteId).toBe(left?.noteId);
+    expect(await voice.keep(id)).toEqual(kept);
+  });
+
+  it('that cannot be looked at for a moment is never taken for an empty one', async () => {
+    const id = await started();
+    await voice.add(id, sound(8));
+    await voice.end(id);
+    vi.mocked(stat).mockImplementationOnce(held);
+    expect(await voice.left()).toEqual([]);
+    expect(parts()).toEqual([`${id}.json`, `${id}.webm`]);
+    expect((await voice.left()).map((r) => r.id)).toEqual([id]);
+  });
+
+  it('that was killed while its facts were written leaves nothing behind for ever', async () => {
+    const id = await started();
+    await voice.add(id, sound(4));
+    // Killed: a half-written file beside the whole one, and one of a recording that never began.
+    writeFileSync(path.join(dir, 'Recording', `${id}.json.part`), '{"noteId":');
+    writeFileSync(path.join(dir, 'Recording', '00000000-0000-4000-8000-000000000002.json.part'), '{');
+    const next = make();
+    expect((await next.left()).map((r) => [r.id, r.noteId])).toEqual([[id, 'note-1']]);
+    await voice.end(id);
+    expect(parts()).toEqual([`${id}.json`, `${id}.webm`]);
+    await next.done(id);
+    expect(parts()).toEqual([]);
+  });
+
+  it('whose sound cannot be removed yet keeps the note of where it belongs', async () => {
+    const id = await started();
+    await voice.add(id, sound(9));
+    await voice.end(id);
+    vi.mocked(rm).mockImplementationOnce(held);
+    await voice.done(id);
+    expect((await voice.left()).map((r) => [r.id, r.noteId])).toEqual([[id, 'note-1']]);
+    await voice.done(id);
+    expect(parts()).toEqual([]);
   });
 
   it('with nothing in it is not kept, and a name that is not one of its own is refused', async () => {

@@ -26,6 +26,30 @@ export function isProgram(name: string): boolean {
   return ext !== undefined && PROGRAMS.has(ext);
 }
 
+const ENDINGS: Record<string, string> = {
+  'image/png': 'png',
+  'image/jpeg': 'jpg',
+  'image/gif': 'gif',
+  'image/webp': 'webp',
+  'image/bmp': 'bmp',
+  'image/svg+xml': 'svg',
+  'audio/webm': 'webm',
+  'audio/mpeg': 'mp3',
+  'audio/mp4': 'm4a',
+  'audio/wav': 'wav',
+  'audio/ogg': 'ogg',
+  'audio/aac': 'aac',
+};
+/** The name a file is offered under when it is saved: with an ending, or no program would open it. A recording is
+    named with its time. A ":" may not stand in the name of a file, and the ".05" of "14.05" is no ending. */
+export function nameToSave(name: string, mime: string): string {
+  const sound = mime.startsWith('audio/');
+  const as = sound ? name.replace(/:/g, '.') : name;
+  const ending = ENDINGS[mime];
+  const has = sound ? /\.(webm|mp3|m4a|mp4|wav|ogg|opus|aac)$/i : /\.[a-z0-9]{2,5}$/i;
+  return ending && !has.test(as) ? `${as}.${ending}` : as;
+}
+
 /** "240 KB", "3.4 MB". */
 export function sizeName(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;

@@ -189,9 +189,11 @@ Each of these cost time once. Read the part that belongs to your phase.
 ## Recording (phase 12)
 
 - A recording of `MediaRecorder` does not say how long it is (`duration` is `Infinity`) until the player was sent to `1e10` once. Its file has no index either: give the player ranges of bytes (`serve.ts`), or it cannot jump.
+- The player keeps what an address once gave, also a 404 with `no-store`. A file that is back needs another address (`?1`).
 - `net.fetch` of a `file:` address does not answer a `Range`.
 - Extensions of library files come from `EXT` in `notes.ts`. A kind added there later moves where the files of that kind are looked for: those brought in before lie as `.bin`.
 - `window.aven.onNews` has one hearer: a second call takes the first away. New kinds of news go through `app.ts`.
 - `getUserMedia` for the screen's sound alone (`chromeMediaSource: 'desktop'` with no video) does not fail: Chromium ends the page.
 - An arrow key at the end of a table cell leaves the cell.
+- `powerSaveBlocker`: use `prevent-display-sleep`. On a laptop with Modern Standby that runs on its battery Windows ends the requests behind `prevent-app-suspension` five minutes after the time to sleep has come (Microsoft, `PowerSetRequest`).
 - `systemPreferences.getMediaAccessStatus('microphone')` may say 'denied' where sound can be had (GitHub's Windows). Never refuse to record on its word alone.
