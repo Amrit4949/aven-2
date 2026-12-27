@@ -52,7 +52,7 @@ const HAPPENED: Record<Exclude<Why, 'stop' | 'close'>, string> = {
   failed: 'The recording stopped by itself.',
 };
 const ALLOW = 'Windows Settings, Privacy, Microphone';
-export const DENIED = `Windows does not let Aven use the microphone. Allow it in ${ALLOW}.`;
+export const DENIED = `Windows does not let Aven use the microphone. Allow it for desktop apps in ${ALLOW}.`;
 export const PERHAPS_SHUT = `Windows says that it may keep the microphone shut. If the level does not move, see ${ALLOW}.`;
 const NO_MICROPHONE: Record<string, string> = {
   NotFoundError: 'No microphone was found.',

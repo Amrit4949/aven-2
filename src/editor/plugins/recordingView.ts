@@ -24,6 +24,9 @@ export interface RecordingAsk {
 
 const SPEEDS = [1, 1.25, 1.5, 2];
 let playing: HTMLAudioElement | null = null;
+/** How often a file did not play. The player keeps what an address once gave, also "not found": a file that is back
+    is asked for under another address. */
+const failed = new Map<string, number>();
 
 export function recordingView(source: RecordingSource) {
   return ({ node: start, getPos }: NodeViewRendererProps) => {
@@ -107,6 +110,7 @@ export function recordingView(source: RecordingSource) {
         });
         sound.addEventListener('error', () => {
           const id = shown;
+          failed.set(id, (failed.get(id) ?? 0) + 1);
           void source.there(id).then((there) => {
             if (!gone && shown === id)
               cannot(there ? 'Cannot be played here. “Save as” gives the file.' : 'Not on this computer');
@@ -115,7 +119,8 @@ export function recordingView(source: RecordingSource) {
         });
       });
       for (const e of ['timeupdate', 'play', 'pause', 'ended', 'seeked']) sound.addEventListener(e, draw);
-      sound.src = fileUrl(String(node.attrs.id));
+      const again = failed.get(shown);
+      sound.src = fileUrl(shown) + (again ? `?${again}` : '');
       return known;
     };
 
