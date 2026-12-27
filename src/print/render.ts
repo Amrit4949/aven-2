@@ -1,0 +1,353 @@
+/* Notes as pages of paper. Each note is drawn by the note's own schema, read-only and without an editor: nothing
+   on the page can be pressed, typed in or changed, and no words are ever put into the page as HTML. The hidden
+   print page and the preview in the dialog both draw through here. */
+
+import { getSchema } from '@tiptap/core';
+import { DOMSerializer, Node as PMNode, type DOMOutputSpec, type Mark as PMMark, type Schema } from '@tiptap/pm/model';
+import { noteSchema } from '../editor/schema';
+import { percentsOf } from '../editor/plugins/fitTable';
+import { inkColour } from '../editor/plugins/drawingView';
+import { siteOf } from '../editor/plugins/pictureView';
+import type { DocNode } from '../shared/doc/types';
+import { heightOf, paperPath, PAPERS, STEP, strokesOf, UNIT, WIDE } from '../shared/ink/box';
+import { maskOf, pathElements, type Stroke } from '../shared/ink/draw';
+import { TALLEST_MM, type PrintHead, type PrintNote, type PrintOptions } from '../shared/print';
+
+export interface PaperHelp {
+  /** Where a picture of the library is shown from. */
+  fileUrl: (id: string) => string;
+}
+
+const SVG = 'http://www.w3.org/2000/svg';
+/** A picture that does not come in this time is left as it is. */
+const PATIENCE = 20_000;
+/** A link may lead to the web or to a mail address. Anything else is only its words. */
+const OPENS = /^(https?:|mailto:)/i;
+
+let schema: Schema | null = null;
+const theSchema = () => (schema ??= getSchema(noteSchema()));
+
+function el<K extends keyof HTMLElementTagNameMap>(tag: K, name = '', words = ''): HTMLElementTagNameMap[K] {
+  const made = document.createElement(tag);
+  if (name) made.className = name;
+  if (words) made.textContent = words;
+  return made;
+}
+
+// ---- what stands in a note ------------------------------------------------------------------------
+
+function inkOnPicture(ink: (Stroke & { color: string })[], height: number): SVGSVGElement {
+  const svg = document.createElementNS(SVG, 'svg');
+  svg.setAttribute('class', 'pic-ink');
+  svg.setAttribute('fill', 'none');
+  svg.setAttribute('viewBox', `0 0 1000 ${height}`);
+  for (const stroke of ink)
+    for (const path of pathElements([stroke], 22, 10)) {
+      path.style.stroke = `var(--${stroke.tool === 'pen' ? 'pen' : 'hl'}-${/^[a-z]+$/.test(stroke.color) ? stroke.color : 'red'})`;
+      if (stroke.tool !== 'pen') path.style.opacity = '.55';
+      svg.append(path);
+    }
+  return svg;
+}
+
+function picture(node: PMNode, help: PaperHelp): HTMLElement {
+  const { id, src, width, px, ink } = node.attrs as {
+    id: string | null;
+    src: string | null;
+    width: number | null;
+    px: number | null;
+    ink: (Stroke & { color: string })[] | null;
+  };
+  const caption = String(node.attrs.caption ?? '');
+  const dom = el('span', 'pic');
+  if (!id) {
+    // Still on the web: nothing is fetched for paper.
+    dom.className = 'pic is-missing';
+    dom.append(
+      el('span', 'pic-says', src ? `A picture from ${siteOf(src)}, not kept here` : 'A picture that is not here'),
+    );
+  } else {
+    dom.style.width = width ? `${width}%` : px ? `${px}px` : 'fit-content';
+    const frame = el('span', 'pic-frame');
+    const img = el('img');
+    img.alt = caption || 'Picture';
+    img.src = help.fileUrl(id);
+    frame.append(img);
+    if (ink?.length) {
+      const draw = () => {
+        const height = Math.max(1, Math.round((1000 * (img.naturalHeight || 1)) / (img.naturalWidth || 1)));
+        frame.append(inkOnPicture(ink, height));
+      };
+      img.addEventListener('load', draw, { once: true });
+    }
+    dom.append(frame);
+  }
+  if (caption) dom.append(el('span', 'pic-words', caption));
+  return dom;
+}
+
+function drawing(node: PMNode): HTMLElement {
+  const paper = PAPERS.find((p) => p === node.attrs.paper) ?? 'blank';
+  const height = heightOf(node.attrs.height);
+  const dom = el('div', 'drawing');
+  const svg = document.createElementNS(SVG, 'svg');
+  svg.setAttribute('class', 'drawing-ink');
+  svg.setAttribute('fill', 'none');
+  svg.setAttribute('viewBox', `0 0 ${WIDE} ${height}`);
+  const lines = svg.appendChild(document.createElementNS(SVG, 'path'));
+  lines.setAttribute('class', 'drawing-paper');
+  lines.setAttribute('d', paperPath(paper, height));
+  for (const stroke of strokesOf(node.attrs.ink))
+    for (const path of pathElements([stroke], UNIT, STEP)) {
+      path.style.stroke = inkColour(stroke);
+      if (stroke.tool !== 'pen') path.style.opacity = '.55';
+      svg.append(path);
+    }
+  dom.append(svg);
+  return dom;
+}
+
+/** A recording or a file: paper cannot hold it, so it is named. */
+const named = (kind: string) => (node: PMNode) => {
+  const dom = el('span', 'print-chip');
+  dom.append(el('b', '', `${kind}: `), String(node.attrs.name ?? '') || kind);
+  return dom;
+};
+
+/** The strokes the pen tied to a word. They hang on a mark without words of their own, so that the words stay where
+    they are in the order of the page. */
+function ink(mark: PMMark): { dom: HTMLElement; contentDOM: HTMLElement } {
+  const dom = el('span');
+  const anchor = el('span', 'ink-anchor');
+  const words = el('span');
+  dom.append(anchor, words);
+  const strokes = (mark.attrs.strokes ?? []) as Stroke[];
+  if (strokes.length) {
+    const { url, box } = maskOf(strokes);
+    anchor.dataset.tool = strokes[0]!.tool;
+    anchor.dataset.penColor = String(mark.attrs.color);
+    anchor.style.setProperty('--ink', url);
+    for (const k of ['x', 'y', 'w', 'h'] as const) anchor.style.setProperty(`--${k}`, `${box[k].toFixed(3)}em`);
+  }
+  return { dom, contentDOM: words };
+}
+
+function table(node: PMNode): DOMOutputSpec {
+  const share = node.attrs.width as number | null;
+  const cols: DOMOutputSpec[] = percentsOf(node).map((p) => ['col', { style: `width: ${p.toFixed(3)}%` }]);
+  const style = share && share < 99.5 ? `width: ${share.toFixed(2)}%` : 'width: 100%';
+  return ['table', { style }, ['colgroup', ...cols], ['tbody', 0]];
+}
+
+function serializer(note: PrintNote, help: PaperHelp): DOMSerializer {
+  const base = DOMSerializer.fromSchema(theSchema());
+  return new DOMSerializer(
+    {
+      ...base.nodes,
+      picture: (node) => picture(node, help),
+      drawing,
+      recording: named('Recording'),
+      attachment: named('File'),
+      noteLink: (node) => {
+        const { id, title, label } = node.attrs as { id: string | null; title: string | null; label: string | null };
+        const words = label ?? (id ? note.links[id] : undefined) ?? title ?? 'Untitled';
+        return ['span', { 'data-chip': 'noteLink' }, String(words)];
+      },
+      // The title of a note is the first level of the page's outline, its headings are under it.
+      heading: (node) => {
+        const level = Math.min(3, Math.max(1, Number(node.attrs.level) || 1));
+        return [`h${level + 1}`, { class: `h${level}` }, 0];
+      },
+      table,
+      details: () => ['div', { class: 'answer' }, 0],
+      detailsSummary: () => ['div', { class: 'answer-line' }, 0],
+      detailsContent: () => ['div', { class: 'answer-body' }, 0],
+    },
+    {
+      ...base.marks,
+      ink,
+      link: (mark) => {
+        const href = String(mark.attrs.href ?? '');
+        return OPENS.test(href) ? ['a', { href }, 0] : ['span', 0];
+      },
+    },
+  );
+}
+
+/** All words of a note that this Aven cannot draw, one line for each block. */
+function wordsOnly(node: DocNode, out: string[]): void {
+  const inline = node.content?.some((c) => c.type === 'text');
+  if (inline) out.push(node.content!.map((c) => c.text ?? '').join(''));
+  else node.content?.forEach((c) => wordsOnly(c, out));
+}
+
+function body(note: PrintNote, help: PaperHelp): HTMLElement {
+  const dom = el('div', 'note');
+  try {
+    const doc = PMNode.fromJSON(theSchema(), note.doc);
+    dom.append(serializer(note, help).serializeFragment(doc.content));
+  } catch {
+    // Something of a later Aven: its words at least.
+    const lines: string[] = [];
+    wordsOnly(note.doc, lines);
+    dom.replaceChildren(...lines.map((line) => el('p', '', line)));
+  }
+  return dom;
+}
+
+/** The rows of header cells at the top of a table go into its head, which is set again on each page. */
+function heads(dom: HTMLElement): void {
+  for (const table of dom.querySelectorAll('table')) {
+    const rows = [...table.querySelectorAll<HTMLTableRowElement>(':scope > tbody > tr')];
+    let n = 0;
+    while (n < rows.length && [...rows[n]!.children].every((c) => c.tagName === 'TH')) n += 1;
+    // No cell of the head may reach into the rows below it.
+    while (n && rows.slice(0, n).some((r, i) => [...r.cells].some((c) => c.rowSpan > n - i))) n -= 1;
+    if (!n || n === rows.length) continue;
+    const head = el('thead');
+    head.append(...rows.slice(0, n));
+    table.insertBefore(head, table.querySelector(':scope > tbody'));
+  }
+}
+
+const commentIds = (node: DocNode, out: Set<string>): Set<string> => {
+  for (const mark of node.marks ?? []) if (mark.type === 'comment') out.add(String(mark.attrs?.id));
+  node.content?.forEach((c) => commentIds(c, out));
+  return out;
+};
+
+/** The comments of a note after it, each with a number at its words. A comment on words that are left out is left
+    out with them; one whose words are gone is kept. */
+function comments(note: PrintNote, dom: HTMLElement): HTMLElement | null {
+  if (!note.comments.length) return null;
+  const marked = commentIds(note.doc, new Set());
+  const spans = [...dom.querySelectorAll<HTMLElement>('[data-comment]')];
+  const last = new Map<string, HTMLElement>();
+  for (const s of spans) last.set(s.dataset.comment!, s);
+  const shown = [...last.keys()].flatMap((id) => note.comments.filter((c) => c.id === id));
+  const list = [...shown, ...note.comments.filter((c) => !marked.has(c.id))];
+  if (!list.length) return null;
+  shown.forEach((c, i) => last.get(c.id)!.after(el('sup', 'comment-no', `[${i + 1}]`)));
+  const box = el('div', 'paper-comments');
+  const ol = el('ol');
+  for (const c of list) {
+    const li = el('li');
+    if (c.quote.trim()) li.append(el('i', '', `“${c.quote.trim()}”: `));
+    li.append(c.text.trim(), c.done ? ' (done)' : '');
+    ol.append(li);
+  }
+  box.append(el('h2', '', 'Comments'), ol);
+  return box;
+}
+
+// ---- the whole --------------------------------------------------------------------------------------
+
+export class Paper {
+  readonly el: HTMLElement;
+  private notes = 0;
+  private answers = 0;
+  private readonly end: { name: string; items: HTMLElement[] }[] = [];
+
+  constructor(
+    private readonly head: PrintHead,
+    private readonly options: PrintOptions,
+    private readonly help: PaperHelp,
+  ) {
+    this.el = el('div', `paper on-paper${options.black ? ' black-ink' : ''}${options.marks ? '' : ' no-marks'}`);
+    this.el.style.setProperty('--note-size', `${options.size}pt`);
+    if (head.front) {
+      const front = el('section', 'paper-front');
+      const ol = el('ol');
+      head.front.forEach((name, i) => {
+        const li = el('li');
+        const a = el('a', '', name);
+        a.href = `#paper-note-${i}`;
+        li.append(a);
+        ol.append(li);
+      });
+      front.append(el('h1', 'paper-title', head.title), ol);
+      this.el.append(front);
+    }
+  }
+
+  add(note: PrintNote): void {
+    const section = el('section', 'paper-note');
+    section.id = `paper-note-${this.notes}`;
+    section.dataset.font = note.font;
+    this.notes += 1;
+    if (note.title.trim()) section.append(el('h1', 'paper-title', note.title.trim()));
+    const dom = body(note, this.help);
+    heads(dom);
+    this.answersOf(note, dom);
+    section.append(dom);
+    const said = comments(note, dom);
+    if (said) section.append(said);
+    this.el.append(section);
+  }
+
+  private answersOf(note: PrintNote, dom: HTMLElement): void {
+    const how = this.options.answers;
+    if (how === 'shown') return;
+    const items: HTMLElement[] = [];
+    // In the order of the page; one inside another comes after it, and is moved out of it in its turn.
+    for (const answer of dom.querySelectorAll('.answer')) {
+      const inner = answer.querySelector(':scope > .answer-body');
+      inner?.remove();
+      if (how !== 'end' || !inner) continue;
+      this.answers += 1;
+      const label = `Answer ${this.answers}`;
+      answer.querySelector(':scope > .answer-line')?.append(el('span', 'answer-no', label));
+      const item = el('div', 'paper-answer');
+      const words = el('div', 'note');
+      words.append(...inner.childNodes);
+      item.append(el('p', 'answer-head', label), words);
+      items.push(item);
+    }
+    if (items.length) this.end.push({ name: note.name, items });
+  }
+
+  /** After the last note: the answers, if they stand at the end. */
+  finish(): void {
+    if (!this.end.length) return;
+    const section = el('section', 'paper-answers');
+    section.append(el('h1', 'paper-title', 'Answers'));
+    for (const group of this.end) {
+      if (this.head.several) section.append(el('h2', 'answers-of', group.name));
+      section.append(...group.items);
+    }
+    this.el.append(section);
+  }
+
+  /** Waits for every letter shape and picture. The paper must stand in the page. A picture or drawing that is
+      higher than a page is made smaller, so that none is cut in two. */
+  async ready(): Promise<void> {
+    const sizes = ['400 11pt "Noto Sans Devanagari"', '700 11pt "Noto Sans Devanagari"', '400 11pt Archivo'];
+    await Promise.all(sizes.map((f) => document.fonts.load(f, 'कa').catch(() => [])));
+    const late = new Promise<void>((done) => {
+      setTimeout(done, PATIENCE);
+    });
+    await Promise.all(
+      [...this.el.querySelectorAll('img')].map((img) =>
+        Promise.race([
+          img.decode().catch(() => {
+            const chip = el('span', 'pic-says', 'This picture is not on this computer');
+            img.parentElement?.replaceWith(chip);
+            chip.parentElement?.classList.add('is-missing');
+          }),
+          late,
+        ]),
+      ),
+    );
+    await document.fonts.ready;
+    const tallest = (TALLEST_MM / 25.4) * 96;
+    for (const shape of this.el.querySelectorAll<HTMLElement>('.pic-frame img, .drawing-ink')) {
+      const box = shape.closest<HTMLElement>('.pic, .drawing')!;
+      const height = shape.getBoundingClientRect().height;
+      // The rect and the width are both as seen, also in a preview that is shown smaller.
+      if (height > tallest * scaleOf(box)) box.style.width = `${(box.offsetWidth * tallest * scaleOf(box)) / height}px`;
+    }
+  }
+}
+
+/** How much smaller than its real size something is shown: 1 on paper. */
+const scaleOf = (node: HTMLElement) => node.getBoundingClientRect().width / (node.offsetWidth || 1) || 1;

@@ -116,8 +116,10 @@ async function showFolder(folder: string): Promise<void> {
 function serve(): void {
   protocol.handle('aven', async (request) => {
     const url = new URL(request.url);
-    // Two pages live here: the window, and the hidden one that lays old notes out (aven://old-page/).
-    const root = path.join(here, '..', url.hostname === 'old-page' ? 'old-page' : 'app');
+    // Three pages live here: the window, and the hidden ones that lay old notes out (aven://old-page/) and
+    // print notes (aven://print/).
+    const page = url.hostname === 'old-page' || url.hostname === 'print' ? url.hostname : 'app';
+    const root = path.join(here, '..', page);
     const name = decodeURIComponent(url.pathname);
     if (name.startsWith('/file/')) {
       // a picture or recording of the library: aven://app/file/<id>

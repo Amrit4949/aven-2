@@ -1,0 +1,26 @@
+/* The sheets of the hidden print page: A4 with 18 mm round it, the number at the foot. A margin box of a page
+   takes no variables for its sizes, so they stand here as they are; `--sheet-width` in tokens.css is what is left
+   between the margins. */
+
+@page {
+  size: A4;
+  margin: 18mm;
+  @bottom-center {
+    content: counter(page);
+    font:
+      9pt Archivo,
+      sans-serif;
+    color: var(--text-2);
+  }
+}
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--panel);
+}
+.paper .paper-front + .paper-note,
+.paper .paper-note + .paper-note,
+.paper .paper-answers {
+  break-before: page;
+}

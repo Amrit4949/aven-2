@@ -1,0 +1,244 @@
+/* A note on paper. It starts from the look of the note on screen (note.css) and takes away what only a screen
+   has: scrolling boxes, which would cut words off, and things that are pressed. Nothing here stands in a layer of
+   its own with words in it: a reader of the PDF then finds the words in the order in which they are read. */
+
+.paper {
+  width: var(--sheet-width);
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-size: var(--note-size);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.paper .note {
+  position: static;
+}
+.paper p {
+  orphans: 2;
+  widows: 2;
+}
+.paper [data-font='serif'] {
+  --font-note: Georgia, 'Noto Sans Devanagari', serif;
+}
+.paper [data-font='mono'] {
+  --font-note: 'Cascadia Code', Consolas, ui-monospace, 'Noto Sans Devanagari', monospace;
+}
+.paper .paper-note {
+  font-family: var(--font-note, var(--font-ui));
+}
+
+.paper .paper-title {
+  margin: 0 0 0.7em;
+  font-size: calc(var(--note-size) * 1.75);
+  font-weight: 600;
+  line-height: 1.25;
+  break-after: avoid;
+}
+.paper h1,
+.paper h2,
+.paper h3,
+.paper h4 {
+  break-after: avoid;
+  break-inside: avoid;
+}
+.paper .note h2,
+.paper .note h3,
+.paper .note h4 {
+  position: static;
+  margin-left: 0;
+  padding-left: 0;
+}
+.paper .note .h1 {
+  font-size: calc(var(--note-size) * 1.5);
+  line-height: 1.3;
+  margin: 1.1em 0 0.35em;
+}
+.paper .note .h2 {
+  font-size: calc(var(--note-size) * 1.25);
+  line-height: 1.35;
+  margin: 1.1em 0 0.3em;
+}
+.paper .note .h3 {
+  font-size: calc(var(--note-size) * 1.0625);
+  line-height: 1.4;
+  margin: 1em 0 0.25em;
+}
+.paper .note h2::before,
+.paper .note h3::before,
+.paper .note h4::before {
+  content: none;
+}
+
+/* tables: nothing may hide what reaches out of them, and a row stays on one page where it can */
+.paper .note table {
+  border-collapse: collapse;
+  overflow: visible;
+  border-radius: 0;
+  margin: 0 0 1em;
+}
+.paper .note td,
+.paper .note th {
+  position: static;
+  border: 1px solid var(--border-strong);
+}
+.paper .note tr {
+  break-inside: avoid;
+}
+.paper .note thead {
+  display: table-header-group;
+}
+
+.paper .note pre {
+  overflow: visible;
+  white-space: pre-wrap;
+}
+.paper .note pre code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.paper .note code {
+  font-family: ui-monospace, 'Cascadia Code', Consolas, 'Noto Sans Devanagari', monospace;
+}
+
+/* pictures and drawings */
+.paper .pic {
+  position: static;
+  break-inside: avoid;
+}
+.paper .pic-frame {
+  position: relative;
+  display: block;
+}
+.paper .pic-words {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.875em;
+  line-height: 1.45;
+  color: var(--text-2);
+  text-align: center;
+}
+.paper .pic.is-missing {
+  display: inline-block;
+  width: auto;
+}
+.paper .pic-says {
+  display: block;
+}
+.paper .note .drawing {
+  position: relative;
+  break-inside: avoid;
+}
+
+/* hidden answers, on paper only boxes of words */
+.paper .answer {
+  margin: 0 0 0.7em;
+}
+.paper .answer-line {
+  font-weight: 600;
+  break-after: avoid;
+}
+.paper .answer-body {
+  margin-top: 0.4em;
+}
+.paper .answer-no {
+  margin-left: 0.6em;
+  font-size: 0.8em;
+  font-weight: 400;
+  color: var(--text-2);
+}
+.paper .answer-head {
+  margin: 0 0 0.3em;
+  font-weight: 600;
+  break-after: avoid;
+}
+.paper .paper-answer {
+  margin: 0 0 1em;
+}
+.paper .answers-of {
+  font-size: calc(var(--note-size) * 1.25);
+  margin: 1.2em 0 0.6em;
+}
+
+.paper .print-chip {
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-xs);
+  padding: 0 0.35em;
+  box-decoration-break: clone;
+}
+.paper .comment-no {
+  color: var(--text-2);
+}
+.paper .paper-comments {
+  margin-top: 1.4em;
+  font-size: 0.9em;
+  border-top: 1px solid var(--border-strong);
+}
+.paper .paper-comments h2 {
+  font-size: calc(var(--note-size) * 1.0625);
+}
+.paper .paper-front ol {
+  padding-left: 1.6em;
+}
+.paper .paper-front a {
+  color: var(--text);
+  text-decoration: none;
+}
+
+/* the pen's strokes on words; the anchor has no words, so it may stand in a layer of its own */
+.paper .ink-anchor {
+  position: relative;
+}
+.paper .ink-anchor[data-tool]::before {
+  content: '';
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: var(--w);
+  height: var(--h);
+  background: var(--pen-red);
+  -webkit-mask: var(--ink) 0 0 / 100% 100% no-repeat;
+  mask: var(--ink) 0 0 / 100% 100% no-repeat;
+  pointer-events: none;
+}
+.paper .ink-anchor[data-pen-color='blue']::before {
+  background: var(--pen-blue);
+}
+.paper .ink-anchor[data-pen-color='green']::before {
+  background: var(--pen-green);
+}
+.paper .ink-anchor[data-pen-color='yellow']::before {
+  background: var(--pen-yellow);
+}
+.paper .ink-anchor[data-pen-color='ink']::before {
+  background: var(--pen-ink);
+}
+.paper .ink-anchor[data-tool='highlighter']::before {
+  background: var(--hl-yellow);
+  mix-blend-mode: multiply;
+}
+.paper .ink-anchor[data-tool='highlighter'][data-pen-color='green']::before {
+  background: var(--hl-green);
+}
+.paper .ink-anchor[data-tool='highlighter'][data-pen-color='blue']::before {
+  background: var(--hl-blue);
+}
+.paper .ink-anchor[data-tool='highlighter'][data-pen-color='pink']::before {
+  background: var(--hl-pink);
+}
+
+/* "pen marks not shown": as "Hide pen marks" on screen */
+.paper.no-marks .ink-anchor::before,
+.paper.no-marks .pic-ink {
+  display: none;
+}
+.paper.no-marks u[data-line] {
+  text-decoration: none;
+}
+.paper.no-marks [data-ring] {
+  outline-color: transparent;
+}
+.paper.black-ink img,
+.paper.black-ink .pic-ink,
+.paper.black-ink .drawing-ink {
+  filter: grayscale(1);
+}
