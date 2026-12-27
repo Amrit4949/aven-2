@@ -254,3 +254,64 @@ describe('where nothing is written', () => {
     }
   });
 });
+
+/* Found on the owner's notes, in a clipped web page: a picture that was never got from the web is written as a link of
+   its own, and it stood inside a link, followed at once by another. A link in a link is not Markdown: the outer one
+   broke, and its address stood between the two halves of a word. */
+describe('a link in a link', () => {
+  const [A, B, SRC] = ['https://a.example.org/x', 'https://b.example.org/y', 'https://c.example.org/p.png'];
+  const linked = (text: string, href: string): DocNode => ({ type: 'text', text, marks: [{ type: 'link', attrs: { href } }] }); // prettier-ignore
+  const web = (href: string): DocNode => ({
+    type: 'picture',
+    attrs: { id: null, src: SRC, caption: 'The old map' },
+    marks: [{ type: 'link', attrs: { href } }],
+  });
+  const markdownOf = async (...content: DocNode[]) => {
+    const note = lib.createNote({ title: 'Clipped', doc: { type: 'doc', content } });
+    const to = folder(`out-${note.id}`);
+    const done = await exportMarkdown(job(to, { note: note.id }));
+    const md = readFileSync(path.join(to, done.name), 'utf8');
+    const t = tree(md);
+    return { md, words: letters(shown(t)), links: parts(t, 'link').map((p) => p.url), note };
+  };
+  const inCell = (...content: DocNode[]): DocNode => ({
+    type: 'table',
+    content: [{ type: 'tableRow', content: [{ type: 'tableCell', attrs: { colspan: 2 }, content: [{ type: 'paragraph', content }] }] }], // prettier-ignore
+  });
+
+  for (const [where, wrap] of [
+    ['in a line', (c: DocNode[]): DocNode => ({ type: 'paragraph', content: c })],
+    ['in a merged cell', (c: DocNode[]): DocNode => inCell(...c)],
+  ] as const)
+    test(`a picture still on the web inside a link loses no word and no address, ${where}`, async () => {
+      const content = [
+        { type: 'text', text: 'Plain words ' },
+        web(A),
+        linked(' then linked wo', A),
+        linked('rds after', B),
+      ];
+      const got = await markdownOf(wrap(content));
+      expect(holds(got.words, letters('Plain words The old map then linked words after')), got.md).toBe(true);
+      // The word that two links share is one word still.
+      expect(got.words).toContain('words');
+      // No address stands among the words, and no link in a link.
+      expect(got.words).not.toContain('exampleorg');
+      if (where === 'in a line') expect(got.links).toEqual([SRC, A, B]);
+      else for (const address of [SRC, A, B]) expect(got.md).toContain(`href="${address}"`);
+      expect(got.md).not.toMatch(/<a [^>]*>(?:(?!<\/a>).)*<a /);
+    });
+
+  test('a link round nothing but such a picture keeps its address', async () => {
+    const got = await markdownOf({ type: 'paragraph', content: [web(A)] });
+    expect(got.links).toEqual([SRC, A]);
+    expect(got.words).toContain(letters('The old map (link)'));
+    expect(got.words).not.toContain('exampleorg');
+  });
+
+  test('a file and a note named inside a link stay links of their own', async () => {
+    const paper = lib.addFile(Uint8Array.of(4, 5), { kind: 'document', mime: 'application/pdf', name: 'Plan.pdf' }).id;
+    const chip: DocNode = { type: 'attachment', attrs: { id: paper, name: 'Plan.pdf' }, marks: [{ type: 'link', attrs: { href: A } }] }; // prettier-ignore
+    const got = await markdownOf({ type: 'paragraph', content: [linked('see ', A), chip, linked(' there', A)] });
+    expect(got.links).toEqual([A, 'Clipped files/Plan.pdf', A]);
+  });
+});

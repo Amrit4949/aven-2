@@ -340,13 +340,54 @@ class Writer {
   // ---- a line of words ---------------------------------------------------------------------------
 
   inline(content: DocNode[] | undefined, how: How): string {
-    return this.runs(
-      (content ?? []).map((node) => ({
-        node,
-        marks: [...(node.marks ?? [])].sort((a, b) => ORDER.indexOf(a.type) - ORDER.indexOf(b.type)),
-      })),
-      how,
-    );
+    const runs = (content ?? []).map((node) => ({
+      node,
+      marks: [...(node.marks ?? [])].sort((a, b) => ORDER.indexOf(a.type) - ORDER.indexOf(b.type)),
+    }));
+    return this.runs(this.besideLinks(runs), how);
+  }
+
+  /** Whether it is written as a link of its own. */
+  private ownLink(n: DocNode): boolean {
+    const id = String(n.attrs?.id ?? '');
+    if (n.type === 'recording' || n.type === 'attachment') return this.places.file(id) !== null;
+    if (n.type === 'noteLink') return this.places.note(id) !== null;
+    const notHere = n.type === 'picture' && (!n.attrs?.id || this.places.file(id) === null);
+    return notHere && Boolean(addressOf(String(n.attrs?.src ?? '')));
+  }
+
+  /** A link cannot stand in a link: the outer one would break, and its address stand among the words. So what is a
+      link of its own is written beside the link it was in. A link round nothing else keeps its address behind it. */
+  private besideLinks(runs: Run[]): Run[] {
+    const linkOf = (r: Run | undefined) => {
+      const mark = r?.marks.find((m) => m.type === 'link');
+      return mark && addressOf(String(mark.attrs?.href ?? '')) ? JSON.stringify(mark) : null;
+    };
+    const out: Run[] = [];
+    for (let i = 0; i < runs.length;) {
+      const link = linkOf(runs[i]);
+      let end = i + 1;
+      while (link && end < runs.length && linkOf(runs[end]) === link) end += 1;
+      const group = runs.slice(i, end);
+      i = end;
+      if (!link || !group.some((r) => this.ownLink(r.node))) {
+        out.push(...group);
+        continue;
+      }
+      const without = (r: Run) => ({ node: r.node, marks: r.marks.filter((m) => m.type !== 'link') });
+      out.push(...group.map((r) => (this.ownLink(r.node) ? without(r) : r)));
+      if (!group.every((r) => this.ownLink(r.node))) continue;
+      const plain = (text: string, marks: DocMark[] = []) => ({ node: { type: 'text', text }, marks });
+      out.push(
+        plain(' ('),
+        plain(
+          'link',
+          group[0]!.marks.filter((m) => m.type === 'link'),
+        ),
+        plain(')'),
+      );
+    }
+    return out;
   }
 
   private runs(runs: Run[], how: How): string {
