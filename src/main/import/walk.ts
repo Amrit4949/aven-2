@@ -73,14 +73,15 @@ export async function walk(chosen: string[]): Promise<Walked> {
         const stem = COMPANION.exec(entry.name)?.[1];
         // The export of one notebook keeps its files in a folder "files".
         const companion = beside || (stem !== undefined && notes.has(stem)) || (entry.name === 'files' && notes.size > 0); // prettier-ignore
-        const attachments = entry.name.toLowerCase() === 'attachments' && notes.size === 0 && deep > 0;
-        if (deep < 12) await into(full, root, companion ? folder : entry.name, companion || attachments, deep + 1);
+        if (deep < 12) await into(full, root, companion ? folder : entry.name, companion, deep + 1);
       } else if (entry.isFile()) add({ path: full, root, folder, beside });
     }
   };
 
   for (const item of chosen) {
-    const full = path.resolve(item);
+    // By its one true name, as `named` answers: a folder reached by a link, or by a short name of Windows, would
+    // else make two files of one.
+    const full = await realpath(item).catch(() => path.resolve(item));
     const facts = await stat(full).catch(() => null);
     if (facts?.isDirectory()) await into(full, full, null, false, 0);
     else if (facts?.isFile()) add({ path: full, root: path.dirname(full), folder: null, beside: false });

@@ -226,6 +226,13 @@ describe('what a note may name', () => {
     expect(walked.files.map((f) => f.name)).not.toContain('way.png');
     expect(walked.problems).toContainEqual({ name: 'way.png', what: 'cannot-read' });
   });
+  test.skipIf(process.platform === 'win32')('a folder reached by a link is read by its true name', async () => {
+    symlinkSync(path.join(dir, 'chosen'), path.join(dir, 'way-in'));
+    const walked = await walk([path.join(dir, 'way-in')]);
+    const picture = walked.files.find((f) => f.name === 'inner.png')!;
+    const note_ = walked.files.find((f) => f.name === 'note.md')!;
+    expect(await named(note_, 'inner.png')).toBe(picture.path);
+  });
   test('the files beside a saved page are no notes of their own', async () => {
     at('saved/Page.html');
     at('saved/Page_files/a.png');
