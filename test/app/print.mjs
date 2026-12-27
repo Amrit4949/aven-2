@@ -53,7 +53,7 @@ const open = async (title) => {
 };
 // The words in the new pictures are read by themselves a moment later: the library is compared after that.
 await until(
-  () => ask(profile, "SELECT count(*) AS n FROM files WHERE kind = 'picture' AND readAt IS NULL")[0].n === 0,
+  () => ask(profile, "SELECT count(*) AS n FROM files WHERE mime = 'image/png' AND readAt IS NULL")[0].n === 0,
   90_000,
 );
 await open(TITLE);

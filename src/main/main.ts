@@ -33,6 +33,7 @@ import { serveInParts } from './files/serve';
 import { Keeper } from './keeper/keeper';
 import { why } from './library/trouble';
 import { computer } from './ocr/computer';
+import { Exporting } from './export/export';
 import { openPrintPage } from './print/page';
 import { Printing } from './print/print';
 import { Reading } from './ocr/reading';
@@ -90,6 +91,7 @@ let back: BackDoor;
 let helper: Helper;
 let voice: Voice;
 let printing: Printing;
+let exporting: Exporting;
 let win: BrowserWindow | null = null;
 
 /** Where Google Drive is looked for. A test names a folder of its own, and without one there is none: a test must never
@@ -156,6 +158,7 @@ else {
   app.on('window-all-closed', () => app.quit());
   app.on('will-quit', () => {
     printing?.stop();
+    exporting?.stop();
     helper?.stop();
     drive?.stop();
     back?.stop();
@@ -213,6 +216,16 @@ else {
       ask: (name) => askForSave(name, { name: 'PDF', extensions: ['pdf'] }),
       keepOut,
       disk,
+    });
+    exporting = new Exporting({
+      library: () => keeper.use(),
+      ask: (title) => askForFolder(title, app.getPath('documents')),
+      tell,
+      keepOut,
+      disk,
+      work: path.join(app.getPath('userData'), 'ExportWork'),
+      computer: hostname(),
+      failed: (error) => keeper.failed(error),
     });
     back = new BackDoor({
       library: () => keeper.use(),
@@ -341,6 +354,9 @@ else {
         'print.pdf': (noteIds, options) => printing.pdf(noteIds, options),
         'print.paper': (noteIds, options) => printing.paper(noteIds, options),
         'print.stop': () => printing.stop(),
+        'export.markdown': (what) => exporting.markdown(what),
+        'export.everything': () => exporting.everything(),
+        'export.stop': () => exporting.stop(),
       },
       (paths) => files.take(paths),
       {

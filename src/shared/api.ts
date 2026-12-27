@@ -7,6 +7,7 @@ import type { Library, Note, NoteChange, NoteHead } from '../main/library/librar
 import type { AiAnswer, AiAsk, AiModels, AiState, KeyResult, OldKeyResult } from './ai';
 import type { BackAsk, BackFrom, BackLook, BroughtBack } from './back';
 import type { ChooseHow, Chosen, CopyState } from './drive';
+import type { ExportDone, ExportWhat } from './export';
 import type { Taken, TakeResult, WebPicture } from './files';
 import type { PictureWords } from './ocr/words';
 import type { PrintDone, PrintOptions, PrintPreview } from './print';
@@ -201,6 +202,11 @@ export interface AppApi {
   /** The system's dialog for a printer. */
   'print.paper': (noteIds: string[], options: PrintOptions) => Promise<PrintDone>;
   'print.stop': () => void;
+  /** Asks for a folder, and writes notes there as Markdown, with their pictures and files. */
+  'export.markdown': (what: ExportWhat) => Promise<ExportDone>;
+  /** Asks for a folder, and writes all notes there as the Drive copy has them, so that "Bring back" takes them. */
+  'export.everything': () => Promise<ExportDone>;
+  'export.stop': () => void;
 }
 export const APP_CALLS = [
   'library.state',
@@ -258,6 +264,9 @@ export const APP_CALLS = [
   'print.pdf',
   'print.paper',
   'print.stop',
+  'export.markdown',
+  'export.everything',
+  'export.stop',
 ] as const satisfies readonly (keyof AppApi)[];
 export type AppCall = keyof AppApi;
 
@@ -276,6 +285,8 @@ export type News =
   | { about: 'ai'; id: string; text: string }
   /** How many notes are on the pages so far. Then they are made into pages, which tells nothing. */
   | { about: 'print'; done: number; total: number }
+  /** How many notes an export has written. */
+  | { about: 'export'; done: number; total: number }
   /** The computer is going to sleep. */
   | { about: 'voice'; what: 'suspend' };
 

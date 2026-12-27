@@ -43,7 +43,7 @@ The window shows and edits. It has no Node, no network and no file access; a str
 | `src/main/old/` | The old Aven's notes. `old.ts` answers the door; `held.ts` whether the old Aven is open, `profile.ts` (the old folder), `drive.ts`, `bundle.ts` read, all into the shape of `types.ts`; `key.ts` the old Aven's key, read out of the bytes of its `Local Storage` (`leveldb.ts`) without any copy, `turn.ts` one note, `files.ts` what stands beside it, `bring.ts` the run, `numbers.ts` its report; `ink.ts` places old pen marks, `oldPage.ts` opens the hidden page for it |
 | `src/print/` | The hidden page notes are printed from (`aven://print/`, built into `dist/print`): `render.ts` draws notes with the schema's own drawing, read-only, also for the preview in the dialog; `print.css` paper, `page.css` the A4 sheets. See "Printing" |
 | `src/main/print/` | `print.ts` the door: preview, PDF and paper, progress and stop; `page.ts` the hidden window |
-| `src/main/export/` | `newFile.ts` a new file beside those there, never over one, and where nothing is written |
+| `src/main/export/` | `export.ts` the door; `markdown.ts` notes as Markdown with their files; `everything.ts` the Drive copy's writer run on a snapshot of the database; `newFile.ts` a new file beside those there, never over one, and where nothing is written |
 | `src/old-page/` | That hidden page (`aven://old-page/`, built into `dist/old-page`): `sheet.css` the old app's three layouts, `sheet.ts` a note laid out in them, `main.ts` finds the words under the strokes and draws the page |
 | `src/editor/schema/` | `noteSchema()`: every mark and block a note can hold |
 | `src/editor/commands/` | `registry.ts` all writing commands, `kinds.ts` what they are made of, `penMarks.ts` hiding and clearing pen marks, `table.ts`, `wrap.ts`, `answers.ts` show or hide all answers, answer tables into hidden answers |
@@ -205,6 +205,10 @@ Under `AVEN_PROFILE` Aven never speaks with Google: only with a server on this c
 The window names the notes (`print.preview`, `print.pdf`, `print.paper`); main reads them one by one from the library, which it never writes to, and hands each to the hidden page, which draws it through `noteSchema()`'s `DOMSerializer` with its own drawing for pictures, drawings, links, recordings, answers and pen strokes. No editor, no HTML from a note, no network. Choices for answers are made on the drawn page, not in the note. `printToPDF` makes the PDF; the hidden window is closed after each job. The preview is the same drawing inside the app, in CSS columns that stand for pages, so it breaks where paper breaks.
 
 Rules of `print.css` that keep words safe: nothing with words in it is positioned (else the PDF gives them in another order), nothing hides what reaches out of it, long code wraps, a picture or drawing higher than a page is made smaller. The page's margins at the sides are 10 mm with 8 mm of padding on the paper, so that a pen's tick beside a line is not cut off. The tests read the PDF with MuPDF (`test/app/pdfKit.mjs`): a package for tests only.
+
+## Export
+
+Export only reads the library. Markdown (`export/markdown.ts`) uses the writer and names of the Drive copy, and decides every name before it writes, so that links between the exported notes work. All it writes is new (`wx`, `COPYFILE_EXCL`, new folders). "Everything" (`export/everything.ts`) takes a checked copy of the database into `ExportWork/<time>`, opens it as a `Library` whose pictures are the real ones (`Library(folder, { files })`), and lets the Drive copy's own writer (`Copy`) write it into a new folder. What the writer notes down (`outbox`, `copied`, a new `libraryId` if there was none) goes into the snapshot, which is removed afterwards. The result is a Drive copy, so `back/` takes it.
 
 ## Speed that must stay
 

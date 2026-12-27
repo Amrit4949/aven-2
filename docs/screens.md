@@ -16,7 +16,7 @@ Title bar (40 px): the mark, back, forward, room to drag, the Windows buttons. B
 
 Search (opens the box, `Ctrl+K`), New note. Home, Notes, Tasks, and Clips when there are any. Then Pinned, Notebooks by space (with a count each; the Inbox is first) and Tags, one inside the other, and Searches (the saved ones). At the foot Settings and ⋯ for the sidebar's own menu.
 
-- A notebook's menu also has "Print or save as PDF": all its notes, in the order of the list (the Inbox too).
+- A notebook's menu also has "Print or save as PDF" (all its notes, in the order of the list) and "Export as Markdown" (the Inbox too).
 - A press opens the place; on a space it shows all its notes. The name of a section folds it, and that is remembered. The + makes a notebook, whose name is typed in its row.
 - Right press, the menu key, or the ⋯ that shows on hover. A notebook: new note here, rename, move to a space, move up or down, delete (its notes go to the Inbox). The Inbox: new note only. A space: new notebook here, rename, move up or down, delete (its notebooks stay). A tag: rename (also the tags inside it; two of one name become one), delete (the tags inside it stay). A saved search: rename, move up or down, delete (its notes stay).
 - A section title: move up or down, hide, and which are shown. New notebook and new space are in the menu of the Notebooks title and of the sidebar itself.
@@ -44,7 +44,7 @@ A list made by a search ("Show all in the list", or a saved search) marks the fo
 | Page | title, then the note |
 | Foot | tags, add tag, how many words ("132 of 1,240 words" while some are chosen), whether it is saved |
 
-- **⋯ Actions**: pin, duplicate, find in this note, copy a link, fold all, open all, history, outline, comments, answer tables, hide or show pen marks and clear them (only where there are any), print or save as PDF (`Ctrl+P`), move to trash; *export (13)*. **Appearance**: text size, width, paper, font, of this note.
+- **⋯ Actions**: pin, duplicate, find in this note, copy a link, fold all, open all, history, outline, comments, answer tables, hide or show pen marks and clear them (only where there are any), print or save as PDF (`Ctrl+P`), export as Markdown, move to trash. **Appearance**: text size, width, paper, font, of this note.
 - **Outline** (⋯): the headings as a list; a press goes there and opens its folds for this visit.
 - **Date** (Insert): today as words, "22 December 2026".
 - **Folding** (the arrow left of a heading, `Ctrl+.`, "Fold all headings", "Open all headings") is remembered, apart from the note: it changes neither its words nor its time.
@@ -96,6 +96,17 @@ Only with a key kept and the helper switched on; else nothing of it is shown but
 
 A recording and a file are named, a picture on the web that was not got is named and not fetched; comments stand after their note. While it works: how many notes are on the pages, then "Making the pages…", and "Stop".
 
+## Export
+
+From a note's ⋯ or a notebook's menu ("Export as Markdown"), or Settings, Import and export. A folder is chosen in the system's dialog. Nothing is ever written over or into a folder that was there: each export makes a new file or folder, " (2)" if the name is taken. The Drive copy, the old Aven's folders and Aven's own are refused, in words.
+
+- **One note**: "Title.md", and "Title files" beside it with its pictures, recordings, files and drawings (only if it has some).
+- **A notebook**: a folder of its name, one file a note, with "files" inside.
+- **All notes as Markdown**: "Notes from Aven <day>", a folder for each notebook. Notes in the trash are left out.
+- **Everything**: "Everything from Aven <day>", laid out as the Drive copy, with the trash, older texts and old records. "Bring back" takes it (Settings, Drive copy, "Bring back", then "Another folder" if Drive is used). While it is written its name says "(not finished)".
+
+A note or notebook export shows how far it has got in a small box with "Stop"; from Settings, in a row there. What was written before a stop stays. At the end a toast says where it went and how many pictures or files were missing in the library.
+
 ## Trash, History, safety copies
 
 - **Trash** (Settings, Library and trash, "Open trash"). A list like any other, with no new note. A note in it is only read: a bar with Restore stands where the tools were. Restore also by the right button, or the menu key, on a row. What was put there last stands on top, with the time it was put there. "Move to trash" shows a toast with Undo for 6 seconds.
@@ -139,7 +150,7 @@ In a note, with words chosen: ⋯ in the bar over them, Make a task.
 | Library and trash | trash, safety copies, where the library is | 1 |
 | Drive copy | on or off, folder, how it stands, write everything again, bring back, what is not copied | 10 |
 | AI helper | on or off, key, model, language, try it, what Google may do with what is sent | 11 |
-| Import and export | the old Aven: from this computer, or without it from its Drive copy or export file; last report; place old pen marks again. *Files in, everything out (13)* | 2, 3, 13 |
+| Import and export | out: everything, all notes as Markdown or PDF. The old Aven: from this computer, or without it from its Drive copy or export file; last report; place old pen marks again. *Files in (13)* | 2, 3, 13 |
 | Shortcuts | every key, made from the lists | starter |
 | About | version, licences | 14 |
 

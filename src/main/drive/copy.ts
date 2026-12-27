@@ -76,7 +76,7 @@ export class Copy extends Put {
     for (const row of library.allCopied('md', 'old')) this.names.set(nameKey(row.path), `${row.kind}/${row.id}`);
     for (const row of library.allCopied('old')) await this.item(() => this.putAway(row));
     await this.item(() => this.folders());
-    await this.item(() => this.put('own', 'readme', README, Buffer.from(README_TEXT)));
+    await this.item(() => this.put('own', 'readme', README, Buffer.from(this.on.readme ?? README_TEXT)));
 
     const notes = new Map(waiting.filter((r) => r.kind === 'note').map((r) => [r.id, r]));
     // A change of folders marks its notes too.

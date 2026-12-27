@@ -28,6 +28,8 @@ export interface CopyOptions {
   begun: () => void;
   /** Told of every error that is not the folder's. */
   failed: (error: unknown) => void;
+  /** What "Read me first.txt" says, where it is not the Drive copy (export). */
+  readme?: string;
 }
 export interface Round {
   doing: CopyDoing;

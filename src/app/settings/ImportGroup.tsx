@@ -1,4 +1,5 @@
-/* Settings, Import and export. Files in and everything out come with phase 13. */
+/* Settings, Import and export: the old Aven, and the way out (OutGroup). Files in come with phase 13's second
+   half. */
 
 import { useEffect, useState } from 'react';
 import { inkLine } from '../old/Report';
@@ -6,6 +7,7 @@ import { inkReport, lastReport, openBringIn, useRun } from '../old/run';
 import { useApp } from '../state/app';
 import { ask } from '../state/ask';
 import { Button } from '../ui/controls';
+import { OutGroup } from './OutGroup';
 import { SettingRow } from './SettingRow';
 
 export function ImportGroup() {
@@ -26,6 +28,7 @@ export function ImportGroup() {
   const instead = other ? undefined : 'Not needed: the old library on this computer holds more.';
   return (
     <>
+      <OutGroup />
       <h3>The old Aven</h3>
       {going && (
         <SettingRow

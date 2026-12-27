@@ -19,10 +19,11 @@ export class Base {
 
   constructor(
     readonly folder: string,
-    options: { now?: () => number } = {},
+    /** `files`: where the pictures and files lie, when not beside the database, as for a snapshot of it (export). */
+    options: { now?: () => number; files?: string } = {},
   ) {
     this.now = options.now ?? Date.now;
-    this.files = path.join(folder, 'files');
+    this.files = options.files ?? path.join(folder, 'files');
     this.backups = path.join(folder, 'backups');
     mkdirSync(this.files, { recursive: true });
     mkdirSync(this.backups, { recursive: true });

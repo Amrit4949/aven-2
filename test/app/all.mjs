@@ -111,6 +111,8 @@ await runPart('webPictures');
    of 300 notes, with the window and the main process timed. */
 await runPart('print');
 await runPart('printMany');
+/* Exports from a note, a notebook and Settings, and brings "Everything" back into a new Aven. */
+await runPart('export');
 /* Uses the clipboard, drags and zooms with the pointer, and starts Aven again. */
 await runPart('figures');
 await runPart('keptFiles');

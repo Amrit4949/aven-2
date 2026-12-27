@@ -23,6 +23,7 @@ import {
 import { inNotebook, useApp } from '../state/app';
 import { Menu, type MenuRow, type MenuSection } from '../ui/Menu';
 import { printNotebook } from '../print/open';
+import { useExport } from '../export/run';
 import { movedSection, readSections, SECTIONS, type SectionId } from './sections';
 
 export type Target =
@@ -216,7 +217,12 @@ export function PlaceMenu({ target, close }: { target: Target; close: () => void
     },
   };
   const print: MenuRow = { icon: 'print', label: 'Print or save as PDF', onPick: () => void printNotebook(book.id) };
-  if (book.id === 'inbox') return <Menu label={book.name} sections={[{ rows: picked([here, print]) }]} />;
+  const markdown: MenuRow = {
+    icon: 'export',
+    label: 'Export as Markdown',
+    onPick: () => void useExport.getState().markdown({ notebook: book.id }),
+  };
+  if (book.id === 'inbox') return <Menu label={book.name} sections={[{ rows: picked([here, print, markdown]) }]} />;
   if (toSpace) {
     const move = (to: Parameters<typeof moveNotebook>[1]) => pick(() => void moveNotebook(book, to));
     return (
@@ -259,7 +265,7 @@ export function PlaceMenu({ target, close }: { target: Target; close: () => void
             ...picked([here, { icon: 'pen', label: 'Rename', onPick: () => set({ editing: `notebook:${book.id}` }) }]),
             { icon: 'space', label: 'Move to a space', sub: true, onPick: () => setToSpace(true) },
             ...picked(steps(beside, book.id, (by) => stepNotebook(notebooks, book, by))),
-            ...picked([print]),
+            ...picked([print, markdown]),
           ],
         },
         {

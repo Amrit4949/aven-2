@@ -36,6 +36,7 @@ export type Dialog =
   | 'words'
   | 'customize'
   | 'print'
+  | 'export'
   | null;
 /** What to do once a note is open: light the words of a search, or go to a heading. */
 export interface Arrive {
@@ -179,8 +180,9 @@ export const bringing: {
   tell?: (done: number, total: number, ink: boolean) => void;
   back?: (done: number, total: number) => void;
 } = {};
-/** Told how many notes are on the pages so far. */
+/** Told how many notes are on the pages so far, and how many an export has written. */
 export const printing: { tell?: (done: number, total: number) => void } = {};
+export const exporting: { tell?: (done: number, total: number) => void } = {};
 
 /** The notes opened last, the last first; where fewer were opened, those changed last follow. */
 const RECENT = 12;
@@ -272,6 +274,7 @@ export const useApp = create<App>((set, get) => {
         else if (news.about === 'old') bringing.tell?.(news.done, news.total, news.ink === true);
         else if (news.about === 'back') bringing.back?.(news.done, news.total);
         else if (news.about === 'print') printing.tell?.(news.done, news.total);
+        else if (news.about === 'export') exporting.tell?.(news.done, news.total);
         else if (news.about === 'voice') for (const stop of sleeping) stop();
         else set({ news: news.text });
       });

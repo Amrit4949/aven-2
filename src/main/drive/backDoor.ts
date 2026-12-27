@@ -60,7 +60,7 @@ export class BackDoor {
       case 'chosen':
         return this.on.door.library;
       case 'ask':
-        return this.on.door.askFor('Choose the folder "Aven Library"');
+        return this.on.door.askFor('Choose the folder "Aven Library", or an "Everything from Aven" folder');
       default:
         throw new Error('Not allowed');
     }

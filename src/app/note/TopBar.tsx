@@ -20,6 +20,7 @@ import { copyLink } from './copyLink';
 import { chosenRange, openHelper } from './helperOpen';
 import { useReady } from '../state/helper';
 import { printNote } from '../print/open';
+import { useExport } from '../export/run';
 import { answerTables } from '../../editor/commands/answers';
 import { COMMANDS } from '../../editor/commands/registry';
 
@@ -180,6 +181,14 @@ function NoteMenu({ editor, note, change, reload, write, find, close }: Props & 
       void write().then(() => printNote(note.id));
     },
   };
+  const exportRow: MenuRow = {
+    icon: 'export',
+    label: 'Export as Markdown',
+    onPick: () => {
+      close();
+      void write().then(() => useExport.getState().markdown({ note: note.id }));
+    },
+  };
   const answerRows: MenuRow[] =
     tables && !trashed
       ? [
@@ -230,7 +239,7 @@ function NoteMenu({ editor, note, change, reload, write, find, close }: Props & 
             trashed
               ? [
                   { rows: [{ icon: 'back', label: 'Restore', onPick: act(() => restoreNotes([note.id])) }] },
-                  { rows: [finding, outline, comments, ...penRows, ...folding, printRow] },
+                  { rows: [finding, outline, comments, ...penRows, ...folding, printRow, exportRow] },
                 ]
               : [
                   {
@@ -266,6 +275,7 @@ function NoteMenu({ editor, note, change, reload, write, find, close }: Props & 
                       ...penRows,
                       ...folding,
                       printRow,
+                      exportRow,
                       {
                         icon: 'history',
                         label: 'History',
