@@ -6,6 +6,7 @@ import { fits } from '../../shared/import/fits';
 import { cleanText, readAppMarkdown, type Refs } from '../../shared/agent/read';
 import { carried, lostBy, refsOf } from '../../shared/agent/survives';
 import { FORMATS, markWords, replaceWords, type Format } from '../../shared/agent/words';
+import { WITH_ID } from '../../shared/doc/ids';
 import type { DocMark, DocNode, NoteDoc } from '../../shared/doc/types';
 import { isSafeUrl } from '../../shared/legacy/tags';
 import { tagName } from '../../shared/text/tagName';
@@ -13,12 +14,12 @@ import type { Note } from '../library/library';
 import {
   blockIds,
   blockKey,
-  docKey,
   freshIds,
   keepIds,
   noteOf,
   notebookOf,
   oneLine,
+  sameDoc,
   short,
   theSchema,
 } from './content';
@@ -77,7 +78,7 @@ function blocksOf(markdown: string, refs: Refs): DocNode[] {
 
 /** A change of words as a plan: `next` holds what is to be written. */
 function textPlan(deps: Deps, app: string, action: string, note: Note, next: NoteDoc, what: string, extra: { comment?: { id: string; quote: string; text: string }; result?: () => Record<string, unknown> } = {}): Plan {
-  if (docKey(next) === docKey(note.doc)) throw new Refusal('That changes nothing: the note says so already.');
+  if (sameDoc(next, note.doc)) throw new Refusal('That changes nothing: the note says so already.');
   return {
     kind: 'text',
     rev: note.rev,
@@ -131,14 +132,12 @@ function editPlan(deps: Deps, app: string, input: Input): Plan {
       if (lost) throw new Refusal(`The block "${edit.block}" cannot be written anew: it holds ${lost}, which Markdown cannot keep. Change its words in place with replace_words or format_text, or take it out with "remove".`); // prettier-ignore
       const blocks = freshIds(blocksOf(edit.markdown!, refs));
       if (!blocks.length) throw new Refusal('To take a block out, use "remove".');
-      // It keeps its own id, and what Markdown leaves out on purpose.
+      // It keeps its own id, also as another kind of block, and what Markdown leaves out on purpose.
       const [first, ...rest] = blocks;
       let kept = keepIds(old, first!);
-      if (first!.type === old.type) {
-        const bid = old.attrs?.bid ?? (ids[at]!.startsWith('~') ? undefined : ids[at]);
-        if (bid) kept = { ...kept, attrs: { ...kept.attrs, bid } };
-        if (old.type === 'heading' && old.attrs?.folded) kept = { ...kept, attrs: { ...kept.attrs, folded: true } };
-      }
+      const bid = old.attrs?.bid ?? (ids[at]!.startsWith('~') ? undefined : ids[at]);
+      if (bid && WITH_ID.includes(kept.type)) kept = { ...kept, attrs: { ...kept.attrs, bid } };
+      if (first!.type === 'heading' && old.attrs?.folded) kept = { ...kept, attrs: { ...kept.attrs, folded: true } };
       put.set(at, [kept, ...rest]);
       replaced.push(carried(old));
       written.push(...blocks);

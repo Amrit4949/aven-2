@@ -3,7 +3,7 @@
 
 import { takeBack } from '../../shared/agent/merge';
 import type { NoteDoc } from '../../shared/doc/types';
-import { blockKey, docKey, nameOf, noteOf } from './content';
+import { blockKey, nameOf, noteOf, sameDoc } from './content';
 import { Refusal, type Deps, type Plan } from './types';
 
 export interface UndoPlan {
@@ -65,7 +65,7 @@ export function undoPlan(deps: Deps, changeId: string, by: string | null): UndoP
         ...(title === now.title ? {} : { title }),
         commit: (doc) => {
           // What says the same as before the change is written as it was, byte for byte.
-          const back = { doc: docKey(doc) === docKey(was) ? null : doc, title };
+          const back = { doc: sameDoc(doc, was) ? null : doc, title };
           const done = lib().aiTakeBackText(changeId, by, now.rev, back, said());
           return {
             rev: done.rev,

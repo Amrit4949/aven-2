@@ -200,6 +200,9 @@ describe('changing, and taking back', () => {
     expect(doc.content[1]).toMatchObject({ type: 'paragraph', attrs: { bid: 'p1' } });
     expect(doc.content[2]!.attrs!.bid).not.toBe('p1');
     expect(made.blocks).toHaveLength(2);
+    // Written anew as another kind of block, it keeps its id too, so that links to it lead there still.
+    await kit.call('edit_note', { note: note(), rev: revOf(note()), edits: [{ do: 'replace', block: 'h1', markdown: 'Article 110, plain' }] }); // prettier-ignore
+    expect(kit.lib.readNote(note()).doc.content[0]).toMatchObject({ type: 'paragraph', attrs: { bid: 'h1' } });
   });
 
   it('keeps what a block written anew holds, and refuses a block Markdown cannot hold', async () => {

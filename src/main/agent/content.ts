@@ -17,11 +17,21 @@ export const theSchema = (): Schema => (made ??= getSchema(noteSchema()));
 export const blockKey = (block: DocNode): string => keyOf(block, theSchema());
 
 const isBlank = (n: DocNode) => n.type === 'paragraph' && !n.content?.length;
-/** What a whole note says, but for the empty lines the editor keeps at its end. */
-export function docKey(doc: NoteDoc): string {
-  const content = [...doc.content];
-  while (content.length && isBlank(content.at(-1)!)) content.pop();
-  return content.map(blockKey).join('\n');
+/** Whether two notes say the same, but for the empty lines the editor keeps at their end. A block that is the same to
+    the letter is not read through the schema: in a long note that would take longer than all else. */
+export function sameDoc(a: NoteDoc, b: NoteDoc): boolean {
+  const ending = (doc: NoteDoc) => {
+    let end = doc.content.length;
+    while (end && isBlank(doc.content[end - 1]!)) end -= 1;
+    return end;
+  };
+  const end = ending(a);
+  if (end !== ending(b)) return false;
+  for (let i = 0; i < end; i += 1) {
+    const [x, y] = [a.content[i]!, b.content[i]!];
+    if (x !== y && JSON.stringify(x) !== JSON.stringify(y) && blockKey(x) !== blockKey(y)) return false;
+  }
+  return true;
 }
 
 /** The names of a note's top blocks: a block's own id, or for one without, where it stands ("~3"), which holds for
