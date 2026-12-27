@@ -1,4 +1,4 @@
-/* A recording in a note: play, a line to jump on, the time, the speed, and ⋯ for the rest. Playing is only looking:
+/* A recording in a note: its name, play, a line to jump on, the time, the speed, and ⋯ for the rest. Playing is only looking:
    nothing here ever changes the note. One recording plays at a time. */
 
 import type { NodeViewRendererProps } from '@tiptap/core';
@@ -48,6 +48,7 @@ export function recordingView(source: RecordingSource) {
       return b;
     };
     const play = button('rec-play', 'Play');
+    const title = el('span', 'rec-name');
     const line = el('input', 'rec-line');
     line.type = 'range';
     line.min = '0';
@@ -58,7 +59,7 @@ export function recordingView(source: RecordingSource) {
     const more = button('rec-more', 'More for this recording');
     more.append(source.icon('more'));
     const trouble = el('span', 'rec-trouble');
-    dom.append(letter(), play, line, time, speed, more, trouble);
+    dom.append(letter(), play, title, line, time, speed, more, trouble);
 
     let audio: HTMLAudioElement | null = null;
     let known: Promise<number> | null = null;
@@ -174,6 +175,8 @@ export function recordingView(source: RecordingSource) {
     };
     const show = () => {
       const name = String(node.attrs.name ?? '') || 'Recording';
+      // Cut short where it is long: the pointer resting on it shows the whole.
+      title.textContent = name;
       dom.title = name;
       dom.setAttribute('aria-label', name);
       line.setAttribute('aria-label', `Place in ${name}`);

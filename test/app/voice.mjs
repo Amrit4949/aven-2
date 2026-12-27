@@ -132,6 +132,7 @@ await page.getByLabel('Name of the recording').fill('Class on भारत');
 await page.keyboard.press('Enter');
 await saved();
 check('Rename changes only the name', only(one).name === 'Class on भारत' && only(one).id === first.id && shape(note(one)) === 'Alpha● beta/Gamma'); // prettier-ignore
+check('and the player shows it', (await page.locator('.note .rec-name').textContent()) === 'Class on भारत');
 await page.keyboard.press('Control+z');
 await saved();
 check('one undo gives the old name back', only(one).name === first.name);
