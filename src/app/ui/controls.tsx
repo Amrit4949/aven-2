@@ -79,15 +79,28 @@ export function Segmented<T extends string>({
   );
 }
 
-export function Switch({ on, label, onToggle }: { on: boolean; label: string; onToggle?: (on: boolean) => void }) {
+/** `off`: it cannot be switched now, and why. */
+export function Switch({
+  on,
+  label,
+  onToggle,
+  off,
+}: {
+  on: boolean;
+  label: string;
+  onToggle?: (on: boolean) => void;
+  off?: string;
+}) {
   return (
     <button
       type="button"
       role="switch"
       aria-checked={on}
       aria-label={label}
+      aria-disabled={off ? true : undefined}
+      data-tip={off}
       className={cx('switch', on && 'is-on')}
-      onClick={() => onToggle?.(!on)}
+      onClick={() => !off && onToggle?.(!on)}
     >
       <i />
     </button>

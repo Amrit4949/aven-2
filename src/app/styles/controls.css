@@ -262,6 +262,10 @@ button {
   background: #fff;
   transition: left var(--fast) var(--ease);
 }
+.switch[aria-disabled] {
+  opacity: 0.45;
+  cursor: default;
+}
 .switch.is-on {
   background: var(--select);
 }

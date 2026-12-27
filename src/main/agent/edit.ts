@@ -157,8 +157,8 @@ function editPlan(deps: Deps, app: string, input: Input): Plan {
   if (gone.length) throw new Refusal('The new Markdown must keep every picture, file, link to a note and comment of what it replaces (as read_note showed them). To take them out, remove the block.'); // prettier-ignore
   const content = doc.content.flatMap((b, i) => [...(before.get(i) ?? []), ...(put.get(i) ?? [b]), ...(after.get(i) ?? [])]); // prettier-ignore
   const next: NoteDoc = { ...doc, content: content.length ? content : [{ type: 'paragraph' }] };
-  const what = `${count === 1 ? 'a block' : `${count} blocks`} written`;
-  return textPlan(deps, app, 'edit_note', note, next, `Changed ${what}`, {
+  const what = count === 1 ? 'Changed a block' : `Changed ${count} blocks`;
+  return textPlan(deps, app, 'edit_note', note, next, what, {
     result: () => ({ blocks: written.map((b) => b.attrs?.bid).filter(Boolean) }),
   });
 }

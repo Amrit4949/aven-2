@@ -659,6 +659,16 @@ body,
   flex-wrap: wrap;
   gap: 8px;
 }
+.agent-note {
+  color: var(--text);
+  text-decoration: underline;
+  border-radius: var(--r-xs);
+  overflow-wrap: anywhere;
+}
+.agent-done {
+  font-size: 13px;
+  color: var(--text-2);
+}
 .set-row > div:first-child {
   min-width: 0;
   overflow-wrap: anywhere;

@@ -61,7 +61,19 @@ const got = async (name, input, app) => {
 };
 const off = await call('list_tags');
 check('off until the owner switches it on', !off.ok && /off in Aven's Settings/.test(off.said), off.said);
-await page.evaluate(() => window.aven.ask('agent.turn', ['here', true]));
+const settings = async () => {
+  await page.keyboard.press('Control+,');
+  await page.locator('.set-groups .side-row', { hasText: 'AI apps' }).click();
+};
+await settings();
+const here = page.getByRole('switch', { name: 'On this computer' });
+const online = page.getByRole('switch', { name: 'Online' });
+check('both switches are off at first', (await here.getAttribute('aria-checked')) === 'false' && (await online.getAttribute('aria-checked')) === 'false'); // prettier-ignore
+await online.click({ force: true }); // greyed, so it says it is not enabled
+check('the online door cannot be switched yet', (await online.getAttribute('aria-checked')) === 'false' && (await online.getAttribute('data-tip')) === 'The online door is not built yet'); // prettier-ignore
+await here.click();
+check('switched on', await until(async () => (await here.getAttribute('aria-checked')) === 'true'));
+await page.keyboard.press('Escape');
 check('on, the list answers', (await call('list_tags')).ok);
 
 const para = (bid, text) => ({ type: 'paragraph', attrs: { bid }, ...(text ? { content: [{ type: 'text', text }] } : {}) }); // prettier-ignore
@@ -277,6 +289,29 @@ process.stdout.write(`     200 notes in ${made} ms; the longest holds: ${held.sl
 check('no action computes for more than 50 ms at a time', worst <= 50, `${worst} ms`);
 tellHolds(held.filter((h) => h.computing > 50));
 check('200 notes were made', sql("SELECT count(*) AS n FROM notes WHERE title LIKE 'Made %'")[0].n === 200);
+
+// ---- Settings: the apps that came, and what they did ---------------------------------------------------------
+await page.locator('.side-label', { hasText: /^Home$/ }).click();
+for (let i = 0; i < 20; i += 1) await got('delete_note', { note: (await got('make_note', { title: `Gone ${i}` }, 'Gemini')).note }, 'Gemini'); // prettier-ignore
+const extra = (await got('make_note', { title: 'Gone 20' }, 'Gemini')).note;
+const stopped = await call('delete_note', { note: extra }, 'Gemini');
+check('the twenty-first note into the trash stops the app', !stopped.ok && /stopped/.test(stopped.said), stopped.said);
+await settings();
+const row = (name) => page.locator('.set-row', { has: page.locator('b', { hasText: new RegExp(`^${name}$`) }) });
+check('each app that came is listed', await until(async () => (await row('Claude').count()) === 1 && (await row('Gemini').count()) === 1)); // prettier-ignore
+check('the stopped one says so', /Stopped/.test(await row('Gemini').innerText()));
+await row('Gemini').getByRole('button', { name: 'Let it go on' }).click();
+await until(async () => (await row('Gemini').getByRole('button', { name: 'Let it go on' }).count()) === 0);
+check('and may go on once the owner lets it', (await call('delete_note', { note: extra }, 'Gemini')).ok);
+const top = page.locator('.agent-change').first();
+check('what apps did is listed, the newest first, also while it is open', await until(async () => (await page.locator('.agent-change').count()) > 0 && /Gemini: Moved it to the trash/.test(await top.innerText())), await top.innerText()); // prettier-ignore
+await top.getByRole('button', { name: 'Undo' }).click();
+check('"Undo" there takes it back', (await until(async () => (await top.innerText()).includes('Taken back'))) && one('SELECT trashedAt FROM notes WHERE id = ?', extra).trashedAt === null); // prettier-ignore
+check('a page of the list is 50', (await page.locator('.agent-change').count()) === 50);
+await page.getByRole('button', { name: 'Show more' }).click();
+check('and more comes', await until(async () => (await page.locator('.agent-change').count()) > 50));
+await top.locator('.agent-note').click();
+check('a note named there opens', await until(async () => (await kit.title()) === 'Gone 20'), await kit.title());
 
 web.close();
 clean(own);
