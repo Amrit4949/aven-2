@@ -4,7 +4,7 @@ Newest first. One entry per session: what works now, what was decided, what is o
 
 ## Next
 
-1. **Do phase 13b (AI apps), steps 1 to 3.** Then steps 4 and 5, a review, steps 6 to 8, and a review that tries to break the sign-in first. Phase 14 comes after it.
+1. **Do phase 13b, steps 4 and 5.** (Steps 1 to 3 are done: see the entry below.) Then a review, steps 6 to 8, and a review that tries to break the sign-in first. Phase 14 comes after it.
 2. **The owner tries phases 12 and 13** by the lists "On the owner's computer" in their reviews below. One installer serves both.
 
 The first line of "Done when" of phase 11 is still the owner's too (the answers of the helper).
@@ -30,6 +30,71 @@ The first line of "Done when" of phase 11 is still the owner's too (the answers 
 - Words are lit after `Ctrl+K`, not after the filter of the list (phase 05).
 - **Two quick tests come near their 30 s on GitHub's Windows** and pass it now and then: `lend.test.ts` (phase 1) and `driveBackCut.test.ts` (phase 10); red in 2 of the 9 finished Windows runs of phase 11. A single test takes about 20 s there and 0.4 s on Linux. Not known: what of it waits so often for the disk. If it is the mending of a damaged library, the owner would wait too (review of phase 11).
 - Comments cannot be put on cells chosen in a table, nor on a picture: no button is shown then, and the key does nothing (phase 05).
+
+## Phase 13b, first session: the actions, nothing lost, Settings (27 December 2026)
+
+Steps 1 to 3 are done, on the branch `phase-13b`. **No app can reach Aven yet:** there is no door (that is step 4), and Settings says so.
+
+**What works now**
+
+- **The list** (`src/main/agent/`): 27 actions, the 8 that read and the 19 that change. Each has its name, its words for the app with an example, its inputs as JSON Schema, whether it only reads or may destroy, and `run(app, input)`. Both doors are to call `Agent.call(door, app, name, input)` as it is.
+- **Reading changes no byte** of the library (`test/agent.test.ts` compares the files).
+- **Every change** keeps the note in History first ("Before Claude changed it") and is one entry of "What AI apps did", with "Undo". A note not changed since comes back to the byte, its time too.
+- **The open note:** what was typed is saved, two quiet seconds are waited (refused after 20), the change comes as one step that `Ctrl+Z` takes back, the caret stays, and it is written in the saver's turn. Hindi composed meanwhile comes whole.
+- **Settings, AI apps:** both doors off at first, the apps that have come, "Let it go on" for a stopped app, "What AI apps did".
+- **Old data:** one new table (`ai_changes`, migration 7). A library of `main`'s shape opens with every row as it was (`test/agentKinds.test.ts`).
+
+**What I decided**
+
+1. **Every change of words asks for the `rev` that was read**, also `replace_words`, `format_text`, `add_comment`, `rename_note` and `add_picture`. So an app that read before the owner typed has to read again, whatever it wants to change.
+2. **The brake** counts notes, not presses: more than 20 different notes into the trash, or more than 100 different notes changed, within an hour, by one app's name. Notes it makes are not changes. A stopped app is refused everything, reading too.
+3. **A block is written anew only if it comes back from Markdown as it was.** Never with a drawing, pen marks, a recording, merged or coloured cells or set column widths; nor with what Markdown cannot say (spaces at the start of a line, a table without a head row, tabs in code, a few odd things). The refusal says what would be lost and points to `replace_words` and `format_text`. The new Markdown must also keep every picture, file, link to a note and comment of what it replaces.
+4. **Where two rules clashed, what is safest for the notes:** "Undo" in a note that was changed since takes back only the blocks that still stand as the change left them; what was written after stays, and Aven says so.
+5. **A comment an app added is removed by its "Undo"**, only if nobody changed it or marked it done. Its words stay for good in "What AI apps did". The table of comments has no mark for "deleted", and no old table was to change.
+6. **Switches and last visits** are in `ai-apps.json` in Aven's data folder, not in the library: so reading changes nothing there, and nothing of it goes to Drive.
+7. **The online switch is greyed** until that door is built. "On this computer" works already (the tests use it).
+8. **`look_at_picture`:** `nativeImage` for a PNG or JPEG up to 2 million dots; a hidden window above that, for a picture a camera turned, and for SVG, WebP, GIF and BMP (`nativeImage` reads PNG and JPEG only, and held the app long on large ones in phase 09).
+9. A block that has no id of its own is named to the app by where it stands ("~9"), for that `rev` only.
+
+**What I followed:** the protocol of 2025-11-25 as the toolkit `@modelcontextprotocol/sdk` 1.32.3 types it (read from npm in a scratch folder; no package added): a tool's `inputSchema` is a JSON Schema object, `readOnlyHint` and `destructiveHint`, a picture as `{ data, mimeType }`.
+
+**For the next session**
+
+- The door maps `Answer.picture.mime` to `mimeType`, and each thrown `Refusal` to a tool error with its words.
+- An app name over 40 signs is refused, not cut: the door has to give a short name for a long client name.
+- Until the window has said it listens (`agent.ready`), changes are written at once; `show_note` says the window is not open yet.
+- `show_note` goes to the note inside the window but does not bring the window forward. Decide this with a real app.
+
+**Open**
+
+- An app that changed its name would escape the brake: the name is all that tells apps apart on this computer.
+- If the disk fails while a change to the open note is written, it is tried again as a save is, and the app is told that Aven did not answer.
+- A block with a tab in its code, or a plain table without a head row, cannot be written anew. Words in it can still be changed in place.
+- In a very large note (350 KB of words) a change holds the main process about as long as the owner's own save of it does, 60 ms here: the 50 ms rule is kept for notes of the owner's size and far beyond, not for that.
+- "What AI apps did" is in the library and in its safety copies, not brought back from a Drive copy. The older texts are.
+
+**Not proven**
+
+- No AI app has called any of this: there is no door.
+- Hindi was composed through Chromium's own input method, not Windows' keyboard.
+- The owner's real notes: `REAL_NOTES=<folder> node test/app/realAgent.mjs` is for the owner's session (numbers only). The owner's session was asked to run `realImport`, `realDrive`, `realPictures` and `realPaste` again too.
+
+**On the owner's computer:** nothing to try yet.
+
+**Checks**
+
+Linux, here:
+
+- Types, lint and Prettier clean. Quick tests: 748 passed, 2 skipped (on the last code commit, 147e3f3).
+- The whole `npm run check` with the old Electron and the stand-in letters, and `REAL_NOTES` set to a made-up folder (b19c310): every part passed. One line said BAD: `realInk.mjs`, which asks for pen marks, and the made-up folder has none. What changed after b19c310 was checked with the quick tests and `test/app/agent.mjs`.
+- `test/app/agent.mjs`: all good. 200 notes made by an app in 417 ms, the longest hold 17 ms (14 computing); two large pictures looked at, 37 ms of computing at the most.
+- `realAgent.mjs` on made-up notes: 5 of 5 read whole, 9,083 words, none missing; reading changed 0 rows; every kind of change taken back, 5 of 5 notes to the byte, 0 rows changed; 0 addresses asked.
+- GitHub's Linux job: green on 1ea1d1c (run 52141612153).
+- Pictures of Settings, AI apps, in White, Paper and Dark at 1360 and 683 px, and of History, looked at. The heading that repeated the title was taken out. At 150 % nothing is cut off (`run.mjs`).
+
+Windows: **the run of 147e3f3 (52151640271, `[windows] [keep]`) was still going when this was written.** Its result is not known yet.
+
+**Next session: "Do phase 13b, steps 4 and 5."**
 
 ## The owner's session: a phase for AI apps (27 December 2026)
 
