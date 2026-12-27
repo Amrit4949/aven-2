@@ -20,6 +20,7 @@ import {
   type ImportReport,
   type Incoming,
   type Problem,
+  type Ref,
   type Trouble,
 } from '../../shared/import/types';
 import type { Files } from '../files/files';
@@ -237,11 +238,10 @@ class Run {
     this.look.notes += this.before.has(key) && !this.ask ? 0 : 1;
     if (!this.ask) return;
 
-    const ref = (src: string): number => Number(src.slice('aven-ref:'.length));
     let blocks = put(
       got.blocks,
-      (src) => (src.startsWith('aven-ref:') ? (placed[ref(src)] ?? null) : null),
-      (src) => got.refs[ref(src)]?.label ?? '',
+      (src) => (src.startsWith('aven-ref:') ? (placed[refOf(src)] ?? null) : null),
+      (src) => got.refs[refOf(src)]?.label ?? '',
     );
     const headed = titled(got.title, this.linked(blocks));
     blocks = headed.blocks;
@@ -361,24 +361,26 @@ class Run {
     const updated = enexDate(note.updated);
     if ((note.created.trim() && created === null) || (note.updated.trim() && updated === null)) this.problem(name, 'date'); // prettier-ignore
     for (const r of resources) (r.mime.startsWith('image/') ? this.pictures : this.docs).add(r.md5);
+    if (!this.ask) await this.beside(found, got.refs, name);
     this.look.notes += this.before.has(key) && !this.ask ? 0 : 1;
     if (!this.ask) return;
 
     await this.copyFirst();
     const kept = new Map<string, Placed>();
     for (const r of resources) kept.set(r.md5, await this.keep(r));
+    const placed = await this.beside(found, got.refs, name);
     const named = new Set<string>();
     const md5 = (src: string) => src.slice('aven-media:'.length);
     let blocks = put(
       got.blocks,
       (src) => {
-        if (!src.startsWith('aven-media:')) return null;
+        if (!src.startsWith('aven-media:')) return placed[refOf(src)] ?? null;
         const found_ = kept.get(md5(src));
         if (found_) named.add(md5(src));
         else this.problem(name, 'no-picture');
         return found_ ?? { as: 'words', words: '(a picture that is not in the file)' };
       },
-      () => '',
+      (src) => got.refs[refOf(src)]?.label ?? '',
     );
     // What the text does not name comes at the end, so that nothing of the note is lost.
     const loose = resources.filter((r) => !named.has(r.md5)).map((r) => nodeOf(kept.get(r.md5)!));
@@ -398,6 +400,19 @@ class Run {
       source: `${/^https?:\/\/\S+$/i.test(note.url) ? `${note.url} ` : ''}file:${key}`,
       createdAt: written,
       updatedAt: updated ?? written,
+    });
+  }
+
+  /** A picture written into the text of an exported note, or a link in it that is no address of the web: seldom, but
+      its words must not go. */
+  private beside(found: Found, refs: Ref[], name: string): Promise<Placed[]> {
+    return placedRefs({
+      from: found,
+      refs,
+      files: this.ask ? this.tools.files : null,
+      noteAt: () => null,
+      used: this.useFile,
+      trouble: (what) => this.problem(name, what),
     });
   }
 
@@ -482,6 +497,9 @@ class Run {
     return { look: this.look, report: this.report };
   }
 }
+
+/** Which of the refs a picture in the blocks stands for. */
+const refOf = (src: string): number => (src.startsWith('aven-ref:') ? Number(src.slice('aven-ref:'.length)) : -1);
 
 const nodeOf = (p: Placed): DocNode =>
   p.as === 'picture'

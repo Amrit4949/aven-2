@@ -29,10 +29,13 @@ export function localRefs(el: El, refs: Ref[]): El {
       return src && !WEB.test(src) && !src.startsWith(MEDIA) ? add(src, (n.attrs.alt ?? '').trim(), true) : n;
     }
     if (n.tag === 'a') {
-      const href = (n.attrs.href ?? '').trim();
+      let href = (n.attrs.href ?? '').trim();
+      // Written without "https://", as a person types it: an address of the web, and no file beside this one.
+      if (/^www\.[^\s/]+\.[^\s]+$/i.test(href)) href = `https://${href}`;
       // A link round a picture is left to the picture.
       if (href && !href.startsWith('#') && !isSafeUrl(href) && !/^[a-z][a-z0-9+.-]+:/i.test(href))
         if (!find(n, (x) => x.tag === 'img')) return add(href, textOf(n).trim(), false);
+      if (href !== n.attrs.href) return { ...n, attrs: { ...n.attrs, href }, kids: n.kids.map(visit) };
     }
     return { ...n, kids: n.kids.map(visit) };
   };
@@ -84,6 +87,15 @@ function asHtml(content: string, counts: { locked: number }): string {
 
 const BOX = (n: Html): boolean => isEl(n) && n.tag === 'input' && (n.attrs.type ?? '') === 'checkbox';
 const blank = (n: Html): boolean => !isEl(n) && !n.trim();
+const SIGN = (n: Html): Html => (BOX(n) ? (isEl(n) && n.attrs.checked !== undefined ? '☑ ' : '☐ ') : n);
+const LOOKS = new Set(['span', 'font', 'b', 'strong', 'i', 'em', 'u', 's', 'strike', 'sub', 'sup', 'a', 'code']);
+/** A box inside "<span>" or "<b>" stands at the head of its line all the same: it comes out before them. */
+function outside(n: Html): Html[] {
+  if (!isEl(n) || !LOOKS.has(n.tag) || find(n, (x) => x.tag === 'br')) return [n];
+  const kids = n.kids.flatMap(outside);
+  const at = kids.findIndex((k) => !blank(k));
+  return at >= 0 && BOX(kids[at]!) ? [kids[at]!, { ...n, kids: kids.slice(at + 1) }] : [{ ...n, kids }];
+}
 const LINES = new Set(['div', 'p', 'td', 'th', 'en-note', 'body', 'li', 'blockquote', 'span', 'font', 'center']);
 const item = (kids: Html[]): El => {
   const box = kids.find(BOX) as El;
@@ -97,7 +109,7 @@ const item = (kids: Html[]): El => {
 /** A line that begins with a box is a point of a to-do list: lines are what stands between breaks, or a block of its
     own. A box in the middle of a line stays a sign: ☐ or ☑. */
 export function todos(el: El): El {
-  const kids = el.kids.map((k) => (isEl(k) ? todos(k) : k));
+  const kids = el.kids.flatMap(outside).map((k) => (isEl(k) ? todos(k) : k));
   const startsWithBox = (list: Html[]) => BOX(list.find((k) => !blank(k)) ?? '');
   // The lines of this element, split at its breaks.
   if (LINES.has(el.tag) && kids.some(BOX) && kids.some((k) => isEl(k) && k.tag === 'br')) {
@@ -107,7 +119,7 @@ export function todos(el: El): El {
       else lines[lines.length - 1]!.push(k);
     }
     const split: Html[] = lines.map((l) =>
-      startsWithBox(l) ? { tag: 'ul', attrs: {}, kids: [item(l)] } : { tag: 'div', attrs: {}, kids: l },
+      startsWithBox(l) ? { tag: 'ul', attrs: {}, kids: [item(l)] } : { tag: 'div', attrs: {}, kids: l.map(SIGN) },
     );
     return { ...el, kids: merged(split) };
   }
@@ -120,7 +132,7 @@ export function todos(el: El): El {
   if (LINES.has(el.tag) && startsWithBox(out)) return { ...el, kids: [{ tag: 'ul', attrs: {}, kids: [item(out)] }] };
   return {
     ...el,
-    kids: merged(out).map((k) => (BOX(k) ? (isEl(k) && k.attrs.checked !== undefined ? '☑ ' : '☐ ') : k)),
+    kids: merged(out).map(SIGN),
   };
 }
 

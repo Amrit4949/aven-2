@@ -1,5 +1,7 @@
 /* npm run test:app: one thing done to all notes of a long list, and taken back: from the toast, after the toast
    is gone, and out of the trash. And what stands in the library when Aven is closed or killed meanwhile. */
+import { stoodStill } from './app.mjs';
+import { holds, tellHolds, waitedSince, watchHolds } from './holds.mjs';
 import { start, until } from './placesKit.mjs';
 
 const kit = await start();
@@ -158,6 +160,23 @@ check('Ctrl+A and at once another place: nothing is chosen there', (await chosen
 const wholeOr = (now, a, b) => same(now, a) || b(now);
 let whole = true;
 let cut = 0;
+/* On GitHub's Windows this press was not answered within 5 s now and then, right after Aven had been killed. All 500
+   notes come back in one step that waits until it lies on the disk, and the disk there stands still for seconds. It has
+   5 s, as every press has, and besides only the time for which the disk held it; what held it is told. */
+let slowest = 0;
+const restore = async () => {
+  await watchHolds(kit.app);
+  const from = Date.now();
+  await bar('Restore').click({ timeout: 60_000 });
+  const took = Date.now() - from;
+  const waited = Math.max(stoodStill(from, from + took), await waitedSince(kit.app, from));
+  slowest = Math.max(slowest, took - waited);
+  if (took < 2000) return;
+  process.stdout.write(
+    `     "Restore" was answered after ${took} ms, ${Math.round(waited)} of them waiting for the disk\n`,
+  );
+  tellHolds(await holds(kit.app, 3));
+};
 for (const ms of [0, 2, 5, 9, 14, 20, 40]) {
   await side('Notes').click();
   await all();
@@ -176,11 +195,12 @@ for (const ms of [0, 2, 5, 9, 14, 20, 40]) {
     await until(async () => (await rows().count()) === number + before);
     await wait(300);
     for (let i = 0; i < before; i += 1) await page().keyboard.press('Shift+ArrowUp');
-    await bar('Restore').click();
+    await restore();
     await until(() => live() === number);
   }
   whole &&= same(state(), begin);
 }
 check(`closed or killed at any moment, all went or none (none: ${cut} of 7), and all come back`, whole);
+check('each time “Restore” answered within 5 s, but for the disk', slowest <= 5000, `${Math.round(slowest)} ms`);
 
 await kit.end();

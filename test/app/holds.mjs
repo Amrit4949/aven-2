@@ -107,7 +107,9 @@ export async function holds(app, most = 6) {
   return gaps
     .sort((a, b) => b.ms - a.ms)
     .slice(0, most)
-    .map(({ at, ms, computing }) => {
+    .map(({ at, ms, computing: counted }) => {
+      // Windows counts in steps of 16 ms and so may count more than the hold lasted: it cannot have computed longer.
+      const computing = Math.min(counted, ms);
       const all = work.filter((w) => w.at < at + ms && w.at + w.ms > at).sort((a, b) => b.ms - a.ms);
       const inside = all.slice(0, 5);
       /** How much of the computing is left without the work of these names. */
@@ -120,6 +122,13 @@ export async function holds(app, most = 6) {
 /** How long one kind of work took each time since it was last asked to watch, in ms; less than 1 is left out. */
 export const timesOf = (app, name) =>
   app.evaluate((_e, sought) => globalThis.holds.work.filter((w) => w.name === sought).map((w) => Math.round(w.ms)), name); // prettier-ignore
+
+/** For how long the main process stood waiting since this moment: for the disk, in work that is timed. */
+export const waitedSince = (app, from) =>
+  app.evaluate(
+    (_e, since) => globalThis.holds.work.filter((w) => w.at >= since && w.cpu !== undefined).reduce((sum, w) => sum + Math.max(0, w.ms - w.cpu), 0), // prettier-ignore
+    from,
+  );
 
 export const tellHolds = (list) => {
   for (const h of list)

@@ -138,7 +138,7 @@ const ours = [];
 for (const h of held) ((await makingThen(h)) ? chromium : ours).push(h);
 check('Aven’s own work does not hold the main process by computing for more than 100 ms', ours.every((h) => h.computing < 100), ours.map((h) => `${h.computing}`).join()); // prettier-ignore
 process.stdout.write(`     while Chromium made the PDF the main process computed for ${Math.max(0, ...chromium.map((h) => h.computing))} ms at most in one go\n`); // prettier-ignore
-check('and Chromium’s making of the PDF for no more than 300 ms', chromium.every((h) => h.computing < 300), chromium.map((h) => `${h.computing}`).join()); // prettier-ignore
+check('and Chromium’s making of the PDF for no more than 200 ms', chromium.every((h) => h.computing < 200), chromium.map((h) => `${h.computing}`).join()); // prettier-ignore
 const want = Array.from({ length: NOTES }, (_, i) => wordsOf(`Endofnote${i + 1}`).join('')).sort();
 const order = missing(pdf, want.length ? [wordsOf('Made-up revision').join('')] : []);
 check('every note is in it, to its last line', order === null && want.every((w) => missing(pdf, [w]) === null));
@@ -159,7 +159,7 @@ const moving = await until(async () => /^\d+ of 300 notes$/.test(await exportDia
 if (moving) await exportDialog.getByRole('button', { name: 'Stop' }).click();
 const said = await until(async () => (await toast()).includes('Stopped'), 20_000);
 check('an export says how far it has got, and can be stopped', moving && said, await toast());
-const left = readdirSync(path.join(stoppedAt, 'Made-up revision')).length;
+const left = readdirSync(path.join(stoppedAt, 'Made-up revision (not finished)')).length;
 check('what was written until then stays', left > 0 && left < NOTES, `${left} files`);
 
 const timed = async (what, begin, over) => {
