@@ -22,8 +22,8 @@ defaults:
 jobs:
   linux:
     runs-on: ubuntu-latest
-    # The app tests take about 15 minutes, with the reading of pictures among them.
-    timeout-minutes: 25
+    # The app tests took 23 minutes with recording; printing and export come on top.
+    timeout-minutes: 40
     steps:
       # Nothing is run for a push that changes only docs/ or .md files. On main, by hand, and with
       # [windows] or [keep] in the message everything runs. The commit before the push must have
