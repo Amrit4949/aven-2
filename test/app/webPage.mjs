@@ -97,7 +97,10 @@ check('its picture is in the library', /"type":"picture","attrs":\{"id":"[0-9a-f
 check('the private picture was not fetched, and is words', secret.length === 0 && note.text.includes('a picture that did not come'), `${secret} ${note?.text}`); // prettier-ignore
 check('no javascript: address was kept', !doc.includes('javascript:'));
 check('the page’s scripts did not run', (await page.evaluate(() => window.ran ?? null)) === null);
-check('no cookie was sent back and no referrer', asked.every((a) => !a.headers.cookie && !a.headers.referer));
+check(
+  'no cookie was sent back and no referrer',
+  asked.every((a) => !a.headers.cookie && !a.headers.referer),
+);
 check('the toast says a picture did not come', (await page.locator('.toast').innerText().catch(() => '')).includes('did not come')); // prettier-ignore
 
 // Opened, printed and exported, the kept page asks nothing.
@@ -150,7 +153,9 @@ await app.close();
 await new Promise((r) => {
   setTimeout(r, 500);
 });
-const chromium = [...new Set([...readFileSync(net, 'utf8').matchAll(/"url":"((?:https?|wss?):[^"]+)"/g)].map((m) => m[1]))];
+const chromium = [
+  ...new Set([...readFileSync(net, 'utf8').matchAll(/"url":"((?:https?|wss?):[^"]+)"/g)].map((m) => m[1])),
+];
 check('the window and its pages asked the web for nothing', chromium.length === 0, chromium.join(' '));
 
 // Without the test's leave, this computer is refused: the server's address does not count.
