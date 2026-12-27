@@ -173,7 +173,8 @@ const edited = all();
 
 await page.locator('.note-top [aria-label="Note options"]').focus();
 await page.keyboard.press('Enter');
-for (let i = 0; i < 8 && !(await focused()).includes('History'); i += 1) await page.keyboard.press('ArrowDown');
+// History stands two rows lower since "Print or save as PDF" and "Export as Markdown" (phase 13).
+for (let i = 0; i < 10 && !(await focused()).includes('History'); i += 1) await page.keyboard.press('ArrowDown');
 await page.keyboard.press('Enter');
 const history = page.locator('[aria-label="History"][role="dialog"]');
 check('History opens from the keyboard', await until(() => history.isVisible()));
