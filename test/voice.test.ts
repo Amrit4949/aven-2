@@ -136,6 +136,20 @@ describe('a recording', () => {
     expect((await voice.left()).map((r) => r.id)).toEqual([id]);
   });
 
+  it('that was killed while its facts were written leaves nothing behind for ever', async () => {
+    const id = await started();
+    await voice.add(id, sound(4));
+    // Killed: a half-written file beside the whole one, and one of a recording that never began.
+    writeFileSync(path.join(dir, 'Recording', `${id}.json.part`), '{"noteId":');
+    writeFileSync(path.join(dir, 'Recording', '00000000-0000-4000-8000-000000000002.json.part'), '{');
+    const next = make();
+    expect((await next.left()).map((r) => [r.id, r.noteId])).toEqual([[id, 'note-1']]);
+    await voice.end(id);
+    expect(parts()).toEqual([`${id}.json`, `${id}.webm`]);
+    await next.done(id);
+    expect(parts()).toEqual([]);
+  });
+
   it('whose sound cannot be removed yet keeps the note of where it belongs', async () => {
     const id = await started();
     await voice.add(id, sound(9));

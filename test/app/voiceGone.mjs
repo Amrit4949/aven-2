@@ -30,32 +30,42 @@ const alive = (pid) => {
   }
 };
 const rounds = [];
-for (const [n, after] of [0, 40, 90, 160, 260, 400].entries())
-  for (const how of ['killed', 'closed']) {
-    const title = `Gone ${n} ${how}`;
-    const id = await make(title);
-    await record(page);
-    await wait(1600);
-    const size = partBytes(profile);
-    const pid = await kit.app.evaluate(() => process.pid);
-    const gone = new Promise((done) => kit.app.process().once('exit', done));
-    await press(page, 'Stop');
-    await wait(after);
-    if (how === 'killed') process.kill(pid, 'SIGKILL');
-    else await kit.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].close()).catch(() => undefined);
-    await gone;
-    await until(() => !alive(pid), 10_000);
-    const already = inside(id).length;
-    await kit.app.close().catch(() => undefined);
-    await kit.again().catch(() => undefined);
-    await ready();
-    const there = await until(() => inside(id).length > 0 && parts(profile).length === 0, 15_000);
-    await wait(300);
-    const kept = inside(id);
-    const sound = kept.length ? fileOf(profile, kept[0]) : null;
-    rounds.push({ after, how, already, ok: there && kept.length === 1 && sound !== null && sound.bytes.length >= size * 0.9 }); // prettier-ignore
-  }
-process.stdout.write(`     already in the note when it went: ${rounds.map((r) => `${r.how} after ${r.after} ms ${r.already ? 'yes' : 'no'}`).join(', ')}\n`); // prettier-ignore
+/** The endings of what lies beside the library. */
+const lying = () =>
+  parts(profile)
+    .map((name) => name.replace(/^[^.]*/, ''))
+    .join(' ') || 'nothing';
+const moments = [
+  ...[0, 15, 30, 45, 60, 90, 160, 300].map((after) => [after, 'killed']),
+  ...[0, 60, 90, 300].map((after) => [after, 'closed']),
+];
+for (const [after, how] of moments) {
+  const title = `Gone ${after} ${how}`;
+  const id = await make(title);
+  await record(page);
+  await wait(1600);
+  const size = partBytes(profile);
+  const pid = await kit.app.evaluate(() => process.pid);
+  const gone = new Promise((done) => kit.app.process().once('exit', done));
+  await press(page, 'Stop');
+  await wait(after);
+  if (how === 'killed') process.kill(pid, 'SIGKILL');
+  else await kit.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].close()).catch(() => undefined);
+  await gone;
+  await until(() => !alive(pid), 10_000);
+  const already = inside(id).length;
+  const lay = lying();
+  await kit.app.close().catch(() => undefined);
+  await kit.again().catch(() => undefined);
+  await ready();
+  const there = await until(() => inside(id).length > 0 && parts(profile).length === 0, 15_000);
+  const left = lying();
+  await wait(300);
+  const kept = inside(id);
+  const sound = kept.length ? fileOf(profile, kept[0]) : null;
+  rounds.push({ after, how, already, lay, times: kept.length, left, ok: there && kept.length === 1 && sound !== null && sound.bytes.length >= size * 0.9 }); // prettier-ignore
+}
+process.stdout.write(`     already in the note when it went, and what lay beside the library: ${rounds.map((r) => `${r.how} after ${r.after} ms ${r.already ? 'yes' : 'no'} (${r.lay})`).join(', ')}\n`); // prettier-ignore
 check('killed or closed at any moment after Stop, the recording is in its note once, whole', rounds.every((r) => r.ok), JSON.stringify(rounds)); // prettier-ignore
 check('no other note was made for one', sql("SELECT count(*) AS n FROM notes WHERE title = ''")[0].n === 0);
 const notes = sql('SELECT id FROM notes').flatMap((n) => inside(n.id));

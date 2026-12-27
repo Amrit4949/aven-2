@@ -226,6 +226,10 @@ export class Voice {
   /** Recordings that are still lying here and are not being made now. */
   async left(): Promise<LeftRecording[]> {
     const names = await readdir(this.folder).catch(() => []);
+    // Facts that were being written when Aven was killed. Those written before stand whole beside them.
+    for (const name of names)
+      if (/^(.*)\.json\.part$/.exec(name)?.[1]?.match(ID))
+        await rm(path.join(this.folder, name), { force: true }).catch(() => undefined);
     const ids = new Set(names.map((n) => n.replace(/\.(webm|json)$/, '')).filter((n) => ID.test(n)));
     const out: LeftRecording[] = [];
     for (const id of ids) {
