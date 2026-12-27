@@ -106,6 +106,8 @@ Settings, Import and export ("Bring in files", "Bring in a folder"), or files dr
 - Pictures, PDFs and sound that no note names become notes with the file in them.
 - A damaged file brings in what can be read; the box names what cannot, and why.
 
+**From Windows:** after installing, Aven stands in "Open with" for these kinds, and takes files dropped onto its icon; it never becomes the program that opens any kind by itself. Such files are looked at as above; several add up.
+
 ## Bring in a web page
 
 Insert, the search box ("web"), or Settings, Import and export. An address and "Show": the page is fetched and shown as it would be kept, without its menus, scripts and hidden parts. Nothing is written before "Keep"; then its pictures are fetched and it becomes a note of kind clip, with the address, in the notebook chosen. A picture that does not come is named in words. Fetching says why when it cannot: no web address, this computer or its own network, not there, refused, over 20 s, over 10 MB, no web page, or nothing without scripts (then: choose the words in the browser and paste them).

@@ -28,34 +28,43 @@ const TOLD = 100;
 export class Importing {
   private chosen: string[] = [];
   private stopping = false;
-  private working = false;
+  private working: 'look' | 'bring' | null = null;
+  /** Looks wait for one another: what Windows gives comes a file at a time. */
+  private looking: Promise<unknown> = Promise.resolve();
   private last = 0;
 
   constructor(private readonly options: ImportingOptions) {}
 
   /** Whether a run is going on: old notes and those of the Drive copy wait then. */
   get atWork(): boolean {
-    return this.working;
+    return this.working !== null;
   }
 
   async pick(kind: 'files' | 'folder'): Promise<boolean> {
-    if (this.working) return false;
+    if (this.working === 'bring') return false;
     const chosen = await this.options.choose(kind === 'folder' ? 'folder' : 'files', Object.keys(KINDS));
     if (!chosen?.length) return false;
     this.chosen = chosen;
     return true;
   }
 
-  /** Files that were dropped onto the window, or given to Aven by Windows. */
+  /** Files that were dropped onto the window. */
   offer(paths: string[]): boolean {
-    if (this.working || !paths.length) return false;
+    if (this.working === 'bring' || !paths.length) return false;
     this.chosen = paths;
     return true;
   }
 
+  /** Files that Windows gave Aven. They join those that wait, and wait for a run that goes on. */
+  given(paths: string[]): void {
+    if (!paths.length) return;
+    this.chosen = [...new Set([...this.chosen, ...paths])];
+    if (this.working !== 'bring') this.options.tell({ about: 'opened' });
+  }
+
   /** Whether something waits to be brought in. */
   waiting(): boolean {
-    return this.chosen.length > 0 && !this.working;
+    return this.chosen.length > 0 && this.working !== 'bring';
   }
 
   private tools(phase: 'look' | 'bring'): Tools {
@@ -73,32 +82,39 @@ export class Importing {
     };
   }
 
-  private async alone<T>(work: () => Promise<T>): Promise<T> {
+  private async alone<T>(as: 'look' | 'bring', work: () => Promise<T>): Promise<T> {
     if (this.working) throw new Error('Not allowed');
-    this.working = true;
+    this.working = as;
     this.stopping = false;
     try {
       return await work();
     } finally {
-      this.working = false;
+      this.working = null;
     }
   }
 
-  /** What would come in. Null: nothing is chosen. */
+  /** What would come in. Null: nothing is chosen. A look that is going on is stopped: a newer one follows it. */
   look(): Promise<ImportLook | null> {
-    const chosen = this.chosen;
-    if (!chosen.length) return Promise.resolve(null);
-    return this.alone(async () => (await runImport(chosen, null, this.tools('look'))).look);
+    if (this.working === 'look') this.stopping = true;
+    const next = this.looking.then(() => {
+      const chosen = this.chosen;
+      if (!chosen.length || this.working) return null;
+      return this.alone('look', async () => (await runImport(chosen, null, this.tools('look'))).look);
+    });
+    this.looking = next.catch(() => undefined);
+    return next;
   }
 
   bring(ask: ImportAsk): Promise<ImportOutcome> {
     const chosen = this.chosen;
     if (!chosen.length) return Promise.resolve({ ok: false, why: 'nothing', report: null });
     const into = 'name' in ask.into ? { name: String(ask.into.name).slice(0, 200) } : { id: String(ask.into.id) };
-    return this.alone(async (): Promise<ImportOutcome> => {
+    return this.alone('bring', async (): Promise<ImportOutcome> => {
+      // What Windows gives meanwhile waits for the next run.
+      this.chosen = [];
       try {
         const { report } = await runImport(chosen, { into, again: ask.again === true }, this.tools('bring'));
-        if (!report.stopped) this.chosen = [];
+        if (report.stopped && !this.chosen.length) this.chosen = chosen;
         return { ok: true, report };
       } catch (e) {
         this.options.failed(e);
@@ -116,7 +132,8 @@ export class Importing {
   }
 
   leave(): void {
+    if (this.working === 'bring') return;
     this.stopping = true;
-    if (!this.working) this.chosen = [];
+    this.chosen = [];
   }
 }

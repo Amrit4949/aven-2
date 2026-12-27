@@ -134,8 +134,39 @@ const hasMark = (file, name) => {
   return top.every((x) => x > 230) && foot[0] > 230 && foot[1] > 190 && foot[2] < 100 && foot[3] < 100;
 };
 
+// What Windows knows of each kind of file Aven can bring in: the installer must not touch any of it.
+const KINDS = '.md .markdown .txt .text .html .htm .enex .png .jpg .jpeg .gif .webp .bmp .svg .pdf .webm .mp3 .m4a .wav .ogg .opus .aac'.split(' '); // prettier-ignore
+const reg = (...args) => {
+  const run = spawnSync('reg', ['query', ...args], { encoding: 'utf8' });
+  return run.status === 0 ? run.stdout : '(none)';
+};
+const kindKeys = () =>
+  KINDS.map((k) =>
+    [
+      k,
+      reg(`HKCU\\Software\\Classes\\${k}`, '/s'),
+      reg(`HKLM\\Software\\Classes\\${k}`, '/ve'),
+      reg(`HKCR\\${k}`, '/ve'),
+      reg(`HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\FileExts\\${k}\\UserChoice`),
+    ].join('\n'),
+  );
+const opens = 'HKCU\\Software\\Classes\\Applications\\Aven 2.exe';
+const kindsBefore = kindKeys();
+const sameKinds = (when) => {
+  const changed = kindKeys().filter((k, i) => k !== kindsBefore[i]);
+  check(`${when}: what opens each kind of file is as it was`, !changed.length, changed.join(' | '));
+};
+
 mkdirSync('look', { recursive: true });
 install();
+const written = reg(opens, '/s');
+process.stdout.write(`     what the installer wrote under ${opens}:\n${written.replace(/^/gm, '     ')}\n`);
+check(
+  'Aven stands in “Open with” for its kinds, with its own command',
+  written.includes(`"${program}" "%1"`) && KINDS.every((k) => new RegExp(`^\\s+\\${k}\\s+REG_SZ`, 'm').test(written)),
+  written,
+);
+sameKinds('installed');
 oldIsAsItWas('installed');
 check('the installer has the mark of Aven', hasMark(setup, 'installer'));
 check('the program has the mark of Aven', hasMark(program, 'program'));
@@ -188,6 +219,25 @@ await session(async (page, app) => {
 });
 check("the note is in the library file, in the owner's folder", saved());
 oldIsAsItWas('started');
+
+// As Windows opens a file with Aven: the installed program with the file on its command line.
+const handed = path.join(process.env.RUNNER_TEMP ?? process.env.TEMP, 'Handed to Aven.md');
+writeFileSync(handed, 'A made-up note about the tapir.\n');
+{
+  const { app, page, trouble } = await startApp(null, { program, args: [handed] });
+  const dialog = page.locator('.dialog.bring');
+  const offered = await dialog
+    .getByRole('button', { name: 'Bring in', exact: true })
+    .waitFor({ timeout: 60_000 })
+    .then(
+      () => dialog.innerText(),
+      () => '',
+    );
+  check('the installed app takes a file it is given', offered.includes('Handed to Aven.md'), offered);
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  check('no error in the window', trouble.length === 0, trouble.join(' | '));
+  await app.close();
+}
 await session(seen);
 check('the note is there after a new start', saved());
 
@@ -206,6 +256,8 @@ for (let i = 0; i < 120 && (existsSync(program) || existsSync(remover)); i += 1)
     setTimeout(r, 500);
   });
 check('the program is gone after removing it', !existsSync(program) && !existsSync(remover));
+check('and its entry in “Open with” with it', reg(opens) === '(none)', reg(opens, '/s'));
+sameKinds('removed');
 await new Promise((r) => {
   setTimeout(r, 2000); // so that anything it still did would be seen
 });

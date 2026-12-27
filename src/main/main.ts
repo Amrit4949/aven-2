@@ -31,6 +31,7 @@ import { driveRoots } from './drive/place';
 import { Files } from './files/files';
 import { Clipping } from './import/clip';
 import { Importing } from './import/door';
+import { givenFiles } from './import/given';
 import { JOBS, openReadingPage } from './import/page';
 import { serveInParts } from './files/serve';
 import { Keeper } from './keeper/keeper';
@@ -169,11 +170,17 @@ function serve(): void {
   });
 }
 
-if (!app.requestSingleInstanceLock()) app.quit();
+/** The files on a command line, in the folder it was given in. */
+const given = () => givenFiles(process.argv, process.cwd(), [app.getAppPath()]);
+
+// A second start hands its files to the Aven that runs, and ends.
+if (!app.requestSingleInstanceLock({ files: given() })) app.quit();
 else {
-  app.on('second-instance', () => {
+  app.on('second-instance', (_event, _argv, _cwd, data) => {
     if (win?.isMinimized()) win.restore();
     win?.focus();
+    const files = (data as { files?: unknown } | null)?.files;
+    if (Array.isArray(files)) importing?.given(files.filter((f) => typeof f === 'string'));
   });
   app.on('window-all-closed', () => app.quit());
   app.on('will-quit', () => {
@@ -293,6 +300,7 @@ else {
       },
       failed: (error) => keeper.failed(error),
     });
+    importing.given(given());
     clipping = new Clipping({
       library: () => keeper.use(),
       files,

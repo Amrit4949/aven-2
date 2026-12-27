@@ -117,6 +117,7 @@ await runPart('export');
    Markdown; and a large file, with the window and the main process timed. */
 await runPart('filesIn');
 await runPart('webPage');
+await runPart('openedWith');
 await runPart('filesBack');
 await runPart('filesBig');
 /* Uses the clipboard, drags and zooms with the pointer, and starts Aven again. */

@@ -45,6 +45,8 @@ export const useFilesIn = create<Run>((set, get) => {
       set({ phase: { ...phase, done: news.done, total: news.total, notes: news.notes } });
   };
   importing.opened = () => void get().open();
+  /** Of several looks asked for, only the last one's answer counts. */
+  let asked = 0;
   return {
     phase: { at: 'looking', done: 0, total: 0 },
     into: { id: 'inbox' },
@@ -67,12 +69,13 @@ export const useFilesIn = create<Run>((set, get) => {
       const book = place.view === 'notes' ? place.where.notebookId : undefined;
       set({ phase: { at: 'looking', done: 0, total: 0 }, into: { id: book ?? 'inbox' }, again: false });
       app().set({ dialog: 'files' });
+      const mine = (asked += 1);
       try {
         const look = await ask('import.look');
-        if (!look || app().dialog !== 'files') return;
+        if (!look || mine !== asked || app().dialog !== 'files') return;
         set({ phase: { at: 'ready', look } });
       } catch (e) {
-        set({ phase: { at: 'wrong', text: wrong(e) } });
+        if (mine === asked) set({ phase: { at: 'wrong', text: wrong(e) } });
       }
     },
     bring: async () => {
@@ -87,7 +90,10 @@ export const useFilesIn = create<Run>((set, get) => {
         set({ phase: { at: 'wrong', text: wrong(e) } });
       }
       await app().refresh();
-      if (app().dialog !== 'files') app().set({ toast: { text: 'Bringing in has ended. See it in Settings.' } });
+      const stopped = get().phase.at === 'report' && (get().phase as { report: { stopped: boolean } }).report.stopped;
+      // Files that Windows gave while this ran are looked at next.
+      if (!stopped && (await ask('import.waiting'))) return void get().open();
+      if (app().dialog !== 'files') app().set({ toast: { text: 'Bringing in has ended.' } });
     },
     stop: () => {
       const { phase } = get();

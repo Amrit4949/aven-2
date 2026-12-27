@@ -25,6 +25,8 @@ require('electron-builder')
         perMachine: false,
         deleteAppDataOnUninstall: false,
         artifactName: 'Aven-Setup-${version}.${ext}',
+        // "Open with" for the kinds Aven can bring in, without becoming the program that opens any of them.
+        include: 'build/installer.nsh',
       },
     },
   })
