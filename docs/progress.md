@@ -66,15 +66,24 @@ Steps 4 to 6. `main` was merged in first (the one clash was in this file: both t
 - "Every fixture goes out as Markdown and comes back with every word": seen. `filesBack.mjs`: the study notes and a note with every kind of thing, 13 notes, 730 words, all in their order, each in a notebook of its name.
 - "A damaged file brings in what can be read, and names what cannot": seen. `filesIn.mjs`: a cut-off `.enex`, bad base64, a picture whose MD5 matches nothing, a bad date, empty files, a file in another encoding, a file that cannot be read, a kind that cannot come in.
 - "The owner's 59 KB question set prints with answers at the end": steps 1 to 3; see the first session below. Still the owner's to look at.
+- **Proved on Windows, what the installer writes** (`installed.mjs`): under `HKCU\Software\Classes\Applications\Aven 2.exe` only its name, its command `"…\Aven 2.exe" "%1"` and the 22 kinds; what opens each kind of file is as it was, after installing and after removing; the installed app takes a file it is given; removing takes the key away.
 
 **Checks, with their real results.**
 
-- Windows and Linux runs: the results follow.
+- **Run 52113668789 (f8e4ca6, the finished code): Linux, Windows and report green,** with the installer and the installed app. Windows: 647 quick tests and 5 skipped, and every app part.
+- Here (Linux), one whole `npm run check` at 7e1c495, exit 0 (649 quick tests and 2 skipped, every app part), and the format check. What changed after it is held by the runs on GitHub.
+- **Four Windows runs were red on the way.** 52091709116, 52097157109, 52102864847 and 52107676685: in all four, this session's own test could not make a file unreadable there (rights are passed over from the job's shell, and holding it with no share did not stop a read either); it locks the file's bytes now. The first also found the slow journal (below). In the first and fourth `several.mjs`, and in the fourth `driveSpeed.mjs`, were red too (see "Open").
 - New: `filesIn.mjs`, `filesBack.mjs`, `filesBig.mjs`, `webPage.mjs`, `openedWith.mjs`, `realImport.mjs` (for the real notes); `import.test.ts`, `web.test.ts`; `installed.mjs` reads what the installer writes; `keys.mjs` presses "Bring in a web page".
-- **A gigabyte of exported notes, on Linux** (1,022 MB, 1,928 notes): looked at in 13 s, the rest brought in in 23 s after "Stop"; the window never drew nothing for more than 23 ms; the main process was never held over 50 ms; all of Aven's processes together grew by 550 MB at most (400 MB with an 80 MB file).
+- **A gigabyte of exported notes** (1,022 MB, 1,928 notes, made as the test runs). On GitHub's Windows (run 52113668789): looked at in 17 s, the rest after "Stop" brought in in 72 s; the window never drew nothing for more than 27 ms; the main process was never held over 50 ms; all of Aven's processes together grew from 339 to 821 MB. On Linux: 13 s and 23 s; there they grew by 550 MB with this file and by 400 MB with one of 80 MB.
+- **What the first Windows runs found, mended:** with SQLite's journal at its usual size a write held main up to 553 ms (run 52091709116); while files come in it may now grow, as when a Drive copy is brought back, and a file's row no longer waits for the disk either. After that 4 holds up to 93 ms (52097157109), then none in the three runs that followed.
 - Looked at in White, Paper and Dark, at 1360 and 683 px: Settings, the box of files before and after, its menu of notebooks, the web page's box, its preview and a refusal, the search box.
 
-**The owner’s real notes:** `realImport.mjs` and six others are with the owner’s session; numbers to follow.
+**The owner's real notes,** by the owner's session (Linux), numbers only; after each run the folder was the same to the byte, no scratch folder was left, and no output holds a word of a title, a file name or a head.
+
+- At the merge (2e44564): nine tests all good. `realPrint` said 2 words of one note's title did not come back from Markdown; later found to be the test's own timing (see below).
+- At f151a0c: the ten older tests all good, each the same as before line for line except times. `realImport`: 2 BAD, both from what the test expected: it asked a `.md` file for the words of the block of old pen marks, which comes from the folder's `ink/` files, and it matched titles with a space at their end.
+- At 633b392, with both mended: `realImport` all good. 9 live notes. As plain files (11 `.md` files chosen, 11 notes): 9 of 9 with every word in order, 11,423 words, none missing. Out as Markdown and back: 9 of 9, 11,430 words, none missing. No row that was there changed; 0 errors in the window, 0 addresses asked (1 picture that the copy of the folder lacks was asked for). `realPrint` (714 s), `realPictures` and `realDrive` all good.
+- After that, only how a file's row is written changed (not waited for). The real tests were not run again for it.
 
 **Not proven.** Windows' "Open with" list and a real drop onto the icon or taskbar, by hand. A web page of a real site (only made-up pages of a small server here), a site behind a proxy, a computer whose antivirus opens encrypted pages. A real exported-notes file of another program: the reader is written from the plan's description only. A folder of many thousands of files.
 
@@ -82,11 +91,12 @@ Steps 4 to 6. `main` was merged in first (the one clash was in this file: both t
 
 - "Get it" on a picture chip (from a paste or a brought-in file) still asks any web address, also one of the home network, when pressed. That is phase 06's way; the rules of step 5 hold for web pages.
 - A folder such as "images" whose pictures no note names becomes a notebook of picture notes, as the plan's table says.
+- **Two older tests can be red on GitHub's Windows:** `several.mjs` (2 of the 5 Windows runs of this session, and once in the first): a press on "Restore" ran out of time while the disk stood still; in one of them the window did not answer for 3 s either. `driveSpeed.mjs` (1 of 5): 62 ms counted as computing, see the open point above. Neither runs code that this session changed, and no check was changed.
 - Looking reads a file once and bringing in once more; a gigabyte is read twice.
 
 **On the owner's computer.** About 15 minutes. Your notes stay as they are; everything that comes in is new.
 
-1. **Install.** Open the run of the commit after this entry (signed in to GitHub). At the bottom, under "Artifacts", press "Aven-Setup". Open the zip file and start `Aven-Setup-0.1.0.exe`. If Windows warns: "More info", "Run anyway".
+1. **Install.** Open https://github.com/Amrit4949/aven-2/actions/runs/52113668789 (signed in to GitHub). At the bottom, under "Artifacts", press "Aven-Setup". It is there until 1 January 2027. Open the zip file and start `Aven-Setup-0.1.0.exe`. If Windows warns: "More info", "Run anyway".
 2. **A folder of Markdown files.** Settings, "Import and export", "Bring in a folder". Read what the box says before you press "Bring in". Did the notes come, with their pictures?
 3. **A text file:** "Bring in files". Is Hindi whole, if it has any?
 4. **A web page saved from your browser** (Ctrl+S in the browser): "Bring in files", choose the .html file. Words and pictures?
