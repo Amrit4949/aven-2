@@ -426,11 +426,14 @@ const shut = bwrite('shut.md', 'a file that cannot be read');
 // On Windows another program holds it, as happens there: the rights of a file are passed over from the shell that the
 // checks run in. Elsewhere it is a link that leads nowhere.
 let holder = null;
+let said = '';
 if (process.platform === 'win32') {
-  const hold = "$f = [System.IO.File]::Open($env:AVEN_SHUT, 'Open', 'Read', 'None'); 'held'; [Console]::In.ReadLine() | Out-Null; $f.Close()"; // prettier-ignore
-  holder = spawn('powershell', ['-NoProfile', '-Command', hold], { env: { ...process.env, AVEN_SHUT: shut } });
+  // As `driveFolder.test.ts` holds one: by no share at all.
+  const hold = `$f = [IO.File]::Open('${shut}', 'Open', 'Read', 'None'); 'held'; [Console]::In.ReadLine() | Out-Null; $f.Close()`; // prettier-ignore
+  holder = spawn('powershell', ['-NoProfile', '-Command', hold]);
+  holder.stderr.on('data', (d) => (said += d));
   await new Promise((done) => {
-    holder.stdout.on('data', (d) => String(d).includes('held') && done());
+    holder.stdout.once('data', done);
     setTimeout(done, 30_000);
   });
 } else {
@@ -443,7 +446,7 @@ try {
 } catch {
   readable = false;
 }
-check('the test has made a file that cannot be read', !readable);
+check('the test has made a file that cannot be read', !readable, said.slice(0, 400));
 const wasBroken = lookAt(broken);
 const beforeBroken = rows();
 await chooseFolder(app, broken);

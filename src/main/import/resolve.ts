@@ -63,7 +63,7 @@ async function one(r: Ref, on: Resolving): Promise<Placed> {
     return as === 'picture' ? { as, id: 'look' } : { as, id: 'look', name };
   }
   let taken: Taken | undefined;
-  const got = await on.files.take([file], as !== 'picture');
+  const got = await on.files.take([file], as !== 'picture', true);
   taken = got.files[0];
   if (!taken) {
     on.trouble(got.tooLarge.length ? 'too-large' : 'cannot-read');

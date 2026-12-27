@@ -71,6 +71,12 @@ export class Attach extends Comments {
     this.lightTx(() => this.createNote(note));
   }
 
+  /** `keepFile` for a file that comes with files being brought in: not waited for until it lies on the disk, as its
+      note is not. */
+  keepBrought(id: string, size: number, info: NewFile): FileInfo {
+    return this.lightTx(() => this.keepFile(id, size, info));
+  }
+
   /** The names and sizes of files a note shows as chips. */
   filesInfo(ids: string[]): FileFacts[] {
     const found = ids.map((id) => this.one<Row>('SELECT id, name, mime, size, seconds FROM files WHERE id = ?', id));

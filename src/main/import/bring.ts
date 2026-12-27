@@ -258,7 +258,7 @@ class Run {
     this.look.notes += this.before.has(key) && !this.ask ? 0 : 1;
     if (!this.ask) return;
     await this.copyFirst();
-    const got = await this.tools.files.take([found.path], !picture);
+    const got = await this.tools.files.take([found.path], !picture, true);
     const taken = got.files[0];
     if (!taken) return this.problem(found.name, got.tooLarge.length ? 'too-large' : 'cannot-read');
     const node: DocNode =

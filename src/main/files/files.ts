@@ -56,8 +56,9 @@ export class Files {
 
   // ---- keeping -------------------------------------------------------------------------------
 
-  private record(info: NewFile, id: string, size: number): Taken {
-    const row = this.library().keepFile(id, size, info);
+  private record(info: NewFile, id: string, size: number, brought = false): Taken {
+    const library = this.library();
+    const row = brought ? library.keepBrought(id, size, info) : library.keepFile(id, size, info);
     if (row.mime.startsWith('image/') && info.kind === 'picture') this.picture(row.id);
     return {
       id: row.id,
@@ -88,7 +89,7 @@ export class Files {
       await mkdir(path.dirname(target), { recursive: true });
       await rename(part, target);
     } else await rm(part, { force: true });
-    return this.record(info, id, size);
+    return this.record(info, id, size, true);
   }
 
   /** Where the file with these bytes lies, or is to be written. */
@@ -126,7 +127,7 @@ export class Files {
   }
 
   /** One file of the computer, copied into the library in parts. */
-  private async takeOne(from: string, asFile: boolean): Promise<Taken | 'large'> {
+  private async takeOne(from: string, asFile: boolean, brought: boolean): Promise<Taken | 'large'> {
     const facts = await stat(from);
     if (!facts.isFile()) throw new Error('Not a file');
     if (facts.size > MAX_FILE) return 'large';
@@ -159,19 +160,20 @@ export class Files {
         await mkdir(path.dirname(target), { recursive: true });
         await rename(part, target);
       }
-      return this.record(info, id, size);
+      return this.record(info, id, size, brought);
     } finally {
       // Only the part that was not moved to its place: never a file of the library.
       await rm(part, { force: true }).catch(() => undefined);
     }
   }
 
-  /** Files of the computer. A picture is kept as a picture, unless `asFile` says they are all files. */
-  async take(paths: string[], asFile = false): Promise<TakeResult> {
+  /** Files of the computer. A picture is kept as a picture, unless `asFile` says they are all files. `brought`: they
+      come with files being brought in, whose end waits for the disk. */
+  async take(paths: string[], asFile = false, brought = false): Promise<TakeResult> {
     const out: TakeResult = { files: [], tooLarge: [], failed: [] };
     for (const from of paths) {
       try {
-        const taken = await this.takeOne(from, asFile);
+        const taken = await this.takeOne(from, asFile, brought);
         if (taken === 'large') out.tooLarge.push(path.basename(from));
         else out.files.push(taken);
       } catch {
