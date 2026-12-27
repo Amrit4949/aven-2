@@ -16,6 +16,7 @@ Title bar (40 px): the mark, back, forward, room to drag, the Windows buttons. B
 
 Search (opens the box, `Ctrl+K`), New note. Home, Notes, Tasks, and Clips when there are any. Then Pinned, Notebooks by space (with a count each; the Inbox is first) and Tags, one inside the other, and Searches (the saved ones). At the foot Settings and ⋯ for the sidebar's own menu.
 
+- A notebook's menu also has "Print or save as PDF": all its notes, in the order of the list (the Inbox too).
 - A press opens the place; on a space it shows all its notes. The name of a section folds it, and that is remembered. The + makes a notebook, whose name is typed in its row.
 - Right press, the menu key, or the ⋯ that shows on hover. A notebook: new note here, rename, move to a space, move up or down, delete (its notes go to the Inbox). The Inbox: new note only. A space: new notebook here, rename, move up or down, delete (its notebooks stay). A tag: rename (also the tags inside it; two of one name become one), delete (the tags inside it stay). A saved search: rename, move up or down, delete (its notes stay).
 - A section title: move up or down, hide, and which are shown. New notebook and new space are in the menu of the Notebooks title and of the sidebar itself.
@@ -43,7 +44,7 @@ A list made by a search ("Show all in the list", or a saved search) marks the fo
 | Page | title, then the note |
 | Foot | tags, add tag, how many words ("132 of 1,240 words" while some are chosen), whether it is saved |
 
-- **⋯ Actions**: pin, duplicate, find in this note, copy a link, fold all, open all, history, outline, comments, answer tables, hide or show pen marks and clear them (only where there are any), move to trash; *export and print (13)*. **Appearance**: text size, width, paper, font, of this note.
+- **⋯ Actions**: pin, duplicate, find in this note, copy a link, fold all, open all, history, outline, comments, answer tables, hide or show pen marks and clear them (only where there are any), print or save as PDF (`Ctrl+P`), move to trash; *export (13)*. **Appearance**: text size, width, paper, font, of this note.
 - **Outline** (⋯): the headings as a list; a press goes there and opens its folds for this visit.
 - **Date** (Insert): today as words, "22 December 2026".
 - **Folding** (the arrow left of a heading, `Ctrl+.`, "Fold all headings", "Open all headings") is remembered, apart from the note: it changes neither its words nor its time.
@@ -82,6 +83,18 @@ Only with a key kept and the helper switched on; else nothing of it is shown but
 - **Then**: Insert below (one undo takes it out), Replace (only Shorten, Translate, Correct; greyed with a reason where an answer cannot carry what is there, or the words changed, or the answer is not whole), Copy, Again, Close. For a picture also "Keep as the picture's words", greyed where the owner typed them.
 - **Trouble** is said in words: no internet, the key not accepted, used up (with the time to wait), refused for its content, too long, the model gone (the list is offered), nothing for a minute.
 - **Settings, AI helper**: the switch; the key (put in, change, forget, or take the old Aven's); where the computer cannot lock a key, that is said and none is kept; the model, from Google's list; the language of answers; "Try it"; what Google's terms say about what is sent, and a button that opens them.
+
+## Print or save as PDF
+
+`Ctrl+P` (the open note, else the notebook shown), a note's ⋯, or a notebook's menu. On the left the pages as they will be, on the right the choices, remembered on this computer:
+
+- **Letters** 10 to 14 pt (11 at first).
+- **Hidden answers**: Shown, Hidden, or At the end (each question numbered "Answer 1", the answers on new pages after the last note). Tables of one cell that look like answers are printed as tables, and the dialog says how many and how to turn them.
+- **Pen marks** on or off, as "Hide pen marks"; **Ink** colours or black.
+- **List of notes in front**, for several notes. Each note starts a new page.
+- **Save as PDF** asks where; a file that is there is never written over (" (2)"), and nothing is written into the Drive copy, the old Aven's folders or Aven's own. **Print** opens the system's printer dialog.
+
+A recording and a file are named, a picture on the web that was not got is named and not fetched; comments stand after their note. While it works: how many notes are on the pages, then "Making the pages…", and "Stop".
 
 ## Trash, History, safety copies
 

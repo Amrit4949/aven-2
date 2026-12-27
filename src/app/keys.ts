@@ -5,6 +5,8 @@ import { COMMANDS } from '../editor/commands/registry';
 import { keyName } from '../shared/text/keyName';
 import { takeBack } from './state/actions';
 import { useApp } from './state/app';
+import { printShown } from './print/open';
+import { printableNow } from './print/run';
 
 export interface AppKey {
   id: string;
@@ -39,6 +41,7 @@ export const APP_KEYS: AppKey[] = [
     run: () => app().setLook({ listOpen: !app().look.listOpen }),
   },
   { id: 'full', label: 'Full screen for the note', keys: 'Ctrl+Shift+F', run: () => app().set({ full: !app().full }) },
+  { id: 'print', label: 'Print or save as PDF', keys: 'Ctrl+P', run: printShown, when: printableNow },
   { id: 'settings', label: 'Settings', keys: 'Ctrl+,', run: () => app().set({ dialog: 'settings' }) },
   { id: 'back', label: 'Back', keys: 'Alt+ArrowLeft', run: () => app().back() },
   { id: 'forward', label: 'Forward', keys: 'Alt+ArrowRight', run: () => app().forward() },

@@ -22,6 +22,7 @@ import {
 } from '../state/actions';
 import { inNotebook, useApp } from '../state/app';
 import { Menu, type MenuRow, type MenuSection } from '../ui/Menu';
+import { printNotebook } from '../print/open';
 import { movedSection, readSections, SECTIONS, type SectionId } from './sections';
 
 export type Target =
@@ -214,7 +215,8 @@ export function PlaceMenu({ target, close }: { target: Target; close: () => void
       newNote();
     },
   };
-  if (book.id === 'inbox') return <Menu label={book.name} sections={[{ rows: picked([here]) }]} />;
+  const print: MenuRow = { icon: 'print', label: 'Print or save as PDF', onPick: () => void printNotebook(book.id) };
+  if (book.id === 'inbox') return <Menu label={book.name} sections={[{ rows: picked([here, print]) }]} />;
   if (toSpace) {
     const move = (to: Parameters<typeof moveNotebook>[1]) => pick(() => void moveNotebook(book, to));
     return (
@@ -257,6 +259,7 @@ export function PlaceMenu({ target, close }: { target: Target; close: () => void
             ...picked([here, { icon: 'pen', label: 'Rename', onPick: () => set({ editing: `notebook:${book.id}` }) }]),
             { icon: 'space', label: 'Move to a space', sub: true, onPick: () => setToSpace(true) },
             ...picked(steps(beside, book.id, (by) => stepNotebook(notebooks, book, by))),
+            ...picked([print]),
           ],
         },
         {

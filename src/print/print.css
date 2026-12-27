@@ -126,7 +126,24 @@
 }
 .paper .note .drawing {
   position: relative;
+  margin: 0.35em 0 0.9em;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  line-height: 0;
   break-inside: avoid;
+}
+.paper .drawing-ink {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.paper .drawing-paper {
+  stroke: var(--border-strong);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
 }
 
 /* hidden answers, on paper only boxes of words */
@@ -176,8 +193,9 @@
 .paper .paper-comments h2 {
   font-size: calc(var(--note-size) * 1.0625);
 }
+/* room for the numbers of a long list */
 .paper .paper-front ol {
-  padding-left: 1.6em;
+  padding-left: 2.6em;
 }
 .paper .paper-front a {
   color: var(--text);
@@ -188,46 +206,46 @@
 .paper .ink-anchor {
   position: relative;
 }
-.paper .ink-anchor[data-tool]::before {
-  content: '';
+.paper .ink-anchor > svg {
   position: absolute;
   left: var(--x);
   top: var(--y);
   width: var(--w);
   height: var(--h);
-  background: var(--pen-red);
-  -webkit-mask: var(--ink) 0 0 / 100% 100% no-repeat;
-  mask: var(--ink) 0 0 / 100% 100% no-repeat;
+  overflow: visible;
+  stroke: var(--pen-red);
+  stroke-linecap: round;
+  stroke-linejoin: round;
   pointer-events: none;
 }
-.paper .ink-anchor[data-pen-color='blue']::before {
-  background: var(--pen-blue);
+.paper .ink-anchor[data-pen-color='blue'] > svg {
+  stroke: var(--pen-blue);
 }
-.paper .ink-anchor[data-pen-color='green']::before {
-  background: var(--pen-green);
+.paper .ink-anchor[data-pen-color='green'] > svg {
+  stroke: var(--pen-green);
 }
-.paper .ink-anchor[data-pen-color='yellow']::before {
-  background: var(--pen-yellow);
+.paper .ink-anchor[data-pen-color='yellow'] > svg {
+  stroke: var(--pen-yellow);
 }
-.paper .ink-anchor[data-pen-color='ink']::before {
-  background: var(--pen-ink);
+.paper .ink-anchor[data-pen-color='ink'] > svg {
+  stroke: var(--pen-ink);
 }
-.paper .ink-anchor[data-tool='highlighter']::before {
-  background: var(--hl-yellow);
+.paper .ink-anchor[data-tool='highlighter'] > svg {
+  stroke: var(--hl-yellow);
   mix-blend-mode: multiply;
 }
-.paper .ink-anchor[data-tool='highlighter'][data-pen-color='green']::before {
-  background: var(--hl-green);
+.paper .ink-anchor[data-tool='highlighter'][data-pen-color='green'] > svg {
+  stroke: var(--hl-green);
 }
-.paper .ink-anchor[data-tool='highlighter'][data-pen-color='blue']::before {
-  background: var(--hl-blue);
+.paper .ink-anchor[data-tool='highlighter'][data-pen-color='blue'] > svg {
+  stroke: var(--hl-blue);
 }
-.paper .ink-anchor[data-tool='highlighter'][data-pen-color='pink']::before {
-  background: var(--hl-pink);
+.paper .ink-anchor[data-tool='highlighter'][data-pen-color='pink'] > svg {
+  stroke: var(--hl-pink);
 }
 
 /* "pen marks not shown": as "Hide pen marks" on screen */
-.paper.no-marks .ink-anchor::before,
+.paper.no-marks .ink-anchor,
 .paper.no-marks .pic-ink {
   display: none;
 }

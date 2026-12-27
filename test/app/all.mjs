@@ -107,6 +107,10 @@ await runPart('driveBackSpeed');
 await runPart('driveKill');
 /* Times how long a slow web picture is waited for. */
 await runPart('webPictures');
+/* Prints through the dialog, with the hidden print page and the dialogs of the system stood in for; then a notebook
+   of 300 notes, with the window and the main process timed. */
+await runPart('print');
+await runPart('printMany');
 /* Uses the clipboard, drags and zooms with the pointer, and starts Aven again. */
 await runPart('figures');
 await runPart('keptFiles');

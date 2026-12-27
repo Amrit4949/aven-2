@@ -33,6 +33,8 @@ import { serveInParts } from './files/serve';
 import { Keeper } from './keeper/keeper';
 import { why } from './library/trouble';
 import { computer } from './ocr/computer';
+import { openPrintPage } from './print/page';
+import { Printing } from './print/print';
 import { Reading } from './ocr/reading';
 import { readOldKey } from './old/key';
 import { Old, oldFolder } from './old/old';
@@ -87,6 +89,7 @@ let drive: Drive;
 let back: BackDoor;
 let helper: Helper;
 let voice: Voice;
+let printing: Printing;
 let win: BrowserWindow | null = null;
 
 /** Where Google Drive is looked for. A test names a folder of its own, and without one there is none: a test must never
@@ -108,6 +111,12 @@ function keyStore(): Secrets {
 }
 /** How long the helper waits for the next piece; a test may say less. */
 const silence = () => (process.env.AVEN_PROFILE && Number(process.env.AVEN_AI_SILENCE)) || undefined;
+/** The system's dialog for a new file, with a name ready in the folder of documents. */
+async function askForSave(name: string, filter: { name: string; extensions: string[] }): Promise<string | null> {
+  const ask = { defaultPath: path.join(app.getPath('documents'), name), filters: [filter] };
+  const { canceled, filePath } = await (win ? dialog.showSaveDialog(win, ask) : dialog.showSaveDialog(ask));
+  return canceled || !filePath ? null : filePath;
+}
 async function showFolder(folder: string): Promise<void> {
   const wrong = await shell.openPath(folder);
   if (wrong) throw new Error(wrong);
@@ -146,6 +155,7 @@ else {
   });
   app.on('window-all-closed', () => app.quit());
   app.on('will-quit', () => {
+    printing?.stop();
     helper?.stop();
     drive?.stop();
     back?.stop();
@@ -181,17 +191,27 @@ else {
       disk,
       computer.idle,
     );
+    /** Folders that Aven never writes a copy or an export into, besides those it knows by what they hold. */
+    const keepOut = () => ({
+      own: [app.getPath('userData'), ...(app.isPackaged ? [path.dirname(app.getPath('exe'))] : [])],
+      data: [oldFolder()].filter((f) => f !== null),
+    });
     const copy = new DriveDoor({
       library: () => keeper.use(),
       drive,
-      keepOut: () => ({
-        own: [app.getPath('userData'), ...(app.isPackaged ? [path.dirname(app.getPath('exe'))] : [])],
-        data: [oldFolder()].filter((f) => f !== null),
-      }),
+      keepOut,
       roots: whereDriveIs,
       ask: askForFolder,
       show: showFolder,
       computer: hostname(),
+      disk,
+    });
+    printing = new Printing({
+      library: () => keeper.use(),
+      open: () => openPrintPage(win),
+      tell,
+      ask: (name) => askForSave(name, { name: 'PDF', extensions: ['pdf'] }),
+      keepOut,
       disk,
     });
     back = new BackDoor({
@@ -317,6 +337,10 @@ else {
         },
         'voice.done': (id) => voice.done(id),
         'voice.left': () => voice.left(),
+        'print.preview': (noteIds, options) => printing.preview(noteIds, options),
+        'print.pdf': (noteIds, options) => printing.pdf(noteIds, options),
+        'print.paper': (noteIds, options) => printing.paper(noteIds, options),
+        'print.stop': () => printing.stop(),
       },
       (paths) => files.take(paths),
       {

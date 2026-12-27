@@ -41,6 +41,9 @@ The window shows and edits. It has no Node, no network and no file access; a str
 | `src/main/voice/` | `voice.ts` a recording while it is made: its part files in `Recording/`, keeping it, what was left over; `allow.ts` who may use the microphone |
 | `src/main/files/` | `files.ts` keeping, opening and saving files, the clipboard, getting a web picture; `serve.ts` a recording given in the parts the player asks for, `web.ts` the fetch itself, `sniff.ts` a picture by its first bytes, `names.ts` safe names. Large files are read and written in parts, first into `Library/files/parts`, which is cleared at each start |
 | `src/main/old/` | The old Aven's notes. `old.ts` answers the door; `held.ts` whether the old Aven is open, `profile.ts` (the old folder), `drive.ts`, `bundle.ts` read, all into the shape of `types.ts`; `key.ts` the old Aven's key, read out of the bytes of its `Local Storage` (`leveldb.ts`) without any copy, `turn.ts` one note, `files.ts` what stands beside it, `bring.ts` the run, `numbers.ts` its report; `ink.ts` places old pen marks, `oldPage.ts` opens the hidden page for it |
+| `src/print/` | The hidden page notes are printed from (`aven://print/`, built into `dist/print`): `render.ts` draws notes with the schema's own drawing, read-only, also for the preview in the dialog; `print.css` paper, `page.css` the A4 sheets. See "Printing" |
+| `src/main/print/` | `print.ts` the door: preview, PDF and paper, progress and stop; `page.ts` the hidden window |
+| `src/main/export/` | `newFile.ts` a new file beside those there, never over one, and where nothing is written |
 | `src/old-page/` | That hidden page (`aven://old-page/`, built into `dist/old-page`): `sheet.css` the old app's three layouts, `sheet.ts` a note laid out in them, `main.ts` finds the words under the strokes and draws the page |
 | `src/editor/schema/` | `noteSchema()`: every mark and block a note can hold |
 | `src/editor/commands/` | `registry.ts` all writing commands, `kinds.ts` what they are made of, `penMarks.ts` hiding and clearing pen marks, `table.ts`, `wrap.ts`, `answers.ts` show or hide all answers, answer tables into hidden answers |
@@ -196,6 +199,12 @@ Without a key, or switched off, the window shows nothing of it (`useReady`). The
 A press in the box (`src/app/note/HelperBox.tsx`) makes the words and the line that names them in one place (`helperSent.ts`), from the note as it stands. The window hands them to `ai.ask`; main adds the job's instruction and speaks to Google (`gemini.ts`) with `net.fetch`: only to `generativelanguage.googleapis.com`, the key in `x-goog-api-key`, no redirect followed, 60 s without a piece and it stops. Pieces go back as `News { about: 'ai', id, text }`. The words asked about are a range kept by the plugin `askedRange.ts`, moved with the note as it is typed in. Nothing of a note is sent before the person said that they read what Google may do with it (`ai.read` holds which wording, `WORDING` in `src/shared/ai.ts`; main checks it). Only "Insert below" and "Replace" change the note, each one step of undo (`helperPut.ts`).
 
 Under `AVEN_PROFILE` Aven never speaks with Google: only with a server on this computer named by `AVEN_AI_URL` (`test/fixtures/aiServer.mjs`), and without one with nobody. `AVEN_TEST_LOCK` stands a test lock in for the computer's on Linux only, `AVEN_AI_SILENCE` shortens the minute; both count only with `AVEN_PROFILE`.
+
+## Printing
+
+The window names the notes (`print.preview`, `print.pdf`, `print.paper`); main reads them one by one from the library, which it never writes to, and hands each to the hidden page, which draws it through `noteSchema()`'s `DOMSerializer` with its own drawing for pictures, drawings, links, recordings, answers and pen strokes. No editor, no HTML from a note, no network. Choices for answers are made on the drawn page, not in the note. `printToPDF` makes the PDF; the hidden window is closed after each job. The preview is the same drawing inside the app, in CSS columns that stand for pages, so it breaks where paper breaks.
+
+Rules of `print.css` that keep words safe: nothing with words in it is positioned (else the PDF gives them in another order), nothing hides what reaches out of it, long code wraps, a picture or drawing higher than a page is made smaller. The page's margins at the sides are 10 mm with 8 mm of padding on the paper, so that a pen's tick beside a line is not cut off. The tests read the PDF with MuPDF (`test/app/pdfKit.mjs`): a package for tests only.
 
 ## Speed that must stay
 

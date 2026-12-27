@@ -1,6 +1,7 @@
 /* What belongs to this computer and not to the library: theme, sizes, which panes are open. */
 
 import type { Theme } from '../../shared/api';
+import { PRINT_START, type PrintOptions } from '../../shared/print';
 
 export interface Look {
   theme: Theme;
@@ -16,6 +17,8 @@ export interface Look {
   opened: { id: string; at: number }[];
   /** The searches made last in the search box, the last first. */
   searched: string[];
+  /** The choices made last in the print dialog. */
+  print: PrintOptions;
 }
 const OPENED = 30;
 export const opened = (was: Look['opened'], id: string, at: number): Look['opened'] =>
@@ -31,6 +34,7 @@ const START: Look = {
   recentBooks: [],
   opened: [],
   searched: [],
+  print: PRINT_START,
 };
 
 export function readLook(): Look {

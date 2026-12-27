@@ -9,6 +9,7 @@ import type { BackAsk, BackFrom, BackLook, BroughtBack } from './back';
 import type { ChooseHow, Chosen, CopyState } from './drive';
 import type { Taken, TakeResult, WebPicture } from './files';
 import type { PictureWords } from './ocr/words';
+import type { PrintDone, PrintOptions, PrintPreview } from './print';
 import type { AddResult, BeginResult, KeepResult, LeftRecording } from './voice';
 import type { BroughtIn, InkDone, LeaveOut, OldFrom, OldLook } from './old';
 
@@ -193,6 +194,13 @@ export interface AppApi {
   'voice.done': (id: string) => Promise<void>;
   /** Recordings that were not finished. */
   'voice.left': () => Promise<LeftRecording[]>;
+  /** The first of these notes as they would be printed. Nothing is written. */
+  'print.preview': (noteIds: string[], options: PrintOptions) => Promise<PrintPreview>;
+  /** Asks where, and writes a PDF of these notes there, never over a file. */
+  'print.pdf': (noteIds: string[], options: PrintOptions) => Promise<PrintDone>;
+  /** The system's dialog for a printer. */
+  'print.paper': (noteIds: string[], options: PrintOptions) => Promise<PrintDone>;
+  'print.stop': () => void;
 }
 export const APP_CALLS = [
   'library.state',
@@ -246,6 +254,10 @@ export const APP_CALLS = [
   'voice.keep',
   'voice.done',
   'voice.left',
+  'print.preview',
+  'print.pdf',
+  'print.paper',
+  'print.stop',
 ] as const satisfies readonly (keyof AppApi)[];
 export type AppCall = keyof AppApi;
 
@@ -262,6 +274,8 @@ export type News =
   | { about: 'back'; done: number; total: number }
   /** The next piece of the helper's answer to the question `id`. */
   | { about: 'ai'; id: string; text: string }
+  /** How many notes are on the pages so far. Then they are made into pages, which tells nothing. */
+  | { about: 'print'; done: number; total: number }
   /** The computer is going to sleep. */
   | { about: 'voice'; what: 'suspend' };
 

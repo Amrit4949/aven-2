@@ -1,10 +1,11 @@
-/* The sheets of the hidden print page: A4 with 18 mm round it, the number at the foot. A margin box of a page
-   takes no variables for its sizes, so they stand here as they are; `--sheet-width` in tokens.css is what is left
-   between the margins. */
+/* The sheets of the hidden print page: A4 with 18 mm round the words, the number at the foot. A page is cut at its
+   margin, so at the sides 8 of the 18 mm are room of the paper itself: a pen's tick beside a line is not cut off.
+   A margin box of a page takes no variables for its sizes, so they stand here as they are; `--sheet-width` in
+   tokens.css is the width of the words. */
 
 @page {
   size: A4;
-  margin: 18mm;
+  margin: 18mm 10mm;
   @bottom-center {
     content: counter(page);
     font:
@@ -18,6 +19,10 @@ body {
   margin: 0;
   padding: 0;
   background: var(--panel);
+}
+.paper {
+  box-sizing: content-box;
+  padding: 0 8mm;
 }
 .paper .paper-front + .paper-note,
 .paper .paper-note + .paper-note,

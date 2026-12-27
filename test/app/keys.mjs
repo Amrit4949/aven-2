@@ -327,6 +327,16 @@ const anywhere = {
     await wait();
     return ok && (await seen('.sidebar'));
   },
+  'Print or save as PDF': async (keys) => {
+    await page.locator('.list-row').first().click();
+    await wait(400);
+    await press(keys);
+    await wait(400);
+    const ok = await seen('.print-dialog');
+    await page.keyboard.press('Escape');
+    await wait();
+    return ok && !(await seen('.print-dialog'));
+  },
   Settings: async (keys) => {
     await press(keys);
     await wait();

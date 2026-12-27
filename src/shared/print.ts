@@ -1,7 +1,9 @@
 /* What the window, the main process and the print page tell each other. A note goes onto paper as it stands in the
    library: nothing here is ever written back. */
 
+import type { Why } from './api';
 import type { NoteDoc } from './doc/types';
+import type { Refused } from './drive';
 
 /** Hidden answers on paper: in their place, left out, or all of them after the last note. */
 export type AnswersHow = 'shown' | 'hidden' | 'end';
@@ -79,6 +81,14 @@ export type PrintDone =
   | { how: 'printed' }
   | { how: 'cancelled' }
   | { how: 'stopped' }
-  /** `why` as for the Drive copy: this folder is not one to write into. */
-  | { how: 'refused'; why: 'old' | 'inside' | 'own' | 'data' }
-  | { how: 'wrong'; why: 'full' | 'damaged' | 'locked' | 'missing' | 'other' };
+  /** Nothing is written into this folder. */
+  | { how: 'refused'; why: Refused }
+  | { how: 'wrong'; why: Why };
+
+/** Why nothing was written into a folder that was chosen, and what to do. */
+export const NO_FOLDER: Record<Refused, string> = {
+  old: 'Nothing was written: that folder is the old Aven’s. Choose another folder.',
+  inside: 'Nothing was written: that folder holds a copy of your notes. Choose another folder.',
+  own: 'Nothing was written: that is Aven’s own folder. Choose another folder.',
+  data: 'Nothing was written: that folder holds the library of the old Aven. Choose another folder.',
+};

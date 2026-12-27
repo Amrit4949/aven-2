@@ -8,9 +8,10 @@ import { noteSchema } from '../editor/schema';
 import { percentsOf } from '../editor/plugins/fitTable';
 import { inkColour } from '../editor/plugins/drawingView';
 import { siteOf } from '../editor/plugins/pictureView';
+import { answerTables } from '../editor/commands/answers';
 import type { DocNode } from '../shared/doc/types';
 import { heightOf, paperPath, PAPERS, STEP, strokesOf, UNIT, WIDE } from '../shared/ink/box';
-import { maskOf, pathElements, type Stroke } from '../shared/ink/draw';
+import { pathElements, pathsOf, type Stroke } from '../shared/ink/draw';
 import { TALLEST_MM, type PrintHead, type PrintNote, type PrintOptions } from '../shared/print';
 
 export interface PaperHelp {
@@ -114,8 +115,8 @@ const named = (kind: string) => (node: PMNode) => {
   return dom;
 };
 
-/** The strokes the pen tied to a word. They hang on a mark without words of their own, so that the words stay where
-    they are in the order of the page. */
+/** The strokes the pen tied to a word, as lines of their own: a mask, as on screen, is left out on paper. They hang
+    on an anchor without words, so that the words stay where they are in the order of the page. */
 function ink(mark: PMMark): { dom: HTMLElement; contentDOM: HTMLElement } {
   const dom = el('span');
   const anchor = el('span', 'ink-anchor');
@@ -123,11 +124,20 @@ function ink(mark: PMMark): { dom: HTMLElement; contentDOM: HTMLElement } {
   dom.append(anchor, words);
   const strokes = (mark.attrs.strokes ?? []) as Stroke[];
   if (strokes.length) {
-    const { url, box } = maskOf(strokes);
+    const { paths, box } = pathsOf(strokes);
+    const svg = document.createElementNS(SVG, 'svg');
+    svg.setAttribute('viewBox', `${box.x} ${box.y} ${box.w} ${box.h}`);
+    svg.setAttribute('preserveAspectRatio', 'none');
+    svg.setAttribute('fill', 'none');
+    for (const k of ['x', 'y', 'w', 'h'] as const) svg.style.setProperty(`--${k}`, `${box[k].toFixed(3)}em`);
+    for (const { d, width } of paths) {
+      const path = svg.appendChild(document.createElementNS(SVG, 'path'));
+      path.setAttribute('d', d);
+      path.setAttribute('stroke-width', String(width));
+    }
     anchor.dataset.tool = strokes[0]!.tool;
-    anchor.dataset.penColor = String(mark.attrs.color);
-    anchor.style.setProperty('--ink', url);
-    for (const k of ['x', 'y', 'w', 'h'] as const) anchor.style.setProperty(`--${k}`, `${box[k].toFixed(3)}em`);
+    anchor.dataset.penColor = /^[a-z]+$/.test(String(mark.attrs.color)) ? String(mark.attrs.color) : 'red';
+    anchor.append(svg);
   }
   return { dom, contentDOM: words };
 }
@@ -172,6 +182,17 @@ function serializer(note: PrintNote, help: PaperHelp): DOMSerializer {
       },
     },
   );
+}
+
+/** How many tables of one cell stand in these notes that look like answers: they are printed as tables. */
+export function answerTablesIn(notes: PrintNote[]): number {
+  return notes.reduce((n, note) => {
+    try {
+      return n + answerTables(PMNode.fromJSON(theSchema(), note.doc)).length;
+    } catch {
+      return n;
+    }
+  }, 0);
 }
 
 /** All words of a note that this Aven cannot draw, one line for each block. */

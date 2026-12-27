@@ -8,6 +8,7 @@ import { useKeptEditor } from './note/held';
 import { History } from './note/History';
 import { NoteView } from './note/NoteView';
 import { BringIn } from './old/BringIn';
+import { PrintDialog } from './print/PrintDialog';
 import { SearchDialog } from './search/SearchDialog';
 import { Copies } from './settings/Copies';
 import { Settings } from './settings/Settings';
@@ -77,6 +78,7 @@ export function App() {
       {dialog === 'customize' && <Customize />}
       {dialog === 'bring' && <BringIn />}
       {dialog === 'back' && <BringBack />}
+      {dialog === 'print' && <PrintDialog />}
       <Toast />
       <Tips />
     </div>

@@ -13,6 +13,7 @@ import './styles/safety.css';
 import './styles/voice.css';
 import './styles/bring.css';
 import './styles/helper.css';
+import './styles/print-dialog.css';
 import { mendedLines } from '../shared/trouble';
 import { App } from './App';
 import { offerBack } from './back/run';

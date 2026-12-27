@@ -19,6 +19,7 @@ import { useWindowSize } from '../ui/useWindowSize';
 import { copyLink } from './copyLink';
 import { chosenRange, openHelper } from './helperOpen';
 import { useReady } from '../state/helper';
+import { printNote } from '../print/open';
 import { answerTables } from '../../editor/commands/answers';
 import { COMMANDS } from '../../editor/commands/registry';
 
@@ -170,6 +171,15 @@ function NoteMenu({ editor, note, change, reload, write, find, close }: Props & 
       ]
     : [];
   const tables = answerTables(editor.state.doc).length;
+  const printRow: MenuRow = {
+    icon: 'print',
+    label: 'Print or save as PDF',
+    keys: 'Ctrl+P',
+    onPick: () => {
+      close();
+      void write().then(() => printNote(note.id));
+    },
+  };
   const answerRows: MenuRow[] =
     tables && !trashed
       ? [
@@ -220,7 +230,7 @@ function NoteMenu({ editor, note, change, reload, write, find, close }: Props & 
             trashed
               ? [
                   { rows: [{ icon: 'back', label: 'Restore', onPick: act(() => restoreNotes([note.id])) }] },
-                  { rows: [finding, outline, comments, ...penRows, ...folding] },
+                  { rows: [finding, outline, comments, ...penRows, ...folding, printRow] },
                 ]
               : [
                   {
@@ -255,6 +265,7 @@ function NoteMenu({ editor, note, change, reload, write, find, close }: Props & 
                       ...answerRows,
                       ...penRows,
                       ...folding,
+                      printRow,
                       {
                         icon: 'history',
                         label: 'History',
