@@ -90,6 +90,9 @@ const saved = () => {
 /** Starts the installed app on the owner's folder, runs `does`, and closes its window the way a person does. */
 const session = async (does) => {
   const { app, page, trouble } = await startApp(null, { program });
+  // The way in for tests is there only with AVEN_PROFILE, which the installed app is started without.
+  const hook = await app.evaluate(() => typeof globalThis.avenAgent);
+  check('the installed app has no hook for tests', hook === 'undefined', hook);
   await does(page, app);
   check('no error in the window', trouble.length === 0, trouble.join(' | '));
   const closed = app.waitForEvent('close');

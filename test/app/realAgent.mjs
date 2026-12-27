@@ -253,10 +253,6 @@ try {
   await old.waitFor({ state: 'detached' });
   if (await page.locator('.scrim').count()) await page.keyboard.press('Escape');
   await soon(async () => (await page.evaluate(() => window.aven.ask('ink.waiting', []))) === 0, 300_000);
-  await soon(
-    async () => sql("SELECT count(*) AS n FROM files WHERE kind = 'picture' AND mime <> 'image/svg+xml' AND readAt IS NULL AND tries < 3")[0].n === 0, // prettier-ignore
-    300_000,
-  );
   await page.evaluate(() => window.aven.ask('agent.turn', ['here', true]));
   await wait(1500);
 

@@ -84,6 +84,16 @@ Only with a key kept and the helper switched on; else nothing of it is shown but
 - **Trouble** is said in words: no internet, the key not accepted, used up (with the time to wait), refused for its content, too long, the model gone (the list is offered), nothing for a minute.
 - **Settings, AI helper**: the switch; the key (put in, change, forget, or take the old Aven's); where the computer cannot lock a key, that is said and none is kept; the model, from Google's list; the language of answers; "Try it"; what Google's terms say about what is sent, and a button that opens them.
 
+## AI apps
+
+Claude, Gemini and other AI apps may find, read, make, change and delete notes once switched on (Settings, AI apps). Both switches are off at first, and off, every action answers "AI apps are off in Aven's Settings". What an app reads goes to its company, said in plain words.
+
+- **A change of the open note** waits until nothing was typed in it for two seconds (after 20 s it is refused), comes as one step that `Ctrl+Z` takes back, and leaves the caret where it was. An app that read the note before the owner typed has to read it again.
+- **Every change** goes into History first, as "Before Claude changed it" (the name the app gives).
+- **What AI apps did**: each change with the app, what, the note (a press opens it), when, and "Undo". "Undo" takes back exactly what that change did; what was written since stays, and it says so.
+- **A brake**: an app that puts more than 20 notes into the trash, or changes more than 100, within an hour is stopped until "Let it go on".
+- **Comments** by an app begin with its name.
+
 ## Print or save as PDF
 
 `Ctrl+P` (the open note, else the notebook shown), a note's ⋯, or a notebook's menu. On the left the pages as they will be, on the right the choices, remembered on this computer:
@@ -167,6 +177,7 @@ In a note, with words chosen: ⋯ in the bar over them, Make a task.
 | Library and trash | trash, safety copies, where the library is | 1 |
 | Drive copy | on or off, folder, how it stands, write everything again, bring back, what is not copied | 10 |
 | AI helper | on or off, key, model, language, try it, what Google may do with what is sent | 11 |
+| AI apps | the two doors, each off at first (the online one greyed until it is built); the apps that have come; what AI apps did | 13b |
 | Import and export | in: files, a folder, a web page. Out: everything, all notes as Markdown or PDF. The old Aven: from this computer, or without it from its Drive copy or export file; last report; place old pen marks again | 2, 3, 13 |
 | Shortcuts | every key, made from the lists | starter |
 | About | version, licences | 14 |
