@@ -170,7 +170,8 @@ export function organiseActions(deps: Deps): Action[] {
       rev,
       after: { ...id, description: 'A block id; without it, at the end.' },
       url: { type: 'string', maxLength: 2000 },
-      data: { type: 'string', maxLength: Math.ceil((PICTURE_MOST * 4) / 3) + 4, pattern: '^[A-Za-z0-9+/]*={0,2}$' },
+      // Held against base64 once it is read: a pattern over 27 million signs takes longer than a tenth of a second.
+      data: { type: 'string', maxLength: Math.ceil((PICTURE_MOST * 4) / 3) + 4 },
       file: { type: 'string', maxLength: 1000 },
       caption: { type: 'string', maxLength: 500 },
     },

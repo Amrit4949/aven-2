@@ -94,12 +94,13 @@ describe('reading', () => {
       ['recent_notes', { limit: 5 }],
       ['due_tasks', {}],
       ['note_history', { note }],
+      // There is no window here: it says so.
       ['show_note', { note }],
     ];
     const before = bytes(lib);
     const held = rows(kit.lib);
     for (const [name, input] of reads) {
-      await kit.call(name, input);
+      await (name === 'show_note' ? refused(kit.call(name, input)) : kit.call(name, input));
       expect(bytes(lib), name).toEqual(before);
     }
     expect(rows(kit.lib)).toEqual(held);
@@ -324,6 +325,8 @@ describe('changing, and taking back', () => {
     expect((kit.lib.db.prepare('SELECT count(*) AS n FROM files').get() as { n: number }).n).toBeGreaterThanOrEqual(5);
     expect(await refused(kit.call('add_picture', { note: note(), rev: rev(), data: Buffer.from('<html>').toString('base64') }))).toMatch(/no picture/); // prettier-ignore
     expect(await refused(kit.call('add_picture', { note: note(), rev: rev() }))).toMatch(/exactly one/);
+    const spoiled = `${Buffer.from(pngOf(5, 5)).toString('base64').slice(0, 40)} \n!!`;
+    expect(await refused(kit.call('add_picture', { note: note(), rev: rev(), data: spoiled }))).toMatch(/base64/);
   });
 
   it('takes a picture only from the owner’s folders, by no path that leads elsewhere', async () => {

@@ -51,8 +51,12 @@ export async function pictureBytes(
     return { bytes: got.bytes, name: lastName(got.url), from: got.url };
   }
   if (input.data !== undefined) {
-    const bytes = Buffer.from(String(input.data), 'base64');
-    if (!bytes.length) throw new Refusal('"data" holds no picture.');
+    const data = String(input.data);
+    const bytes = Buffer.from(data, 'base64');
+    // What is not base64 is passed over in silence by the reading: then there are too few bytes.
+    const pad = data.endsWith('==') ? 2 : data.endsWith('=') ? 1 : 0;
+    if (!bytes.length || bytes.length !== Math.floor(((data.length - pad) * 3) / 4))
+      throw new Refusal('"data" must be the picture in base64, without line breaks.');
     if (bytes.length > PICTURE_MOST) throw new Refusal('That picture is larger than 20 MB.');
     return { bytes, name: 'picture' };
   }

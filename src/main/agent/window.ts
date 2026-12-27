@@ -115,7 +115,8 @@ export class WindowDoor {
   }
 
   show(noteId: string): Promise<void> {
-    if (!this.options.ready()) return Promise.resolve();
+    if (!this.options.ready())
+      return Promise.reject(new Refusal('Aven’s window is not open yet; try again in a moment.'));
     const token = randomUUID();
     return new Promise((done, failed) => {
       const timer = setTimeout(() => {

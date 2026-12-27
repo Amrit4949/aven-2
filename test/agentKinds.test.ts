@@ -7,12 +7,14 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { Agent } from '../src/main/agent/agent';
 import { Apps } from '../src/main/agent/apps';
 import { blockKey } from '../src/main/agent/content';
 import { testHook } from '../src/main/agent/hook';
 import { Library } from '../src/main/library/library';
 import { mend } from '../src/main/library/recover';
 import { migrate, MIGRATIONS } from '../src/main/library/schema';
+import { AGENT_OFF } from '../src/shared/agent';
 import type { DocMark, DocNode } from '../src/shared/doc/types';
 import { fill } from './fixtures/study';
 import { makeKit, p, rows, t, type Kit } from './fixtures/agentKit';
@@ -273,6 +275,28 @@ describe('around the list', () => {
     const before = rows(kit.lib);
     kit.agent.disconnect(app().id);
     expect(kit.agent.state().apps.map((a) => a.name)).not.toContain('Gemini');
+    expect(rows(kit.lib)).toEqual(before);
+  });
+
+  it('a change still waiting is not made once AI apps are switched off', async () => {
+    const before = rows(kit.lib);
+    let make: (() => unknown) | null = null;
+    const waiting = new Agent({
+      library: () => kit.lib,
+      apps: kit.apps,
+      // A window that holds the change until it is asked for.
+      window: { change: (_note: string, plan: () => unknown) => new Promise((_done, fail) => (make = () => { try { plan(); } catch (e) { fail(e); } })), show: async () => undefined, closed: () => undefined } as never, // prettier-ignore
+      wrote: () => undefined,
+      failed: (e) => kit.failures.push(e),
+      keepPicture: async () => '',
+      fetchPicture: async (url) => ({ bytes: new Uint8Array(), url }),
+      folders: () => [],
+      shrink: async () => null,
+    });
+    const call = waiting.call('here', 'Claude', 'pin_note', { note: kit.ids.money });
+    waiting.turn('here', false);
+    make!();
+    await expect(call).rejects.toThrow(AGENT_OFF);
     expect(rows(kit.lib)).toEqual(before);
   });
 

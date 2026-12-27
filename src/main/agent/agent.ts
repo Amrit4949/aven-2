@@ -62,12 +62,20 @@ export class Agent {
   private async change(app: string, noteId: string, plan: () => Plan, trash = false): Promise<Record<string, unknown>> {
     this.brake(app, noteId, trash);
     const result = await this.options.window.change(noteId, () => {
-      // Again where it is made: calls that wait side by side must not all get past it.
+      // Again where it is made, after the wait: calls that wait side by side must not all get past the brake, and the
+      // owner may have switched AI apps off meanwhile, or taken this app's writing away.
+      this.stillMay(app);
       this.brake(app, noteId, trash);
       return plan();
     });
     this.options.wrote(noteId);
     return result;
+  }
+
+  private stillMay(app: string): void {
+    const records = this.options.apps.named(app);
+    if (!records.some((r) => this.options.apps.on(r.door))) throw new Refusal(AGENT_OFF);
+    if (records.some((r) => r.readOnly)) throw new Refusal('The owner lets this app only read.');
   }
 
   /** Stops an app that would put more than 20 notes into the trash, or change more than 100, within an hour. */
