@@ -16,6 +16,8 @@ const isNumber = (line, height) => /^\d+$/.test(line.text.trim()) && line.y0 > h
 export function readPdf(bytes) {
   const doc = mupdf.Document.openDocument(bytes, 'application/pdf');
   const pages = [];
+  /** The names of the letter shapes that Hindi signs are drawn with. */
+  const hindi = new Set();
   for (let i = 0; i < doc.countPages(); i += 1) {
     const page = doc.loadPage(i);
     const [x0, y0, x1, y1] = page.getBounds();
@@ -25,8 +27,9 @@ export function readPdf(bytes) {
       beginLine() {
         line = { text: '', x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
       },
-      onChar(c, _origin, _font, _size, q) {
+      onChar(c, _origin, font, _size, q) {
         line.text += c;
+        if (/\p{Script=Devanagari}/u.test(c)) hindi.add(font.getName());
         if (!c.trim()) return;
         line.x0 = Math.min(line.x0, q[0], q[4]);
         line.x1 = Math.max(line.x1, q[2], q[6]);
@@ -42,7 +45,7 @@ export function readPdf(bytes) {
   const meta = Object.fromEntries(
     ['Title', 'Author', 'Subject', 'Keywords', 'Creator', 'Producer'].map((k) => [k, doc.getMetaData(`info:${k}`) ?? '']), // prettier-ignore
   );
-  return { pages, meta };
+  return { pages, meta, hindi: [...hindi] };
 }
 
 /** Letters, signs and figures only, with a sign given twice taken once. */

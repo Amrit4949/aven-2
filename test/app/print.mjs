@@ -113,6 +113,8 @@ const want = [...headWords, ...printed(doc, 'shown', names)];
 check('answers shown: every word is there, in order', missing(all.pdf, want) === null, `first missing: ${missing(all.pdf, want)}`); // prettier-ignore
 check('the comment stands after the note', missing(all.pdf, [...want.slice(-3), ...comment]) === null);
 check('no line reaches into a margin', cut(all.pdf) === 0, `${cut(all.pdf)} lines`);
+// Not with a letter shape of this computer, whatever it has.
+check('Hindi is drawn with the app’s own Noto Sans Devanagari', all.pdf.hindi.length > 0 && all.pdf.hindi.every((f) => f.includes('NotoSansDevanagari')), all.pdf.hindi.join(' ')); // prettier-ignore
 check('the drawn pages are clean outside the margins', all.pdf.pages.every((_, i) => dots(all.bytes, i).outside === 0), all.pdf.pages.map((_, i) => dots(all.bytes, i).outside).join()); // prettier-ignore
 const heads = all.pdf.pages.filter((pg) => pg.lines.some((l) => l.text.includes('Clauseheading'))).length;
 const rowsAt = all.pdf.pages.filter((pg) => pg.lines.some((l) => /Row \d/.test(l.text))).length;
