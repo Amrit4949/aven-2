@@ -85,5 +85,6 @@ export function applyChange(state: EditorState, base: NoteDoc, next: NoteDoc): T
       for (let k = put.length - 1; k >= 0; k -= 1) refine(tr, startOf(from + k), cur.child(from + k), put[k]!);
     } else tr.replaceWith(startOf(from), startOf(to), put);
   }
-  return tr.setMeta(AGENT, true);
+  // What an app writes, or "Undo" puts back, stays as it is: a bare address is not made a link.
+  return tr.setMeta(AGENT, true).setMeta('preventAutolink', true);
 }

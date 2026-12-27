@@ -237,6 +237,21 @@ check('Undo takes it back', undone.ok && (await page.locator('.note mark').count
 const after = one('SELECT doc, title FROM notes WHERE id = ?', note);
 check('the note is as it was, to the byte', after.doc === before.doc && after.title === before.title);
 
+// A bare address stays words: nothing is made a link by an app's change, so "Undo" comes back to the byte.
+const plain = await kit.make('Address', [para('x', 'see https://example.org/page '), para('y', 'other words')]);
+await kit.open('Address');
+const bytes = () => one('SELECT doc FROM notes WHERE id = ?', plain).doc;
+const was = bytes();
+answer = await call('edit_note', { note: plain, rev: one('SELECT rev FROM notes WHERE id = ?', plain).rev, edits: [{ do: 'remove', block: 'x' }] }); // prettier-ignore
+check(
+  'a block with an address taken out of the open note',
+  answer.ok && !(await text()).includes('example.org'),
+  answer.said,
+);
+const took_ = await page.evaluate((id) => window.aven.ask('agent.undo', [id]), answer.result.change);
+check('comes back by "Undo" as words, to the byte', took_.ok && (await page.locator('.note a').count()) === 0 && bytes() === was, `${JSON.stringify(took_)} ${await page.locator('.note a').count()}`); // prettier-ignore
+await kit.open('Money Bills');
+
 // ---- pictures --------------------------------------------------------------------------------------------
 const own = scratch();
 mkdirSync(path.join(own, 'Pictures'));
