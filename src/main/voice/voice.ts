@@ -138,7 +138,8 @@ export class Voice {
       // Below: the sound is kept all the same, in a note of its own.
     }
     const at = (await stat(this.sound(id))).mtimeMs;
-    return { noteId: randomUUID(), notebookId: INBOX, name: 'Recording', startedAt: at };
+    // Always the same note, however often this is asked: a second one would hold the recording twice.
+    return { noteId: id, notebookId: INBOX, name: 'Recording', startedAt: at };
   }
 
   /** The recording goes into the library like a picture. The part files stay until it stands in its note. */
@@ -195,9 +196,13 @@ export class Voice {
     }
   }
 
+  /** Windows may hold a file for a moment after it was closed, so it is tried again. A sound that will not go keeps
+      the note of where it belongs: without that it would come back in a note of its own. */
   private async remove(id: string): Promise<void> {
-    await rm(this.sound(id), { force: true }).catch(() => undefined);
-    await rm(this.note(id), { force: true }).catch(() => undefined);
+    const gone = (file: string) => rm(file, { force: true, recursive: true, maxRetries: 5, retryDelay: 100 });
+    await gone(this.sound(id))
+      .then(() => gone(this.note(id)))
+      .catch(() => undefined);
   }
 
   /** The recording stands in its note, or the person threw it away: the part files go. Never a file of the
@@ -208,6 +213,16 @@ export class Voice {
     await this.remove(id);
   }
 
+  /** How much sound came: none too where the file was never made. Any other trouble is an error, not "none". */
+  private async bytesOf(id: string): Promise<number> {
+    try {
+      return (await stat(this.sound(id))).size;
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code === 'ENOENT') return 0;
+      throw e;
+    }
+  }
+
   /** Recordings that are still lying here and are not being made now. */
   async left(): Promise<LeftRecording[]> {
     const names = await readdir(this.folder).catch(() => []);
@@ -215,14 +230,18 @@ export class Voice {
     const out: LeftRecording[] = [];
     for (const id of ids) {
       if (id === this.running?.id) continue;
-      const size = (await stat(this.sound(id)).catch(() => null))?.size;
-      // Stopped before the first sound came: there is nothing to keep.
-      if (!size) {
-        await this.remove(id);
-        continue;
+      try {
+        // Stopped before the first sound came: there is nothing to keep. One that only cannot be looked at now is
+        // left where it is, for the next start.
+        if (!(await this.bytesOf(id))) {
+          await this.remove(id);
+          continue;
+        }
+        const { noteId, notebookId, name, startedAt } = await this.facts(id);
+        out.push({ id, noteId, notebookId, name, startedAt });
+      } catch {
+        // The others are told all the same.
       }
-      const { noteId, notebookId, name, startedAt } = await this.facts(id);
-      out.push({ id, noteId, notebookId, name, startedAt });
     }
     return out.sort((a, b) => a.startedAt - b.startedAt);
   }

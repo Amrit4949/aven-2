@@ -288,7 +288,7 @@ export async function finishLeft(): Promise<void> {
     const kept = await ask('voice.keep', rec.id);
     if (kept.ok && (await putRecording(kept.recording, null))) {
       await ask('voice.done', rec.id);
-      const { title, trashed } = await titleOf(rec.noteId);
+      const { title, trashed } = await titleOf(kept.recording.noteId);
       say(`A recording of ${day} was not finished. It is kept in the note “${title}”${trashed ? ', which is in the trash' : ''}.`); // prettier-ignore
     } else if (kept.ok || kept.why !== 'empty') {
       set((s) => ({ waiting: [...s.waiting, { id: rec.id, was: null }] }));
