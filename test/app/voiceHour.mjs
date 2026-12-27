@@ -138,13 +138,17 @@ await page.locator('.note .rec-play').click();
 check('it plays', await until(async () => (await times(page))[0] >= 1, 30_000));
 const length = (await times(page))[1];
 check('the player knows that it is so long', Math.abs(length - seconds) < 15, `${length} of ${seconds}`);
-process.stdout.write(`     playing after ${Date.now() - began} ms\n`);
-for (const share of [0.5, 0.95, 0.1]) {
+process.stdout.write(`     playing after ${Date.now() - began} ms; the main process meanwhile:\n`);
+tellHolds(await holds(app, 3));
+// By itself, so that what starting to play costs is not taken for what a jump costs.
+await watchHolds(app);
+for (const share of [0.5, 0.95, 0.1, 0.7, 0.3, 0.9, 0.2]) {
   const from = Date.now();
   await jump(page, share);
   const there = await until(async () => Math.abs((await times(page))[0] - share * length) < 12, 30_000);
   check(`it jumps to ${Math.round(share * 100)} % and goes on`, there, `${await times(page)}`);
   process.stdout.write(`     there after ${Date.now() - from} ms\n`);
+  await wait(400);
 }
 const jumped = await halted();
 const jumpHolds = await holds(app, 3);

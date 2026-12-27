@@ -7,7 +7,7 @@ import path from 'node:path';
 import { until } from './app.mjs';
 import { p, startHelper, t } from './helperKit.mjs';
 import { ask } from './library.mjs';
-import { FAKE_SOUND, fileOf, live, partBytes, parts, record, recordingsIn, stop, times, watchTracks } from './voiceKit.mjs'; // prettier-ignore
+import { FAKE_SOUND, fileOf, live, partBytes, parts, record, recordingsIn, times, watchTracks } from './voiceKit.mjs'; // prettier-ignore
 
 const args = [FAKE_SOUND];
 const kit = await startHelper({ args });
@@ -74,7 +74,8 @@ const other = await kit.app.evaluate(async ({ BrowserWindow }) => {
 });
 check('while recording, another page is refused the microphone', other === 'NotAllowedError' || other === 'none', other); // prettier-ignore
 
-// A window nobody looks at gets no frames and slow clocks; the sound must come all the same.
+// The sound must come also while the window is not on the screen. (Under a test the page itself is still told that it
+// is seen; a page that knows better was tried by hand, for seven minutes.)
 await kit.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].hide());
 await wait(1500);
 const from = partBytes(profile);
