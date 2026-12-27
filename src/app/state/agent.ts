@@ -117,12 +117,16 @@ async function show(token: string, noteId: string): Promise<void> {
   await ask('agent.shown', token);
 }
 
-/** One change at a time: two at once would each see the other's as typing. */
+/** One change of the editor's note at a time: two at once would each see the other's as typing. */
 let turn: Promise<unknown> = Promise.resolve();
 
 export function agentNews(news: AgentNews): void {
   if (news.ask === 'change') {
-    turn = turn.then(() => change(news.token, news.noteId).catch(() => ask('agent.answer', news.token, 'unsaved')));
+    const { token, noteId } = news;
+    const run = () => change(token, noteId).catch(() => ask('agent.answer', token, 'unsaved'));
+    // A note the editor has nothing to do with waits for no other.
+    if (open.id !== noteId && !inSight(noteId) && !holder(noteId)) void run();
+    else turn = turn.then(run);
   } else if (news.ask === 'show') void show(news.token, news.noteId);
   else {
     const app = useApp.getState();

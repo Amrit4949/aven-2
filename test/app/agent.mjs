@@ -162,6 +162,17 @@ answer = await pending;
 check('typing just after the app’s call: the app reads again', !answer.ok && /Read the note again/.test(answer.said), answer.said); // prettier-ignore
 check('every letter typed is there', (await text()).endsWith(typed), (await text()).slice(-80));
 await kit.saved();
+const elsewhere = await kit.make('Elsewhere', [para('z', 'another note')]);
+await atEndOf('c');
+pending = replace('a', 'first block, anew', rev());
+typing = typeFor(4000);
+await wait(300);
+began = Date.now();
+const other = await call('edit_note', { note: elsewhere, rev: 1, edits: [{ do: 'replace', block: 'z', markdown: 'changed meanwhile' }] }); // prettier-ignore
+check('a change to another note waits for no one', other.ok && Date.now() - began < 1500, `${Date.now() - began} ms ${other.said}`); // prettier-ignore
+typed += await typing;
+await pending;
+await kit.saved();
 await page.keyboard.press('Control+z');
 check('Ctrl+Z takes back the owner’s typing, as ever', !(await text()).endsWith(typed), (await text()).slice(-60));
 await page.keyboard.press('Control+y');
