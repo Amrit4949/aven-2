@@ -82,7 +82,10 @@ export function everyKind(ids) {
           ...rows,
         ],
       },
-      answer('Which body advises the President?', p('The zorblat council advises.')),
+      answer(
+        'Which body advises the President?',
+        p(t('The zorblat council advises.', { type: 'comment', attrs: { id: 'c-hidden' } })),
+      ),
       {
         type: 'bulletList',
         content: [
@@ -102,6 +105,12 @@ export function everyKind(ids) {
       p('Heard: ', { type: 'recording', attrs: { id: ids.sound, name: 'Lecture of 22 December' } }),
       p('Kept: ', { type: 'attachment', attrs: { id: ids.paper, name: 'Syllabus outline.pdf' } }),
       p('Look at ', { type: 'noteLink', attrs: { id: ids.other, title: 'An old name' } }),
+      // Nothing of these may run or be fetched: a script written as words, a script as a link, a web picture.
+      p(
+        '<script>window.ran = 1</script> ',
+        t('not a script', { type: 'link', attrs: { href: 'javascript:window.ran=2' } }),
+      ),
+      p({ type: 'picture', attrs: { src: 'https://example.org/made-up.png', caption: 'Still on the web' } }),
       { type: 'callout', attrs: { kind: 'tip' }, content: [p('Remember the last line of the callout.')] },
       { type: 'blockquote', content: [p('A quotation from no one.')] },
       {

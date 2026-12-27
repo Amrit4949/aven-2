@@ -38,6 +38,9 @@ function Pages({ preview, options }: { preview: PrintPreview; options: PrintOpti
     const paper = new Paper(preview.head, options, { fileUrl });
     for (const note of preview.notes) paper.add(note);
     paper.finish();
+    // A preview is only looked at: no link to press or reach by Tab, no box to tick.
+    for (const link of paper.el.querySelectorAll('a[href]')) link.removeAttribute('href');
+    for (const box of paper.el.querySelectorAll('input')) box.tabIndex = -1;
     holder.replaceChildren(paper.el);
     void paper.ready().then(() => {
       if (!stale) setPages(Math.max(1, Math.ceil((paper.el.offsetHeight + 8) / COLUMN_STEP)));
@@ -99,6 +102,9 @@ export function PrintDialog() {
   const answers = !all || preview.notes.some((n) => JSON.stringify(n.doc).includes('"type":"details"'));
   const tables = preview ? answerTablesIn(preview.notes) : 0;
   const size = PRINT_SIZES.indexOf(options.size);
+  // A new note that was never typed in is not in the library: there is nothing to put on paper.
+  const nothing = preview !== null && preview.notes.length === 0;
+  const why = nothing ? 'There is nothing to print yet' : undefined;
 
   return (
     <div
@@ -122,6 +128,7 @@ export function PrintDialog() {
           {preview ? <Pages preview={preview} options={options} /> : <div className="print-view" />}
           <div className="print-side">
             <div className="print-choices">
+              {nothing && <p className="print-note">There is nothing to print yet: the note is empty.</p>}
               <Row name="Letters">
                 <Stepper
                   value={options.size}
@@ -200,8 +207,15 @@ export function PrintDialog() {
               </div>
             ) : (
               <div className="print-buttons">
-                <Button label="Print" onClick={() => void send('paper')} />
-                <Button kind="primary" label="Save as PDF" data-first="" onClick={() => void send('pdf')} />
+                <Button label="Print" disabled={nothing} data-tip={why} onClick={() => void send('paper')} />
+                <Button
+                  kind="primary"
+                  label="Save as PDF"
+                  data-first=""
+                  disabled={nothing}
+                  data-tip={why}
+                  onClick={() => void send('pdf')}
+                />
               </div>
             )}
           </div>

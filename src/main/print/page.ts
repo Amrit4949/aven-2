@@ -68,10 +68,14 @@ export async function openPrintPage(parent: BrowserWindow | null): Promise<PageO
         }),
         LONG,
       ),
+    // The system's dialog may stand open for as long as the person likes. A page that is closed ends the wait.
     paper: () =>
-      new Promise((done) => {
-        webContents.print({ silent: false, printBackground: true }, (success) => done(success));
-      }),
+      Promise.race([
+        new Promise<boolean>((done) => {
+          webContents.print({ silent: false, printBackground: true }, (success) => done(success));
+        }),
+        gone,
+      ]),
     close,
   };
 }

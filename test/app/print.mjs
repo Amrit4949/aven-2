@@ -42,6 +42,7 @@ await call(page, 'saveComment', note.id, {
   quote: 'and a comment',
   text: 'Ask the teacher about this.',
 });
+await call(page, 'saveComment', note.id, { id: 'c-hidden', quote: 'zorblat', text: 'A remark about the vexil.' });
 const names = { [ids.other]: 'Panchayati raj' };
 const open = async (title) => {
   await page.keyboard.press('Control+k');
@@ -71,6 +72,7 @@ const settled = async () => {
 await page.keyboard.press('Control+p');
 check('Ctrl+P opens the dialog', await until(async () => (await dialog.count()) === 1));
 const shown = await settled();
+check('nothing in the preview can be pressed', (await page.locator('.print-sheets a[href]').count()) === 0 && (await page.locator('.print-sheets input:not([tabindex="-1"])').count()) === 0); // prettier-ignore
 const look = async (name) => {
   if (!process.env.AVEN_LOOK) return;
   for (const theme of ['light', 'paper', 'dark']) {
@@ -135,6 +137,16 @@ check(
 );
 const links = [...raw.matchAll(/\/URI \(([^)]*)\)/g)].map((m) => m[1]);
 check('its links lead only to the web', links.length > 0 && links.every((l) => l.startsWith('https://example.org/')), links.join(' ')); // prettier-ignore
+const printedText = all.pdf.pages.flatMap((pg) => pg.lines.map((l) => l.text)).join(' ');
+check(
+  'nor in its words',
+  private_.every((x) => !printedText.includes(x)),
+);
+check('a web picture that was not got is named, not fetched', printedText.includes('not kept here'));
+check(
+  'a script in a note is words on paper, and no script of the file',
+  printedText.includes('window.ran') && !raw.includes('/JavaScript') && !raw.includes('javascript:'),
+);
 
 // ---- answers hidden, and at the end -------------------------------------------------------------------
 const hidden = await save('hidden', answers('Hidden'));
@@ -144,6 +156,10 @@ check(
   'and not one word of an answer',
   SECRET.every((w) => !textOf(hidden.pdf).includes(w)),
 );
+check(
+  'nor a comment on the words of an answer',
+  !textOf(hidden.pdf).includes('vexil') && textOf(all.pdf).includes('vexil'),
+);
 check('no line reaches into a margin', cut(hidden.pdf) === 0, `${cut(hidden.pdf)} lines`);
 
 const end = await save('end', answers('At the end'));
@@ -152,6 +168,7 @@ check('answers at the end: every word is there, in order', missing(end.pdf, want
 const endText = textOf(end.pdf);
 const lastQuestion = endText.indexOf(wordsOf('The very last words of the note').join(''));
 check('the answers stand after the last words of the note', lastQuestion > 0 && SECRET.every((w) => endText.indexOf(w) > lastQuestion)); // prettier-ignore
+check('a comment on the words of an answer goes to the end with it', endText.indexOf('vexil') > lastQuestion);
 check('each question is numbered, and so is its answer', ['Answer1', 'Answer2', 'Answer3'].every((w) => endText.split(w).length === 3)); // prettier-ignore
 check('no line reaches into a margin', cut(end.pdf) === 0, `${cut(end.pdf)} lines`);
 
@@ -228,11 +245,27 @@ check('the dialog of a notebook offers its list in front', (await dialog.getByRo
 await saveAs(app, path.join(out, 'polity.pdf'));
 await dialog.getByRole('button', { name: 'Save as PDF' }).click();
 await until(async () => existsSync(path.join(out, 'polity.pdf')) && (await dialog.count()) === 0, 60_000);
-const bookPdf = readPdf(readFileSync(path.join(out, 'polity.pdf')));
+const bookBytes = readFileSync(path.join(out, 'polity.pdf'));
+const bookPdf = readPdf(bookBytes);
+check(
+  'the links of the list in front lead inside the file, not to the app',
+  !bookBytes.toString('latin1').includes('aven:'),
+);
 const front = bookPdf.pages[0].lines.map((l) => l.text).join(' ');
 check('the list stands on the first page, and each note after it', bookPdf.pages.length > inBook.length && inBook.every((n) => !n.title || front.includes(n.title)), `${bookPdf.pages.length} pages, ${inBook.length} notes`); // prettier-ignore
 check('the PDF is named after the notebook', bookPdf.meta.Title === 'Polity', bookPdf.meta.Title);
 check('no line reaches into a margin', cut(bookPdf) === 0, `${cut(bookPdf)} lines`);
+
+// ---- a note with nothing in it yet ---------------------------------------------------------------------
+await page.keyboard.press('Control+n');
+await page.waitForTimeout(500);
+await page.keyboard.press('Control+p');
+await until(async () => (await dialog.count()) === 1);
+const greyed = () => dialog.getByRole('button', { name: 'Save as PDF' }).isDisabled();
+check('an empty new note says there is nothing to print', (await until(async () => greyed())) && (await dialog.innerText()).includes('nothing to print')); // prettier-ignore
+await page.keyboard.press('Escape');
+await until(async () => (await dialog.count()) === 0);
+await page.locator('.side-row', { hasText: /^Notes/ }).first().click(); // prettier-ignore
 
 // ---- nothing changed, nothing asked ------------------------------------------------------------------
 await page.waitForTimeout(800);

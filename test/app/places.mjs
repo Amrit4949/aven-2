@@ -126,9 +126,10 @@ check(
   String(inBook('Polity')),
 );
 await side('Inbox').click({ button: 'right' });
+// It cannot be renamed, moved or deleted; its notes can be printed and exported like any notebook's.
 check(
-  'the Inbox has only New note',
-  (await page.locator('.layer [role="menuitem"]').allTextContents()).join() === 'New note here',
+  'the Inbox has New note, print and export, and nothing that would change it',
+  (await page.locator('.layer [role="menuitem"]').allTextContents()).join() === 'New note here,Print or save as PDF,Export as Markdown', // prettier-ignore
 );
 await page.keyboard.press('Escape');
 

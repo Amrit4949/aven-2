@@ -125,8 +125,8 @@ check(
   await until(async () => (await focused()).includes('Pin')),
   await focused(),
 );
-// At most one press for each row above it.
-for (let i = 0; i < 9 && !(await focused()).includes('Move to trash'); i += 1) await page.keyboard.press('ArrowDown');
+// At most one press for each row above it: eleven, with "Print or save as PDF" and "Export as Markdown" (phase 13).
+for (let i = 0; i < 11 && !(await focused()).includes('Move to trash'); i += 1) await page.keyboard.press('ArrowDown');
 await page.keyboard.press('Enter');
 check(
   'keys alone move a note to the trash',

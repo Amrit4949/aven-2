@@ -4,7 +4,10 @@ Newest first. One entry per session: what works now, what was decided, what is o
 
 ## Next
 
-Check phase 12 (branch `phase-12`): "Check phase 12. Read `docs/review.md` and `docs/progress.md`." Then the owner tries it by the list "On the owner's computer" in its entry below. The first line of "Done when" of phase 11 is still the owner's too (the answers of the helper).
+1. **Phase 13, second session (steps 4 to 6):** "Do phase 13, steps 4 to 6. Start from the branch `phase-13`, not `main`. Read `docs/phases/13-print-export-import.md` and `docs/progress.md`. Follow CLAUDE.md."
+2. **Then the reviews:** phase 12 (branch `phase-12`) has not been reviewed yet, and phase 13 stands on it.
+
+The first line of "Done when" of phase 11 is still the owner's too (the answers of the helper), and so are the owner's steps of phases 12 and 13 below.
 
 ## Open points
 
@@ -16,7 +19,7 @@ Check phase 12 (branch `phase-12`): "Check phase 12. Read `docs/review.md` and `
 - In the sidebar, the focus goes back to a row a moment after its name is typed with Enter (`RenameRow`). Phase 08 found that such a moment can take the focus out of the field one has gone to, and end a Hindi word being composed there; it mended its own, this one was not tried (phase 08).
 - Tasks without a day are ordered by dragging only, not by keys (phase 08).
 - "Choose a day" shows its day in the order of Windows' language (month first on an English (United States) one). The day set is named in words beside the task (phase 08).
-- Not built yet, though the plan speaks of it: printing.
+- Not built yet, though the plan speaks of it: files in, and a web page (phase 13, second session).
 - The name of a recording is counted among the words of its note, as the name of a file is (phase 12).
 - A recording's player cannot be reached by keys from within the note: Tab indents there (phase 12; the same for a file chip).
 - **A Hindi number on a picture is read rightly about 19 times in 20** (764 of 800 on fresh made-up slides). A search for one can miss a picture that shows it (phase 09).
@@ -26,6 +29,57 @@ Check phase 12 (branch `phase-12`): "Check phase 12. Read `docs/review.md` and `
 - Words are lit after `Ctrl+K`, not after the filter of the list (phase 05).
 - **Two quick tests come near their 30 s on GitHub's Windows** and pass it now and then: `lend.test.ts` (phase 1) and `driveBackCut.test.ts` (phase 10); red in 2 of the 9 finished Windows runs of phase 11. A single test takes about 20 s there and 0.4 s on Linux. Not known: what of it waits so often for the disk. If it is the mending of a damaged library, the owner would wait too (review of phase 11).
 - Comments cannot be put on cells chosen in a table, nor on a picture: no button is shown then, and the key does nothing (phase 05).
+
+## Phase 13, first session: print and export (27 December 2026)
+
+Built on `phase-12`, before its review, as the owner chose. `main` is untouched.
+
+**Works now** (steps 1 to 3).
+
+- **Print or save as PDF:** `Ctrl+P`, a note's ⋯, a notebook's menu, and Settings, Import and export ("All notes as PDF"). The pages as they will be on the left; letter size 10 to 14 pt, hidden answers shown, hidden or at the end, pen marks, colours or black, a list of notes in front. A4, 18 mm round the words, a page number at the foot, the head of a long table on each page, outline from the headings. "Save as PDF" or "Print".
+- **Export as Markdown:** a note, a notebook, or all notes, with pictures, recordings, files and drawings beside them.
+- **Everything:** all notes, the trash, older texts and old records, laid out as the Drive copy. "Bring back" takes it.
+- **Nothing is written over, nothing is changed.** Each export makes a new file or folder. The Drive copy, the old Aven's folders and Aven's own are refused, in words. Print and export only read the library.
+- A long job shows how far it has got and can be stopped.
+
+**Decided, where the text left room.**
+
+- **The page is drawn by the schema's own drawing** (`DOMSerializer`), not by 300 editors: the same marks and blocks, nothing on it can be typed in or pressed, and no note can run a script.
+- **Each note of a notebook starts a new page.** The list in front has no page numbers.
+- **Answers at the end** stand after the last note, on new pages, numbered through: "Answer 1" beside the question and over its answer. A comment on words of an answer goes with it.
+- **Answers hidden** leaves them out whole, with any comment on their words. No room to write is left.
+- **Tables of one cell that look like answers are tables on paper**, as they are on screen. The dialog says how many there are and how to turn them into hidden answers.
+- **Comments are printed** after their note (the plan did not say): they are the owner's words. The Markdown has them too.
+- A picture still on the web is named, not fetched. A recording and a file are named.
+- **The preview shows the first 12 notes**; the PDF holds all.
+- **"Everything" is made by the Drive copy's own writer, on a snapshot** of the database in a folder of Aven's own, with the pictures read where they are. The library itself is not written to. A library that never had a Drive copy has no id; the export gives the snapshot one.
+- A note exports as "Title.md" with "Title files" beside it. A notebook and "all notes" get a new folder.
+- **The test reader is MuPDF** (`mupdf` 1.28.6, exact, for tests only, not in what is shipped: `test/shipped.test.ts`). The plan named no reader; `pdfjs-dist`, the owner's example, garbles Hindi (it passes over the words the PDF gives for each cluster of signs). MuPDF reads them; it now and then gives a sign twice, which both sides of a comparison take out. Its licence is AGPL: it is used by the tests and never handed to anyone with Aven.
+- The pen's strokes on words are drawn as lines on paper, not as a mask (Chromium left the mask out of the PDF). The page's side margins are 10 mm with 8 mm of room on the paper, so that a tick beside a line is not cut off.
+- The Linux job may take 40 minutes now (was 25; it took 23 before this phase).
+
+**Checks, with their real results.**
+
+- **Not finished yet:** the whole check here and the Windows run were still going when this was written. No result of them is claimed.
+
+**The owner's real notes:** `test/app/realPrint.mjs` was handed to the owner's session. No lines back yet.
+
+**Not proven.** A real printer and Windows' printer dialog (played by a stand-in). The system's dialogs for a file and a folder (stood in for). How it looks printed on paper. Bringing back an "Everything" from a USB stick or Drive. A pen stroke that reaches above the first line of a page may be cut there.
+
+**Open.**
+
+- Electron puts the finished PDF together in the main process: with 300 notes (341 pages) that held it once for 70 to 90 ms. The rule is 50. No letter is typed meanwhile, the dialog is up.
+- Steps 4 to 6 (files in, a web page, files opened with Aven) are not built.
+
+**On the owner's computer.**
+
+1. **Install** the program from the run named below, over the one you have. Your notes stay as they are.
+2. **The question set, answers at the end.** Its answers are tables of one cell. To keep your note as it is, first make a copy: ⋯, "Duplicate". In the copy: ⋯, "Turn answer tables into hidden answers". Then press `Ctrl+P`, choose "At the end", and "Save as PDF".
+3. **Look at every page** of that PDF. Is any line cut at the top or bottom edge? Is any answer showing before "Answers"? Is Hindi whole?
+4. If you have a printer: in the same dialog press "Print" and print **one page** on paper. Are the letters large enough to read?
+5. **Export a notebook** as Markdown: press the right button on a notebook, "Export as Markdown", and choose an empty folder. Open one file: are the words and pictures there?
+6. **Export everything:** Settings, "Import and export", "Export everything", and choose a folder (not the "Aven Library" or "Aven Notes" folder: Aven will refuse them).
+7. **What to tell the next session,** without a word of your notes: did steps 2 to 6 work; on which page was something cut or wrong, and what kind of thing it was (a table, a picture, a heading); was the print readable.
 
 ## Phase 12: voice (27 December 2026)
 

@@ -237,20 +237,21 @@ const commentIds = (node: DocNode, out: Set<string>): Set<string> => {
   return out;
 };
 
-/** The comments of a note after it, each with a number at its words. A comment on words that are left out is left
-    out with them; one whose words are gone is kept. */
-function comments(note: PrintNote, dom: HTMLElement): HTMLElement | null {
+/** The comments whose words stand in these parts, each with a number at its last words; with `gone` also those
+    whose words are not in the note any more. A comment on words that are left out is left out with them. */
+function comments(note: PrintNote, parts: HTMLElement[], gone: boolean, from: number): HTMLElement | null {
   if (!note.comments.length) return null;
-  const marked = commentIds(note.doc, new Set());
-  const spans = [...dom.querySelectorAll<HTMLElement>('[data-comment]')];
   const last = new Map<string, HTMLElement>();
-  for (const s of spans) last.set(s.dataset.comment!, s);
+  for (const part of parts)
+    for (const span of part.querySelectorAll<HTMLElement>('[data-comment]')) last.set(span.dataset.comment!, span);
   const shown = [...last.keys()].flatMap((id) => note.comments.filter((c) => c.id === id));
-  const list = [...shown, ...note.comments.filter((c) => !marked.has(c.id))];
+  const marked = gone ? commentIds(note.doc, new Set()) : null;
+  const list = [...shown, ...(marked ? note.comments.filter((c) => !marked.has(c.id)) : [])];
   if (!list.length) return null;
-  shown.forEach((c, i) => last.get(c.id)!.after(el('sup', 'comment-no', `[${i + 1}]`)));
+  shown.forEach((c, i) => last.get(c.id)!.after(el('sup', 'comment-no', `[${from + i + 1}]`)));
   const box = el('div', 'paper-comments');
   const ol = el('ol');
+  ol.start = from + 1;
   for (const c of list) {
     const li = el('li');
     if (c.quote.trim()) li.append(el('i', '', `“${c.quote.trim()}”: `));
@@ -299,17 +300,22 @@ export class Paper {
     if (note.title.trim()) section.append(el('h1', 'paper-title', note.title.trim()));
     const dom = body(note, this.help);
     heads(dom);
-    this.answersOf(note, dom);
+    const moved = this.answersOf(dom);
     section.append(dom);
-    const said = comments(note, dom);
+    const said = comments(note, [dom], true, 0);
     if (said) section.append(said);
     this.el.append(section);
+    if (!moved.length) return;
+    // A comment on words of an answer goes to the end with it: it may tell the answer.
+    const there = comments(note, moved, false, said?.querySelectorAll('li').length ?? 0);
+    this.end.push({ name: note.name, items: there ? [...moved, there] : moved });
   }
 
-  private answersOf(note: PrintNote, dom: HTMLElement): void {
+  /** Leaves the answers out, or takes them out of the note for the end, and answers those. */
+  private answersOf(dom: HTMLElement): HTMLElement[] {
     const how = this.options.answers;
-    if (how === 'shown') return;
     const items: HTMLElement[] = [];
+    if (how === 'shown') return items;
     // In the order of the page; one inside another comes after it, and is moved out of it in its turn.
     for (const answer of dom.querySelectorAll('.answer')) {
       const inner = answer.querySelector(':scope > .answer-body');
@@ -324,7 +330,7 @@ export class Paper {
       item.append(el('p', 'answer-head', label), words);
       items.push(item);
     }
-    if (items.length) this.end.push({ name: note.name, items });
+    return items;
   }
 
   /** After the last note: the answers, if they stand at the end. */

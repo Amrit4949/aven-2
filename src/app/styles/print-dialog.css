@@ -26,6 +26,9 @@
   color: var(--text);
   background: repeating-linear-gradient(var(--panel) 0 297mm, transparent 297mm calc(297mm + 8px));
 }
+.print-sheets input {
+  pointer-events: none;
+}
 .print-sheets .paper {
   column-count: 1;
   column-wrap: wrap;
