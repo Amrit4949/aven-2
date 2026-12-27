@@ -156,6 +156,7 @@ if (process.env.REAL_NOTES)
     'realVoice',
     'realPrint',
     'realImport',
+    'realAgent',
   ])
     // prettier-ignore
     await runPart(part);
