@@ -4,7 +4,7 @@ Newest first. One entry per session: what works now, what was decided, what is o
 
 ## Next
 
-1. **Phase 13, second session (steps 4 to 6):** "Do phase 13, steps 4 to 6. Start from the branch `phase-13`, not `main`. Read `docs/phases/13-print-export-import.md` and `docs/progress.md`. Follow CLAUDE.md."
+1. **The review of phase 13:** "Review phase 13." It is on the branch `phase-13`, both sessions; `main` is merged into it up to 01438c8.
 2. **Phase 12 is reviewed** (below). The owner tries it by the list "On the owner's computer" in that review.
 
 The first line of "Done when" of phase 11 is still the owner's too (the answers of the helper), and so are the owner's steps of phases 12 and 13 below.
@@ -19,7 +19,6 @@ The first line of "Done when" of phase 11 is still the owner's too (the answers 
 - In the sidebar, the focus goes back to a row a moment after its name is typed with Enter (`RenameRow`). Phase 08 found that such a moment can take the focus out of the field one has gone to, and end a Hindi word being composed there; it mended its own, this one was not tried (phase 08).
 - Tasks without a day are ordered by dragging only, not by keys (phase 08).
 - "Choose a day" shows its day in the order of Windows' language (month first on an English (United States) one). The day set is named in words beside the task (phase 08).
-- Not built yet, though the plan speaks of it: files in, and a web page (phase 13, second session).
 - **A question for the owner: shall Pause let the microphone go?** Windows' sign stays on while a recording is paused. See the review of phase 12, point 5.
 - **`driveSpeed.mjs` can be red on Windows for a hold that was short enough.** It asks that the main process never computes for more than 50 ms, and Windows counts computing in steps of 16 ms: in run 52067735648 a hold of 49 ms in all was counted as 63 ms of computing, and the line was red. A hold cannot compute for longer than it lasts; `holds.mjs` could take the smaller of the two. Left to a session of its own, so that no check is changed to get past it (phase 10).
 - "Compare and write" (Drive copy) can begin up to 20 s late when it is pressed while a round is still going on: a change noted meanwhile puts the pressed one off (`poke` over `plan` in `drive.ts`; read in the code, not shown). `drive.mjs` waits 15 s for it and was red once in the review of phase 12, green 9 times. Nothing is lost by it (phase 10).
@@ -32,6 +31,70 @@ The first line of "Done when" of phase 11 is still the owner's too (the answers 
 - Words are lit after `Ctrl+K`, not after the filter of the list (phase 05).
 - **Two quick tests come near their 30 s on GitHub's Windows** and pass it now and then: `lend.test.ts` (phase 1) and `driveBackCut.test.ts` (phase 10); red in 2 of the 9 finished Windows runs of phase 11. A single test takes about 20 s there and 0.4 s on Linux. Not known: what of it waits so often for the disk. If it is the mending of a damaged library, the owner would wait too (review of phase 11).
 - Comments cannot be put on cells chosen in a table, nor on a picture: no button is shown then, and the key does nothing (phase 05).
+
+## Phase 13, second session: files and web pages in (27 December 2026)
+
+Steps 4 to 6. `main` was merged in first (the one clash was in this file: both texts are kept). `main` is untouched.
+
+**Works now.**
+
+- **Files in** (Settings, Import and export: "Bring in files", "Bring in a folder"; or dropped onto the list): Markdown, text, web pages saved as files, exported notes (.enex), pictures, PDF and sound. First a box says "38 notes, 112 pictures, into Polity.", with the notebook to change and what is worth a look. Nothing is written before "Bring in".
+- **A web page** (Insert, the search box, or Settings): an address, a preview, "Keep". It becomes a clip with its address and its pictures.
+- **From Windows:** Aven stands in "Open with" for these kinds and takes files dropped onto its icon.
+
+**Old data first.** Bringing in only reads: every file stays the same to the byte, its times too. It only adds: no note, file, tag or notebook that was there changes (both held by `filesIn.mjs`). Before the first write a safety copy `before-bringing-in-…` is made. The same file twice says so and is passed over unless the switch is on.
+
+**Decided, where the text left room.**
+
+- **Loose files go into the notebook chosen; a folder inside becomes a notebook of its own name** (one that is there already is used). The files of a saved page ("Page_files") and of an export ("Title files") are only used where a note names them; other pictures and files that no note names become notes of their own.
+- **What a note may name** must lie under its own folder or the folder chosen (and "attachments" beside "notes", as the old Aven's Drive folder has it). Nothing else on the computer can be pulled in by a note.
+- **Markdown:** facts at the top are title, tags and days; a fact that is not known is kept at the end of the note. The head Aven's export writes is read back. A few HTML tags are read, and tables and hidden answers written as HTML. **A file that says `aven: 1`** (the old Aven's) is read as the old Aven wrote it: a "<b>" in it is words.
+- A picture still on the web stays a chip with "Get it", as after a paste. A picture or file that is named and not there stays as words, with its address.
+- A note of the old Drive folder that was in its trash goes into the trash here.
+- **A file is known again** by its bytes; an exported note by its title, text, date and files. Each such note keeps that mark in its `source`, so no table was added.
+- **Exported notes** are read as the plan describes them: `en-todo` is a to-do, `en-media` is found by its MD5, a locked part is named. A file a note holds and its text does not name stands at its end. Other shapes of to-do that the plan does not speak of come as bullets, with their words.
+- **The reading page** (`src/read-page/`) is a hidden window of its own: all HTML is read there, by the cleaning of a paste, and the window never halts.
+- **A web page is fetched with Node, not Chromium,** so that the address checked is the address connected to. So Aven cannot fetch pages through a proxy.
+- **In a kept page a picture that did not come is words**, never a chip: nothing of it may ask the web later.
+- "Open with": the installer writes only `Software\Classes\Applications\Aven 2.exe` (under the user's part of the registry), with its command and the kinds. It writes no key of any kind of file, so it cannot become the program that opens one.
+- `AVEN_WEB_URL` lets a test's small server on this computer count, only together with `AVEN_PROFILE`; without it, it is refused (`web.test.ts`, `webPage.mjs`).
+
+**New package:** `@mozilla/readability` 0.6.0 (exact), licence Apache-2.0. **The app does not yet carry the licence texts** of what its pages are built from (this one, React, TipTap and others); it carries those of the picture reader's packages and Chromium's. Making that list is step 3 of phase 14.
+
+**"Done when".**
+
+- "Every fixture goes out as Markdown and comes back with every word": seen. `filesBack.mjs`: the study notes and a note with every kind of thing, 13 notes, 730 words, all in their order, each in a notebook of its name.
+- "A damaged file brings in what can be read, and names what cannot": seen. `filesIn.mjs`: a cut-off `.enex`, bad base64, a picture whose MD5 matches nothing, a bad date, empty files, a file in another encoding, a file that cannot be read, a kind that cannot come in.
+- "The owner's 59 KB question set prints with answers at the end": steps 1 to 3; see the first session below. Still the owner's to look at.
+
+**Checks, with their real results.**
+
+- Windows and Linux runs: the results follow.
+- New: `filesIn.mjs`, `filesBack.mjs`, `filesBig.mjs`, `webPage.mjs`, `openedWith.mjs`, `realImport.mjs` (for the real notes); `import.test.ts`, `web.test.ts`; `installed.mjs` reads what the installer writes; `keys.mjs` presses "Bring in a web page".
+- **A gigabyte of exported notes, on Linux** (1,022 MB, 1,928 notes): looked at in 13 s, the rest brought in in 23 s after "Stop"; the window never drew nothing for more than 23 ms; the main process was never held over 50 ms; all of Aven's processes together grew by 550 MB at most (400 MB with an 80 MB file).
+- Looked at in White, Paper and Dark, at 1360 and 683 px: Settings, the box of files before and after, its menu of notebooks, the web page's box, its preview and a refusal, the search box.
+
+**The owner’s real notes:** `realImport.mjs` and six others are with the owner’s session; numbers to follow.
+
+**Not proven.** Windows' "Open with" list and a real drop onto the icon or taskbar, by hand. A web page of a real site (only made-up pages of a small server here), a site behind a proxy, a computer whose antivirus opens encrypted pages. A real exported-notes file of another program: the reader is written from the plan's description only. A folder of many thousands of files.
+
+**Open.**
+
+- "Get it" on a picture chip (from a paste or a brought-in file) still asks any web address, also one of the home network, when pressed. That is phase 06's way; the rules of step 5 hold for web pages.
+- A folder such as "images" whose pictures no note names becomes a notebook of picture notes, as the plan's table says.
+- Looking reads a file once and bringing in once more; a gigabyte is read twice.
+
+**On the owner's computer.** About 15 minutes. Your notes stay as they are; everything that comes in is new.
+
+1. **Install.** Open the run of the commit after this entry (signed in to GitHub). At the bottom, under "Artifacts", press "Aven-Setup". Open the zip file and start `Aven-Setup-0.1.0.exe`. If Windows warns: "More info", "Run anyway".
+2. **A folder of Markdown files.** Settings, "Import and export", "Bring in a folder". Read what the box says before you press "Bring in". Did the notes come, with their pictures?
+3. **A text file:** "Bring in files". Is Hindi whole, if it has any?
+4. **A web page saved from your browser** (Ctrl+S in the browser): "Bring in files", choose the .html file. Words and pictures?
+5. **An exported notes file (.enex),** if you have one: "Bring in files". How many notes does the box say, and how many came?
+6. **A web page by its address:** Insert, "Bring in a web page", paste an address, "Show", then "Keep". Is it the article, with its pictures?
+7. **Drop** a Markdown file onto the list of notes.
+8. **Open with:** in Windows, press the right button on a .md file, "Open with", "Aven 2" (it may stand under "Choose another app"). Does Aven show the box? Then open the same file by two presses, as usual: does it still open in your usual program?
+9. **What to tell the next session,** without a word of your notes: yes or no for each step; how many notes came of how many; and for anything wrong, what kind of thing it was (a table, a picture, a heading, Hindi) and the words of any message Aven showed. No picture of the screen that shows a note.
 
 ## Review of phase 12 (27 December 2026)
 
