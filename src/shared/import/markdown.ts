@@ -18,7 +18,7 @@ const isFacts = (block: string): boolean => {
 };
 /** Facts that say nothing about the words: they are read, or they are how another program or the old Aven set them. */
 const KNOWN = new Set(
-  'title tags tag created date updated modified lastmodified changed notebook kind source url id bodylength pinned deleted pagesize pagestyle fontstyle textsize'.split(
+  'aven title tags tag created date updated modified lastmodified changed notebook kind source url id bodylength pinned deleted pagesize pagestyle fontstyle textsize'.split(
     ' ',
   ),
 );
@@ -178,8 +178,11 @@ export function readMarkdown(source: string, name: string, parse: Parse): Incomi
 
   const refs: Ref[] = [];
   const lost = { n: 0 };
+  // A file of the old Aven's Drive folder is read as the old Aven wrote it: it had no HTML, so a "<b>" in it is
+  // words, as when the whole folder is brought in.
+  const old = meta.aven !== undefined;
   const ctx: BodyContext = {
-    html: true,
+    html: !old,
     local: (target, label, image) => {
       // An address of another kind ("javascript:", "file:") leads to nothing beside the file: it stays as written.
       if (/^(?!data:)[a-z][a-z0-9+.-]+:/i.test(target)) return null;
@@ -187,7 +190,7 @@ export function readMarkdown(source: string, name: string, parse: Parse): Incomi
       return { type: 'picture', attrs: { id: null, src: `aven-ref:${refs.length - 1}`, caption: image ? label : '' } };
     },
   };
-  ctx.block = blockReader(parse, refs, lost, ctx);
+  if (!old) ctx.block = blockReader(parse, refs, lost, ctx);
   const read = (md: string): DocNode[] => {
     const blocks = readBody(md, ctx).content as DocNode[];
     const [only] = blocks;

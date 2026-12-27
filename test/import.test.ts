@@ -1,6 +1,6 @@
 /* Files coming in: the parts that need no browser. What a page of HTML becomes is in `filesIn.mjs`, with the real
    reading page. All of it is made up. */
-import { mkdtempSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
@@ -170,6 +170,21 @@ describe('a Markdown file', () => {
   test('a date that cannot be read is told', () => {
     expect(readMarkdown('---\ncreated: once\n---\nx', 'f.md', noHtml).troubles).toEqual(['date']);
   });
+});
+
+test('a file of the old Aven’s Drive folder: its head is read, and nothing of it stands in the note', () => {
+  for (const name of readdirSync('test/fixtures/drive/notes')) {
+    const got = readMarkdown(readFileSync(path.join('test/fixtures/drive/notes', name), 'utf8'), name, noHtml);
+    expect(got.title).toBe(name.split('--')[0]);
+    expect(got.blocks.map((b) => b.type)).not.toContain('codeBlock');
+    expect(words(got.blocks)).not.toMatch(/aven: 1|bodyLength/);
+    expect(got.createdAt).toBeGreaterThan(0);
+  }
+});
+
+test('in a file of the old Aven, a tag is words, as it is when its whole folder is brought in', () => {
+  const [para] = readMarkdown('---\naven: 1\ntitle: T\n---\n<b>as typed</b> &amp; so', 'f.md', noHtml).blocks;
+  expect(words([para!])).toBe('<b>as typed</b> &amp; so');
 });
 
 test('a text file: a line each, whatever ends its lines', () => {

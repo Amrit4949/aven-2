@@ -49,8 +49,9 @@ async function one(r: Ref, on: Resolving): Promise<Placed> {
   if (other) return { as: 'note', id: other, title: stemOf(file!) };
   if (!file) {
     on.trouble(r.image ? 'no-picture' : 'no-file');
-    if (!r.image) return words(r.label || r.target);
-    return words(r.label ? `${r.label} (the picture is not there)` : '(a picture that is not there)');
+    // Its address stays in the words: nothing of the file is lost.
+    const not = r.image ? 'a picture that is not there' : 'a file that is not there';
+    return words(`${r.label ? `${r.label} ` : ''}(${not}: ${r.target})`);
   }
   const kind = kindOfName(file);
   const as = r.image && kind === 'picture' ? 'picture' : kind === 'sound' ? 'recording' : 'attachment';

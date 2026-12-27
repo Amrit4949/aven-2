@@ -253,7 +253,8 @@ export function readInline(source: string, ctx: InlineContext = {}): DocNode[] {
       const close = closing.get(i) ?? -1;
       const target = close > 0 ? ((ctx.local ? readFileTarget(s, close + 1) : null) ?? targetAt(close + 1)) : null;
       if (target && ctx.local && !isSafeUrl(target.url)) {
-        const made = ctx.local(target.url, written(unescape(s.slice(i + 1, close))), false);
+        const label = unescape(s.slice(i + 1, close));
+        const made = ctx.local(target.url, ctx.html ? written(label) : label, false);
         if (made) {
           node(made);
           i = target.end;
