@@ -4,9 +4,9 @@
    unless asked; a damaged file brings in what can be read and names what cannot; no address is asked. All of it is
    made up. */
 import { createHash } from 'node:crypto';
-import { execFileSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
-import { mkdirSync, readdirSync, readFileSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { enex, md5, noteXml, PDF, png, resource } from '../fixtures/incoming.mjs';
 import { clean, fill, scratch, startApp, until } from './app.mjs';
@@ -423,11 +423,27 @@ bwrite('UTF-16 export.enex', Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.fr
 bwrite('Word file.docx', 'not a kind that comes in');
 bwrite('fine.md', 'The fine aardvark.');
 const shut = bwrite('shut.md', 'a file that cannot be read');
-if (process.platform === 'win32') execFileSync('icacls', [shut, '/deny', `${process.env.USERNAME}:(R)`]);
-else {
-  execFileSync('rm', [shut]);
+// On Windows another program holds it, as happens there: the rights of a file are passed over from the shell that the
+// checks run in. Elsewhere it is a link that leads nowhere.
+let holder = null;
+if (process.platform === 'win32') {
+  const hold = "$f = [System.IO.File]::Open($env:AVEN_SHUT, 'Open', 'Read', 'None'); 'held'; [Console]::In.ReadLine() | Out-Null; $f.Close()"; // prettier-ignore
+  holder = spawn('powershell', ['-NoProfile', '-Command', hold], { env: { ...process.env, AVEN_SHUT: shut } });
+  await new Promise((done) => {
+    holder.stdout.on('data', (d) => String(d).includes('held') && done());
+    setTimeout(done, 30_000);
+  });
+} else {
+  rmSync(shut);
   symlinkSync(path.join(broken, 'nowhere.md'), shut);
 }
+let readable = true;
+try {
+  readFileSync(shut);
+} catch {
+  readable = false;
+}
+check('the test has made a file that cannot be read', !readable);
 const wasBroken = lookAt(broken);
 const beforeBroken = rows();
 await chooseFolder(app, broken);
@@ -487,7 +503,8 @@ const addresses = [
 ];
 check('no address was asked for', !addresses.length && !asked.length, [...addresses, ...asked].join(' '));
 server.close();
-if (process.platform === 'win32') execFileSync('icacls', [shut, '/remove:d', process.env.USERNAME]);
+holder?.stdin.end('\n');
+if (holder) await new Promise((r) => holder.on('exit', r));
 clean(dir);
 process.stdout.write(bad ? `${bad} BAD\n` : 'all good\n');
 process.exit(bad ? 1 : 0);

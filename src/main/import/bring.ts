@@ -120,6 +120,9 @@ class Run {
     if (this.copied) return;
     await this.tools.library().copyBefore('bringing-in');
     this.copied = true;
+    // Thousands of notes, one by one: SQLite's journal may grow meanwhile, and goes into the library when nobody is at
+    // the computer. Else each time it is full a write stands for up to half a second on a slow disk.
+    this.tools.library().longJournal(true);
     for (const b of this.tools.library().notebooks()) this.books.set(b.name.trim().toLowerCase(), b.id);
   }
 
@@ -418,6 +421,7 @@ class Run {
       await rest();
     }
 
+    let full = false;
     try {
       const order: [Found[], (f: Found) => Promise<void>][] = [
         [noteFiles, (f) => this.wordsNote(f)],
@@ -433,10 +437,19 @@ class Run {
           this.told();
           await rest();
         }
+    } catch (e) {
+      full = /\[full\]|SQLITE_FULL|ENOSPC/.test(`${(e as Error).message} ${(e as { code?: string }).code}`);
+      throw e;
     } finally {
       this.page?.close();
-      // Waited for until it lies on the disk, with all that was written before it.
-      if (this.copied) await this.tools.library().onDisk();
+      if (this.copied) {
+        const library = this.tools.library();
+        library.longJournal(false);
+        // The room that the journal took is needed for the next words typed.
+        if (full) library.journalIn();
+        // Waited for until it lies on the disk, with all that was written before it.
+        await library.onDisk();
+      }
     }
     this.count();
     return { look: this.look, report: this.report };
