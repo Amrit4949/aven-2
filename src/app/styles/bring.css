@@ -16,6 +16,9 @@
 .bring .set-row p {
   margin: 2px 0 0;
 }
+.bring .set-row + p {
+  margin-top: 10px;
+}
 .bring .set-row:last-child {
   border-bottom: 0;
 }
@@ -169,12 +172,15 @@ body:has(> #root .dialog.bring) > .layer {
 .web-preview {
   max-height: 40vh;
   overflow: auto;
-  padding: 0 14px;
+  padding: 10px 14px;
   margin-bottom: 12px;
   border: 1px solid var(--border);
   border-radius: var(--r-md);
   background: var(--panel);
   overflow-wrap: anywhere;
+}
+.web-preview :is(td, th, li) p {
+  margin: 0;
 }
 .web-preview table {
   border-collapse: collapse;

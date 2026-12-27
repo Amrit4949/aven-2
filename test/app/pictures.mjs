@@ -1,15 +1,25 @@
 /* Takes pictures of the app on the made-up notes into look/: Home, a note, the list and Settings, and a note
    with pictures and files and one with drawing boxes, in White and Dark, wide and narrow. On Windows also the whole screen in all three themes, because the
    three window buttons are not part of the page. Nothing is checked; a person looks at them. */
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
 import path from 'node:path';
 import { clean, fill, scratch, startApp } from './app.mjs';
+import { chooseFolder } from './printKit.mjs';
 import { screenTo } from './screen.mjs';
 
 const out = path.resolve('look');
 mkdirSync(out, { recursive: true });
 const profile = scratch();
 fill(profile);
+const site = createServer((_q, a) => {
+  a.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+  a.end(
+    '<title>The Finance Commission</title><article><h1>The Finance Commission</h1><p>Article 280 sets up a Finance Commission every five years to share out the taxes between the Union and the States. It also advises on grants in aid, and on the funds of the Panchayats. वित्त आयोग अनुच्छेद 280 में है।</p><h2>Members</h2><ul><li>A chairman with experience of public affairs.</li><li>Four other members, appointed by the President.</li></ul><table><tr><th>Commission</th><th>Years</th></tr><tr><td>Fifteenth</td><td>2021 to 2026</td></tr></table></article>',
+  );
+});
+await new Promise((r) => site.listen(0, '127.0.0.1', r));
+process.env.AVEN_WEB_URL = `http://127.0.0.1:${site.address().port}`;
 const { app, page, trouble } = await startApp(profile);
 const wait = (ms = 400) => page.waitForTimeout(ms);
 const say = (line) => process.stdout.write(`${line}\n`);
@@ -288,6 +298,47 @@ for (const [id, name] of [
     await size(1360);
   }
 }
+// Files and a web page coming in, in White and Dark: the box before anything is written, the report, and a page as it
+// would be kept. The files are made up here; a small server here stands for the site.
+const given = scratch();
+writeFileSync(path.join(given, 'A made-up note about federalism.md'), '![a map](gone.png)\n\nWords.');
+writeFileSync(path.join(given, 'empty.txt'), '');
+writeFileSync(path.join(given, 'sheet.docx'), 'x');
+for (const [id, name] of [
+  ['white', 'White'],
+  ['dark', 'Dark'],
+]) {
+  await size(1360);
+  await theme(name);
+  await chooseFolder(app, given);
+  await page.keyboard.press('Control+,');
+  await page.locator('.set-groups .side-row', { hasText: 'Import and export' }).click();
+  await shot(`${id}-1360-import`);
+  await page.getByRole('button', { name: 'Bring in a folder' }).click();
+  const box = page.locator('.dialog.bring');
+  await box.getByRole('button', { name: 'Bring in', exact: true }).waitFor({ timeout: 60_000 });
+  await size(683);
+  await shot(`${id}-683-files`);
+  if (id === 'dark') await box.getByRole('switch').click();
+  await box.getByRole('button', { name: 'Bring in', exact: true }).click();
+  await box.getByRole('button', { name: 'Done' }).waitFor({ timeout: 60_000 });
+  await size(1360);
+  await shot(`${id}-1360-files-report`);
+  await box.getByRole('button', { name: 'Done' }).click();
+  await page.keyboard.press('Control+k');
+  await page.locator('.palette input').fill('web');
+  await page.locator('.palette-row', { hasText: 'Bring in a web page' }).click();
+  const web = page.locator('.web-box');
+  await web.getByRole('textbox').fill(`${process.env.AVEN_WEB_URL}/page`);
+  await web.getByRole('button', { name: 'Show' }).click();
+  await web.getByRole('button', { name: 'Keep' }).waitFor({ timeout: 30_000 });
+  await size(683);
+  await shot(`${id}-683-web`);
+  await page.keyboard.press('Escape');
+  await size(1360);
+}
+site.close();
+
 if (trouble.length) say(`the window complained: ${trouble.join(' | ')}`);
 await app.close();
 clean(profile);
