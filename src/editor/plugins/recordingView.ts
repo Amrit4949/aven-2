@@ -10,6 +10,8 @@ import { letter } from '../composing';
 export interface RecordingSource {
   /** Null: the file is not in the library. */
   facts: (id: string) => Promise<{ seconds: number | null } | null>;
+  /** Whether its file lies in the library. */
+  there: (id: string) => Promise<boolean>;
   icon: (name: 'play' | 'pause' | 'more') => Node;
 }
 /** The menu of one recording is asked for. */
@@ -104,7 +106,11 @@ export function recordingView(source: RecordingSource) {
           else sound.currentTime = 1e10;
         });
         sound.addEventListener('error', () => {
-          cannot('Cannot be played here. “Save as” gives the file.');
+          const id = shown;
+          void source.there(id).then((there) => {
+            if (!gone && shown === id)
+              cannot(there ? 'Cannot be played here. “Save as” gives the file.' : 'Not on this computer');
+          });
           fail(new Error('cannot play'));
         });
       });
