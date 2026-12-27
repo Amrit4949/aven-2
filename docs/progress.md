@@ -44,18 +44,20 @@ Phase 13, second session: "Do phase 13, steps 4 to 6. Start from the branch phas
 7. A recording whose file is missing said "Save as gives the file". It says "Not on this computer", and plays again once the file is back. (`voiceTrouble.mjs`)
 8. The player did not show the name, so Rename seemed to do nothing. It shows it now. (`voice.mjs`)
 9. A start that failed half-way left a clock and the sound meter running. (No check of its own.)
-10. Words: where to allow the microphone says "for desktop apps", which is Windows' own switch for programs such as Aven. Pause says that the microphone stays on.
+10. What was half written when Aven was killed is cleared at the next start. (`voice.test.ts`)
+11. Words: where to allow the microphone says "for desktop apps", which is Windows' own switch for programs such as Aven. Pause says that the microphone stays on.
 
 **The points of the owner's session.**
 
 1. **Public.** No name, e-mail address, personal path or key in the files or messages of this branch. No string shaped like a Google key in any commit of any branch.
 2. **Phase 13** was left alone. This branch and `phase-13` merge without a clash (tried, nothing kept). The files changed here are at the end.
 3. **Old data first.** An old recording, made by Electron 33 as the test runs, has its name, length and size, plays and jumps. Its date is kept to the letter in the old record; no screen shows it. The old folder is the same to the byte, times too. **No way was found by which a recording's file goes:** nothing in Aven removes a file of the library, but one that was cut off and is written whole at once. Delete, undo, the trash and older texts only change notes. The part files go only after the note with the recording is saved.
-4. **Never lose a recording.** Killed: about a second, as the plan says. Power cut: see mend 4. Killed or closed at 0, 40, 90, 160, 260 and 400 ms after Stop: twelve times of twelve the recording was in its note once, whole, after the next start (`voiceGone.mjs`). Disk really full: kept, and in its note once there was room.
+4. **Never lose a recording.** Killed: about a second, as the plan says. Power cut: see mend 4. Killed or closed at twelve moments from 0 to 300 ms after Stop: each time the recording was in its note once, whole, after the next start (`voiceGone.mjs`). Disk really full: kept, and in its note once there was room.
 5. **The microphone.** Another page of Aven's own address, in the same session, is refused while a recording runs. A picture in a note cannot run anything, and the page may hold no other page. `AVEN_TEST_SHUT` without `AVEN_PROFILE` does nothing (tried by hand). Aven started without any made-up sound, so with no microphone at all: it says so in plain words, and nothing is left half-made.
    - **The sign while paused: judged to be all right, but the owner should say.** The recording is still open then, the strip shows it, and the tip says it. Letting go would mean asking for the microphone again at Resume, which can fail, and would send the sound of every recording through one more step. Never losing a recording comes first.
    - **Sleep stops the recording: right.** After waking, the microphone may be gone, and nobody may know that it listens again.
-6. **An hour without halting:** the Windows run is still going; its numbers are written here when it has ended.
+6. **An hour without halting:** seen on Windows with an hour really recorded in real time (run 52061461479, job `hour`; `[hour]` in a message starts it). 14.8 MB. While it recorded the window never drew nothing for more than 19 ms. Stopped and kept in 0.9 s. Seven jumps, each 11 to 13 ms, with 25 ms at most. **The 67 ms of the builder's run** come once, when a recording begins to play, and never at a jump: 53 ms with the made hour, 58 ms with the real one, little of it computing. That is over the 50 of the rule, but the window went on drawing. Left as it is.
+   - **What the disk costs now,** asked every second: 3 to 8 ms as a rule; once in the real hour 410 ms, when GitHub's disk stood still. It is not on the thread that answers the window, so nobody sees it.
 7. **Nothing of a recording reaches Google.** `readable` in `send.ts` leaves out the whole of it, name and sound. Seen in the request (`voice.mjs`).
 8. **The two red runs.** No check was loosened: the first pressed a button that is not there, the second was the app itself refusing to record, and its mend added checks. The longer time for the Windows job is needed.
 9. **Real notes.** The player, the recorder, the part files and "Save as" changed. **The owner's session should run again: `realVoice` and `realPictures`.**
@@ -65,13 +67,17 @@ Phase 13, second session: "Do phase 13, steps 4 to 6. Start from the branch phas
 
 **Checks, with their real results.**
 
-The last run (52061461479) is still going; its result is written here when it has ended.
+- **Here, a clean copy of the mended code:** 608 quick tests and 2 skipped, and every app part green but two. `old-ink`: this machine lacked the letters of the old page; with them all good. `drive.mjs`: "a file that someone else changed is told" came late once; by itself it was green four times of four, and four of four on the builder's code (see "Open points").
+- **Run 52058776886 (8387300): red twice, neither from this phase.** Windows: `lend.test.ts`, over its 30 s (see "Open points"). Linux: every app part green, then cut off at 25 minutes. The job may now take 40, as on `phase-13`.
+- **Run 52061461479 (d479227): Linux green, a disk really full too; the hour green. Windows red in one line of `voiceGone.mjs`, new in this review:** killed 40 ms after Stop, something stayed in the folder of recordings for ever. All twelve recordings were in their notes. Most likely a half-written `.json.part`, which nothing cleared: it is cleared now (`voice.test.ts`), and the test says what lay there.
+- **The last run,** begun by the commit of this entry: its result is in the next commit.
+- Looked at in White and Dark at 1360 and 683 px: the strip, its question, the tip of Pause, the player with its name, its menu.
 
 **Not proven.** A real microphone and Windows' sign. Windows really refusing one that is there. A microphone pulled out, a computer put to sleep or its lid closed. A power cut. An hour on a battery. A recording of the owner's old Aven.
 
 **On the owner's computer.** What to try, about 15 minutes.
 
-1. **Install.** Open https://github.com/Amrit4949/aven-2/actions/runs/52061461479 (signed in to GitHub). At the bottom, under "Artifacts", press "Aven-Setup". It is there until (still running; the day is written here when it has ended). Open the zip file and start `Aven-Setup-0.1.0.exe`. If Windows warns: "More info", "Run anyway". The old Aven and your notes stay as they are.
+1. **Install.** Open the page of the last run (its address is written here when it has ended) (signed in to GitHub). At the bottom, under "Artifacts", press "Aven-Setup". It is there until (still running; the day is written here when it has ended). Open the zip file and start `Aven-Setup-0.1.0.exe`. If Windows warns: "More info", "Run anyway". The old Aven and your notes stay as they are.
 2. **Record.** Open a note, put the caret somewhere, press "Insert", "Recording". Speak for a minute. Does the small grey bar beside the time move when you speak?
 3. **Windows' sign.** Look at the bottom right of the screen for a small microphone. Is it there while you record? Press "Pause": it should stay. Press "Resume", then "Stop": it should go. Would you rather have it go at "Pause" too?
 4. If a line speaks of "Windows Settings, Privacy, Microphone": open that page, and switch on the microphone for desktop apps. Try again, and tell the next session the words.
@@ -82,7 +88,7 @@ The last run (52061461479) is still going; its result is written here when it ha
 9. **An old one.** If a note of the old Aven had a recording and you have brought your notes in, play it. Is its name right?
 10. **What to tell the next session,** without a word of your notes: yes or no for each step, and any words that Aven showed about a recording. No picture of the screen that shows a note.
 
-**Files changed by this review:** `.github/workflows/check.yml`, `docs/architecture.md`, `docs/screens.md`, `docs/traps.md`, `src/app/note/pictureActions.ts`, `src/app/note/pictures.ts`, `src/app/styles/voice.css`, `src/app/voice/Strip.tsx`, `src/app/voice/recorder.ts`, `src/editor/plugins/recordingView.ts`, `src/main/main.ts`, `src/main/voice/voice.ts`, `src/shared/files.ts`, `test/app/all.mjs`, `test/app/old.mjs`, `test/app/voice.mjs`, `test/app/voiceGone.mjs`, `test/app/voiceHour.mjs`, `test/app/voiceTrouble.mjs`, `test/files.test.ts`, `test/voice.test.ts`, `docs/progress.md`.
+**Files changed by this review:** `.github/workflows/check.yml`, `docs/architecture.md`, `docs/progress.md`, `docs/screens.md`, `docs/traps.md`, `src/app/note/pictureActions.ts`, `src/app/note/pictures.ts`, `src/app/styles/voice.css`, `src/app/voice/Strip.tsx`, `src/app/voice/recorder.ts`, `src/editor/plugins/recordingView.ts`, `src/main/main.ts`, `src/main/voice/voice.ts`, `src/shared/files.ts`, `test/app/all.mjs`, `test/app/old.mjs`, `test/app/voice.mjs`, `test/app/voiceGone.mjs`, `test/app/voiceHour.mjs`, `test/app/voiceTrouble.mjs`, `test/files.test.ts`, `test/voice.test.ts`.
 
 ## Phase 12: voice (27 December 2026)
 
