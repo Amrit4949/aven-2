@@ -194,4 +194,5 @@ Each of these cost time once. Read the part that belongs to your phase.
 - `window.aven.onNews` has one hearer: a second call takes the first away. New kinds of news go through `app.ts`.
 - `getUserMedia` for the screen's sound alone (`chromeMediaSource: 'desktop'` with no video) does not fail: Chromium ends the page.
 - An arrow key at the end of a table cell leaves the cell.
+- `powerSaveBlocker`: use `prevent-display-sleep`. On a laptop with Modern Standby that runs on its battery Windows ends the requests behind `prevent-app-suspension` five minutes after the time to sleep has come (Microsoft, `PowerSetRequest`).
 - `systemPreferences.getMediaAccessStatus('microphone')` may say 'denied' where sound can be had (GitHub's Windows). Never refuse to record on its word alone.

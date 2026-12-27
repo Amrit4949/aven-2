@@ -41,7 +41,7 @@ export interface VoiceHost {
   library: () => Library;
   /** Whether Windows says that it does not let programs use the microphone. */
   shut: () => boolean;
-  /** Keeps the computer from falling asleep until the answer is called. */
+  /** Keeps the computer and its screen from falling asleep until the answer is called. */
   stayAwake: () => () => void;
 }
 
