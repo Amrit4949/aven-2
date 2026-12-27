@@ -10,6 +10,7 @@ import type { ChooseHow, Chosen, CopyState } from './drive';
 import type { ExportDone, ExportWhat } from './export';
 import type { Taken, TakeResult, WebPicture } from './files';
 import type { ImportAsk, ImportLook, ImportOutcome } from './import/types';
+import type { WebKept, WebLook } from './import/web';
 import type { PictureWords } from './ocr/words';
 import type { PrintDone, PrintOptions, PrintPreview } from './print';
 import type { AddResult, BeginResult, KeepResult, LeftRecording } from './voice';
@@ -218,6 +219,11 @@ export interface AppApi {
   'import.bring': (ask: ImportAsk) => Promise<ImportOutcome>;
   'import.stop': () => void;
   'import.leave': () => void;
+  /** Fetches the page at this address and shows what would be kept. Only a press of the person calls this. */
+  'web.read': (address: string) => Promise<WebLook>;
+  /** Keeps it as a note: its pictures are fetched and kept with it. */
+  'web.keep': (id: string, into: { id: string } | { name: string }) => Promise<WebKept>;
+  'web.stop': () => void;
 }
 export const APP_CALLS = [
   'library.state',
@@ -284,6 +290,9 @@ export const APP_CALLS = [
   'import.bring',
   'import.stop',
   'import.leave',
+  'web.read',
+  'web.keep',
+  'web.stop',
 ] as const satisfies readonly (keyof AppApi)[];
 export type AppCall = keyof AppApi;
 
@@ -304,6 +313,8 @@ export type News =
   | { about: 'print'; done: number; total: number }
   /** How far looking at files or bringing them in has got, in bytes of what was chosen. */
   | { about: 'import'; phase: 'look' | 'bring'; done: number; total: number; notes: number }
+  /** How many pictures of a web page that is being kept have been fetched. */
+  | { about: 'web'; done: number; total: number }
   /** Windows gave Aven files to bring in. */
   | { about: 'opened' }
   /** How many notes an export has written. */

@@ -29,6 +29,7 @@ import { DriveDoor } from './drive/door';
 import { Drive } from './drive/drive';
 import { driveRoots } from './drive/place';
 import { Files } from './files/files';
+import { Clipping } from './import/clip';
 import { Importing } from './import/door';
 import { JOBS, openReadingPage } from './import/page';
 import { serveInParts } from './files/serve';
@@ -95,6 +96,7 @@ let voice: Voice;
 let printing: Printing;
 let exporting: Exporting;
 let importing: Importing;
+let clipping: Clipping;
 let win: BrowserWindow | null = null;
 
 /** Where Google Drive is looked for. A test names a folder of its own, and without one there is none: a test must never
@@ -178,6 +180,7 @@ else {
     printing?.stop();
     exporting?.stop();
     importing?.stop();
+    clipping?.stop();
     helper?.stop();
     drive?.stop();
     back?.stop();
@@ -289,6 +292,17 @@ else {
         drive.poke();
       },
       failed: (error) => keeper.failed(error),
+    });
+    clipping = new Clipping({
+      library: () => keeper.use(),
+      files,
+      page: () => openReadingPage(win),
+      tell,
+      wrote: () => {
+        reading.poke();
+        drive.poke();
+      },
+      env: process.env,
     });
     serve();
     voice = new Voice(app.getPath('userData'), {
@@ -402,6 +416,9 @@ else {
         },
         'import.stop': () => importing.stop(),
         'import.leave': () => importing.leave(),
+        'web.read': (address) => clipping.read(address),
+        'web.keep': (id, into) => clipping.keep(id, into),
+        'web.stop': () => clipping.stop(),
       },
       (paths) => files.take(paths),
       (paths) => importing.offer(paths),

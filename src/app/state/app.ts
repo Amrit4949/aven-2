@@ -190,6 +190,7 @@ export const exporting: { tell?: (done: number, total: number) => void } = {};
 export const importing: {
   tell?: (news: { phase: 'look' | 'bring'; done: number; total: number; notes: number }) => void;
   opened?: () => void;
+  web?: (done: number, total: number) => void;
 } = {};
 
 /** The notes opened last, the last first; where fewer were opened, those changed last follow. */
@@ -286,6 +287,7 @@ export const useApp = create<App>((set, get) => {
         else if (news.about === 'voice') for (const stop of sleeping) stop();
         else if (news.about === 'import') importing.tell?.(news);
         else if (news.about === 'opened') importing.opened?.();
+        else if (news.about === 'web') importing.web?.(news.done, news.total);
         else set({ news: news.text });
       });
       window.aven.onFlush(async () => {

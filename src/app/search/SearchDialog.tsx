@@ -7,6 +7,7 @@ import type { Found } from '../../shared/search/found';
 import { withoutJoiners } from '../../shared/text/joiners';
 import { APP_KEYS } from '../keys';
 import { when } from '../list/when';
+import { useWeb } from '../files-in/web';
 import { saveSearch } from '../state/actions';
 import { inNotebook, searchPlace, TRASH, useApp } from '../state/app';
 import { library } from '../state/library';
@@ -133,6 +134,18 @@ export function SearchDialog() {
         k.run();
       },
     }));
+  // Found by its words, as the other actions are; it has no key of its own.
+  if (low && 'bring in a web page'.includes(low))
+    actions.push({
+      id: 'web',
+      icon: 'globe',
+      title: 'Bring in a web page',
+      away: true,
+      run: () => {
+        close();
+        useWeb.getState().open();
+      },
+    });
   const before: Hit[] =
     q || !look.searched.length
       ? []

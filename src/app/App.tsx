@@ -11,6 +11,7 @@ import { BringIn } from './old/BringIn';
 import { PrintDialog } from './print/PrintDialog';
 import { ExportDialog } from './export/ExportDialog';
 import { FilesIn } from './files-in/FilesIn';
+import { WebPage } from './files-in/WebPage';
 import { SearchDialog } from './search/SearchDialog';
 import { Copies } from './settings/Copies';
 import { Settings } from './settings/Settings';
@@ -83,6 +84,7 @@ export function App() {
       {dialog === 'print' && <PrintDialog />}
       {dialog === 'export' && <ExportDialog />}
       {dialog === 'files' && <FilesIn />}
+      {dialog === 'web' && <WebPage />}
       <Toast />
       <Tips />
     </div>

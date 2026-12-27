@@ -150,3 +150,43 @@ input.pad-tab {
 body:has(> #root .dialog.bring) > .layer {
   z-index: 1350;
 }
+
+/* "Bring in a web page": the address, and the page as it would be kept. */
+.web-box {
+  width: min(720px, 92vw);
+}
+.web-address {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.web-address .field {
+  flex: 1;
+}
+.web-from {
+  overflow-wrap: anywhere;
+}
+.web-preview {
+  max-height: 40vh;
+  overflow: auto;
+  padding: 0 14px;
+  margin-bottom: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--panel);
+  overflow-wrap: anywhere;
+}
+.web-preview table {
+  border-collapse: collapse;
+}
+.web-preview :is(td, th) {
+  border: 1px solid var(--border);
+  padding: 2px 8px;
+  text-align: left;
+}
+.web-preview pre {
+  white-space: pre-wrap;
+}
+.preview-picture {
+  color: var(--text-3);
+}

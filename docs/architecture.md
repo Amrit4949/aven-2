@@ -222,6 +222,8 @@ A file is only read. Each note file is read by the reading page: main puts the w
 
 An exported-notes file is read 256 KB at a time (`xml.ts`, `enex.ts`): a resource's base64 goes straight into a part beside the library, its MD5 by which the text names it worked out as it goes. One note's text lies in memory, never the file.
 
+A web page (`web.read`, `web.keep`) is fetched by `web.ts` with Node, not Chromium, so that the address checked is the one connected to: http and https, no cookies, no referrer, no private address also after each redirect, 20 s, 10 MB, also unpacked. `clip.ts` hands it to the reading page (Readability, then the cleaning of a paste) and keeps the preview until "Keep". `AVEN_WEB_URL` lets a test's server on this computer count, and only with `AVEN_PROFILE`.
+
 ## Speed that must stay
 
 Measured with 2,000 heavy notes: the list 71 ms, a search 14 ms, saving a 59 KB note 18 ms, one letter in it 0.9 ms. If a change makes one of these more than twice as slow, it is not done.

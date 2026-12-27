@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useFilesIn } from '../files-in/run';
+import { useWeb } from '../files-in/web';
 import { inkLine } from '../old/Report';
 import { inkReport, lastReport, openBringIn, useRun } from '../old/run';
 import { useApp } from '../state/app';
@@ -38,6 +39,9 @@ export function ImportGroup() {
       </SettingRow>
       <SettingRow name="A folder" note="With all in it. Folders inside become notebooks of their own name.">
         <Button label="Bring in a folder" onClick={() => void pick('folder')} />
+      </SettingRow>
+      <SettingRow name="A web page" note="From its address. It is shown first; its pictures are kept with it.">
+        <Button label="Bring in a web page" onClick={() => useWeb.getState().open()} />
       </SettingRow>
       <OutGroup />
       <h3>The old Aven</h3>

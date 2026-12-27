@@ -219,6 +219,22 @@ for (const [button, menu] of [
   await page.keyboard.press('Escape');
   check(`${menu}: the menu has rows`, names.length > 0);
   for (const name of names) {
+    // It makes a note of its own: the box opens, and the note one is in stays as it is.
+    if (name === 'Bring in a web page') {
+      await word();
+      const was = await words();
+      await page.click(button);
+      await page.locator(`[role="menu"][aria-label="${menu}"] .menu-label`, { hasText: name }).click();
+      const box = page.locator('.web-box');
+      const came = await until(async () => (await box.count()) === 1);
+      await page.keyboard.press('Escape');
+      const gone = await until(async () => (await box.count()) === 0);
+      check(
+        `${menu}: “${name}” opens its box, Escape closes it, the note stays`,
+        came && gone && (await words()) === was,
+      );
+      continue;
+    }
     if (menu === 'Kind of text' && name === 'Text') {
       await page.locator('.note h2, .note h1').first().click();
     } else await word();

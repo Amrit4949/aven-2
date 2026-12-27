@@ -4,6 +4,7 @@ import type { Editor } from '@tiptap/core';
 import { useEditorState } from '@tiptap/react';
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { COMMANDS, last, sizeAt, type CommandId } from '../../editor/commands/registry';
+import { useWeb } from '../files-in/web';
 import { HIGHLIGHTS } from '../../editor/schema/marks';
 import { Button, IconButton, Stepper } from '../ui/controls';
 import { Menu, type MenuRow } from '../ui/Menu';
@@ -361,7 +362,26 @@ export function Toolbar({ editor }: { editor: Editor }) {
       </span>
       {insert.anchor && (
         <Popover at={insert.anchor} onClose={insert.close}>
-          <Menu label="Insert" sections={[{ rows: rowsOf(editor, INSERT, insert.close) }]} />
+          <Menu
+            label="Insert"
+            sections={[
+              { rows: rowsOf(editor, INSERT, insert.close) },
+              // Not a writing command: it makes a note of its own.
+              {
+                rows: [
+                  {
+                    id: 'web',
+                    icon: 'globe',
+                    label: 'Bring in a web page',
+                    onPick: () => {
+                      insert.close();
+                      useWeb.getState().open();
+                    },
+                  },
+                ],
+              },
+            ]}
+          />
         </Popover>
       )}
       {block.anchor && (

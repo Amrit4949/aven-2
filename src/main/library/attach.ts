@@ -60,6 +60,11 @@ export class Attach extends Comments {
     );
   }
 
+  /** Whether a note says this address is where it was found. */
+  hasSource(url: string): boolean {
+    return Boolean(this.one('SELECT 1 FROM notes WHERE source = ? AND trashedAt IS NULL', url));
+  }
+
   /** A note of a file that is brought in. It is new, and nothing here changes. It is not waited for until it lies on
       the disk: all of it is still in its file, and the end of the run waits for everything before it. */
   takeIn(note: NewNote): void {
