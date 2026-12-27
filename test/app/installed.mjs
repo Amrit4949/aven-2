@@ -167,6 +167,12 @@ check(
   written,
 );
 sameKinds('installed');
+// The PDF reader of the tests is under a licence that Aven is not: nothing of it may be handed to anyone. Its name
+// stands in its program and in its wasm, so all that is Aven's own is read through.
+const ofAven = path.join(place, 'resources');
+const partsOf = readdirSync(ofAven, { recursive: true }).map(String).filter((n) => statSync(path.join(ofAven, n)).isFile()); // prettier-ignore
+const holding = partsOf.filter((n) => /mupdf/i.test(n) || /mupdf/i.test(readFileSync(path.join(ofAven, n), 'latin1')));
+check(`none of the ${partsOf.length} files of the installed app holds the PDF reader of the tests`, partsOf.length > 0 && !holding.length, holding.join()); // prettier-ignore
 oldIsAsItWas('installed');
 check('the installer has the mark of Aven', hasMark(setup, 'installer'));
 check('the program has the mark of Aven', hasMark(program, 'program'));

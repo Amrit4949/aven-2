@@ -104,7 +104,8 @@ Settings, Import and export ("Bring in files", "Bring in a folder"), or files dr
 - Text is UTF-8, UTF-16 with its mark, else Windows-1252; lines a PDF broke are mended. A web page is cleaned as a paste is; its scripts and hidden parts do not come.
 - A picture still on the web stays a chip with "Get it", as after a paste. Nothing is fetched.
 - Pictures, PDFs and sound that no note names become notes with the file in them.
-- A damaged file brings in what can be read; the box names what cannot, and why.
+- A damaged file brings in what can be read; the box names each thing that cannot, and why. The box scrolls.
+- Nothing is left out without a word: a title over 300 signs stands whole at the head of its note; a part of an exported note that Aven does not know stands as words at its end; what is beyond 20,000 files, or lies in more than 12 folders one in the other, is named.
 
 **From Windows:** after installing, Aven stands in "Open with" for these kinds, and takes files dropped onto its icon; it never becomes the program that opens any kind by itself. Such files are looked at as above; several add up.
 
@@ -117,8 +118,8 @@ Insert, the search box ("web"), or Settings, Import and export. An address and "
 From a note's ⋯ or a notebook's menu ("Export as Markdown"), or Settings, Import and export. A folder is chosen in the system's dialog. Nothing is ever written over or into a folder that was there: each export makes a new file or folder, " (2)" if the name is taken. The Drive copy, the old Aven's folders and Aven's own are refused, in words.
 
 - **One note**: "Title.md", and "Title files" beside it with its pictures, recordings, files and drawings (only if it has some).
-- **A notebook**: a folder of its name, one file a note, with "files" inside.
-- **All notes as Markdown**: "Notes from Aven <day>", a folder for each notebook. Notes in the trash are left out.
+- **A notebook**: a folder of its name, one file a note, with "files" inside. While it is written its name says "(not finished)", also when it was stopped.
+- **All notes as Markdown**: "Notes from Aven <day>", a folder for each notebook. Notes in the trash are left out. "(not finished)" as above.
 - **Everything**: "Everything from Aven <day>", laid out as the Drive copy, with the trash, older texts and old records. "Bring back" takes it (Settings, Drive copy, "Bring back", then "Another folder" if Drive is used). While it is written its name says "(not finished)".
 
 A note or notebook export shows how far it has got in a small box with "Stop"; from Settings, in a row there. What was written before a stop stays. At the end a toast says where it went and how many pictures or files were missing in the library.

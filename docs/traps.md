@@ -197,3 +197,12 @@ Each of these cost time once. Read the part that belongs to your phase.
 - An arrow key at the end of a table cell leaves the cell.
 - `powerSaveBlocker`: use `prevent-display-sleep`. On a laptop with Modern Standby that runs on its battery Windows ends the requests behind `prevent-app-suspension` five minutes after the time to sleep has come (Microsoft, `PowerSetRequest`).
 - `systemPreferences.getMediaAccessStatus('microphone')` may say 'denied' where sound can be had (GitHub's Windows). Never refuse to record on its word alone.
+
+## Files in and out (phase 13)
+
+- XML that is broken: never look for the end of a tag from each `<` to the end of what is there. 300 KB of `<a "` held the main process for 17 s. One look at each sign (`xml.ts`).
+- `path.dirname('E:\\note.md')` ends with a `\`: `file.startsWith(folder + path.sep)` is false for all that lies at the top of a USB stick. Use `liesIn`.
+- On Windows a list of a folder (`readdir`, `withFileTypes`) calls every file with a reparse point a symbolic link, also one that OneDrive keeps in the cloud. Only `lstat` knows a real link.
+- Many phones' networks speak only IPv6 and give a site without it as `64:ff9b::` and its IPv4 address. That is the public web, if the address inside is.
+- `rename` in Node writes over a file that is there. To give a file a name that must be free, take the name with an empty file (`wx`) first.
+- Windows counts the computing of a thread in steps of 16 ms, so it can say more than the time that passed (`holds.mjs`).

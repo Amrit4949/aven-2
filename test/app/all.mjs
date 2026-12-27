@@ -116,6 +116,7 @@ await runPart('export');
 /* Files coming in, with the system's dialog stood in for and a file dropped onto the list; there and back as
    Markdown; and a large file, with the window and the main process timed. */
 await runPart('filesIn');
+await runPart('filesTrouble');
 await runPart('webPage');
 await runPart('openedWith');
 await runPart('filesBack');
