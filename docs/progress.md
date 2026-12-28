@@ -86,7 +86,7 @@ Steps 6 to 8 are done, on the branch `phase-13b`. **Aven can now be reached from
 - No real Tailscale: its words when Funnel is not allowed, its program's place, the name in its status, and whether Windows lets a person who is no administrator open a funnel.
 - The sign by the clock and its balloon on the owner's screen; "Start with Windows" after a real restart.
 
-**On the owner's computer.** About 30 minutes, after the list of the review of steps 1 to 5 (the door on this computer). Use a note made for trying, not a real one. **What Gemini reads goes to Google, and what Claude reads goes to Anthropic. The laptop must be on and on the internet while an app uses it.**
+**On the owner's computer.** About 30 minutes. Install first (step 1): this installer serves the older lists below too, among them the door on this computer. Use a note made for trying, not a real one. **What Gemini reads goes to Google, and what Claude reads goes to Anthropic. The laptop must be on and on the internet while an app uses it.**
 
 1. **Install** "Aven-Setup": open the address under "The owner's installer" below, signed in to GitHub, press "Aven-Setup" at the bottom, open the zip and start the `.exe`. If Windows warns: "More info", "Run anyway".
 2. **Tailscale:** make a free account at tailscale.com, install its Windows app and sign in.
