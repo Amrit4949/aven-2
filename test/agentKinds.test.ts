@@ -294,8 +294,10 @@ describe('around the list', () => {
       shrink: async () => null,
     });
     const call = waiting.call('here', 'Claude', 'pin_note', { note: kit.ids.money });
+    // It has come as far as the window, and waits there.
+    while (!make) await new Promise((done) => setImmediate(done));
     waiting.turn('here', false);
-    make!();
+    (make as () => unknown)();
     await expect(call).rejects.toThrow(AGENT_OFF);
     expect(rows(kit.lib)).toEqual(before);
   });

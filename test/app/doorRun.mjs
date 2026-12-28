@@ -169,6 +169,13 @@ else check('the pipe’s name is a mark, not the person’s name', /^\\\\\.\\pip
   // Also those in which it only waited: what for is told.
   tellHolds(held.filter((h) => h.ms > 50));
 
+  // Many calls at once, as an app makes them that looks for several things: they take turns with the window.
+  await watchHolds(kit.app);
+  const many = await Promise.all(Array.from({ length: 40 }, (_, i) => client.call('search_notes', { words: i % 2 ? 'भाग' : 'line', limit: 50 }))); // prettier-ignore
+  const crowd = await holds(kit.app, 3);
+  process.stdout.write(`     40 searches at once held the main process ${crowd.map((h) => `${h.ms} ms (${h.computing} computing)`).join(', ') || 'not at all'}\n`); // prettier-ignore
+  check('40 searches at once are all answered, and none computes for more than 50 ms at a time', many.every((r) => r.ok) && crowd.every((h) => h.computing <= 50)); // prettier-ignore
+
   // ---- nothing but the protocol on stdout, nothing on stderr ------------------------------------------------------
   check('the server wrote nothing to stderr', client.errors() === '' && client.broken() === 0, `${client.errors().length} ${client.broken()}`); // prettier-ignore
   await client.close();

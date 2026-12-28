@@ -47,6 +47,8 @@ export interface AgentOptions extends Omit<Deps, 'change' | 'show' | 'wrote'> {
 export class Agent {
   readonly actions: Action[];
   private readonly deps: Deps;
+  /** The last call that began. */
+  private begun: Promise<void> = Promise.resolve();
 
   constructor(private readonly options: AgentOptions) {
     this.deps = {
@@ -108,6 +110,10 @@ export class Agent {
 
   /** Runs one action for an app. Every refusal and failure is a `Refusal` with words for the app. */
   async call(door: AgentDoor, app: unknown, name: unknown, input: unknown): Promise<Answer> {
+    // Many that come at once begin one after another, with the window's turn between them: each is short, and together
+    // they held the app for longer than a letter typed may wait. One that waits for the owner holds up no other.
+    this.begun = this.begun.then(() => new Promise((next) => setImmediate(next)));
+    await this.begun;
     if (!this.options.apps.on(door)) throw new Refusal(AGENT_OFF);
     const who = typeof app === 'string' ? app.toWellFormed().trim() : '';
     // eslint-disable-next-line no-control-regex
