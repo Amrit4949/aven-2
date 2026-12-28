@@ -206,3 +206,11 @@ Each of these cost time once. Read the part that belongs to your phase.
 - Many phones' networks speak only IPv6 and give a site without it as `64:ff9b::` and its IPv4 address. That is the public web, if the address inside is.
 - `rename` in Node writes over a file that is there. To give a file a name that must be free, take the name with an empty file (`wx`) first.
 - Windows counts the computing of a thread in steps of 16 ms, so it can say more than the time that passed (`holds.mjs`).
+
+## AI apps (phase 13b)
+
+- A pipe's name is no proof of who listens. Any program on Windows can list the pipes and take a name that is free, and Node gives a pipe Windows' own rights: no narrower ones, and no refusal of other computers. Whoever connects proves the secret first and is proved to; the secret itself is never sent.
+- Two blocks may say the same. To find "the block that was changed" by its words takes out the owner's own line of the same words. Go by the id.
+- A window that comes to the front takes the keys the person is typing elsewhere. Let nothing in it have the focus first.
+- What is sent to a page that is not loaded yet is lost without a word (`webContents.send`). The bridge keeps the question until the page can answer (`preload.ts`).
+- One transaction for each row waits for the disk for each row: 2 ms on a laptop, 60 on GitHub's Windows. Work that can be made again goes through `waitOnce`.

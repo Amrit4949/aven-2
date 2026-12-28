@@ -35,7 +35,9 @@ if (process.platform === 'linux') {
 }
 
 const picture = pngOf(2400, 1600, 3);
+const asked = [];
 const web = createServer((request, response) => {
+  asked.push(request.url);
   if (request.url === '/map.png') {
     response.writeHead(200, { 'content-type': 'image/png' });
     response.end(Buffer.from(picture));
@@ -308,6 +310,22 @@ answer = await call('add_picture', { note, rev: rev(), file: path.join(own, 'Pic
 seen = answer.ok ? await look(answer.result.picture) : answer.said;
 check('a picture of much detail comes under 900,000 letters', seen.bytes > 0 && seen.bytes <= 900_000 && seen.mime === 'image/jpeg' && seen.width <= 1600, JSON.stringify(seen)); // prettier-ignore
 
+// A picture may hold a script (SVG): shown to an app it is drawn, and nothing in it runs or asks for anything.
+const script = `const at = '${origin}/ran'; new Image().src = at; fetch(at); fetch('aven://app/index.html').then((r) => r.text()).then((t) => fetch(at + t.length));`; // prettier-ignore
+const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="90" height="60" onload="${script.replaceAll('"', '&quot;')}"><rect width="90" height="60" fill="red"/><image href="${origin}/ran.png" width="9" height="9"/><script>${script}</script></svg>`;
+answer = await call('add_picture', { note, rev: rev(), data: Buffer.from(svg).toString('base64') });
+const drawn = answer.result?.picture;
+seen = drawn ? await look(drawn) : answer.said;
+check('a picture with a script in it is drawn for an app', seen.width === 90 && seen.height === 60, JSON.stringify(seen)); // prettier-ignore
+const opened = await kit.app.evaluate(async ({ BrowserWindow }, id) => {
+  const win = new BrowserWindow({ show: false, webPreferences: { sandbox: true } });
+  await win.loadURL(`aven://app/file/${id}`).catch(() => undefined);
+  await new Promise((done) => setTimeout(done, 700));
+  win.destroy();
+  return true;
+}, drawn);
+check('and nothing in it runs, not even where it is opened as a page', opened && !asked.some((a) => a.startsWith('/ran')), asked.join()); // prettier-ignore
+
 // ---- show_note -------------------------------------------------------------------------------------------
 await page.locator('.side-label', { hasText: /^Home$/ }).click();
 await wait(2200);
@@ -351,10 +369,12 @@ check('200 notes were made', sql("SELECT count(*) AS n FROM notes WHERE title LI
 
 // ---- Settings: the apps that came, and what they did ---------------------------------------------------------
 await page.locator('.side-label', { hasText: /^Home$/ }).click();
-for (let i = 0; i < 20; i += 1) await got('delete_note', { note: (await got('make_note', { title: `Gone ${i}` }, 'Gemini')).note }, 'Gemini'); // prettier-ignore
+// Claude put one there before: on this computer all apps are counted together, as a name proves nothing.
+for (let i = 0; i < 19; i += 1) await got('delete_note', { note: (await got('make_note', { title: `Gone ${i}` }, 'Gemini')).note }, 'Gemini'); // prettier-ignore
 const extra = (await got('make_note', { title: 'Gone 20' }, 'Gemini')).note;
 const stopped = await call('delete_note', { note: extra }, 'Gemini');
 check('the twenty-first note into the trash stops the app', !stopped.ok && /stopped/.test(stopped.said), stopped.said);
+for (const name of ['Claude', 'A new name']) check(`and no other name gets past it (${name})`, /stopped/.test((await call('list_tags', {}, name)).said)); // prettier-ignore
 await settings();
 const row = (name) => page.locator('.set-row', { has: page.locator('b', { hasText: new RegExp(`^${name}$`) }) });
 check('each app that came is listed', await until(async () => (await row('Claude').count()) === 1 && (await row('Gemini').count()) === 1)); // prettier-ignore

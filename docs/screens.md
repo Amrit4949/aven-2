@@ -90,8 +90,9 @@ Claude, Gemini and other AI apps may find, read, make, change and delete notes o
 
 - **A change of the open note** waits until nothing was typed in it for two seconds (after 20 s it is refused), comes as one step that `Ctrl+Z` takes back, and leaves the caret where it was. An app that read the note before the owner typed has to read it again.
 - **Every change** goes into History first, as "Before Claude changed it" (the name the app gives).
-- **What AI apps did**: each change with the app, what, the note (a press opens it), when, and "Undo". "Undo" takes back exactly what that change did; what was written since stays, and it says so.
-- **A brake**: an app that puts more than 20 notes into the trash, or changes more than 100, within an hour is stopped until "Let it go on".
+- **What AI apps did**: each change with the app, what, the note (a press opens it), when, and "Undo". "Undo" takes back exactly what that change did; what was written since stays, and it says so. A note an app made goes into the trash, with a word if somebody wrote in it since.
+- **A brake**: an app that puts more than 20 notes into the trash, or changes more than 100, within an hour is stopped until "Let it go on". On this computer all apps are counted together, as an app may give any name, and while one is stopped no app gets in.
+- **`show_note`** brings Aven's window to the front with nothing in it chosen, so that keys meant for the other app go into no note.
 - **Comments** by an app begin with its name.
 - **Add to Claude's desktop app**: puts `Aven.mcpb` into Downloads (never over a file there: "Aven (2).mcpb") and opens it; says where to get Claude's desktop app if nothing opens it, and how to take Aven out of Claude's app.
 - **Other apps**: the lines to add to the settings of an app that starts the server itself, and "Copy these lines".

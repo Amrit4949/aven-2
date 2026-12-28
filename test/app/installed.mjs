@@ -5,7 +5,7 @@
    behind.
    It uses the true folders of Windows, because that is what it has to prove. So it never runs on a person's
    computer, and it stops if any of those folders is there already. */
-import { spawnSync } from 'node:child_process';
+import { fork, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
   cpSync,
@@ -276,12 +276,19 @@ oldIsAsItWas('installed again');
 // The door for AI apps, on the installed Aven: the server finds it by the folder it uses for the owner.
 const own = mkdtempSync(path.join(process.env.RUNNER_TEMP ?? process.env.TEMP, 'aven-door-'));
 let extension;
+// The disk is watched from outside meanwhile, to tell what Aven waits for from what the machine does.
+process.env.AVEN_DISK_LOG = path.join(own, 'disk.txt');
+const disk = fork('test/app/plainDisk.mjs');
 {
   const open = await startApp(null, { program });
   const kit = { ...open, profile: home, check, sql: (query, ...values) => ask(home, query, ...values), wait: (ms) => open.page.waitForTimeout(ms) }; // prettier-ignore
   extension = await doorRun({ kit, startAgain: () => startApp(null, { program }), image: path.basename(program), env: {}, own }); // prettier-ignore
   check('no error in the window', open.trouble.length === 0, open.trouble.join(' | '));
 }
+await new Promise((done) => {
+  disk.once('exit', done);
+  disk.send('end');
+});
 oldIsAsItWas('used by an AI app');
 
 // As Windows does it. The remover works on from a copy of itself, so its end is seen by the program being gone.
