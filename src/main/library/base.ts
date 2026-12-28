@@ -112,6 +112,23 @@ export class Base {
     }
   }
 
+  /** Many writes that can all be made again, as the mending of a damaged library, which starts anew at the next start if
+      it was cut off: each is whole or not there at all, but the disk is waited for only once, when the last is
+      written. On a slow disk each wait takes up to 60 ms, and a mending may write thousands of rows. When this comes
+      back, all of it lies on the disk. */
+  waitOnce<T>(work: () => T): T {
+    this.db.exec('PRAGMA synchronous = NORMAL');
+    let out: T;
+    try {
+      out = work();
+    } finally {
+      this.db.exec('PRAGMA synchronous = FULL');
+    }
+    const { busy } = this.one<{ busy: number }>('PRAGMA wal_checkpoint(TRUNCATE)')!;
+    if (busy) throw new Error('The library is held by another program');
+    return out;
+  }
+
   /** Whether the database file is whole, as far as a quick look can tell. */
   sound(): boolean {
     try {

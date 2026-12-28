@@ -111,7 +111,12 @@ async function mayClose(win: BrowserWindow): Promise<boolean> {
   const answer = new Promise<Flushed>((done) => {
     ipcMain.once('flushed', (_event, how: unknown) => done(how === 'saved' || how === 'kept' ? how : 'lost'));
   });
-  win.webContents.send('flush');
+  const { webContents } = win;
+  const put = () => webContents.send('flush');
+  put();
+  // A page that is still being loaded hears nothing of it: it is asked once it is there.
+  if (webContents.isLoadingMainFrame()) webContents.once('dom-ready', put);
+  void answer.then(() => webContents.off('dom-ready', put));
   for (;;) {
     let late: NodeJS.Timeout | undefined;
     const silence = new Promise<null>((done) => {

@@ -158,8 +158,11 @@ export class Keeper {
       (a, b) => Number(b === mark.copy) - Number(a === mark.copy) || b.localeCompare(a),
     );
     const borrow = { copies: names.map((n) => this.copyPath(n)), folder: this.mendFolder };
-    this.mended = mend(library, path.join(this.folder, mark.damaged), mark.day, borrow);
-    library.mendedWithCopy();
+    // All of it lies on the disk before the mark goes: cut off, the mending starts anew at the next start.
+    library.waitOnce(() => {
+      this.mended = mend(library, path.join(this.folder, mark.damaged), mark.day, borrow);
+      library.mendedWithCopy();
+    });
     unlinkSync(this.mark('recovering'));
   }
   /** The mending that was begun and not finished. */
