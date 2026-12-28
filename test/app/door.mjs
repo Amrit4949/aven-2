@@ -15,7 +15,7 @@ const { args } = await doorRun({ kit, startAgain: () => startApp(kit.profile), i
 
 // A removed Aven: the program the small file names is gone.
 const file = path.join(kit.profile, 'ai-door.json');
-writeFileSync(file, JSON.stringify({ ...JSON.parse(readFileSync(file, 'utf8')), program: path.join(own, 'gone', 'Aven 2.exe'), pipe: path.join(own, 'gone.sock') })); // prettier-ignore
+writeFileSync(file, JSON.stringify({ ...JSON.parse(readFileSync(file, 'utf8')), program: path.join(own, 'gone', 'Aven 2.exe') })); // prettier-ignore
 const removed = await connectApp({ args, env });
 const lost = await removed.call('list_tags');
 kit.check('a removed Aven: it says Aven cannot be found', !lost.ok && /cannot be found/.test(lost.said), lost.said);

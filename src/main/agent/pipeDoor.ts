@@ -1,9 +1,12 @@
 /* The door on this computer: a named pipe (a socket in the data folder elsewhere) that the server an AI app runs
-   talks through. It listens only while "On this computer" is on. A call starts with the secret of this opening; a
-   connection that has not the right one is closed at once and answered nothing, as is one that sends too much or
-   what is not a request. Nothing that goes over it is written down anywhere. */
+   talks through. It listens only while "On this computer" is on. A call begins with each side showing that it knows
+   the secret of this opening, which is never sent (`proof.ts`); a connection that cannot is closed and told nothing,
+   as is one that sends too much or what is not a request. Nothing that goes over it is written down anywhere.
 
-import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
+   Node gives a pipe Windows' own rights and takes no others: another person of the computer, or one on another, may
+   come as far as the door. Without the secret they learn nothing there and can say nothing. */
+
+import { createHash, randomBytes } from 'node:crypto';
 import { chmodSync, rmSync, writeFileSync } from 'node:fs';
 import net from 'node:net';
 import { userInfo } from 'node:os';
@@ -12,6 +15,7 @@ import {
   ANSWER_MOST,
   DOOR_FILE,
   DOOR_VERSION,
+  OLD_SECRET_FILE,
   REQUEST_MOST,
   SAID,
   SECRET_BYTES,
@@ -20,15 +24,14 @@ import {
   type DoorFile,
   type DoorRequest,
 } from '../../shared/agent/door';
+import { eachLine, fresh, PROOF_MOST, proofOf, readHello, sameProof } from '../../shared/agent/proof';
 import { writeWhole } from '../library/whole';
 
 /** So many calls wait at once at the most. */
-const AT_ONCE = 16;
+const AT_ONCE = 32;
 /** A connection has so long to send its call, and so long to take its answer. */
 const SENDING = 5000;
 const TAKING = 60_000;
-/** The secret as it stands at the head of a call: 64 signs and a new line. */
-const HEAD = SECRET_BYTES * 2 + 1;
 
 /** The name is this person's own, and says nothing of them. */
 export function pipeName(folder: string, platform: NodeJS.Platform = process.platform): string {
@@ -63,7 +66,7 @@ const isRequest = (r: unknown): r is DoorRequest => {
 export class PipeDoor {
   private server: net.Server | null = null;
   private sockets = new Set<net.Socket>();
-  private head = Buffer.alloc(0);
+  private secret = Buffer.alloc(0);
   private pipe = '';
 
   constructor(private readonly options: PipeDoorOptions) {}
@@ -74,7 +77,7 @@ export class PipeDoor {
       on,
       program: this.options.program,
       args: this.options.args,
-      pipe: this.pipe || pipeName(this.options.folder),
+      pipe: this.pipe,
     };
     try {
       writeWhole(path.join(this.options.folder, DOOR_FILE), JSON.stringify(file));
@@ -86,10 +89,8 @@ export class PipeDoor {
   /** At each start and each switch: opens or closes as the switch says, and writes the small file anew. */
   set(): void {
     const on = this.options.on();
-    if (!on) {
-      this.close();
-      this.write(false);
-    } else if (!this.server) {
+    if (!on) this.close();
+    else if (!this.server) {
       try {
         this.open();
       } catch (e) {
@@ -101,13 +102,13 @@ export class PipeDoor {
 
   /** A new secret for each opening, in a file of this person's own, before anything listens. */
   private open(): void {
-    const secret = randomBytes(SECRET_BYTES);
-    const file = path.join(this.options.folder, SECRET_FILE);
-    rmSync(file, { force: true });
-    writeFileSync(file, secret, { mode: 0o600, flag: 'wx' });
-    this.head = Buffer.from(`${secret.toString('hex')}\n`);
-    // On Windows any program of the computer can see which pipes there are: a part that is new at each opening keeps
-    // another from standing ready under the name before Aven does.
+    this.forget();
+    this.secret = randomBytes(SECRET_BYTES);
+    // On Windows the mode says nothing: the folder's own rights keep other people out, as they do for the library.
+    writeFileSync(path.join(this.options.folder, SECRET_FILE), this.secret, { mode: 0o600, flag: 'wx' });
+    // On Windows any program of the computer can see which pipes there are, and make one under a free name: a part that
+    // is new at each opening keeps another from standing ready under the name before Aven does. One that takes the name
+    // after Aven has let go of it cannot show that it knows the secret.
     const more = process.platform === 'win32' ? `-${randomBytes(8).toString('hex')}` : '';
     const pipe = pipeName(this.options.folder) + more;
     this.pipe = pipe;
@@ -116,7 +117,9 @@ export class PipeDoor {
     const server = net.createServer((socket) => this.serve(socket));
     this.server = server;
     server.on('error', (e) => {
-      if (this.server === server) this.server = null;
+      if (this.server !== server) return;
+      this.server = null;
+      this.pipe = '';
       this.options.failed(e);
       this.write(true);
     });
@@ -135,45 +138,45 @@ export class PipeDoor {
     this.sockets.add(socket);
     socket.on('close', () => this.sockets.delete(socket));
     socket.on('error', () => socket.destroy());
-    socket.setTimeout(SENDING, () => socket.destroy());
+    // Not from the last byte: a drip of them must not hold a place.
+    const showing = setTimeout(() => socket.destroy(), SENDING);
+    socket.on('close', () => clearTimeout(showing));
 
-    let parts: Buffer[] = [];
-    let size = 0;
+    const { secret, pipe } = this;
+    const mine = fresh();
+    let app: string | null = null;
     let known = false;
     let asked = false;
-    socket.on('data', (data: Buffer) => {
-      if (asked) return;
-      let piece: Buffer = data;
-      if (!known) {
-        parts.push(data);
-        const start = Buffer.concat(parts);
-        if (start.length < HEAD) {
-          if (start.includes(10)) socket.destroy();
-          return;
+    eachLine(
+      socket,
+      () => (known ? REQUEST_MOST : PROOF_MOST),
+      (line) => {
+        if (asked) return;
+        if (app === null) {
+          app = readHello(line.toString('latin1'));
+          if (app === null) return void socket.destroy();
+          return void socket.write(`${mine} ${proofOf('aven', secret, pipe, app, mine)}\n`);
         }
-        if (!timingSafeEqual(start.subarray(0, HEAD), this.head)) return void socket.destroy();
-        known = true;
-        parts = [];
-        piece = start.subarray(HEAD);
-      }
-      const end = piece.indexOf(10);
-      parts.push(end < 0 ? piece : piece.subarray(0, end));
-      size += end < 0 ? piece.length : end;
-      if (size > REQUEST_MOST) return void socket.destroy();
-      if (end < 0) return;
-      asked = true;
-      let request: unknown;
-      try {
-        request = JSON.parse(Buffer.concat(parts).toString('utf8'));
-      } catch {
-        return void socket.destroy();
-      }
-      parts = [];
-      if (!isRequest(request)) return void socket.destroy();
-      // The action may wait for the owner to stop typing.
-      socket.setTimeout(0);
-      void this.reply(socket, request);
-    });
+        if (!known) {
+          known = sameProof(line.toString('latin1'), proofOf('app', secret, pipe, app, mine));
+          if (!known) return void socket.destroy();
+          clearTimeout(showing);
+          return void socket.setTimeout(SENDING, () => socket.destroy());
+        }
+        asked = true;
+        let request: unknown;
+        try {
+          request = JSON.parse(line.toString('utf8'));
+        } catch {
+          return void socket.destroy();
+        }
+        if (!isRequest(request)) return void socket.destroy();
+        // The action may wait for the owner to stop typing.
+        socket.setTimeout(0);
+        void this.reply(socket, request);
+      },
+      () => socket.destroy(),
+    );
   }
 
   private async reply(socket: net.Socket, request: DoorRequest): Promise<void> {
@@ -190,10 +193,24 @@ export class PipeDoor {
     socket.end(`${line}\n`);
   }
 
+  /** The secret of the last opening, and that of the first door. */
+  private forget(): void {
+    for (const name of [SECRET_FILE, OLD_SECRET_FILE]) rmSync(path.join(this.options.folder, name), { force: true });
+  }
+
+  /** Nothing listens any more, and the small file names no pipe: whoever takes that name next is not Aven. */
   close(): void {
     this.server?.close();
     this.server = null;
+    this.pipe = '';
+    this.secret = Buffer.alloc(0);
     for (const socket of this.sockets) socket.destroy();
     this.sockets.clear();
+    try {
+      this.forget();
+    } catch (e) {
+      this.options.failed(e);
+    }
+    this.write(this.options.on());
   }
 }

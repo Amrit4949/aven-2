@@ -21,7 +21,7 @@ describe('the version of the door', () => {
     const bare = JSON.stringify(shape, (key, value: unknown) => (key === 'description' ? undefined : value));
     const mark = createHash('sha256').update(bare).digest('hex').slice(0, 16);
     // If this fails: raise DOOR_VERSION in src/shared/agent/door.ts, and write the new mark beside it here.
-    expect([DOOR_VERSION, mark]).toEqual([1, 'ad79511d3d948555']);
+    expect([DOOR_VERSION, mark]).toEqual([2, 'ad79511d3d948555']);
   });
 });
 

@@ -6,11 +6,14 @@ import { AGENT_OFF } from '../agent';
 
 /** Raised whenever the pipe, the names of the actions or what they take change: an older server is then asked to be
     added again (a test holds the actions against it). */
-export const DOOR_VERSION = 1;
+export const DOOR_VERSION = 2;
 
-/** The small file Aven writes at each start and each switch, and the file of the secret. Both in the data folder. */
+/** The small file Aven writes at each start, each switch and when it closes, and the file of the secret, there only
+    while the door is open. Both in the data folder. */
 export const DOOR_FILE = 'ai-door.json';
-export const SECRET_FILE = 'ai-secret';
+export const SECRET_FILE = 'ai-key';
+/** The secret of the first door, whose server sent it over the pipe. It finds none any more, and so sends nothing. */
+export const OLD_SECRET_FILE = 'ai-secret';
 export const SECRET_BYTES = 32;
 /** The name of Aven's data folder, under the system's folder for those (`%APPDATA%` on Windows). */
 export const DATA_NAME = 'Aven 2';
@@ -26,10 +29,12 @@ export interface DoorFile {
   /** Aven itself, to start it: the program, and what it is started with. */
   program: string;
   args: string[];
+  /** Empty while nothing listens: a name that Aven has let go of may be another program's now. */
   pipe: string;
 }
 
-/* One call: the secret as 64 signs and a new line, then the request as one line of JSON. One line comes back. */
+/* One call: both show that they know the secret (`proof.ts`), then the request as one line of JSON. One line comes
+   back. */
 export interface DoorRequest {
   door: number;
   app: string;

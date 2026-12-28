@@ -8,6 +8,7 @@ import path from 'node:path';
 import { unpackExtension, validateManifest } from '@anthropic-ai/mcpb';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { getDefaultEnvironment, StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
+import { fresh, hello, proofOf, readShown } from '../../src/shared/agent/proof.ts';
 import { gif } from '../fixtures/pictures.ts';
 
 const pause = (ms) => new Promise((done) => setTimeout(done, ms));
@@ -60,12 +61,18 @@ export async function connectApp({ args, env = {}, name = 'claude-ai' }) {
   return { client, call, errors: () => errors, broken: () => broken, close: () => client.close() };
 }
 
-/** Writes `bytes` to the pipe and waits for it to close: how much came back, and how long it took. */
-export const knock = (pipe, bytes, ms = 10_000) =>
+/** Speaks to the pipe: `say` gets each line that comes (null once connected) and answers what to send. How much came
+    back until the pipe was closed, and how long it took. */
+export const knock = (pipe, say, ms = 10_000) =>
   new Promise((done) => {
     const began = Date.now();
     let came = '';
-    const socket = net.connect(pipe, () => socket.write(bytes));
+    let read = 0;
+    const next = (line) => {
+      const words = say(line);
+      if (words) socket.write(words);
+    };
+    const socket = net.connect(pipe, () => next(null));
     const end = () => {
       clearTimeout(timer);
       socket.destroy();
@@ -74,10 +81,27 @@ export const knock = (pipe, bytes, ms = 10_000) =>
     const timer = setTimeout(end, ms);
     socket.on('data', (d) => {
       came += d;
+      for (let at = came.indexOf('\n', read); at >= 0; at = came.indexOf('\n', read)) {
+        const line = came.slice(read, at);
+        read = at + 1;
+        next(line);
+      }
     });
     socket.on('error', () => undefined);
     socket.on('close', end);
   });
+
+/** What an app says that knows `secret`, and then `request`. */
+export const knowing = (pipe, secret, request) => {
+  const mine = fresh();
+  return (line) => {
+    if (line === null) return `${hello(mine)}\n`;
+    const shown = readShown(line);
+    return shown && `${proofOf('app', secret, pipe, mine, shown.aven)}\n${request}`;
+  };
+};
+/** All that one learns who does not know the secret: that Aven does. */
+export const nothingTold = (came) => /^([0-9a-f]{64} [0-9a-f]{64}\n)?$/.test(came);
 
 /** The processes of the Aven that runs on this folder (Linux), or all of this program (Windows, where a test cannot
     read another process's folder: it is run only where no other starts one meanwhile). */
