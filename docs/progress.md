@@ -105,6 +105,8 @@ Linux, here:
 Windows:
 
 - Run 52201871397 (a0b2027) was red in one place, my test's fault: it read Aven's data folder while Aven held a file there locked. Up to there all of the door was good on Windows (the pipe's refusals, every action and "Undo", 200 notes through the door in 1,596 ms, the longest hold 30 ms, 15 of it computing). The installer steps did not run.
+- Run 52208914053 (3f672b7), first try: red in `lend.test.ts`, the slow test of open point 31 (33 to 40 s of its 30; 18 to 28 s in the run before).
+- Its second try: the quick tests and the whole door were green; one line red in `agent.mjs`: looking at two pictures held the main process 56 ms, all computing, over the 50 ms rule (47 before; 44 in the first session). The picture of 1.8 million dots was made smaller by `nativeImage`. Now only one of up to a million dots is, a larger one in the hidden window: 16 ms here.
 - WINDOWS_LAST
 
 **The owner's installer:** OWNER_INSTALLER

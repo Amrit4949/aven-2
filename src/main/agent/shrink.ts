@@ -1,5 +1,5 @@
 /* A picture of a note as an AI app is shown it: at most 1600 px on its long side. One that is small enough goes as it
-   is. A PNG or JPEG of a few million dots is made smaller by Electron's `nativeImage` in the main process; a larger one,
+   is. A PNG or JPEG of up to a million dots is made smaller by Electron's `nativeImage` in the main process; a larger one,
    one that a camera turned, or a kind `nativeImage` cannot read, in a window that is on no screen, as `nativeImage`
    would hold the app for long over it. What goes is under 900,000 letters: Claude's app takes no larger answer
    (about 1 MB, as its users report it). */
@@ -15,8 +15,9 @@ const PLAIN_BYTES = 600_000;
 export const SENT_MOST = 900_000;
 /** Tried in turn until a picture is small enough: a large one of much detail is made rougher, then smaller. */
 const TRIES = [[SIDE, 0.85], [SIDE, 0.6], [1200, 0.6], [900, 0.5], [600, 0.5]] as const; // prettier-ignore
-/** Up to so many dots the main process does it itself; above, it would hold the app for more than a moment. */
-const OWN_DOTS = 2_000_000;
+/** Up to so many dots the main process does it itself; above, it would hold the app for more than a moment. At 1.8
+    million it held GitHub's Windows machine for 44 to 56 ms, and 50 is the most. */
+const OWN_DOTS = 1_000_000;
 const SENDABLE = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'] as const;
 
 /** A camera says in its JPEG which way up it was held; the window reads that, `nativeImage` does not. */
