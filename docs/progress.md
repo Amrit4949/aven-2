@@ -4,8 +4,9 @@ Newest first. One entry per session: what works now, what was decided, what is o
 
 ## Next
 
-1. **Review phase 13b, steps 6 to 8, the sign-in first.** (All of phase 13b is built, on the branch `phase-13b`, not in `main`: the owner decides when.) Phase 14 comes after it.
-2. **The owner tries phases 12, 13 and 13b** by the lists "On the owner's computer" below. One installer, that of the third session of phase 13b, serves all three.
+1. **The owner tries phase 13b** by the list "On the owner's computer" in the review of steps 6 to 8 below, and phases 12 and 13 by theirs. One installer, that of this review, serves all.
+2. **The owner decides whether phase 13b goes into `main`.** It is reviewed whole, on the branch `phase-13b`. The review would bring it in once steps 1 to 10 of the list went well.
+3. Then phase 14.
 
 The first line of "Done when" of phase 11 is still the owner's too (the answers of the helper).
 
@@ -31,6 +32,115 @@ The first line of "Done when" of phase 11 is still the owner's too (the answers 
 - `driveBackCut.test.ts` (phase 10) comes near its 30 s on GitHub's Windows now and then: each note brought back from Drive waits for the disk once, by design. `lend.test.ts` was the other; it is mended (review of phase 13b, mend 12).
 - An AI app can be talked into something by words in a note or a web page, and Aven cannot see it. It can change notes (each can be taken back, the brake stops it); online it cannot make Aven ask a web address unless the owner allowed it (review of steps 1 to 5; third session of 13b).
 - Comments cannot be put on cells chosen in a table, nor on a picture: no button is shown then, and the key does nothing (phase 05).
+
+## Review of phase 13b, steps 6 to 8 (28 December 2026)
+
+**Steps 6 to 8 hold, after the mends below,** but for what only the owner's computer, a real Tailscale and a real AI app can show. Nobody got in without the owner's yes: nothing of the owner's could be read, changed or learnt, and Aven asked no address for a stranger. What was wrong let a stranger pass for a known app more easily than need be, or keep the owner's own apps out. `main` is untouched.
+
+**Mended, the worst first.** Each has a check. 1 to 8 and the first half of 9 were seen on the builder's code, the rest was read in it. (`onlineStranger.test.ts` where no other is named)
+
+1. **A change could be made twice.** Where an app's token ran out while its change was being made, Aven made the change and answered "not let in"; the app renewed its token and sent the change again: two notes for one. Now the change is answered.
+2. **A stranger could keep the owner's apps out,** as long as they liked:
+   - with 100 slow senders, all connections were taken, and the owner's app was cut off;
+   - with 120 questions a minute, an app whose token ran out was told "too many" and could not renew.
+   What an app needs to go on is now never "too many", and who has no token may hold only a part of the connections.
+3. **Ten requests of a stranger pushed the owner's own out of "Waiting to be let in".** Now each address has its share, and room is made from the address that has most (point 10).
+4. **An app called "Claude" with any address back looked like Claude.** See point 3.
+5. **A name could hold signs nobody sees,** which turn the words after them round or hide that a name is not what it looks like. They are taken out; Hindi keeps its joiners.
+6. **An address could read as another site** (`https://claude.ai\@…`), or write a rule of its own into the page's `Content-Security-Policy` through odd signs in its site's name. The one tried only made the page stricter. Both are refused.
+7. **The code typed with Hindi figures** gave an empty page (error 500). They are taken now.
+8. **An address that is none** (`//`) gave error 500; now 400.
+9. **A picture for an online app could be asked for without https,** and one with an address of the owner's own network could be left in a note for "Get it". Both are refused.
+10. **A renewing token** has a short grace (point 5).
+11. **`AVEN_DEV_URL` counted without a test's folder:** whoever could set it on the computer had the installed Aven's window show their page, with the bridge to the notes. It counts only with `AVEN_PROFILE` now. And where `AVEN_PROFILE` names the owner's own folder, every stand-in of tests is put away (point 11).
+12. **An ID removed in Settings** while its page was open could still be let in.
+13. **The page's form was taken without an `Origin`.** Now it must name the door.
+14. **"Waiting to be let in" had the newest on top,** so a request that came in moved the button under the pointer to another app. The newest is last now.
+15. The tokens' file is for its owner only on Linux too.
+
+**The points of the owner's session.**
+
+1. **Public.** No key, name, e-mail address, personal path or voice in what is new, in files, messages, test output or pictures. The names under the commits are the tool's, as before.
+2. **Where Aven listens.** While online the running Aven was asked for every address its processes listen at: 127.0.0.1 only (`online.mjs`, Linux and Windows).
+   - **One thing is other than we thought:** Funnel does say who knocks. Tailscale's proxy writes the visitor's address into `X-Forwarded-For`, over whatever the visitor put there (its source, `ipn/ipnlocal/serve.go`, 1.106.8). Aven uses it only to share out, never to let in. Without it all count as one, as before.
+3. **A known name.** The page and Aven now show the site the yes goes to, large and by itself, the whole address under it, and what Aven knows of it:
+   - Claude's own address: "This is Claude's own address";
+   - Gemini's, as people who used it report it (`oauth-redirect.googleusercontent.com/r/…`, the end different for each person): "Compare the whole address with the one Gemini shows you";
+   - a known name or a look-alike (Cyrillic letters, "CIaude", spaces between, `claude.ai.elsewhere…`) with another address: a warning in red;
+   - an app on the computer itself, and an unknown one: said so.
+   - A described app's own site is shown too. "Apps that have come" says for which site an online app was let in.
+   - **What no address can show:** a stranger can start the sign-in from an account of their own at Claude or Gemini and send the owner that link. The name and the site are right then. So the page and Aven say in bold: "Let it in only if you started this yourself, just now, in the app. Never from a link somebody sent you."
+4. **`Origin`.** The protocol: servers must check it, and answer a wrong one with 403; it does not say which is right. The check is there against web pages in the owner's browser. Chosen:
+   - the page and its form: the door's own only;
+   - on this computer alone (127.0.0.1): the door's own only, since a web page in the owner's browser can reach that address;
+   - online, for everything else: also the sites of Claude's and Gemini's makers and what belongs to them. A page there gains nothing: no answer has a header that lets a page read it, a browser's question before a request with a token is refused, and a token is needed as ever. Anybody can knock there without a browser anyway;
+   - any other: 403, and Settings then names the site, so that the owner can tell it if an app cannot sign in.
+5. **Renewing twice: a grace of 60 s.** Ending at once was the safest on paper, but the toolkit's client renews side by side, people report the same of Claude's servers (not confirmed by its maker), and on a laptop an answer is easily lost on the way. Each time the owner would have to let the app in again. With the grace a stolen token is still caught: of the tokens given for one, the first that is itself renewed ends the others, and whoever comes with another of them ends the sign-in. What it costs: a thief who uses a stolen renewing token within that minute is found out at the next renewing, an hour later at the most, not at once.
+6. **"Quit" keeps the tokens.** Kept: "Start with Windows" would be of no use otherwise. But the owner may not expect it, and Settings alone is not where they look. When Aven goes online again by itself it now says so in the window, with "Go offline" beside it.
+7. **Every address Aven asks because of an online app** (`docs/architecture.md`, "The online door"): the description, at "Show its code"; a picture's, with the switch; a picture left in a note, at the owner's "Get it". https, public addresses only, also after each redirect and at the moment of connecting (tried), a limit on size and time. "Get it" itself is older (phase 06) and goes by the browser's part, which does not look at where a name leads: the address is checked when the app writes it. `look_at_picture`, `show_note`, notes and links ask nothing. No action reaches the helper.
+8. **Who can let an app in.** All that the 27 actions use was listed from the code: calls of the library for notes, comments, tasks, tags, notebooks and pictures, and nothing else. None reaches a switch, an app, a code or Settings. Codes and waiting requests go only to Aven's window.
+9. **The page.** Everything from the app is written as text (tried with tags in its name and address). No script, no picture, no frame. Two things are other than the point asked:
+   - `form-action` also names the app's site: a browser holds the way back after the form to the same rule.
+   - `Referrer-Policy` is `same-origin`, not `no-referrer`: with that, a browser sends the form with `Origin: null` (tried in Chromium), and the `Origin` could not be checked. No other site is told anything either way, and the way back to the app says `no-referrer`.
+10. **Holding the door.** Measured on the running Aven, with a program beside it knocking as fast as it could: 26,000 requests a second, the longest hold of the main process 17 ms, and what the window asked of it took 8 ms instead of 5.
+    - Slow senders: 10 for an address, 400 in all; an app of the owner's went on and renewed beside 300 of them.
+    - The 2 s of reading away count among those; past the limit the connection is closed at once.
+    - `GET`: no stream is given (405), so none stays open.
+    - A session's name is not looked at: there are no sessions, and the token alone says who asks.
+    - One stranger cannot push out the owner's request or stop a new one. Very many addresses together still can (more than about ten that ask for pages without pause), and so can a stranger who shares the owner's own address, as on some phone networks. They get nothing, and apps already let in go on. "Go offline" ends it.
+11. **What is kept.** `ai-online.json` lies beside the library, not in it: neither the Drive copy, a safety copy nor "Everything" reads that folder, and Aven keeps no log. The library's list of changes holds a sign-in's number, which opens nothing. On Windows the file has the rights of its folder; the installed Aven's test now asks Windows who may read it.
+12. **Tailscale's command.** Read again in its source: a funnel in the foreground belongs to that command and goes with it, and it refuses a port in use. Aven's child ends with Aven on Windows because Node puts it into a job that Windows ends with it; the test ends Aven by force and sees it go.
+13. **Read against the protocol.** The text of 2025-11-25 (`basic/authorization`, `basic/transports`) from its own project, as the Go module proxy gives it, since its site is shut to these sessions. Every "must" for a server and a sign-in server holds: the metadata and where it lies, 401 with its pointer, PKCE `S256` and saying so, `resource`, tokens for this door only, exact addresses back, renewing tokens that change, the site back shown clearly, a word about programs on this computer.
+    - **The OAuth texts it names** (OAuth 2.1, RFC 9700, 7591, 8414, 8707, 9728) are shut to this session: held against them from memory only. From that: the address back may now be left out when the yes is changed into tokens, as OAuth 2.1 has it, but not be another.
+    - Not done, and only advised there: naming a `scope` (Aven has none) and keeping descriptions as long as their site says.
+14. **Real notes.** Asked for at fb3e5fb (`realAgent.mjs`); the answer is added here.
+15. **Windows.** The run of this commit; its result is added here.
+16. The list for the owner is below.
+
+**Shall phase 13b go into `main` now?** Yes, I would bring all of it in, with one condition: the owner first goes through steps 1 to 10 of the list. Both doors are off at first, and no old row of the library is touched. What could still turn up there is an app that cannot sign in, not a note that is lost. The owner decides.
+
+**Open**
+
+- Very many addresses at once can still keep a new app from being let in while they do (point 10).
+- After "Go offline" or "Disconnect", an app that does not register anew must be taken out and added again in that app.
+- While Aven is not running, nothing answers at the address.
+- Gemini's address back is known only from people who used it. If it is another, Aven warns wrongly: step 5 of the list says what to do.
+
+**Not proven**
+
+- No real AI app has signed in, and no real Tailscale was used. See "Not proven" in the third session's entry below; all of it stands but the `Origin` of Claude's and Gemini's servers, which would now be let through.
+- That Tailscale writes the visitor's address was read, not seen.
+
+**The owner's installer:** the address is added here once the run is green. This one serves all the lists: this one, that of the door on this computer (review of steps 1 to 5), that of phase 13 and that of phase 12.
+
+**On the owner's computer.** About 30 minutes. This list takes the place of the one in the third session's entry below. Use a note made for trying, not a real one. **What Gemini reads goes to Google, and what Claude reads goes to Anthropic. The laptop must be on and on the internet while an app uses it.**
+
+1. **Install:** open the address above, signed in to GitHub, press "Aven-Setup" at the bottom, open the zip and start the `.exe`. If Windows warns: "More info", "Run anyway". Your notes stay.
+2. **Tailscale:** make a free account at tailscale.com, install its Windows app and sign in.
+3. **In Aven:** Settings, AI apps, switch **Online** on, press **Go online**. If Aven says that Tailscale asks for something, press "Open Tailscale's page", allow it, and press Go online again. Then **Copy address**.
+4. **Gemini** (web): Connectors, "+ Custom", "Connect to an MCP server", paste the address. Open "Additional settings": if an address stands there to copy, **leave it open or copy it into a text file**, you need it in step 5. Leave the other fields empty. If Gemini insists on a Client ID and secret, make them in Aven under "An app that cannot register itself" (name: Gemini) and paste them.
+5. **Let it in.** A page opens: "Let "Gemini" into your notes?"
+   - **Look at the large site and the address under it.** It must be the one Gemini showed you, to the last letter. If Aven warns in red, but the address is exactly the one Gemini shows, go on and tell the review the site (not the end of the address, which is yours alone). If Gemini shows none, stop and tell the review the site.
+   - The page shows a mark of four signs. In Aven, under "Waiting to be let in", find that mark, press **Show its code**, and type the six figures on the page. Press "Let it in".
+6. **Claude** (claude.ai): Settings, Connectors, "Add custom connector", paste the address, Connect. The page must say **"This is Claude's own address."** If it warns instead, do not let it in. Then as in step 5.
+7. **If an app cannot sign in:** look in Aven under "Waiting to be let in". If a line there says that a request from a site was turned away, tell the review that site and the time. If there is none, tell the review the words the app showed.
+8. **Make a note called Trial.** Ask each app to find it, read it, make a new note, change a line in Trial, delete Trial. Then in Aven, under "What AI apps did", press **Undo** on the deleting.
+9. **Only read:** under "Apps that have come", switch it on for one app and ask it to change Trial. It should say it may only read. Does each app stand there with its site?
+10. **Disconnect** that app and ask it to read. It should fail.
+11. **Use the other app again after two hours.** Does it still work, without being let in again?
+12. **Close Aven's window.** Is Aven's sign by the clock? Does the app still answer? "Open Aven" from the sign.
+13. **"Quit" from the sign, then start Aven.** It says "Aven is online again", with "Go offline".
+14. **Go offline** and ask again. It should fail. To use it again: Go online, and let it in once more.
+15. If you like: switch **Start with Windows** on, restart the laptop, and see that the sign is there. Then switch it off.
+16. **Tell the review,** without a word of a note: the step's number, what the app or Aven said, and the names and sites under "Apps that have come". **Never let an app in from a link that somebody sends you, also if everything on the page looks right.**
+
+**Checks, with their real results.**
+
+- **Linux, here, a clean copy (fb3e5fb):** types, lint and Prettier clean; 865 quick tests passed, 2 skipped; the app parts were still running when this was written.
+- **New quick tests:** `onlineStranger.test.ts`, 27. Two of the older tests say something else now, because the rule changed: the metadata, a 401 and a bad token are never "too many"; a renewing token ends the sign-in after its minute. The stand-in for a browser names its `Origin`, as browsers do.
+- **`online.mjs`** (the running app): 53 lines, all good, among them where Aven listens, a stranger's "Claude", and the word at the next start. 200 notes through the online door in 0.8 s, the longest hold 24 ms (21 computing).
+- **Pictures** of the page (Claude, Gemini, a stranger's "Claude") and of Settings, AI apps, online, in White, Paper and Dark at 1360 and 683 px were looked at.
+- `npm ci`: 14 weaknesses as before, all in tools that build. No package was added.
 
 ## Phase 13b, third session: the online door (28 December 2026)
 
@@ -86,21 +196,7 @@ Steps 6 to 8 are done, on the branch `phase-13b`. **Aven can now be reached from
 - No real Tailscale: its words when Funnel is not allowed, its program's place, the name in its status, and whether Windows lets a person who is no administrator open a funnel.
 - The sign by the clock and its balloon on the owner's screen; "Start with Windows" after a real restart.
 
-**On the owner's computer.** About 30 minutes. Install first (step 1): this installer serves the older lists below too, among them the door on this computer. Use a note made for trying, not a real one. **What Gemini reads goes to Google, and what Claude reads goes to Anthropic. The laptop must be on and on the internet while an app uses it.**
-
-1. **Install** "Aven-Setup": open the address under "The owner's installer" below, signed in to GitHub, press "Aven-Setup" at the bottom, open the zip and start the `.exe`. If Windows warns: "More info", "Run anyway".
-2. **Tailscale:** make a free account at tailscale.com, install its Windows app and sign in.
-3. **In Aven:** Settings, AI apps, switch **Online** on, press **Go online**. If it says to allow Funnel or HTTPS certificates, press "Open Tailscale's page", allow it, and press Go online again. Then **Copy address**.
-4. **Gemini** (web): Connectors, "+ Custom", "Connect to an MCP server", paste the address. Leave "Additional settings" empty. If Gemini asks for a Client ID and secret, make them in Aven under "An app that cannot register itself" (name: Gemini) and paste them.
-5. **Let it in:** a page opens with a four-letter mark. In Aven, under "Waiting to be let in", find that mark, press **Show its code**, and type the six figures on the page. Check first that the address it sends you back to is Google's.
-6. **Claude** (claude.ai): Settings, Connectors, "Add custom connector", paste the address, Connect; then as in step 5 (the address is claude.ai's).
-7. **Make a note called Trial.** Ask each app to find it, read it, make a new note, change a line in Trial, delete Trial. Then in Aven, under "What AI apps did", press **Undo** on the deleting.
-8. **Only read:** switch it on for one app and ask it to change Trial. It should say it may only read.
-9. **Disconnect** that app and ask it to read. It should fail.
-10. **Close Aven's window.** Is Aven's sign by the clock? Does the other app still answer? "Open Aven" from the sign.
-11. **Go offline** and ask again. It should fail. To use it again: Go online, and let it in once more.
-12. If you like: switch **Start with Windows** on, restart the laptop, and see that the sign is there. Then switch it off.
-13. **Tell the review,** without a word of a note: the step's number, what the app or Aven said, the name under "Apps that have come", and whether the app asked for anything you did not expect.
+**On the owner's computer:** the list in the review above takes the place of the one that stood here.
 
 **Checks, with their real results.**
 
@@ -118,7 +214,7 @@ Steps 6 to 8 are done, on the branch `phase-13b`. **Aven can now be reached from
 - **Windows. Run 52271326618 (85db2c3, `[windows] [keep]`): green,** Linux, Windows and the installed Aven. Windows: 835 quick tests passed, 5 skipped; every app part all good. 200 notes through the online door in 1.9 s; the longest hold 51 ms, none of it computing (the disk). Ending Aven's own process ends Tailscale's command with it. The installed Aven goes online through the stand-in, "Start with Windows" stands in the registry only when chosen, and removing Aven while online takes it away.
 - **Two red runs before it.** 52254966409 (84670b2): one quick test; a request refused as too large was closed while still being sent, and Windows gave the sender a reset instead of the refusal. The door now reads the rest away for 2 s (d22dd27, with a test). 52262838829 (d22dd27): one line of `online.mjs`, the test's fault: it ended the shell that Playwright starts Electron through on Windows, not Aven.
 
-**The owner’s installer:** "Aven-Setup" at the foot of https://github.com/Amrit4949/aven-2/actions/runs/52271326618, there until **2 January 2027**, afternoon.
+**The owner’s installer:** the one of the review above takes the place of this run's (52271326618).
 
 ## Review of phase 13b, steps 1 to 5 (28 December 2026)
 
