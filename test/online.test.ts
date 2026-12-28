@@ -204,6 +204,11 @@ describe('going offline', () => {
     // Online again, the old tokens are still not good.
     await online.door.go();
     await expect(app.call('list_tags')).rejects.toThrow(UnauthorizedLike);
+    // The app is still known, so it can ask again, and needs the owner's yes again.
+    const again = new Provider();
+    again.info = app.provider.info;
+    const back = await signIn(online, again);
+    expect((await back.call('list_tags')).ok).toBe(true);
   });
 
   it('is tried again where Tailscale closed the address by itself', async () => {

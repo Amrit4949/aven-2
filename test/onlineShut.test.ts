@@ -117,6 +117,15 @@ describe('the protocol without a good token', () => {
   });
 });
 
+describe('many calls in one request', () => {
+  it('are refused, so that they cannot pass the limit', async () => {
+    const t = await tokens();
+    const call = { jsonrpc: '2.0', method: 'tools/call', params: { name: 'list_tags', arguments: {} } };
+    const many = JSON.stringify(Array.from({ length: 50 }, (_, i) => ({ ...call, id: i + 1 })));
+    expect((await mcp(bearer(t.access_token), many)).status).toBe(400);
+  });
+});
+
 describe('renewing tokens', () => {
   it('a renewing token used twice ends the app’s sign-in', async () => {
     const t = await tokens();
@@ -366,6 +375,15 @@ describe('too much, too large, too slowly', () => {
         });
       });
     expect(await slow(`GET /authorize HTTP/1.1\r\nHost: 127.0.0.1:${online.port()}\r\nX-Slow: `)).toBeLessThan(3000);
+    // And one that says nothing at all.
+    const silent = await new Promise<number>((done) => {
+      const from = Date.now();
+      const socket = net.connect(online.port(), '127.0.0.1');
+      socket.resume();
+      socket.on('error', () => undefined);
+      socket.on('close', () => done(Date.now() - from));
+    });
+    expect(silent).toBeLessThan(3000);
     expect(await slow(`POST /register HTTP/1.1\r\nHost: 127.0.0.1:${online.port()}\r\nContent-Type: application/json\r\nContent-Length: 5000\r\n\r\n`)).toBeLessThan(4000); // prettier-ignore
     expect([HEAD_TIME, WHOLE_TIME]).toEqual([10_000, 30_000]);
   }, 20_000);

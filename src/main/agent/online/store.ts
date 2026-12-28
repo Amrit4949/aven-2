@@ -243,9 +243,9 @@ export class Store {
     if (forget && gone && !this.data.signins.some((s) => s.client === gone.client)) this.forgetClient(gone.client);
     this.save();
   }
+  /** Every token ends. Who was registered stays known: it has to be let in again. */
   endAll(): void {
     this.data.signins = [];
-    this.data.known = [];
     this.save();
   }
 }

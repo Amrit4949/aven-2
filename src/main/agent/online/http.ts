@@ -244,6 +244,9 @@ export class DoorServer {
     } catch {
       return no(400);
     }
+    // One message a request (the protocol has no lists of them any more): a list would do many calls for the price of
+    // one, past what an app may send in a minute.
+    if (Array.isArray(message)) return no(400);
     const headers: Record<string, string> = {};
     for (const name of ['accept', 'content-type', 'mcp-protocol-version']) {
       const value = request.headers[name];

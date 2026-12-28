@@ -25,7 +25,8 @@ export function OnlineDoor({ web, change }: { web: WebDoor; change: Change }) {
       </SettingRow>
       <p className="set-note">
         While online, closing the window keeps Aven running, with its sign by the clock: Open Aven, Go offline, Quit.
-        Apps reach Aven only while this laptop is on and on the internet.
+        Until you press Go offline, Aven goes online again each time it starts. Apps reach it only while this laptop is
+        on and on the internet.
       </p>
       <Waiting web={web} change={change} />
       <SettingRow
