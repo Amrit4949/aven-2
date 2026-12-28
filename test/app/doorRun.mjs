@@ -16,6 +16,18 @@ import { pngOf } from '../fixtures/pictures.ts';
 const OFF = "AI apps are off in Aven's Settings";
 const win = process.platform === 'win32';
 
+/** A file's bytes; Windows lets go of some a moment after their program has closed. */
+async function readOnceFree(file) {
+  for (let i = 0; ; i += 1) {
+    try {
+      return readFileSync(file);
+    } catch (e) {
+      if (e.code !== 'EBUSY' || i >= 100) throw e;
+      await new Promise((done) => setTimeout(done, 100));
+    }
+  }
+}
+
 /** `kit` is the Aven that runs: `app`, `page`, `profile`, `check`, `sql`, `wait`. `startAgain` starts another on the
     same folder; `image` is the name of its program; `env` is what the server needs to find the folder (nothing for
     the installed one); `own` a scratch folder. Leaves Aven closed and the door on. */
@@ -93,7 +105,7 @@ export async function doorRun({ kit, startAgain, image, env, own }) {
   check('the secret is 32 bytes', secret.length === 32);
   const { pipe } = door();
   if (!win) check('the socket lies in the data folder, open to its owner only', path.dirname(pipe) === profile && (statSync(pipe).mode & 0o777) === 0o600, `${pipe} ${(statSync(pipe).mode & 0o777).toString(8)}`); // prettier-ignore
-else check('the pipe’s name is a mark, not the person’s name', /^\\\\\.\\pipe\\aven-[0-9a-f]{32}$/.test(pipe) && !pipe.toLowerCase().includes(process.env.USERNAME.toLowerCase()), pipe); // prettier-ignore
+else check('the pipe’s name is a mark, not the person’s name', /^\\\\\.\\pipe\\aven-[0-9a-f]{32}-[0-9a-f]{16}$/.test(pipe) && !pipe.toLowerCase().includes(process.env.USERNAME.toLowerCase()), pipe); // prettier-ignore
   const request = `${JSON.stringify({ door: 1, app: 'Knock', name: 'list_tags', input: {} })}\n`;
   const right = `${secret.toString('hex')}\n`;
   const without = await knock(pipe, request);
@@ -186,26 +198,27 @@ else check('the pipe’s name is a mark, not the person’s name', /^\\\\\.\\pip
   check('stderr stays empty, also for what goes wrong', err === '', err.slice(0, 200));
   check('it ends when its stdin closes', code === 0, String(code));
 
-  // ---- the secret lies nowhere but in its own file -----------------------------------------------------------------
+  // A safety copy is made now, so that the secret is looked for in one too, once Aven is closed.
   await page.evaluate(() => window.aven.ask('library.copyNow', []));
-  const holding = readdirSync(profile, { recursive: true })
-    .map(String)
-    .filter((n) => {
-      const at = path.join(profile, n);
-      // Chromium's own links come and go.
-      if (n === 'ai-secret' || !lstatSync(at, { throwIfNoEntry: false })?.isFile()) return false;
-      const bytes = readFileSync(at);
-      return bytes.includes(secret) || bytes.includes(secret.toString('hex'));
-    });
-  check('no other file of the data folder holds the secret, safety copies too', holding.length === 0, holding.join());
 
-  // ---- Aven closed: the server starts it; off: it does not -----------------------------------------------------------
   await settings();
   await here.click();
   await until(async () => (await here.getAttribute('aria-checked')) === 'false');
   check('switched off: the small file says so', await until(() => door().on === false));
   if (!win) check('and nothing listens', !readdirSync(profile).includes('ai.sock'));
   await kit.app.close();
+
+  // ---- the secret lies nowhere but in its own file ------------------------------------------------------------------
+  // Looked at with Aven closed: on Windows it holds some of its files locked.
+  const holding = [];
+  for (const n of readdirSync(profile, { recursive: true }).map(String)) {
+    const at = path.join(profile, n);
+    // Chromium's own links come and go.
+    if (n === 'ai-secret' || !lstatSync(at, { throwIfNoEntry: false })?.isFile()) continue;
+    const bytes = await readOnceFree(at);
+    if (bytes.includes(secret) || bytes.includes(secret.toString('hex'))) holding.push(n);
+  }
+  check('no other file of the data folder holds the secret, safety copies too', holding.length === 0, holding.join());
   const find = () => avens(profile, image);
   const before = new Set(find());
   const after = () => find().filter((p) => !before.has(p));

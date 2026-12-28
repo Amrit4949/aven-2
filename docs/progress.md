@@ -4,14 +4,14 @@ Newest first. One entry per session: what works now, what was decided, what is o
 
 ## Next
 
-1. **Do phase 13b, steps 4 and 5.** (Steps 1 to 3 are done: see the entry below.) Then a review, steps 6 to 8, and a review that tries to break the sign-in first. Phase 14 comes after it.
+1. **Review phase 13b, steps 1 to 5.** (Built on `phase-13b`: see the two entries below.) Then steps 6 to 8, and a review that tries to break the sign-in first. Phase 14 comes after it.
 2. **The owner tries phases 12 and 13** by the lists "On the owner's computer" in their reviews below. One installer serves both.
 
 The first line of "Done when" of phase 11 is still the owner's too (the answers of the helper).
 
 ## Open points
 
-- `npm ci` reports 10 weaknesses (5 moderate, 5 high). All are in the tools that make the installer (`electron-builder` and what it brings: `tar`, `plist`, `minimatch`, `semver`); see the review below. A newer `electron-builder` is for phase 14.
+- `npm ci` reports 14 weaknesses (3 low, 7 moderate, 4 high). All but `zod` are in tools that build (`electron-builder`, and since phase 13b the packer of the extension file); `zod` is also in the server AI apps run (see phase 13b, second session). For phase 14.
 - **One app test got stuck once, cause not found.** Since phase 01 a timed-out step prints why (`test/app/why.mjs`). Run 51033859149 (the first on `main`, Linux) was red in `keys.mjs`: the click on Settings, Shortcuts waited 5 s "to be stable". The same commit was green on `phase-00`. Playwright reported no movement, so it looks as if the window drew no frame in that time. Not seen again here: six whole runs of the app tests on one processor each, and 165 starts with this one click, three windows at once, on the styles before and after the review. If it comes again: note `document.visibilityState`, whether the window is visible, and whether `requestAnimationFrame` still answers. Do not hide it with a longer wait or a second try.
 - Tagging 2,000 notes in one go stops the app for about a second (phase 04, see its entry).
 - The keys of the list are not on Settings, Shortcuts (phase 04).
@@ -30,6 +30,86 @@ The first line of "Done when" of phase 11 is still the owner's too (the answers 
 - Words are lit after `Ctrl+K`, not after the filter of the list (phase 05).
 - **Two quick tests come near their 30 s on GitHub's Windows** and pass it now and then: `lend.test.ts` (phase 1) and `driveBackCut.test.ts` (phase 10); red in 2 of the 9 finished Windows runs of phase 11. A single test takes about 20 s there and 0.4 s on Linux. Not known: what of it waits so often for the disk. If it is the mending of a damaged library, the owner would wait too (review of phase 11).
 - Comments cannot be put on cells chosen in a table, nor on a picture: no button is shown then, and the key does nothing (phase 05).
+
+## Phase 13b, second session: the door on this computer (28 December 2026)
+
+Steps 4 and 5 are done, on the branch `phase-13b`. Claude's desktop app can now get Aven. No real AI app has used it yet: a client of the toolkit stood in for one.
+
+**What works now**
+
+- **"Add to Claude's desktop app"** (Settings, AI apps) puts `Aven.mcpb` into Downloads, never over a file there, and opens it. It says where to get Claude's app, and how to take Aven out of it again.
+- **"Other apps"** shows the lines to add, with the server's path inside Aven's program folder, and copies them.
+- **The server** (`src/aiServer`) names the 27 actions with `readOnlyHint` and `destructiveHint`, tells the app in four lines how to work with Aven, and passes each call to Aven. It needs only Node 18, and ends when its stdin closes.
+- **The pipe** takes the secret first. Without it, with a wrong one, with more than 1 MB or with what is no request, the connection is closed and answered nothing.
+- **Closed, switched on:** the first call starts Aven, detached, without what would make it run as plain Node, and waits up to 30 s. **Switched off:** every call is answered "AI apps are off in Aven's Settings", and Aven is not started.
+- A removed Aven is told as such: "Aven cannot be found on this computer."
+
+**What I decided**
+
+1. **One connection for each call**: the secret as a line of its own, then the request. So a wrong secret is closed before a request is read. A call once sent is never sent again, as a change may have been made.
+2. **A new secret at each opening**, and on Windows a new end of the pipe's name (any program there can see which pipes exist). The name is `aven-`, a mark made of the user and the data folder, then that end.
+3. **The server names the actions itself**, made from the one list when it is bundled. So an app gets them while Aven is closed or off.
+4. **The extension has a version of its own** (`DOOR_VERSION`, now 1.0.0), as Aven's stays 0.1.0 until phase 14. It is raised when the pipe or an action's name or inputs change; a test holds them (`test/door.test.ts`).
+5. **Names:** cut to 40 signs between whole letters. "claude-ai" is shown as "Claude", "claude-code" as "Claude Code", "gemini-cli-mcp-client" as "Gemini CLI" (these three names are from memory, not seen).
+6. **Pictures for an app are under 900,000 letters** (rougher, then smaller, when they must be): users report that Claude's app takes no answer over 1 MB. Anthropic's pages state no limit.
+7. **A picture sent as bytes is 700 KB at most**, from the 1 MB of a request. A larger one goes by web address or as a file.
+8. `show_note` now brings Aven's window forward.
+9. The toolkit's checker of answers to questions (`ajv`) is left out of the bundle, as the server asks nothing.
+
+**Packages** (exactly the two, at exact versions, both MIT): `@modelcontextprotocol/sdk` 1.32.3 and `@anthropic-ai/mcpb` 2.1.2.
+
+- In the server's bundle, with their texts in `LICENSES.txt` beside it: `@modelcontextprotocol/sdk` 1.32.3 (MIT) and `zod` 3.25.76 (MIT), which the toolkit reads messages with. Nothing else.
+- `installed.mjs` holds that nothing of the packer is in the installed app.
+- **`npm ci` weaknesses: before 8** (7 moderate, 1 high), **after 14** (3 low, 7 moderate, 4 high). New: `zod` (high, "can exhaust memory while validating oversized constrained collections", below 4.6.6), and through the packer `tmp`, `@inquirer/prompts` and the packer itself. The packer is used only to build. `zod` is also in the server: what it reads there comes from the AI app on this computer and is held to 4 MB. To weigh again in phase 14.
+
+**What I followed:** the toolkit 1.32.3 (protocol of 2025-11-25) and the packer 2.1.2 as npm gives them: its README, manifest schema 0.2 and its own `validateManifest`. Claude's pages on extensions (claude.com/docs/connectors/building/mcpb, and the help article on local servers): install by double click or from Settings, Extensions; Node comes with the app. They do not say how to remove one, nor which Node.
+
+**Open**
+
+- A program that runs as the owner can read the secret and use the door, as it can read the library itself.
+- A call Aven has begun is finished even if the app gives up waiting; it is in "What AI apps did".
+- "Other apps" need Node on the computer.
+- Aven closed in the first instant after its window appears says "Aven does not answer" after 4 s and asks whether to close. Nothing is lost by it. Older than this phase.
+
+**Not proven**
+
+- **No real AI app has used it.** Not seen: Claude's app installing the file, the Node it brings, its tools shown, its patience with a call, its limit on an answer, and whether an Aven it started stays open when Claude's app is closed.
+- The words for removing Aven from Claude's app ("Settings, then Extensions") are from how that app is described, not seen.
+- What Windows does with "open" when no program takes `.mcpb` files.
+- Gemini CLI was not tried.
+
+**On the owner's computer.** The first part to try. Use a note made for trying, not a real one, for the changes.
+
+1. Install from the last run's installer (the link and date are below). The notes stay.
+2. Install Claude's desktop app if it is not there (claude.ai/download), and sign in.
+3. In Aven: Settings, AI apps. Switch on "On this computer". Press "Add to Claude's desktop app", and accept in Claude's app. If nothing opens: in Claude's app, Settings, Extensions, Advanced settings, "Install Extension…", and choose `Aven.mcpb` in Downloads.
+4. **What Claude reads goes to Anthropic.** Ask Claude, one after another: "find my note about …", "read it"; "make a note called Trial with three lines"; "in Trial change the word … to …"; "make … bold and highlight it"; "add a comment on …: check this"; "put this picture into Trial: " and the path from "Copy as path" on a picture in your Pictures folder; "move Trial to a notebook called Trials"; "tag it trial"; "delete it". Claude's app may ask before each tool.
+5. In Aven: Settings, AI apps, "What AI apps did". Press "Undo" on one. Open the note, its ⋯, History: "before Claude changed it" stands there.
+6. Open a note, type in it, and meanwhile ask Claude to change another part of it. Nothing typed may be lost.
+7. Close Aven and ask Claude "what are my newest notes?": Aven opens. Then switch "On this computer" off and ask again: Claude is told AI apps are off.
+8. Close Claude's app after Aven was started by it, and see whether Aven stays open.
+9. To tell the next session: the number of the step, what Claude or Aven said (no word of a note), and what happened.
+
+To take Aven out of Claude's app: in Claude's app, Settings, Extensions, Aven, remove. Removing Aven from Windows does not do it.
+
+**Checks**
+
+Linux, here:
+
+- Types, lint and Prettier clean. Quick tests: 757 passed, 2 skipped.
+- The whole `npm run check` as GitHub's Linux job runs it (old Electron, stand-in letters, the server on Node 18): every part passed but `agent.mjs`, which stood still and was stopped. Alone it passed. The cause is older than this session (6 of 25 closes hung on c29c092 too): the test closed Aven before its window could say whether all was saved, so Aven asked, and waited. The test now waits for the window: 0 of 25.
+- `door.mjs`: all good. `realAgent.mjs` on 7 made-up notes: read whole by both ways, 224 words, none missing; 30 kinds of change made and taken back, also through the door; 14 of 14 notes back to the byte; 0 rows changed; nothing on stderr; 0 addresses asked.
+- GitHub's Linux job: green on a0b2027 (run 52201871397).
+- Pictures of Settings, AI apps (White, Paper, Dark; 1360 and 683 px), looked at.
+
+Windows:
+
+- Run 52201871397 (a0b2027) was red in one place, my test's fault: it read Aven's data folder while Aven held a file there locked. Up to there all of the door was good on Windows (the pipe's refusals, every action and "Undo", 200 notes through the door in 1,596 ms, the longest hold 30 ms, 15 of it computing). The installer steps did not run.
+- WINDOWS_LAST
+
+**The owner's installer:** OWNER_INSTALLER
+
+**Next session: "Review phase 13b, steps 1 to 5."**
 
 ## Phase 13b, first session: the actions, nothing lost, Settings (27 December 2026)
 

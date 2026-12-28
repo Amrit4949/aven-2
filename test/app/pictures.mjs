@@ -352,6 +352,13 @@ for (let i = 0; i < 21; i += 1) {
   const made = await agent('Gemini', 'make_note', { title: `A made-up page ${i + 1}` });
   await agent('Gemini', 'delete_note', { note: made.result.note });
 }
+// "Add to Claude's desktop app" writes into a scratch folder and opens nothing.
+const downloads = path.join(profile, 'Downloads');
+mkdirSync(downloads);
+await app.evaluate(({ app: a, shell }, folder) => {
+  a.setPath('downloads', folder);
+  shell.openPath = async () => '';
+}, downloads);
 for (const [themeId, name] of [
   ['white', 'White'],
   ['paper', 'Paper'],
@@ -364,8 +371,12 @@ for (const [themeId, name] of [
     await page.keyboard.press('Control+,');
     await page.locator('.set-groups .side-row', { hasText: 'AI apps' }).click();
     await page.locator('.agent-change').first().waitFor();
+    await page.getByRole('button', { name: 'Add to Claude’s desktop app' }).click();
+    await page.getByText('claude.ai/download').waitFor();
     await shot(`${themeId}-${width}-ai-apps`);
-    await page.locator('.set-scroll').evaluate((el) => (el.scrollTop = 600));
+    await page.locator('.agent-lines').evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    await shot(`${themeId}-${width}-ai-apps-other`);
+    await page.getByRole('heading', { name: 'What AI apps did' }).evaluate((el) => el.scrollIntoView());
     await shot(`${themeId}-${width}-ai-apps-did`);
     await page.keyboard.press('Escape');
   }

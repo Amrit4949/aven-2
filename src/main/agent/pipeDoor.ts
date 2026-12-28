@@ -64,6 +64,7 @@ export class PipeDoor {
   private server: net.Server | null = null;
   private sockets = new Set<net.Socket>();
   private head = Buffer.alloc(0);
+  private pipe = '';
 
   constructor(private readonly options: PipeDoorOptions) {}
 
@@ -73,7 +74,7 @@ export class PipeDoor {
       on,
       program: this.options.program,
       args: this.options.args,
-      pipe: pipeName(this.options.folder),
+      pipe: this.pipe || pipeName(this.options.folder),
     };
     try {
       writeWhole(path.join(this.options.folder, DOOR_FILE), JSON.stringify(file));
@@ -105,7 +106,11 @@ export class PipeDoor {
     rmSync(file, { force: true });
     writeFileSync(file, secret, { mode: 0o600, flag: 'wx' });
     this.head = Buffer.from(`${secret.toString('hex')}\n`);
-    const pipe = pipeName(this.options.folder);
+    // On Windows any program of the computer can see which pipes there are: a part that is new at each opening keeps
+    // another from standing ready under the name before Aven does.
+    const more = process.platform === 'win32' ? `-${randomBytes(8).toString('hex')}` : '';
+    const pipe = pipeName(this.options.folder) + more;
+    this.pipe = pipe;
     // A socket left by an Aven that was ended. Only one Aven runs on a data folder, so it is nobody's now.
     if (process.platform !== 'win32') rmSync(pipe, { force: true });
     const server = net.createServer((socket) => this.serve(socket));

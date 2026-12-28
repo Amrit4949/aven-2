@@ -90,7 +90,8 @@ export async function shrink(id: string, mime: string, file: string, width: numb
   const plain = SENDABLE.find((m) => m === mime);
   if (plain && long <= SIDE && size <= PLAIN_BYTES) return picture(await readFile(file), plain);
   const dots = width && height ? width * height : Infinity;
-  if ((mime === 'image/png' || mime === 'image/jpeg') && dots <= OWN_DOTS) {
+  // A PNG that is large as a file would come out too long again, after the main process had worked on it for nothing.
+  if ((mime === 'image/jpeg' || (mime === 'image/png' && size <= PLAIN_BYTES)) && dots <= OWN_DOTS) {
     const bytes = await readFile(file);
     if (mime === 'image/png' || !turned(bytes)) {
       const read = nativeImage.createFromBuffer(bytes);

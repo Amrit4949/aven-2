@@ -24,7 +24,9 @@ if (process.platform === 'linux') {
   const env = { ...process.env, HOME: home, XDG_CONFIG_HOME: path.join(home, 'config'), XDG_DATA_HOME: path.join(home, 'data') }; // prettier-ignore
   delete env.AVEN_PROFILE;
   const app = await _electron.launch({ executablePath: electronPath, args: ['.', '--no-sandbox'], env });
-  await app.firstWindow();
+  const first = await app.firstWindow();
+  // Closed before its window can answer whether all is saved, Aven asks the person, and nobody is there to.
+  await first.waitForSelector('.window', { timeout: 30_000 });
   const seen = await app.evaluate(({ app: a }) => ({ folder: a.getPath('userData'), hook: typeof globalThis.avenAgent })); // prettier-ignore
   say('without AVEN_PROFILE the folder is in scratch', seen.folder.startsWith(home), seen.folder);
   say('without AVEN_PROFILE there is no hook', seen.hook === 'undefined', seen.hook);
@@ -292,6 +294,19 @@ let held = await holds(kit.app, 3);
 process.stdout.write(`     looking at two pictures held the main process ${held.map((h) => `${h.ms} (${h.computing} computing)`).join(', ') || 'not at all'}\n`); // prettier-ignore
 check('and held the main process for no more than 50 ms of computing', held.every((h) => h.computing <= 50), ''); // prettier-ignore
 tellHolds(held.filter((h) => h.computing > 50));
+// Claude's app takes no long answer: a picture of much detail is made rougher, or smaller, until it is short enough.
+const noise = await page.evaluate(() => {
+  const canvas = Object.assign(document.createElement('canvas'), { width: 1800, height: 1500 });
+  const draw = canvas.getContext('2d');
+  const image = draw.createImageData(1800, 1500);
+  for (let i = 0; i < image.data.length; i += 1) image.data[i] = i % 4 === 3 ? 255 : Math.random() * 256;
+  draw.putImageData(image, 0, 0);
+  return canvas.toDataURL('image/png').split(',')[1];
+});
+writeFileSync(path.join(own, 'Pictures', 'noise.png'), Buffer.from(noise, 'base64'));
+answer = await call('add_picture', { note, rev: rev(), file: path.join(own, 'Pictures', 'noise.png') });
+seen = answer.ok ? await look(answer.result.picture) : answer.said;
+check('a picture of much detail comes under 900,000 letters', seen.bytes > 0 && seen.bytes <= 900_000 && seen.mime === 'image/jpeg' && seen.width <= 1600, JSON.stringify(seen)); // prettier-ignore
 
 // ---- show_note -------------------------------------------------------------------------------------------
 await page.locator('.side-label', { hasText: /^Home$/ }).click();
