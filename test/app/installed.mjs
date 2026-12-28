@@ -301,7 +301,7 @@ writeFileSync(fake, '{}');
 process.env.AVEN_TAILSCALE = path.resolve('test/fixtures/fakeTailscale.mjs');
 process.env.FAKE_TAILSCALE = fake;
 {
-  const { app, page } = await startApp(path.join(net, 'profile'), { program });
+  const { app, page } = await startApp(net, { program });
   const ask_ = (name, ...args) => page.evaluate(([n, a]) => window.aven.ask(n, a), [name, args]);
   await ask_('agent.turn', 'online', true);
   await ask_('agent.go', true);

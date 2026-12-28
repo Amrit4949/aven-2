@@ -86,16 +86,21 @@ Only with a key kept and the helper switched on; else nothing of it is shown but
 
 ## AI apps
 
-Claude, Gemini and other AI apps may find, read, make, change and delete notes once switched on (Settings, AI apps). Both switches are off at first, and off, every action answers "AI apps are off in Aven's Settings". What an app reads goes to its company, said in plain words.
+Claude, Gemini and other AI apps may find, read, make, change and delete notes once switched on (Settings, AI apps): on this computer, and online through the owner's own address. Both switches are off at first, and off, every action answers "AI apps are off in Aven's Settings". What an app reads goes to its company, said in plain words.
 
 - **A change of the open note** waits until nothing was typed in it for two seconds (after 20 s it is refused), comes as one step that `Ctrl+Z` takes back, and leaves the caret where it was. An app that read the note before the owner typed has to read it again.
 - **Every change** goes into History first, as "Before Claude changed it" (the name the app gives).
 - **What AI apps did**: each change with the app, what, the note (a press opens it), when, and "Undo". "Undo" takes back exactly what that change did; what was written since stays, and it says so. A note an app made goes into the trash, with a word if somebody wrote in it since.
-- **A brake**: an app that puts more than 20 notes into the trash, or changes more than 100, within an hour is stopped until "Let it go on". On this computer all apps are counted together, as an app may give any name, and while one is stopped no app gets in.
+- **A brake**: an app that puts more than 20 notes into the trash, changes more than 100, or makes more than 300, within an hour is stopped until "Let it go on". On this computer all apps are counted together, as an app may give any name, and while one is stopped no app gets in.
+- **"Take back all since"** under a change (pressed twice) takes back it and every later change of that app.
 - **`show_note`** brings Aven's window to the front with nothing in it chosen, so that keys meant for the other app go into no note.
 - **Comments** by an app begin with its name.
 - **Add to Claude's desktop app**: puts `Aven.mcpb` into Downloads (never over a file there: "Aven (2).mcpb") and opens it; says where to get Claude's desktop app if nothing opens it, and how to take Aven out of Claude's app.
 - **Other apps**: the lines to add to the settings of an app that starts the server itself, and "Copy these lines".
+
+**Online** (its own switch): "Go online" shows the address `https://….ts.net/mcp` with "Copy address"; "Go offline" closes it and ends every app's sign-in. Without Tailscale, signed in to it, or Funnel allowed, it says so in plain words with Tailscale's page. "Start with Windows". "Waiting to be let in": each app that asks, with its mark and the whole address it sends the owner back to; "Show its code" shows six figures for two minutes. "Let online apps fetch pictures from web addresses" (off at first; off, an app sends a picture itself, and never names a file of the laptop). "An app that cannot register itself": a name, then an ID and a secret, the secret shown once. Under "Apps that have come" an online app has "Only read" and "Disconnect".
+
+**While online**, closing the window keeps Aven running with its sign by the clock: "Open Aven", "Go offline", "Quit". Aven goes online again at each start until "Go offline". Removing Aven closes the address and takes "Start with Windows" away.
 
 ## Print or save as PDF
 
@@ -180,7 +185,7 @@ In a note, with words chosen: ⋯ in the bar over them, Make a task.
 | Library and trash | trash, safety copies, where the library is | 1 |
 | Drive copy | on or off, folder, how it stands, write everything again, bring back, what is not copied | 10 |
 | AI helper | on or off, key, model, language, try it, what Google may do with what is sent | 11 |
-| AI apps | the two doors, each off at first (the online one greyed until it is built); the apps that have come; what AI apps did | 13b |
+| AI apps | the two doors, each off at first; online: the address, waiting apps and their codes; the apps that have come; what AI apps did | 13b |
 | Import and export | in: files, a folder, a web page. Out: everything, all notes as Markdown or PDF. The old Aven: from this computer, or without it from its Drive copy or export file; last report; place old pen marks again | 2, 3, 13 |
 | Shortcuts | every key, made from the lists | starter |
 | About | version, licences | 14 |
