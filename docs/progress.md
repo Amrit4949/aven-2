@@ -60,7 +60,8 @@ Steps 4 and 5 are done, on the branch `phase-13b`. Claude's desktop app can now 
 
 - In the server's bundle, with their texts in `LICENSES.txt` beside it: `@modelcontextprotocol/sdk` 1.32.3 (MIT) and `zod` 3.25.76 (MIT), which the toolkit reads messages with. Nothing else.
 - `installed.mjs` holds that nothing of the packer is in the installed app.
-- **`npm ci` weaknesses: before 8** (7 moderate, 1 high), **after 14** (3 low, 7 moderate, 4 high). New: `zod` (high, "can exhaust memory while validating oversized constrained collections", below 4.6.6), and through the packer `tmp`, `@inquirer/prompts` and the packer itself. The packer is used only to build. `zod` is also in the server: what it reads there comes from the AI app on this computer and is held to 4 MB. To weigh again in phase 14.
+- **`npm ci` weaknesses: before 8** (7 moderate, 1 high), **after 14** (3 low, 7 moderate, 4 high). New: `zod` (high, "can exhaust memory while validating oversized constrained collections", below 4.6.6), and through the packer `tmp`, `@inquirer/prompts` and the packer itself. The packer is used only to build. `zod` is also in the server: what it reads there comes from the AI app on this computer and is held to 4 MB. For the review: whether to move the toolkit's `zod` to 4.6.7 by an override.
+- **Why that `zod` weakness does not reach the server** (CVE-2023-54404, read by the owner's session and checked here): it is about a list with a size limit, whose every part was looked at before the limit. The bundle holds one such list, in the toolkit's result of a completion, which this server never reads, and the toolkit wraps it in its own guard. None of zod's v3 code is in the bundle. Only the app that started the server writes to it, 4 MB at most.
 
 **What I followed:** the toolkit 1.32.3 (protocol of 2025-11-25) and the packer 2.1.2 as npm gives them: its README, manifest schema 0.2 and its own `validateManifest`. Claude's pages on extensions (claude.com/docs/connectors/building/mcpb, and the help article on local servers): install by double click or from Settings, Extensions; Node comes with the app. They do not say how to remove one, nor which Node.
 
@@ -69,6 +70,7 @@ Steps 4 and 5 are done, on the branch `phase-13b`. Claude's desktop app can now 
 - A program that runs as the owner can read the secret and use the door, as it can read the library itself.
 - A call Aven has begun is finished even if the app gives up waiting; it is in "What AI apps did".
 - "Other apps" need Node on the computer.
+- **A picture whose file never came into Aven** (one of the owner's notes has one): `read_note` lists it like any other, without its size, and `look_at_picture` answers "There is no such picture in that note.", which is not so. To mend: `read_note` should say that its file is missing, `look_at_picture` that it never came into Aven, with a made-up note in a test. Found by the owner's session; not mended, as the last Windows run was made.
 - Aven closed in the first instant after its window appears says "Aven does not answer" after 4 s and asks whether to close. Nothing is lost by it. Older than this phase.
 
 **Not proven**
@@ -97,7 +99,10 @@ To take Aven out of Claude's app: in Claude's app, Settings, Extensions, Aven, r
 Linux, here:
 
 - Types, lint and Prettier clean. Quick tests: 757 passed, 2 skipped.
-- The owner's real notes: the owner's session runs `realAgent.mjs` at fb270c3; its result is not in yet.
+- **The owner's real notes,** run by the owner's session (Linux, numbers only; the folder the same to the byte, no scratch folder, server or Aven of the test left, no word of the owner's in the output):
+  - `realAgent.mjs` at 285d46d: all good. By the test hook and through the door alike: 9 of 9 notes read whole, 11,491 words, none missing; reading changed 0 rows; 30 kinds of change made and taken back; every note back to the byte (11 of 11, then 20 of 20); 0 rows not as they were. The server wrote nothing to stderr. 0 errors in the window, 0 addresses asked.
+  - At fb270c3: all good, line for line as before, but "pictures asked for in vain" 2 for 1 (the window's asks for the one missing picture, see "Open"). Pictures looked at through the door: 1 of 2, the longest 268,860 letters.
+  - `realPaste.mjs`: all good, line for line as at a39ace5 except times.
 - The whole `npm run check` as GitHub's Linux job runs it (old Electron, stand-in letters, the server on Node 18): every part passed but `agent.mjs`, which stood still and was stopped. Alone it passed. The cause is older than this session (6 of 25 closes hung on c29c092 too): the test closed Aven before its window could say whether all was saved, so Aven asked, and waited. The test now waits for the window: 0 of 25.
 - `door.mjs`: all good. `realAgent.mjs` on 7 made-up notes: read whole by both ways, 224 words, none missing; 30 kinds of change made and taken back, also through the door; 14 of 14 notes back to the byte; 0 rows changed; nothing on stderr; 0 addresses asked.
 - GitHub's Linux job: green on a0b2027 (run 52201871397).
