@@ -33,7 +33,7 @@ The first line of "Done when" of phase 11 is still the owner's too (the answers 
 
 ## Phase 13b, second session: the door on this computer (28 December 2026)
 
-Steps 4 and 5 are done, on the branch `phase-13b`. Claude's desktop app can now get Aven. No real AI app has used it yet: a client of the toolkit stood in for one.
+Steps 4 and 5 are done, on the branch `phase-13b`. Claude's desktop app can now get Aven. No real AI app has used it yet: a client of the toolkit stood in for one. The Windows run of the last code commit (fb270c3) is green.
 
 **What works now**
 
@@ -80,7 +80,7 @@ Steps 4 and 5 are done, on the branch `phase-13b`. Claude's desktop app can now 
 
 **On the owner's computer.** The first part to try. Use a note made for trying, not a real one, for the changes.
 
-1. Install from the last run's installer (the link and date are below). The notes stay.
+1. Install from the installer named under "The owner's installer" below. The notes stay.
 2. Install Claude's desktop app if it is not there (claude.ai/download), and sign in.
 3. In Aven: Settings, AI apps. Switch on "On this computer". Press "Add to Claude's desktop app", and accept in Claude's app. If nothing opens: in Claude's app, Settings, Extensions, Advanced settings, "Install Extension…", and choose `Aven.mcpb` in Downloads.
 4. **What Claude reads goes to Anthropic.** Ask Claude, one after another: "find my note about …", "read it"; "make a note called Trial with three lines"; "in Trial change the word … to …"; "make … bold and highlight it"; "add a comment on …: check this"; "put this picture into Trial: " and the path from "Copy as path" on a picture in your Pictures folder; "move Trial to a notebook called Trials"; "tag it trial"; "delete it". Claude's app may ask before each tool.
@@ -97,6 +97,7 @@ To take Aven out of Claude's app: in Claude's app, Settings, Extensions, Aven, r
 Linux, here:
 
 - Types, lint and Prettier clean. Quick tests: 757 passed, 2 skipped.
+- The owner's real notes: the owner's session runs `realAgent.mjs` at fb270c3; its result is not in yet.
 - The whole `npm run check` as GitHub's Linux job runs it (old Electron, stand-in letters, the server on Node 18): every part passed but `agent.mjs`, which stood still and was stopped. Alone it passed. The cause is older than this session (6 of 25 closes hung on c29c092 too): the test closed Aven before its window could say whether all was saved, so Aven asked, and waited. The test now waits for the window: 0 of 25.
 - `door.mjs`: all good. `realAgent.mjs` on 7 made-up notes: read whole by both ways, 224 words, none missing; 30 kinds of change made and taken back, also through the door; 14 of 14 notes back to the byte; 0 rows changed; nothing on stderr; 0 addresses asked.
 - GitHub's Linux job: green on a0b2027 (run 52201871397).
@@ -107,9 +108,15 @@ Windows:
 - Run 52201871397 (a0b2027) was red in one place, my test's fault: it read Aven's data folder while Aven held a file there locked. Up to there all of the door was good on Windows (the pipe's refusals, every action and "Undo", 200 notes through the door in 1,596 ms, the longest hold 30 ms, 15 of it computing). The installer steps did not run.
 - Run 52208914053 (3f672b7), first try: red in `lend.test.ts`, the slow test of open point 31 (33 to 40 s of its 30; 18 to 28 s in the run before).
 - Its second try: the quick tests and the whole door were green; one line red in `agent.mjs`: looking at two pictures held the main process 56 ms, all computing, over the 50 ms rule (47 before; 44 in the first session). The picture of 1.8 million dots was made smaller by `nativeImage`. Now only one of up to a million dots is, a larger one in the hidden window: 16 ms here.
-- WINDOWS_LAST
+- **Run 52218571707 (fb270c3, `[windows] [keep]`): green**, Linux too.
+  - Quick tests: 754 passed, 5 skipped.
+  - Every app test: all good. `agent.mjs`: looking at pictures held 14 ms; 200 notes, the longest hold 46 ms.
+  - `door.mjs` (this project's Aven) and `installed.mjs` (the installed one) ran the same door: the extension file from Settings, unpacked, its manifest valid to the packer, its server started as the manifest says, on Node 18; every one of the 27 actions, each change taken back to the byte; the pipe without the secret and with a wrong one; off; closed and started by the server (about 0.5 s on that machine); 200 notes.
+  - On the installed Aven, 200 notes took 3.1 s and one hold was 808 ms with no computing in it (the others 95, 87 and 75 ms; 16 ms of computing at most). The main process was waiting; no outside watch of the disk runs in that test, so it is not shown that the disk was what it waited for.
+  - `installed.mjs` also: nothing of the packer is in the installed app; after removing Aven the extension left behind says Aven cannot be found; the old Aven is as it was.
+  - Its pictures of Settings, AI apps, were looked at (White and Dark).
 
-**The owner's installer:** OWNER_INSTALLER
+**The owner's installer:** "Aven-Setup" at the foot of https://github.com/Amrit4949/aven-2/actions/runs/52218571707, there until **2 January 2027**.
 
 **Next session: "Review phase 13b, steps 1 to 5."**
 
