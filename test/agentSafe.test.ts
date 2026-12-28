@@ -186,7 +186,6 @@ describe('"Take back all since"', () => {
     expect(noteRow(kit.lib, note)).toEqual(start);
     expect(words(note)).toEqual(['one', 'two']);
     expect(kit.lib.readNote(other).pinnedAt).not.toBeNull();
-    expect(kit.lib.tagsOf(note)).toEqual([]);
-    expect(kit.lib.tagsOf(other)).toEqual([]);
+    expect(kit.lib.db.prepare('SELECT * FROM note_tags WHERE noteId IN (?, ?)').all(note, other)).toEqual([]);
   });
 });
