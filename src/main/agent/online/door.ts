@@ -10,6 +10,7 @@ import { appName } from '../appName';
 import { appId, type Apps } from '../apps';
 import { clientAddress, describedClient, type Described } from './cimd';
 import { DoorServer } from './http';
+import { isAppSite } from './known';
 import { answerMessage } from './protocol';
 import { SignInDoor } from './signIn';
 import { Store } from './store';
@@ -48,6 +49,8 @@ export interface OnlineOptions {
 }
 
 const AGAIN = 30_000;
+/** What strangers cause is told to the window at most so often. */
+const TELL = 250;
 const NAME = /^[a-z0-9-]+(\.[a-z0-9-]+)*\.ts\.net$/;
 
 export class OnlineDoor {
@@ -64,6 +67,8 @@ export class OnlineDoor {
   private turnNo = 0;
   private listening: Promise<boolean> | null = null;
   private tried: ReturnType<typeof toolsOf> | null = null;
+  private telling: NodeJS.Timeout | undefined;
+  private turnedAway: WebDoor['turnedAway'] = null;
 
   constructor(private readonly options: OnlineOptions) {
     const now = options.now ?? Date.now;
@@ -79,15 +84,15 @@ export class OnlineDoor {
       isDescription: (id) => clientAddress(id, options.testWeb) !== null,
       describe: options.describe ?? ((id) => describedClient(id, options.testWeb)),
       hooks: {
-        letIn: (signin, name, client) => {
-          options.apps.letIn(signin, name, client);
+        letIn: (signin, name, client, site) => {
+          options.apps.letIn(signin, name, client, site);
           options.changed();
         },
         ended: (signin) => {
           options.apps.disconnect(appId({ door: 'online', signin, name: '' }));
           options.changed();
         },
-        changed: () => options.changed(),
+        changed: () => this.tellSoon(),
       },
     });
     this.server = new DoorServer({
@@ -95,7 +100,13 @@ export class OnlineDoor {
       signinOf: (token) => this.signinOf(token),
       message: (signin, headers, message) => this.message(signin, headers, message),
       hosts: () => (this.public ? [this.public, `${this.public}:443`] : [`127.0.0.1:${this.server.port}`]),
-      origins: () => [this.base()],
+      stillIn: (signin) => this.stillIn(signin),
+      // On this computer alone only the door's own: a web page in the owner's browser could reach it there. At the
+      // owner's address, where anybody can knock without a browser, the sites of Claude and Gemini too, in case their
+      // servers name themselves. No answer ever allows a page to read it (no CORS header), whatever it names.
+      appOrigin: (origin) => this.public !== null && isAppSite(origin),
+      turnedAway: (origin) => this.away(origin),
+      isPublic: () => this.public !== null,
       base: () => this.base(),
       ...(options.perApp ? { perApp: options.perApp } : {}),
       ...(options.times ? { times: options.times } : {}),
@@ -103,6 +114,22 @@ export class OnlineDoor {
       failed: options.failed,
     });
     this.tools = () => (this.tried ??= toolsOf(options.agent().actions));
+  }
+
+  private tellSoon(): void {
+    this.telling ??= setTimeout(() => {
+      this.telling = undefined;
+      this.options.changed();
+    }, TELL);
+    this.telling.unref();
+  }
+
+  /** Remembered for Settings, so that an app that cannot sign in for this can be told: the site alone, in memory. */
+  private away(origin: string): void {
+    const url = URL.canParse(origin) ? new URL(origin) : null;
+    if (!url || url.protocol !== 'https:' || !/^[a-z0-9.-]{1,80}$/.test(url.hostname)) return;
+    this.turnedAway = { site: url.hostname, at: (this.options.now ?? Date.now)() };
+    this.tellSoon();
   }
 
   private base(): string {
@@ -113,6 +140,11 @@ export class OnlineDoor {
     if (!this.options.apps.on('online')) return null;
     const signin = this.store.access(token, this.signIn.resource);
     return signin && this.options.apps.find({ door: 'online', name: '', signin }) ? signin : null;
+  }
+
+  private stillIn(signin: string): boolean {
+    const { apps } = this.options;
+    return apps.on('online') && this.store.signins().has(signin) && apps.find({ door: 'online', name: '', signin }) !== undefined; // prettier-ignore
   }
 
   private async message(signin: string, headers: Record<string, string>, message: unknown) {
@@ -243,6 +275,9 @@ export class OnlineDoor {
     this.options.funnel.close();
     this.public = null;
     this.trouble = null;
+    this.turnedAway = null;
+    clearTimeout(this.telling);
+    this.telling = undefined;
     this.signIn.forget();
   }
 
@@ -283,6 +318,7 @@ export class OnlineDoor {
       local: listening && !this.public ? this.signIn.resource : null,
       waiting: listening ? this.signIn.waiting() : [],
       code: listening ? this.signIn.code() : null,
+      turnedAway: this.turnedAway,
       fetch: this.options.apps.fetches(),
       startWithWindows: this.store.startWithWindows,
       made: this.store.unused().map((m) => ({ id: m.id, name: m.name })),
@@ -306,6 +342,7 @@ export class OnlineDoor {
   removeClient(id: string): void {
     const signins = this.store.signins();
     this.store.unmake(id);
+    this.signIn.forgetClient(id);
     for (const signin of signins) if (!this.store.signins().has(signin)) this.options.apps.disconnect(appId({ door: 'online', signin, name: '' })); // prettier-ignore
     this.options.changed();
   }

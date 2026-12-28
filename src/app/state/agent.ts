@@ -122,6 +122,22 @@ async function show(token: string, noteId: string): Promise<void> {
   await ask('agent.shown', token);
 }
 
+/** Aven went online again by itself, as the owner left it before "Quit": said where they see it, with the way to end it.
+    Started with Windows, the window is not shown yet: then once it is. */
+export async function tellOnline(): Promise<void> {
+  const { web } = await ask('agent.state');
+  if (web.status !== 'online' && web.status !== 'connecting') return;
+  const tell = () =>
+    useApp.getState().set({
+      toast: {
+        text: 'Aven is online again: the apps you let in can reach your notes.',
+        action: { label: 'Go offline', run: () => void ask('agent.go', false).then(() => useApp.getState().touch()) },
+      },
+    });
+  if (document.visibilityState === 'visible') return tell();
+  document.addEventListener('visibilitychange', tell, { once: true });
+}
+
 /** One change of the editor's note at a time: two at once would each see the other's as typing. */
 let turn: Promise<unknown> = Promise.resolve();
 

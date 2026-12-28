@@ -16,6 +16,8 @@ export interface AppRecord {
   /** Online: the sign-in, and the client it came by. */
   signin?: string;
   client?: string;
+  /** Online: the site the owner was sent back to. */
+  site?: string;
   readOnly?: boolean;
   stoppedAt?: number;
   /** When the owner last let it go on: the brake counts from here. */
@@ -125,7 +127,7 @@ export class Apps {
 
   /** The owner let an online app in. What held the same client back holds its new sign-in too: signing in again is no
       way past "Only read" or the brake. */
-  letIn(signin: string, name: string, client: string): void {
+  letIn(signin: string, name: string, client: string, site?: string): void {
     const same = this.at('online').filter((a) => a.client === client);
     const stopped = same.find((a) => a.stoppedAt !== undefined);
     this.data.apps.push({
@@ -133,6 +135,7 @@ export class Apps {
       signin,
       client,
       name,
+      ...(site ? { site } : {}),
       lastAt: this.now(),
       ...(same.some((a) => a.readOnly) ? { readOnly: true } : {}),
       ...(stopped ? { stoppedAt: stopped.stoppedAt } : {}),
@@ -186,6 +189,7 @@ export class Apps {
         door: a.door,
         name: a.name,
         lastAt: a.lastAt,
+        site: typeof a.site === 'string' ? a.site : null,
         readOnly: a.readOnly === true,
         stopped: a.stoppedAt !== undefined,
       }));

@@ -3,12 +3,20 @@
    else. The names and addresses of apps are given by the apps and are shown as text only. */
 
 import { useEffect, useState } from 'react';
-import type { AgentState, MadeClient, WaitingApp, WebDoor } from '../../shared/agent';
+import {
+  saysWords,
+  STARTED,
+  type AgentState,
+  type MadeClient,
+  type WaitingApp,
+  type WebDoor,
+} from '../../shared/agent';
 import { ask } from '../state/ask';
 import { Button, Switch } from '../ui/controls';
 import { SettingRow } from './SettingRow';
 
 type Change = (state: AgentState) => void;
+const CLOCK = new Intl.DateTimeFormat('en-IN', { hour: 'numeric', minute: '2-digit' });
 
 const copy = (text: string, done: () => void) => void navigator.clipboard.writeText(text).then(done);
 
@@ -130,19 +138,26 @@ function Waiting({ web, change }: { web: WebDoor; change: Change }) {
         const code = web.code?.ref === app.ref ? web.code : null;
         return (
           <div className="agent-wait" key={app.ref}>
-            <SettingRow
-              name={`${app.name} · ${app.mark}`}
-              note={`Sends you back to ${app.address}${app.fetches ? ` Showing its code fetches its description from ${app.fetches}` : ''}`}
-            >
+            <SettingRow name={`${app.mark} · ${app.name}`} note="Your yes goes to this site:">
               <Button label={code ? 'Show a new code' : 'Show its code'} onClick={() => show(app)} />
             </SettingRow>
+            <p className="agent-site">{app.site}</p>
+            <p className="agent-address">{app.address}</p>
+            <p className={app.says.kind === 'foreign' ? 'set-note agent-careful' : 'set-note'}>{saysWords(app.says)}</p>
+            {app.from && (
+              <p className="set-note">
+                It is described by the site {app.from}.
+                {app.fetches && ` “Show its code” asks ${app.fetches} for that description.`}
+              </p>
+            )}
             {code && !code.dead && (
               <>
                 <p className="agent-code">
                   {code.code.slice(0, 3)} {code.code.slice(3)}
                 </p>
                 <p className="set-note">
-                  Type it, within two minutes, on the page that shows the mark {app.mark}. Do not tell it to anybody.
+                  Type it, within two minutes, on the page that shows the mark {app.mark}. Do not tell it to anybody.{' '}
+                  {STARTED}
                 </p>
               </>
             )}
@@ -157,6 +172,13 @@ function Waiting({ web, change }: { web: WebDoor; change: Change }) {
       {said && (
         <p className="set-note" role="status">
           {said}
+        </p>
+      )}
+      {web.turnedAway && (
+        <p className="set-note">
+          At {CLOCK.format(web.turnedAway.at)} a request that came from the site {web.turnedAway.site} was turned away.
+          Anybody can cause this. But if an app you are adding cannot sign in, this may be why: tell the review that
+          name.
         </p>
       )}
     </>

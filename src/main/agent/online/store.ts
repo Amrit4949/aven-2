@@ -9,6 +9,14 @@ import { writeWhole } from '../../library/whole';
 
 export const ACCESS_TIME = 3600_000;
 export const REFRESH_TIME = 30 * 24 * 3600_000;
+/** A renewing token may be sent again for so long after its first use. An app's servers renew side by side now and then,
+    or the answer is lost on the way to them (this is a laptop): without it, every such time ends the sign-in and the
+    owner must let the app in again. It opens nothing for long: of the tokens given for one, the first that is itself
+    renewed ends the others, so if a stranger holds one of them, either they or the app is caught at the next renewing,
+    and the sign-in ends. */
+export const GRACE = 60_000;
+/** So often a renewing token is changed within that time. */
+export const GRACE_TIMES = 4;
 /** So many apps may be let in at once; the longest unused goes first. */
 export const SIGNINS_MOST = 30;
 /** So many ids and secrets made in Settings may wait to be used. */
@@ -23,7 +31,11 @@ export interface Token {
   until: number;
   /** The address of the door it was made for: it is good for no other. */
   resource: string;
-  used?: boolean;
+  /** Renewing: when it was first used, and how often. 0: another one, given for the same token, was used instead. */
+  usedAt?: number;
+  times?: number;
+  /** Renewing: the hash of the token it was given for. */
+  after?: string;
 }
 
 export interface SignIn {
@@ -65,6 +77,8 @@ interface Stored {
 }
 
 const empty = (): Stored => ({ port: 0, wanted: false, startWithWindows: false, made: [], known: [], signins: [] });
+/** As the first builds of this door wrote a spent one. */
+const spent = (t: Token & { used?: boolean }): Token => (t.used && t.usedAt === undefined ? { ...t, usedAt: 0 } : t);
 const isToken = (t: Token) => typeof t?.hash === 'string' && typeof t.until === 'number' && typeof t.resource === 'string'; // prettier-ignore
 
 export class Store {
@@ -86,7 +100,7 @@ export class Store {
         startWithWindows: d.startWithWindows === true,
         known: (Array.isArray(d.known) ? d.known : []).filter((k) => typeof k?.id === 'string' && Array.isArray(k.redirects)), // prettier-ignore
         made: (Array.isArray(d.made) ? d.made : []).filter((m) => typeof m?.id === 'string' && typeof m.secret === 'string'), // prettier-ignore
-        signins: (Array.isArray(d.signins) ? d.signins : []).filter((s) => typeof s?.id === 'string' && Array.isArray(s.access) && Array.isArray(s.refresh) && s.access.every(isToken) && s.refresh.every(isToken)), // prettier-ignore
+        signins: (Array.isArray(d.signins) ? d.signins : []).filter((s) => typeof s?.id === 'string' && Array.isArray(s.access) && Array.isArray(s.refresh) && s.access.every(isToken) && s.refresh.every(isToken)).map((s) => ({ ...s, refresh: s.refresh.map(spent) })), // prettier-ignore
       };
     } catch {
       return empty();
@@ -100,7 +114,7 @@ export class Store {
       // A used one is kept as long as it could be tried again, so that its second use is known for what it is.
       s.refresh = s.refresh.filter((x) => x.until > t);
     }
-    this.data.signins = this.data.signins.filter((s) => s.refresh.some((x) => !x.used));
+    this.data.signins = this.data.signins.filter((s) => s.refresh.some((x) => x.usedAt === undefined));
     writeWhole(this.file, new TextEncoder().encode(JSON.stringify(this.data)));
   }
 
@@ -175,11 +189,11 @@ export class Store {
   signins(): ReadonlySet<string> {
     return new Set(this.data.signins.map((s) => s.id));
   }
-  private issue(signin: SignIn, resource: string): { access: string; refresh: string } {
+  private issue(signin: SignIn, resource: string, after?: string): { access: string; refresh: string } {
     const access = secretText();
     const refresh = secretText();
     signin.access.push({ hash: hashOf(access), until: this.now() + ACCESS_TIME, resource });
-    signin.refresh.push({ hash: hashOf(refresh), until: this.now() + REFRESH_TIME, resource });
+    signin.refresh.push({ hash: hashOf(refresh), until: this.now() + REFRESH_TIME, resource, ...(after ? { after } : {}) }); // prettier-ignore
     return { access, refresh };
   }
 
@@ -228,10 +242,21 @@ export class Store {
     }
     return null;
   }
-  /** The token is spent; new ones in its place. */
-  renew(signin: SignIn, token: Token): { access: string; refresh: string } {
-    token.used = true;
-    const tokens = this.issue(signin, token.resource);
+  /** The token is spent; new ones in its place. Null: it was spent before, and its grace is over. */
+  renew(signin: SignIn, token: Token): { access: string; refresh: string } | null {
+    const t = this.now();
+    const children = signin.refresh.filter((x) => x.after === token.hash);
+    if (token.usedAt !== undefined) {
+      const inTime = token.usedAt > 0 && t - token.usedAt <= GRACE && (token.times ?? 1) < GRACE_TIMES;
+      if (!inTime || children.some((x) => x.usedAt !== undefined)) return null;
+      token.times = (token.times ?? 1) + 1;
+    } else {
+      token.usedAt = t;
+      token.times = 1;
+      // The app goes on with this one: the others given for the same token are nobody's now.
+      if (token.after) for (const x of signin.refresh) if (x !== token && x.after === token.after) x.usedAt ??= 0;
+    }
+    const tokens = this.issue(signin, token.resource, token.hash);
     this.save();
     return tokens;
   }

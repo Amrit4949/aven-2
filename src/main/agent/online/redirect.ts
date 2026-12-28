@@ -15,6 +15,9 @@ export function redirectOf(given: unknown): URL | null {
     return null;
   }
   if (url.hash || url.username || url.password || given.includes('#')) return null;
+  // Written so that the eye and the browser read the same site: "https://one.example\\@two.example" names two. And a
+  // site of plain letters only, as it goes into a header of the page.
+  if (!/^https?:\/\//i.test(given) || given.includes('\\') || !/^([a-z0-9._-]+|\[[0-9a-f:.]+\])$/.test(url.hostname)) return null; // prettier-ignore
   if (url.protocol === 'https:') return url;
   return url.protocol === 'http:' && loopback(url) ? url : null;
 }

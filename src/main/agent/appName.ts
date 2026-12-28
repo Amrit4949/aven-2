@@ -20,6 +20,9 @@ export function appName(given: unknown): string {
           .toWellFormed()
           // eslint-disable-next-line no-control-regex
           .replace(/[\u0000-\u001f\u007f-\u009f\s]+/g, ' ')
+          // Signs nobody sees: they turn the words after them round, or hide that a name is not the one it looks like.
+          // The two joiners stay, which Hindi words need.
+          .replace(/(?![\u200c\u200d])\p{Cf}|[\u115f\u1160\u3164\uffa0\u2800]/gu, '')
           .trim()
       : '';
   const name = Object.hasOwn(KNOWN, clean)

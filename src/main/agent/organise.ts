@@ -184,7 +184,7 @@ export function organiseActions(deps: Deps): Action[] {
       if (who.door === 'online' && input.file !== undefined) throw new Refusal('An app that came online cannot give a file of this computer. Send the picture as "data".'); // prettier-ignore
       const refused = input.url !== undefined && deps.noWebPictures(who);
       if (refused) throw new Refusal(refused);
-      const got = await pictureBytes(deps, input);
+      const got = await pictureBytes(deps, who, input);
       const kind = imageOf(got.bytes);
       if (!kind) throw new Refusal('That is no picture that a note can show.');
       const caption = input.caption === undefined ? '' : oneLine(String(input.caption), 'A caption');

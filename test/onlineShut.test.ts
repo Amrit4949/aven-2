@@ -12,7 +12,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { describedClient } from '../src/main/agent/online/cimd';
 import { HEAD_TIME, PER_MINUTE, REFUSED_TIME, WHOLE_TIME } from '../src/main/agent/online/http';
 import { CODE_TIME, GRANT_TIME, REGISTERED_MOST } from '../src/main/agent/online/signIn';
-import { ACCESS_TIME, REFRESH_TIME } from '../src/main/agent/online/store';
+import { ACCESS_TIME, GRACE, REFRESH_TIME } from '../src/main/agent/online/store';
 import { get, WebError } from '../src/main/import/web';
 import { makeKit, rows, type Kit } from './fixtures/agentKit';
 import { form, makeOnline, NAME, post, Provider, raw, signIn, type Online } from './fixtures/onlineKit';
@@ -62,7 +62,8 @@ async function asking() {
 }
 const wrong = (code: string) => String((Number(code) + 1) % 1_000_000).padStart(6, '0');
 const typed = async (held: ReturnType<typeof form>, code: string) => {
-  const got = await post(online, '/authorize', { ...held, code });
+  // As a browser sends a form: it names where the page came from.
+  const got = await post(online, '/authorize', { ...held, code }, { origin: online.base() });
   const page = await got.text();
   return { status: got.status, location: got.headers.get('location'), page, next: form(page) };
 };
@@ -127,12 +128,13 @@ describe('many calls in one request', () => {
 });
 
 describe('renewing tokens', () => {
-  it('a renewing token used twice ends the app’s sign-in', async () => {
+  it('a renewing token used again after its minute of grace ends the app’s sign-in', async () => {
     const t = await tokens();
     const renew = (token: string) =>
       exchange({ grant_type: 'refresh_token', client_id: t.client, refresh_token: token });
     const second = (await (await renew(t.refresh_token)).json()) as { access_token: string; refresh_token: string };
     expect((await mcp(bearer(second.access_token))).status).toBe(200);
+    online.now.value += GRACE + 1;
     expect((await renew(t.refresh_token)).status).toBe(400);
     // Both are dead: the thief's and the app's.
     expect((await mcp(bearer(second.access_token))).status).toBe(401);
@@ -336,10 +338,14 @@ describe('too much, too large, too slowly', () => {
       return last;
     };
     online.now.value += 61_000;
-    expect(await many(PER_MINUTE.noToken, () => mcp())).toBe(429);
-    expect(await many(PER_MINUTE.about, () => raw(online.port(), 'GET', '/.well-known/oauth-authorization-server', host()))).toBe(429); // prettier-ignore
-    expect(await many(PER_MINUTE.token, async () => ({ status: (await exchange({ grant_type: 'refresh_token', refresh_token: 'junk' })).status }))).toBe(429); // prettier-ignore
-    // A request for tokens that Aven itself gave is not held back by strangers'.
+    const page = () => raw(online.port(), 'GET', '/authorize?client_id=nobody', host());
+    expect(await many(PER_MINUTE.register, () => register())).toBe(429);
+    expect(await many(PER_MINUTE.page, page)).toBe(429);
+    expect((await page()).body).toMatch(/Too many ask just now/);
+    // What an app needs to renew is never "too many": a limit there would be a stranger's way to keep the app out.
+    expect(await many(200, () => mcp())).toBe(401);
+    expect(await many(200, () => raw(online.port(), 'GET', '/.well-known/oauth-authorization-server', host()))).toBe(200); // prettier-ignore
+    expect(await many(200, async () => ({ status: (await exchange({ grant_type: 'refresh_token', refresh_token: 'junk' })).status }))).toBe(400); // prettier-ignore
     expect((await exchange({ grant_type: 'refresh_token', client_id: t.client, refresh_token: t.refresh_token })).status).toBe(200); // prettier-ignore
     expect((await mcp(bearer(t.access_token))).status).toBe(200);
     // And an app of its own: 60 a minute.
@@ -350,7 +356,7 @@ describe('too much, too large, too slowly', () => {
     const t = await tokens();
     const big = (most: number) => 'x'.repeat(most + 1);
     expect((await mcp(bearer(t.access_token), big(1024 * 1024))).status).toBe(413);
-    const sent = (at: string, type: string, body: string) => raw(online.port(), 'POST', at, { ...host(), 'content-type': type }, body); // prettier-ignore
+    const sent = (at: string, type: string, body: string) => raw(online.port(), 'POST', at, { ...host(), origin: online.base(), 'content-type': type }, body); // prettier-ignore
     expect((await sent('/register', 'application/json', big(16 * 1024))).status).toBe(413);
     expect((await sent('/authorize', 'application/x-www-form-urlencoded', big(4096))).status).toBe(413);
     expect((await sent('/token', 'application/x-www-form-urlencoded', big(16 * 1024))).status).toBe(413);
@@ -415,7 +421,7 @@ describe('a flood of registrations', () => {
     online = await makeOnline(kit);
     const was = disk();
     const ids: string[] = [];
-    for (let i = 0; i < REGISTERED_MOST + 5; i += 1) {
+    for (let i = 0; i < REGISTERED_MOST.all + 5; i += 1) {
       online.now.value += 7000; // past the minute's limit
       ids.push((await register()).client_id!);
     }

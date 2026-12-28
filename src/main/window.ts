@@ -4,9 +4,9 @@ import { app, BrowserWindow, dialog, ipcMain, nativeTheme, shell } from 'electro
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import type { Flushed } from '../shared/api';
+import { devAddress } from './testFolder';
 
 const here = import.meta.dirname;
-const DEV = process.env.AVEN_DEV_URL;
 const GROUND = { light: '#f5f5f4', paper: '#efede9', dark: '#131312' } as const;
 const TEXT = { light: '#1d1d1f', paper: '#201e1d', dark: '#f2f0ee' } as const;
 type Theme = keyof typeof GROUND;
@@ -67,7 +67,8 @@ export function openWindow(staying?: Staying, hidden = false): BrowserWindow {
   // Quit, from the sign by the clock or by Aven itself, closes; only the window's own close may hide.
   let quitting = false;
   app.on('before-quit', () => (quitting = true));
-  void win.loadURL(DEV ?? 'aven://app/');
+  const dev = devAddress(process.env);
+  void win.loadURL(dev ?? 'aven://app/');
 
   // The window shows Aven and nothing else; a web address opens in the browser.
   const outside = (url: string) => {
@@ -78,7 +79,7 @@ export function openWindow(staying?: Staying, hidden = false): BrowserWindow {
     return { action: 'deny' };
   });
   win.webContents.on('will-navigate', (e, url) => {
-    if (url !== DEV && !url.startsWith('aven://app/')) {
+    if (url !== dev && !url.startsWith('aven://app/')) {
       e.preventDefault();
       outside(url);
     }

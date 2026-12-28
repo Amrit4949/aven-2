@@ -86,8 +86,8 @@ export function setUpAgent(parts: AgentParts) {
     },
     failed: parts.failed,
     keepPicture: async (bytes, name, from) => (await parts.files.add(bytes, name, from)).id,
-    fetchPicture: async (url) => {
-      const got = await get(url, { test: testOrigin(process.env), accept: 'image/*', most: PICTURE_MOST });
+    fetchPicture: async (url, httpsOnly) => {
+      const got = await get(url, { test: testOrigin(process.env), accept: 'image/*', most: PICTURE_MOST, httpsOnly });
       return { bytes: got.bytes, url: got.url };
     },
     folders,

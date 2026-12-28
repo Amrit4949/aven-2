@@ -6,7 +6,8 @@
      - a code exists only for a request the owner picked in Aven, for two minutes, and five wrong tries end it. A
        stranger can ask to be let in, but no code of theirs exists, and they cannot type at the owner's page: what it
        takes is known only to the browser it was sent to;
-     - every yes, code and renewing token is good once; a renewing token used twice ends that app's sign-in;
+     - every yes and code is good once; a renewing token too, but for a moment's grace (`store.ts`): used again after
+       it, that app's sign-in ends;
      - registering gives nothing, and is kept in memory only until the owner says yes. */
 
 import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
@@ -15,6 +16,7 @@ import type { WaitingApp, WebDoor } from '../../../shared/agent';
 import { WebError } from '../../import/web';
 import { appName } from '../appName';
 import type { Described } from './cimd';
+import { addressSays } from './known';
 import { askPage, refusalPage, type Page } from './page';
 import { redirectMatches, redirectOf } from './redirect';
 import { hashOf, secretText, type Store } from './store';
@@ -23,9 +25,10 @@ export const CODE_TIME = 120_000;
 export const CODE_TRIES = 5;
 /** A request waits so long for the owner. */
 export const ASK_TIME = 10 * 60_000;
-const ASKS_MOST = 10;
+/** So many requests wait at once; from one address, where it is known, so many: a stranger's flood pushes out its own. */
+export const ASKS_MOST = { all: 20, each: 3 };
 /** Registrations that nobody has let in yet: so many, for so long. */
-export const REGISTERED_MOST = 20;
+export const REGISTERED_MOST = { all: 60, each: 10 };
 const REGISTERED_TIME = 30 * 60_000;
 /** The yes of the owner, to be changed into tokens: at once. */
 export const GRANT_TIME = 60_000;
@@ -33,7 +36,7 @@ const SPENT_TIME = 10 * 60_000;
 
 export interface SignInHooks {
   /** The owner let an app in, and it took its tokens. */
-  letIn: (signin: string, name: string, client: string) => void;
+  letIn: (signin: string, name: string, client: string, site: string) => void;
   /** A sign-in is over: a token was used twice, or it made room for another. */
   ended: (signin: string) => void;
   /** Something that Settings shows has changed. */
@@ -56,6 +59,8 @@ interface Registered {
   redirects: string[];
   secret?: string;
   until: number;
+  /** The address it came from; empty: not known. */
+  from: string;
 }
 interface Client {
   kind: 'registered' | 'made' | 'described';
@@ -77,6 +82,9 @@ interface Asked {
   state: string | null;
   resource: string;
   until: number;
+  from: string;
+  /** The hash of the client's secret as it was when it asked, if it has one. */
+  secret?: string;
   described: boolean;
   code?: { digits: string; until: number; wrong: number; dead: boolean };
 }
@@ -108,7 +116,32 @@ export const oauthError = (status: number, error: string, words: string): Reply 
 const MARK_SIGNS = 'ACDEFGHJKMNPQRTUVWXY34679';
 const mark = () => Array.from({ length: 4 }, () => MARK_SIGNS[randomInt(MARK_SIGNS.length)]).join('');
 const challengeOf = (verifier: string) => createHash('sha256').update(verifier).digest('base64url');
-const sameText = (a: string, b: string) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
+/** Held against each other as bytes: six Hindi figures are as many signs as six others, and more bytes. */
+const sameText = (a: string, b: string) => {
+  const [one, two] = [Buffer.from(a), Buffer.from(b)];
+  return one.length === two.length && timingSafeEqual(one, two);
+};
+/** A code as it was typed: spaces between do not count, and figures may be Hindi ones. */
+const codeOf = (typed: string) =>
+  typed.replace(/\s+/g, '').replace(/[\u0966-\u096f]/g, (c) => String(c.charCodeAt(0) - 0x966));
+
+/** Makes room for one more: first from what the same address has too many of, then from the address that has most, the
+    oldest first. So one stranger's flood never pushes out what came from elsewhere. */
+function makeRoom<T extends { from: string }>(
+  held: Map<string, T>,
+  from: string,
+  most: { all: number; each: number },
+  keep: (key: string, value: T) => boolean = () => false,
+): void {
+  const of = (address: string) => [...held].filter(([k, v]) => v.from === address && !keep(k, v));
+  while (from && of(from).length >= most.each) held.delete(of(from)[0]![0]);
+  while (held.size >= most.all) {
+    const counts = new Map<string, number>();
+    for (const [k, v] of held) if (!keep(k, v)) counts.set(v.from, (counts.get(v.from) ?? 0) + 1);
+    const [first] = [...counts].sort((a, b) => b[1] - a[1]);
+    held.delete(first ? of(first[0])[0]![0] : held.keys().next().value!);
+  }
+}
 /** A parameter given exactly once; a second one could say something else to another reader. */
 const one = (params: URLSearchParams, name: string): string | undefined => {
   const all = params.getAll(name);
@@ -178,7 +211,7 @@ export class SignInDoor {
 
   // ---- registering ----------------------------------------------------------------------------
 
-  register(body: string): Reply {
+  register(body: string, from = ''): Reply {
     const bad = (words: string) => oauthError(400, 'invalid_client_metadata', words);
     let given: unknown;
     try {
@@ -199,11 +232,12 @@ export class SignInDoor {
     if (meta.response_types && !meta.response_types.includes('code')) return bad('Only the authorization code.');
 
     this.drop();
-    while (this.registered.size >= REGISTERED_MOST) this.registered.delete(this.registered.keys().next().value!);
+    const asking = new Set([...this.asks.values()].map((a) => a.client));
+    makeRoom(this.registered, from, REGISTERED_MOST, (id) => asking.has(id));
     const id = `app-${randomBytes(16).toString('hex')}`;
     const secret = method === 'none' ? undefined : secretText();
     const name = appName(meta.client_name);
-    this.registered.set(id, { name, redirects, ...(secret ? { secret: hashOf(secret) } : {}), until: this.now() + REGISTERED_TIME }); // prettier-ignore
+    this.registered.set(id, { name, redirects, ...(secret ? { secret: hashOf(secret) } : {}), until: this.now() + REGISTERED_TIME, from }); // prettier-ignore
     return json(201, {
       client_id: id,
       client_id_issued_at: Math.floor(this.now() / 1000),
@@ -231,7 +265,7 @@ export class SignInDoor {
   // ---- the page --------------------------------------------------------------------------------
 
   /** GET /authorize: the request is held, and the page shows. */
-  ask(params: URLSearchParams): Page {
+  ask(params: URLSearchParams, from = ''): Page {
     this.drop();
     const no = (words: string) => refusalPage(400, words);
     const clientId = one(params, 'client_id') ?? '';
@@ -252,13 +286,10 @@ export class SignInDoor {
     if (state === '' || (state !== null && state.length > 2000))
       return no('This app asked in a way Aven does not take.');
 
-    while (this.asks.size >= ASKS_MOST) {
-      // The oldest whose code does not show now.
-      const t = this.now();
-      const old = [...this.asks].find(([, a]) => !(a.code && a.code.until > t)) ?? [...this.asks][0]!;
-      this.asks.delete(old[0]);
-    }
+    const t = this.now();
+    makeRoom(this.asks, from, ASKS_MOST, (_key, a) => a.code !== undefined && a.code.until > t);
     const request = secretText();
+    const secret = this.secretOf(clientId);
     const asked: Asked = {
       ref: randomBytes(8).toString('hex'),
       key: hashOf(request),
@@ -271,7 +302,9 @@ export class SignInDoor {
       challenge,
       state,
       resource: this.resource,
-      until: this.now() + ASK_TIME,
+      until: t + ASK_TIME,
+      from,
+      ...(secret ? { secret } : {}),
       described: client.kind !== 'described',
     };
     this.asks.set(asked.key, asked);
@@ -280,7 +313,12 @@ export class SignInDoor {
   }
 
   private page(a: Asked, request: string, wrong: boolean): Page {
-    return askPage({ name: a.name, address: a.redirect, mark: a.mark, request, nonce: a.nonce, wrong });
+    return askPage({ name: a.name, address: a.redirect, from: this.from(a), mark: a.mark, request, nonce: a.nonce, wrong }); // prettier-ignore
+  }
+
+  /** The site an app's description lies on. */
+  private from(a: Asked): string | null {
+    return a.kind === 'described' ? new URL(a.client).host : null;
   }
 
   /** POST /authorize: the code typed on the page. */
@@ -293,7 +331,7 @@ export class SignInDoor {
     // This form is spent; a page shown again has a new one.
     asked.nonce = secretText();
     if (asked.resource !== this.resource) return old();
-    const typed = (one(params, 'code') ?? '').replace(/\s+/g, '');
+    const typed = codeOf(one(params, 'code') ?? '');
     const code = asked.code;
     if (!code || code.dead || code.until <= this.now()) return this.page(asked, request, true);
     if (!sameText(typed, code.digits)) {
@@ -307,7 +345,7 @@ export class SignInDoor {
     const made = this.store.made(asked.client);
     if (made && !made.redirect) this.store.fix(asked.client, asked.redirect);
     const grant = secretText();
-    const secret = this.secretOf(asked.client);
+    const { secret } = asked;
     this.grants.set(hashOf(grant), {
       client: asked.client,
       name: asked.name,
@@ -331,14 +369,6 @@ export class SignInDoor {
 
   // ---- tokens ------------------------------------------------------------------------------------
 
-  /** Whether a request for tokens carries a yes or a renewing token that Aven gave: such a one is not held back by
-      what strangers send. */
-  knows(params: URLSearchParams): boolean {
-    const grant = one(params, 'grant_type');
-    if (grant === 'authorization_code') return this.grants.has(hashOf(one(params, 'code') ?? ''));
-    return grant === 'refresh_token' && this.store.renewal(one(params, 'refresh_token') ?? '') !== null;
-  }
-
   token(params: URLSearchParams, authorization: string | undefined): Reply {
     this.drop();
     let clientId = one(params, 'client_id') ?? '';
@@ -355,7 +385,10 @@ export class SignInDoor {
     }
     const grant = one(params, 'grant_type');
     const spent = () => oauthError(400, 'invalid_grant', 'That is not good any more.');
-    const wrongClient = () => oauthError(401, 'invalid_client', 'That is not the app it was given to.');
+    const wrongClient = () => {
+      const no = oauthError(401, 'invalid_client', 'That is not the app it was given to.');
+      return basic ? { ...no, headers: { ...no.headers, 'WWW-Authenticate': 'Basic realm="Aven"' } } : no;
+    };
     const otherDoor = () => oauthError(400, 'invalid_target', 'That is another door.');
     const isWrongSecret = (kept: string | undefined) => kept !== undefined && hashOf(secret) !== kept;
     const resource = one(params, 'resource');
@@ -377,7 +410,9 @@ export class SignInDoor {
       if (isWrongSecret(yes.secret)) return wrongClient();
       const verifier = one(params, 'code_verifier') ?? '';
       if (!/^[A-Za-z0-9._~-]{43,128}$/.test(verifier) || challengeOf(verifier) !== yes.challenge) return spent();
-      if (one(params, 'redirect_uri') !== yes.redirect || yes.resource !== this.resource) return spent();
+      // OAuth 2.1 no longer asks for the address here, as PKCE does its work; where it is given it must be the same.
+      const redirect = one(params, 'redirect_uri');
+      if ((redirect !== undefined && redirect !== yes.redirect) || yes.resource !== this.resource) return spent();
       if (resource !== undefined && !isSameAddress(resource, yes.resource)) return otherDoor();
       const signin = this.store.signIn(yes.client, yes.secret, yes.resource);
       this.spent.set(key, { signin: signin.id, until: this.now() + SPENT_TIME });
@@ -388,7 +423,7 @@ export class SignInDoor {
         this.registered.delete(yes.client);
       }
       signin.dropped.forEach((id) => this.options.hooks.ended(id));
-      this.options.hooks.letIn(signin.id, yes.name, yes.client);
+      this.options.hooks.letIn(signin.id, yes.name, yes.client, new URL(yes.redirect).host);
       return tokens(signin);
     }
 
@@ -398,14 +433,13 @@ export class SignInDoor {
       const { signin, token } = found;
       if (signin.client !== clientId) return spent();
       if (isWrongSecret(signin.secret)) return wrongClient();
-      if (token.used) {
-        // Two hold what one was given: neither keeps it.
-        this.end(signin.id);
-        return spent();
-      }
       if (token.until <= this.now() || token.resource !== this.resource) return spent();
       if (resource !== undefined && !isSameAddress(resource, token.resource)) return otherDoor();
-      return tokens(this.store.renew(signin, token));
+      const next = this.store.renew(signin, token);
+      if (next) return tokens(next);
+      // Two hold what one was given: neither keeps it.
+      this.end(signin.id);
+      return spent();
     }
     return oauthError(400, 'unsupported_grant_type', 'Only a code, or a renewing token.');
   }
@@ -419,11 +453,15 @@ export class SignInDoor {
 
   waiting(): WaitingApp[] {
     this.drop();
-    return [...this.asks.values()].reverse().map((a) => ({
+    // The newest last: one that comes while the owner reaches for a button must not move another under the pointer.
+    return [...this.asks.values()].map((a) => ({
       ref: a.ref,
       name: a.name,
       address: a.redirect,
+      site: new URL(a.redirect).host,
+      says: addressSays(a.name, a.redirect),
       mark: a.mark,
+      from: this.from(a),
       fetches: a.described ? null : a.client,
     }));
   }
@@ -464,6 +502,11 @@ export class SignInDoor {
     asked.until = Math.max(asked.until, asked.code.until);
     this.options.hooks.changed();
     return null;
+  }
+
+  /** An id made in Settings was removed: what it asked goes with it. */
+  forgetClient(id: string): void {
+    for (const held of [this.asks, this.grants]) for (const [k, v] of held) if (v.client === id) held.delete(k);
   }
 
   /** The door goes offline, or its switch off: nothing that was asked or said yes to holds. */

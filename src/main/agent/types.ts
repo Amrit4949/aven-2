@@ -71,8 +71,8 @@ export interface Deps {
   show: (noteId: string) => Promise<void>;
   /** Keeps a picture in the library; answers its id. */
   keepPicture: (bytes: Uint8Array, name: string, from?: string) => Promise<string>;
-  /** Gets a picture from the web, by the rules of bringing in a web page. */
-  fetchPicture: (url: string) => Promise<{ bytes: Uint8Array; url: string }>;
+  /** Gets a picture from the web, by the rules of bringing in a web page. `httpsOnly`: asked for by an online app. */
+  fetchPicture: (url: string, httpsOnly: boolean) => Promise<{ bytes: Uint8Array; url: string }>;
   /** The folders a picture may be taken from. */
   folders: () => string[];
   /** A picture of a note, at most 1600 px. */

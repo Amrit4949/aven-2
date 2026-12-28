@@ -681,6 +681,17 @@ body,
     Consolas,
     monospace;
 }
+.agent-site {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  user-select: text;
+  overflow-wrap: anywhere;
+}
+.set-note.agent-careful {
+  color: var(--danger);
+  font-weight: 500;
+}
 .agent-code {
   font:
     600 28px/1.2 ui-monospace,

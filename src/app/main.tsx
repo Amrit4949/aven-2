@@ -19,7 +19,7 @@ import { App } from './App';
 import { offerBack } from './back/run';
 import { offerOld, placeWaiting } from './old/run';
 import { Recover } from './recover/Recover';
-import { agentNews, watchOwner } from './state/agent';
+import { agentNews, tellOnline, watchOwner } from './state/agent';
 import { agent, useApp } from './state/app';
 import { ask } from './state/ask';
 import { applyLook, readLook } from './state/look';
@@ -59,5 +59,5 @@ else {
   if (back) {
     const where = back === 1 ? 'a note' : `${back} notes`;
     useApp.getState().set({ toast: { text: `Words that were not saved are back, in ${where} marked (rescued).` } });
-  }
+  } else void tellOnline();
 }

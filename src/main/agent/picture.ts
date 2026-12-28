@@ -4,7 +4,7 @@
 import { readFile, realpath, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { liesIn } from '../import/walk';
-import { Refusal, type Deps, type Input } from './types';
+import { Refusal, type Deps, type Input, type Who } from './types';
 
 export const PICTURE_MOST = 20 * 1024 * 1024;
 const NOT_THERE = 'That file cannot be read. It must be a picture in the Pictures, Downloads, Desktop or Documents folder.'; // prettier-ignore
@@ -42,12 +42,13 @@ const lastName = (address: string): string => {
 
 export async function pictureBytes(
   deps: Deps,
+  who: Who,
   input: Input,
 ): Promise<{ bytes: Uint8Array; name: string; from?: string }> {
   const given = (['url', 'data', 'file'] as const).filter((k) => input[k] !== undefined);
   if (given.length !== 1) throw new Refusal('Give exactly one of "url", "data" or "file".');
   if (input.url !== undefined) {
-    const got = await deps.fetchPicture(String(input.url));
+    const got = await deps.fetchPicture(String(input.url), who.door === 'online');
     return { bytes: got.bytes, name: lastName(got.url), from: got.url };
   }
   if (input.data !== undefined) {

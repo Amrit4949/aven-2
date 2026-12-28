@@ -46,6 +46,7 @@ import { readOldKey } from './old/key';
 import { Old, oldFolder } from './old/old';
 import { CannotRead } from './old/types';
 import { computerLocker, Secrets, testLocker } from './secrets';
+import { testFolder } from './testFolder';
 import { guardMicrophone } from './voice/allow';
 import { Voice } from './voice/voice';
 import { openWindow, shown } from './window';
@@ -53,10 +54,10 @@ import { PLAIN } from '../shared/trouble';
 
 const here = import.meta.dirname;
 
-// Tests, and only tests, point Aven at a folder of their own. A test may never open the real library.
-if (process.env.AVEN_PROFILE) app.setPath('userData', path.resolve(process.env.AVEN_PROFILE));
 // The folder's name is fixed here, so a new name for the app can never move the library or meet the old app's folder.
-else app.setPath('userData', path.join(app.getPath('appData'), 'Aven 2'));
+const own = path.join(app.getPath('appData'), 'Aven 2');
+// Tests, and only tests, point Aven at a folder of their own. A test may never open the real library.
+app.setPath('userData', testFolder(process.env, own) ?? own);
 // Chromium fetches a spelling word list as soon as a new folder is used. Aven asks the internet
 // for nothing by itself, so the list is let go in the moment the session is made.
 app.on('session-created', (made) => {

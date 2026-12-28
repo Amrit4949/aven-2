@@ -146,7 +146,7 @@ export function AgentGroup() {
 }
 
 function AppRow({ app, change }: { app: AgentApp; change: (s: AgentState) => void }) {
-  const where = app.door === 'here' ? 'On this computer' : 'Online';
+  const where = app.door === 'here' ? 'On this computer' : `Online${app.site ? `, let in for ${app.site}` : ''}`;
   const stopped =
     app.door === 'here'
       ? ' Stopped: too many notes were changed or made in an hour. No app on this computer gets in until you let it go on.'
