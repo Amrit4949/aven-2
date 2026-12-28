@@ -60,7 +60,7 @@ The first line of "Done when" of phase 11 is still the owner's too (the answers 
 
 **The points of the owner's session.**
 
-1. **Public.** No key, name, e-mail address, personal path or voice in what is new, in files, messages, test output or pictures. The lines under this review's first six commits name the tool with its model, as those of the commits before; the later ones do not.
+1. **Public.** No key, name, e-mail address, personal path or voice in what is new, in files, messages, test output or pictures. The lines under this review's first five commits name the tool with its model, as those of the commits before; the later ones do not.
 2. **Where Aven listens.** While online the running Aven was asked for every address its processes listen at: 127.0.0.1 only (`online.mjs`, Linux and Windows).
    - **One thing is other than we thought:** Funnel does say who knocks. Tailscale's proxy writes the visitor's address into `X-Forwarded-For`, over whatever the visitor put there (its source, `ipn/ipnlocal/serve.go`, 1.106.8). Aven uses it only to share out, never to let in. Without it all count as one, as before.
 3. **A known name.** The page and Aven now show the site the yes goes to, large and by itself, the whole address under it, and what Aven knows of it:
@@ -93,7 +93,10 @@ The first line of "Done when" of phase 11 is still the owner's too (the answers 
 13. **Read against the protocol.** The text of 2025-11-25 (`basic/authorization`, `basic/transports`) from its own project, as the Go module proxy gives it, since its site is shut to these sessions. Every "must" for a server and a sign-in server holds: the metadata and where it lies, 401 with its pointer, PKCE `S256` and saying so, `resource`, tokens for this door only, exact addresses back, renewing tokens that change, the site back shown clearly, a word about programs on this computer.
     - **The OAuth texts it names** (OAuth 2.1, RFC 9700, 7591, 8414, 8707, 9728) are shut to this session: held against them from memory only. From that: the address back may now be left out when the yes is changed into tokens, as OAuth 2.1 has it, but not be another.
     - Not done, and only advised there: naming a `scope` (Aven has none) and keeping descriptions as long as their site says.
-14. **Real notes.** Asked for at fb3e5fb (`realAgent.mjs`); the answer is added here.
+14. **Real notes.** `realAgent.mjs`, run by the owner's session at fb3e5fb (Linux, numbers only): all good, line for line as at 3d5d424 except times and "pictures asked for in vain" (1; 3, 2 and 1 before: timing).
+    - By the test hook, the pipe and the online door alike: reading changed 0 rows; notes back to the byte 11 of 11, 20 of 20 and 21 of 21; 0 rows not as they were. Online: nothing without a token; 30 kinds of change made and taken back.
+    - 0 addresses asked, 0 errors in the window, no port of Aven's left listening, nothing of a test left. The folder was the same to the byte, and no output holds a word of the owner's.
+    - After fb3e5fb only this changed: a visitor's IPv4 address written as IPv6 counts as that one address. The test sends none.
 15. **Windows.** The run of this commit; its result is added here.
 16. The list for the owner is below.
 
