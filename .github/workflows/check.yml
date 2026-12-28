@@ -73,6 +73,15 @@ jobs:
           npm install --no-audit --no-fund electron@33.4.11
           node node_modules/electron/install.js
           echo "AVEN_OLD_ELECTRON=$(node -p "require('electron')")" >> "$GITHUB_ENV"
+      # The server AI apps run is written for Node 18 and later: the door's test runs it with that one. Like the old
+      # Electron, it is kept outside the project.
+      - name: Node 18, for the server AI apps run
+        if: steps.what.outputs.run == 'true'
+        run: |
+          mkdir "$RUNNER_TEMP/node18" && cd "$RUNNER_TEMP/node18"
+          npm init -y > /dev/null
+          npm install --no-audit --no-fund --ignore-scripts node-linux-x64@18.20.8
+          echo "AVEN_NODE18=$RUNNER_TEMP/node18/node_modules/node-linux-x64/bin/node" >> "$GITHUB_ENV"
       # The old page was set in Segoe UI and Georgia, which only Windows has. These two have the same widths.
       # They are for the tests on this machine and are not shipped.
       - name: Letters like those of the old page
@@ -139,6 +148,12 @@ jobs:
           npm install --no-audit --no-fund electron@33.4.11
           node node_modules/electron/install.js
           echo "AVEN_OLD_ELECTRON=$(node -p "require('electron')")" >> "$GITHUB_ENV"
+      - name: Node 18, for the server AI apps run
+        run: |
+          mkdir "$RUNNER_TEMP/node18" && cd "$RUNNER_TEMP/node18"
+          npm init -y > /dev/null
+          npm install --no-audit --no-fund --ignore-scripts node-win-x64@18.20.8
+          echo "AVEN_NODE18=$(cygpath -m "$RUNNER_TEMP")/node18/node_modules/node-win-x64/bin/node.exe" >> "$GITHUB_ENV"
       - run: npm test 2>&1 | tee -a look/log.txt
       # With [big] in the message the large file of exported notes is a whole gigabyte (test/app/filesBig.mjs).
       - run: npm run test:app 2>&1 | tee -a look/log.txt

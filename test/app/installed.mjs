@@ -1,14 +1,28 @@
 /* What the owner will really get, on the Windows machine of the checks: installs Aven 2 beside a made-up old
    Aven, brings its notes in, keeps a note with it over a restart and over a second install, and removes it again. After each step
    the old Aven must be exactly as it was, and after the last one the library must still be there.
+   Then the door for AI apps is tried on it, as Claude's app would use it, and after removing it the extension left
+   behind.
    It uses the true folders of Windows, because that is what it has to prove. So it never runs on a person's
    computer, and it stops if any of those folders is there already. */
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { startApp, until } from './app.mjs';
+import { connectApp } from './doorKit.mjs';
+import { doorRun } from './doorRun.mjs';
+import { ask } from './library.mjs';
 import { powershell, screenTo } from './screen.mjs';
 import { notFound, slide, SLIDES } from './slideKit.mjs';
 
@@ -176,6 +190,10 @@ const ofAven = path.join(place, 'resources');
 const partsOf = readdirSync(ofAven, { recursive: true }).map(String).filter((n) => statSync(path.join(ofAven, n)).isFile()); // prettier-ignore
 const holding = partsOf.filter((n) => /mupdf/i.test(n) || /mupdf/i.test(readFileSync(path.join(ofAven, n), 'latin1')));
 check(`none of the ${partsOf.length} files of the installed app holds the PDF reader of the tests`, partsOf.length > 0 && !holding.length, holding.join()); // prettier-ignore
+// The packer of the extension file is for building only: neither its files nor what it is made of.
+const packer = partsOf.filter((n) => /@anthropic-ai|mcpb[\\/]/i.test(n) || /anthropic-ai\/mcpb|galactus|node-forge/i.test(readFileSync(path.join(ofAven, n), 'latin1'))); // prettier-ignore
+check('nor anything of the packer of extension files', !packer.length, packer.join());
+check('the server AI apps run and the extension file lie beside the app', ['ai/Aven.mcpb', 'ai/server/index.cjs'].every((n) => existsSync(path.join(ofAven, n))), partsOf.filter((n) => n.startsWith('ai')).join()); // prettier-ignore
 oldIsAsItWas('installed');
 check('the installer has the mark of Aven', hasMark(setup, 'installer'));
 check('the program has the mark of Aven', hasMark(program, 'program'));
@@ -255,6 +273,17 @@ await session(seen);
 check('the note is there after installing over the first', saved());
 oldIsAsItWas('installed again');
 
+// The door for AI apps, on the installed Aven: the server finds it by the folder it uses for the owner.
+const own = mkdtempSync(path.join(process.env.RUNNER_TEMP ?? process.env.TEMP, 'aven-door-'));
+let extension;
+{
+  const open = await startApp(null, { program });
+  const kit = { ...open, profile: home, check, sql: (query, ...values) => ask(home, query, ...values), wait: (ms) => open.page.waitForTimeout(ms) }; // prettier-ignore
+  extension = await doorRun({ kit, startAgain: () => startApp(null, { program }), image: path.basename(program), env: {}, own }); // prettier-ignore
+  check('no error in the window', open.trouble.length === 0, open.trouble.join(' | '));
+}
+oldIsAsItWas('used by an AI app');
+
 // As Windows does it. The remover works on from a copy of itself, so its end is seen by the program being gone.
 const library = path.join(home, 'Library');
 const before = look(library);
@@ -266,6 +295,13 @@ for (let i = 0; i < 120 && (existsSync(program) || existsSync(remover)); i += 1)
   });
 check('the program is gone after removing it', !existsSync(program) && !existsSync(remover));
 check('and its entry in “Open with” with it', reg(opens) === '(none)', reg(opens, '/s'));
+// The extension stays in Claude's app, and says that Aven cannot be found.
+{
+  const left = await connectApp({ args: extension.args });
+  const answer = await left.call('list_tags');
+  check('the extension left behind says Aven cannot be found', !answer.ok && /cannot be found/.test(answer.said), answer.said); // prettier-ignore
+  await left.close();
+}
 sameKinds('removed');
 await new Promise((r) => {
   setTimeout(r, 2000); // so that anything it still did would be seen
