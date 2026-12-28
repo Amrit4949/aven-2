@@ -241,8 +241,11 @@ if (process.platform === 'win32') {
   await page.getByRole('button', { name: 'Go online' }).click();
   await until(async () => (await state()).web.status === 'online', 15_000);
   const orphan = pid();
-  process.kill(app.process().pid);
-  check('Aven ended at once, Tailscale’s command is ended too', await until(async () => !alive(orphan), 10_000));
+  // Aven's own process, by what it says itself: the one the test started is a shell around it on Windows.
+  const aven = await app.evaluate(() => process.pid);
+  process.kill(aven);
+  check('Aven ended at once', await until(async () => !alive(aven), 10_000));
+  check('and Tailscale’s command with it', await until(async () => !alive(orphan), 10_000));
 }
 
 back.close();
