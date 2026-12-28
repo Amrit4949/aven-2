@@ -15,7 +15,9 @@ require('electron-builder')
       publish: null,
       npmRebuild: false,
       directories: { output: 'installer', buildResources: 'build' },
-      files: ['dist/**', 'package.json', '!node_modules/**'],
+      files: ['dist/**', 'package.json', '!node_modules/**', '!dist/ai/**', '!dist/ai-build/**'],
+      // The server AI apps run, and the extension file: beside app.asar, so that another program can run the server.
+      extraResources: [{ from: 'dist/ai', to: 'ai' }],
       // The reader of words in pictures runs as files of its own, with the packages it needs beside it.
       asarUnpack: ['dist/ocr/**'],
       electronLanguages: ['en-US', 'en-GB', 'hi'],

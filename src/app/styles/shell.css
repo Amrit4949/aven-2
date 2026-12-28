@@ -669,6 +669,19 @@ body,
   font-size: 13px;
   color: var(--text-2);
 }
+.agent-lines {
+  margin: 8px 0;
+  padding: 12px;
+  border-radius: var(--r-md);
+  background: var(--sunken);
+  font:
+    12px/1.5 ui-monospace,
+    Consolas,
+    monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
 .set-row > div:first-child {
   min-width: 0;
   overflow-wrap: anywhere;

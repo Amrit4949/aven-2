@@ -164,7 +164,7 @@ export function organiseActions(deps: Deps): Action[] {
 
   const picture = action(
     'add_picture',
-    'Puts a picture into a note, after a block or at its end. Give one of: "url" (a web address of a picture), "data" (the picture in base64), or "file" (the whole path of a picture in the Pictures, Downloads, Desktop or Documents folder of this computer). PNG, JPEG, GIF, WebP, BMP or SVG, 20 MB at most. Example: {"note": "…", "rev": 4, "url": "https://…/map.png", "caption": "The monsoon"}. It takes no file from anywhere else on the computer, and changes no words.',
+    'Puts a picture into a note, after a block or at its end. Give one of: "url" (a web address of a picture), "data" (the picture in base64), or "file" (the whole path of a picture in the Pictures, Downloads, Desktop or Documents folder of this computer). PNG, JPEG, GIF, WebP, BMP or SVG, 20 MB at most; sent as "data" 700 KB at most. Example: {"note": "…", "rev": 4, "url": "https://…/map.png", "caption": "The monsoon"}. It takes no file from anywhere else on the computer, and changes no words.',
     {
       note: id,
       rev,

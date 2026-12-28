@@ -23,9 +23,11 @@
     "installer": "node scripts/build.mjs && node scripts/installer.cjs"
   },
   "devDependencies": {
+    "@anthropic-ai/mcpb": "2.1.2",
     "@floating-ui/dom": "1.8.1",
     "@fontsource-variable/archivo": "5.3.1",
     "@fontsource/noto-sans-devanagari": "5.3.2",
+    "@modelcontextprotocol/sdk": "1.32.3",
     "@mozilla/readability": "0.6.0",
     "@tesseract.js-data/eng": "1.0.0",
     "@tesseract.js-data/hin": "1.0.0",

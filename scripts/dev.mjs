@@ -2,6 +2,7 @@
 import { spawn } from 'node:child_process';
 import electron from 'electron';
 import { build, createServer } from 'vite';
+import { aiFiles } from './ai.mjs';
 import { oldPage, printPage, readPage, parts, reader, readerFiles } from './build.mjs';
 
 const server = await (await createServer()).listen();
@@ -17,6 +18,7 @@ const start = () => {
   child.on('exit', () => process.exit());
 };
 await readerFiles();
+await aiFiles();
 await Promise.all([build(oldPage), build(printPage), build(readPage), build(reader), ...parts.map((p) => build(p))]);
 start();
 for (const p of parts) {

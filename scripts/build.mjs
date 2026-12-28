@@ -1,9 +1,10 @@
-/* Builds the parts of the app: the window (dist/app), the main process and its bridge (dist/main), and the reader of
-   words in pictures with all it needs (dist/ocr). */
+/* Builds the parts of the app: the window (dist/app), the main process and its bridge (dist/main), the reader of words
+   in pictures with all it needs (dist/ocr), and what AI apps on this computer are given (dist/ai, see ai.mjs). */
 import { cp, mkdir, readdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { build } from 'vite';
+import { aiFiles } from './ai.mjs';
 
 // Everything that Electron itself provides stays outside the bundle.
 const external = ['electron', /^node:/];
@@ -102,6 +103,7 @@ export async function readerFiles() {
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   await readerFiles();
+  await aiFiles();
   await Promise.all([
     build({ logLevel: 'warn' }),
     build(oldPage),

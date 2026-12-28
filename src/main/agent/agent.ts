@@ -36,6 +36,8 @@ const WEB: Record<string, string> = {
 export interface AgentOptions extends Omit<Deps, 'change' | 'show' | 'wrote'> {
   apps: Apps;
   window: WindowDoor;
+  /** Brings the window forward, for a note an app wants shown. */
+  front?: () => void;
   /** After any write: the Drive copy and the window hear of it. */
   wrote: (noteId: string | null) => void;
   failed: (error: unknown) => void;
@@ -50,7 +52,10 @@ export class Agent {
     this.deps = {
       ...options,
       change: (app, noteId, plan, trash) => this.change(app, noteId, plan, trash),
-      show: (noteId) => options.window.show(noteId),
+      show: async (noteId) => {
+        await options.window.show(noteId);
+        options.front?.();
+      },
     };
     this.actions = actionsOf(this.deps);
   }

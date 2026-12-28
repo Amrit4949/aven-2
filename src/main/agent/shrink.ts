@@ -1,7 +1,8 @@
 /* A picture of a note as an AI app is shown it: at most 1600 px on its long side. One that is small enough goes as it
    is. A PNG or JPEG of a few million dots is made smaller by Electron's `nativeImage` in the main process; a larger one,
    one that a camera turned, or a kind `nativeImage` cannot read, in a window that is on no screen, as `nativeImage`
-   would hold the app for long over it. */
+   would hold the app for long over it. What goes is under 900,000 letters: Claude's app takes no larger answer
+   (about 1 MB, as its users report it). */
 
 import { BrowserWindow, nativeImage } from 'electron';
 import { readFile, stat } from 'node:fs/promises';
@@ -9,7 +10,11 @@ import type { Answer } from './types';
 
 export const SIDE = 1600;
 /** Larger files are made smaller, whatever their size in px. */
-const PLAIN_BYTES = 1_500_000;
+const PLAIN_BYTES = 600_000;
+/** The longest a picture may be in base64. */
+export const SENT_MOST = 900_000;
+/** Tried in turn until a picture is small enough: a large one of much detail is made rougher, then smaller. */
+const TRIES = [[SIDE, 0.85], [SIDE, 0.6], [1200, 0.6], [900, 0.5], [600, 0.5]] as const; // prettier-ignore
 /** Up to so many dots the main process does it itself; above, it would hold the app for more than a moment. */
 const OWN_DOTS = 2_000_000;
 const SENDABLE = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'] as const;
@@ -45,7 +50,7 @@ const picture = (bytes: Uint8Array, mime: (typeof SENDABLE)[number]): Answer['pi
 });
 
 /** Runs in the hidden window, on the picture it shows. Answers JPEG in base64, on white where it was see-through. */
-const DRAW = `async (side) => {
+const DRAW = `async (side, quality) => {
   const picture = document.images[0];
   await picture.decode();
   const part = Math.min(1, side / Math.max(picture.naturalWidth, picture.naturalHeight));
@@ -57,7 +62,7 @@ const DRAW = `async (side) => {
   draw.fillRect(0, 0, width, height);
   draw.imageSmoothingQuality = 'high';
   draw.drawImage(picture, 0, 0, width, height);
-  const bytes = new Uint8Array(await (await canvas.convertToBlob({ type: 'image/jpeg', quality: 0.85 })).arrayBuffer());
+  const bytes = new Uint8Array(await (await canvas.convertToBlob({ type: 'image/jpeg', quality })).arrayBuffer());
   let text = '';
   for (let i = 0; i < bytes.length; i += 32768) text += String.fromCharCode(...bytes.subarray(i, i + 32768));
   return btoa(text);
@@ -67,8 +72,11 @@ async function inWindow(id: string): Promise<Answer['picture'] | null> {
   const win = new BrowserWindow({ show: false, webPreferences: { sandbox: true } });
   try {
     await win.loadURL(`aven://app/file/${id}`);
-    const data = (await win.webContents.executeJavaScript(`(${DRAW})(${SIDE})`)) as string;
-    return { mime: 'image/jpeg', data };
+    for (const [side, quality] of TRIES) {
+      const data = (await win.webContents.executeJavaScript(`(${DRAW})(${side}, ${quality})`)) as string;
+      if (data.length <= SENT_MOST) return { mime: 'image/jpeg', data };
+    }
+    return null;
   } catch {
     return null;
   } finally {
@@ -90,7 +98,8 @@ export async function shrink(id: string, mime: string, file: string, width: numb
         const part = Math.min(1, SIDE / Math.max(width!, height!));
         const small = part < 1 ? read.resize({ width: Math.round(width! * part), height: Math.round(height! * part), quality: 'good' }) : read; // prettier-ignore
         // A see-through PNG stays PNG, so that nothing turns black.
-        return mime === 'image/png' ? picture(small.toPNG(), 'image/png') : picture(small.toJPEG(85), 'image/jpeg');
+        const made = mime === 'image/png' ? picture(small.toPNG(), 'image/png') : picture(small.toJPEG(85), 'image/jpeg'); // prettier-ignore
+        if (made && made.data.length <= SENT_MOST) return made;
       }
     }
   }

@@ -326,6 +326,7 @@ else {
         drive.poke();
       },
       failed: (error) => keeper.failed(error),
+      folder: app.isPackaged ? path.join(process.resourcesPath, 'ai') : path.join(here, '..', 'ai'),
     });
     voice = new Voice(app.getPath('userData'), {
       library: () => keeper.use(),

@@ -5,7 +5,16 @@
 
 import type { Library, Note, NoteChange, NoteHead, SaveResult } from '../main/library/library';
 import type { NoteDoc } from './doc/types';
-import type { AgentAnswer, AgentDoor, AgentNews, AgentPlan, AgentState, AgentUndone, AgentChange } from './agent';
+import type {
+  AgentAdded,
+  AgentAnswer,
+  AgentDoor,
+  AgentNews,
+  AgentPlan,
+  AgentState,
+  AgentUndone,
+  AgentChange,
+} from './agent';
 import type { AiAnswer, AiAsk, AiModels, AiState, KeyResult, OldKeyResult } from './ai';
 import type { BackAsk, BackFrom, BackLook, BroughtBack } from './back';
 import type { ChooseHow, Chosen, CopyState } from './drive';
@@ -229,6 +238,10 @@ export interface AppApi {
   /** AI apps: the switches and the apps that have come. */
   'agent.state': () => AgentState;
   'agent.turn': (door: AgentDoor, on: boolean) => AgentState;
+  /** Puts Aven's extension file into Downloads and opens it, for Claude's desktop app. Only a press calls this. */
+  'agent.add': () => Promise<AgentAdded>;
+  /** The lines another app on this computer needs to reach Aven. */
+  'agent.other': () => string;
   /** A stopped app may go on. */
   'agent.letOn': (appId: string) => AgentState;
   'agent.readOnly': (appId: string, on: boolean) => AgentState;
@@ -316,6 +329,8 @@ export const APP_CALLS = [
   'web.stop',
   'agent.state',
   'agent.turn',
+  'agent.add',
+  'agent.other',
   'agent.letOn',
   'agent.readOnly',
   'agent.disconnect',

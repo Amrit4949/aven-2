@@ -35,6 +35,14 @@ export interface AgentChange {
   undone: boolean;
 }
 
+/** What became of "Add to Claude's desktop app": the file's name in Downloads, and whether something opened it. */
+export interface AgentAdded {
+  ok: boolean;
+  name?: string;
+  opened?: boolean;
+  said?: string;
+}
+
 /** What became of the owner's "Undo". */
 export interface AgentUndone {
   ok: boolean;

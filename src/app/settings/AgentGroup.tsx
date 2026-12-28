@@ -1,8 +1,10 @@
-/* Settings, AI apps: the two doors, each off until switched on; the apps that have come; and "What AI apps did", each
-   change with its "Undo". The names of apps are given by the apps themselves and are shown as text only. */
+/* Settings, AI apps: the two doors, each off until switched on; how an app on this computer gets Aven; the apps that
+   have come; and "What AI apps did", each change with its "Undo". The names of apps are given by the apps themselves
+   and are shown as text only. */
 
 import { useEffect, useState } from 'react';
 import type { AgentApp, AgentChange, AgentState } from '../../shared/agent';
+import { ClaudeApp, OtherApps } from './AgentApps';
 import { useApp } from '../state/app';
 import { ask } from '../state/ask';
 import { Button, Switch } from '../ui/controls';
@@ -61,7 +63,8 @@ export function AgentGroup() {
       <SettingRow name="Online" note="The Gemini app, and Claude on the web and the phone, while the laptop is on.">
         <Switch on={false} label="Online" off="The online door is not built yet" />
       </SettingRow>
-      <p className="set-note">No app can reach Aven yet: the link to it comes with the next update.</p>
+      <ClaudeApp on={state.here} />
+      <OtherApps />
       <h3>Apps that have come</h3>
       {state.apps.length === 0 && <p className="set-note">None yet.</p>}
       {state.apps.map((app) => (
