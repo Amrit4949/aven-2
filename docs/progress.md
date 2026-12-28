@@ -88,7 +88,7 @@ Steps 6 to 8 are done, on the branch `phase-13b`. **Aven can now be reached from
 
 **On the owner's computer.** About 30 minutes, after the list of the review of steps 1 to 5 (the door on this computer). Use a note made for trying, not a real one. **What Gemini reads goes to Google, and what Claude reads goes to Anthropic. The laptop must be on and on the internet while an app uses it.**
 
-1. **Install** the installer linked below.
+1. **Install** "Aven-Setup": open the address under "The owner's installer" below, signed in to GitHub, press "Aven-Setup" at the bottom, open the zip and start the `.exe`. If Windows warns: "More info", "Run anyway".
 2. **Tailscale:** make a free account at tailscale.com, install its Windows app and sign in.
 3. **In Aven:** Settings, AI apps, switch **Online** on, press **Go online**. If it says to allow Funnel or HTTPS certificates, press "Open Tailscale's page", allow it, and press Go online again. Then **Copy address**.
 4. **Gemini** (web): Connectors, "+ Custom", "Connect to an MCP server", paste the address. Leave "Additional settings" empty. If Gemini asks for a Client ID and secret, make them in Aven under "An app that cannot register itself" (name: Gemini) and paste them.
@@ -110,9 +110,10 @@ Steps 6 to 8 are done, on the branch `phase-13b`. **Aven can now be reached from
 - **200 notes through the online door** in the running app: 0.8 to 1 s, the longest hold 27 ms (25 computing).
 - **The real-notes test** on made-up notes: by the test hook, the door and the online door alike every word read in order, 30 kinds of change made and taken back, every note back to the byte, 0 rows changed, nothing given without a token, 0 addresses asked. The owner's session has its commit (0cdcb29).
 - Pictures of Settings, AI apps, online (White, Paper, Dark; 1360 and 683 px) were looked at.
-- **Windows:** the run of this commit; its result is added below it.
+- **Windows. Run 52271326618 (85db2c3, `[windows] [keep]`): green,** Linux, Windows and the installed Aven. Windows: 835 quick tests passed, 5 skipped; every app part all good. 200 notes through the online door in 1.9 s; the longest hold 51 ms, none of it computing (the disk). Ending Aven's own process ends Tailscale's command with it. The installed Aven goes online through the stand-in, "Start with Windows" stands in the registry only when chosen, and removing Aven while online takes it away.
+- **Two red runs before it.** 52254966409 (84670b2): one quick test; a request refused as too large was closed while still being sent, and Windows gave the sender a reset instead of the refusal. The door now reads the rest away for 2 s (d22dd27, with a test). 52262838829 (d22dd27): one line of `online.mjs`, the test's fault: it ended the shell that Playwright starts Electron through on Windows, not Aven.
 
-**The owner’s installer:** that of the Windows run below.
+**The owner’s installer:** "Aven-Setup" at the foot of https://github.com/Amrit4949/aven-2/actions/runs/52271326618, there until **2 January 2027**, afternoon.
 
 ## Review of phase 13b, steps 1 to 5 (28 December 2026)
 
