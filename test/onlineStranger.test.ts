@@ -282,6 +282,7 @@ describe('many who knock', () => {
 
   it('an address is used for sharing out only as Funnel writes it', () => {
     expect(cameFrom('203.0.113.7')).toBe('203.0.113.7');
+    expect(cameFrom('::ffff:203.0.113.7')).toBe('203.0.113.7');
     expect(cameFrom('2001:db8::1')).toBe('2001:db8:0:0::');
     expect(cameFrom('2001:db8:0:0:5::1')).toBe('2001:db8:0:0::');
     expect(cameFrom('2001:db8:1:2:3:4:5:6')).toBe('2001:db8:1:2::');

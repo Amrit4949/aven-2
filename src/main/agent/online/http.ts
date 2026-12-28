@@ -80,6 +80,9 @@ export function cameFrom(header: string | string[] | undefined): string {
   if (typeof header !== 'string') return '';
   const kind = isIP(header);
   if (kind === 4) return header;
+  // IPv4 written as IPv6: it is that one address, not one network with all others written so.
+  const inner = /^::ffff:([\d.]+)$/i.exec(header)?.[1];
+  if (inner && isIP(inner) === 4) return inner;
   if (kind !== 6 || header.includes('%')) return '';
   const [before = '', after] = new URL(`http://[${header}]/`).hostname.slice(1, -1).split('::');
   const had = before ? before.split(':') : [];

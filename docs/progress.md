@@ -60,7 +60,7 @@ The first line of "Done when" of phase 11 is still the owner's too (the answers 
 
 **The points of the owner's session.**
 
-1. **Public.** No key, name, e-mail address, personal path or voice in what is new, in files, messages, test output or pictures. The names under the commits are the tool's, as before.
+1. **Public.** No key, name, e-mail address, personal path or voice in what is new, in files, messages, test output or pictures. The lines under this review's first six commits name the tool with its model, as those of the commits before; the later ones do not.
 2. **Where Aven listens.** While online the running Aven was asked for every address its processes listen at: 127.0.0.1 only (`online.mjs`, Linux and Windows).
    - **One thing is other than we thought:** Funnel does say who knocks. Tailscale's proxy writes the visitor's address into `X-Forwarded-For`, over whatever the visitor put there (its source, `ipn/ipnlocal/serve.go`, 1.106.8). Aven uses it only to share out, never to let in. Without it all count as one, as before.
 3. **A known name.** The page and Aven now show the site the yes goes to, large and by itself, the whole address under it, and what Aven knows of it:
