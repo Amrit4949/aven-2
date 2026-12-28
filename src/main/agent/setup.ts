@@ -14,7 +14,9 @@ import { Agent } from './agent';
 import { appName } from './appName';
 import { Apps } from './apps';
 import { addExtension, otherLines } from './extension';
-import { OnlineDoor, type Funnel } from './online/door';
+import { OnlineDoor } from './online/door';
+import { makeFunnel, tailscaleCommand, tailscaleLink } from './online/tailscale';
+import { makeTray, startWithWindows } from './online/tray';
 import { testHook } from './hook';
 import { PICTURE_MOST } from './picture';
 import { PipeDoor } from './pipeDoor';
@@ -57,11 +59,7 @@ export function setUpAgent(parts: AgentParts) {
   let telling: NodeJS.Timeout | undefined;
   const data = app.getPath('userData');
   const apps = new Apps(path.join(data, 'ai-apps.json'));
-  const funnel: Funnel = {
-    find: async () => ({ trouble: 'Going online is not built yet.', link: null }),
-    open: async () => ({ trouble: 'Going online is not built yet.', link: null }),
-    close: () => undefined,
-  };
+  const funnel = makeFunnel(() => tailscaleCommand(process.env));
   const agent: Agent = new Agent({
     library: parts.library,
     apps,
@@ -97,6 +95,8 @@ export function setUpAgent(parts: AgentParts) {
   });
   testHook(process.env, agent);
   const test = process.env.AVEN_PROFILE ? process.env : {};
+  let tray: ReturnType<typeof makeTray> | null = null;
+  let started: boolean | null = null;
   const online = new OnlineDoor({
     data,
     apps,
@@ -104,10 +104,17 @@ export function setUpAgent(parts: AgentParts) {
     funnel,
     testWeb: testOrigin(process.env),
     ...(test.AVEN_ONLINE_PER_MINUTE ? { perApp: Number(test.AVEN_ONLINE_PER_MINUTE) } : {}),
-    changed: () => parts.tell({ about: 'agent', ask: 'web' }),
+    changed: () => {
+      tray?.update();
+      if (started !== online.startsWithWindows) startWithWindows((started = online.startsWithWindows));
+      parts.tell({ about: 'agent', ask: 'web' });
+    },
     failed: parts.failed,
   });
+  tray = makeTray({ win, keeps: () => online.keepsRunning(), goOffline: () => online.offline() });
+  tray.update();
   void online.start();
+  if (test.AVEN_PROFILE) (globalThis as Record<string, unknown>).avenTray = () => tray?.test();
   const state = (): AgentState => ({ ...agent.state(), web: online.web() });
 
   /** One call that came through the pipe. */
@@ -168,7 +175,10 @@ export function setUpAgent(parts: AgentParts) {
       online.startWithWindows(on === true);
       return state();
     },
-    'agent.help': () => undefined,
+    'agent.help': async () => {
+      const link = online.web().link;
+      if (link && tailscaleLink(link) === link) await shell.openExternal(link);
+    },
     'agent.add': () => addExtension(parts.folder, app.getPath('downloads'), (file) => shell.openPath(file)),
     'agent.other': () => otherLines(parts.folder),
     'agent.letOn': (id) => {
@@ -196,6 +206,8 @@ export function setUpAgent(parts: AgentParts) {
   };
   return {
     calls,
+    /** While online, the window hides instead of closing. */
+    staying: { keeps: () => online.keepsRunning(), hidden: () => tray?.hidden() },
     /** The window went, or is loaded anew. */
     deaf: () => {
       listens = false;
@@ -203,6 +215,7 @@ export function setUpAgent(parts: AgentParts) {
     },
     close: () => {
       online.quit();
+      tray?.close();
       pipe.close();
       agent.close();
     },

@@ -39,5 +39,10 @@
 
 !macro customUnInstall
   DeleteRegKey SHCTX "${AVEN_OPEN}"
+  ; "Start with Windows" goes with Aven; an update keeps it.
+  ${ifNot} ${isUpdated}
+    DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "Aven 2"
+    DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run" "Aven 2"
+  ${endIf}
   System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
 !macroend

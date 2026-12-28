@@ -1,5 +1,6 @@
 /* npm run dev: the window reloads by itself as you save; the app restarts when the main process changes. */
 import { spawn } from 'node:child_process';
+import { cp, mkdir } from 'node:fs/promises';
 import electron from 'electron';
 import { build, createServer } from 'vite';
 import { aiFiles } from './ai.mjs';
@@ -19,6 +20,8 @@ const start = () => {
 };
 await readerFiles();
 await aiFiles();
+await mkdir('dist/main', { recursive: true });
+await cp('build/icon.png', 'dist/main/icon.png');
 await Promise.all([build(oldPage), build(printPage), build(readPage), build(reader), ...parts.map((p) => build(p))]);
 start();
 for (const p of parts) {

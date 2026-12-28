@@ -22,15 +22,25 @@ function windowState(): { width: number; height: number; x?: number; y?: number;
   }
 }
 
-/** Ends once the window can be seen. */
+/** Started with Windows while online: the window is there, and not shown. */
+const unseen = new WeakSet<BrowserWindow>();
+
+/** Ends once the window can be seen, or at once where it is not to be seen. */
 export function shown(win: BrowserWindow | null): Promise<void> {
-  if (!win || win.isVisible()) return Promise.resolve();
+  if (!win || win.isVisible() || unseen.has(win)) return Promise.resolve();
   return new Promise((done) => {
     win.once('show', () => done());
   });
 }
 
-export function openWindow(): BrowserWindow {
+export interface Staying {
+  /** Closing the window is to hide it and keep Aven running. */
+  keeps: () => boolean;
+  /** It was hidden. */
+  hidden: () => void;
+}
+
+export function openWindow(staying?: Staying, hidden = false): BrowserWindow {
   const { theme, full, ...place } = windowState();
   let now: Theme = theme;
   const win = new BrowserWindow({
@@ -49,8 +59,14 @@ export function openWindow(): BrowserWindow {
       spellcheck: false,
     },
   });
-  if (full) win.maximize();
-  win.once('ready-to-show', () => win.show());
+  if (hidden) unseen.add(win);
+  else {
+    if (full) win.maximize();
+    win.once('ready-to-show', () => win.show());
+  }
+  // Quit, from the sign by the clock or by Aven itself, closes; only the window's own close may hide.
+  let quitting = false;
+  app.on('before-quit', () => (quitting = true));
   void win.loadURL(DEV ?? 'aven://app/');
 
   // The window shows Aven and nothing else; a web address opens in the browser.
@@ -89,11 +105,16 @@ export function openWindow(): BrowserWindow {
     }
     if (ready) return;
     e.preventDefault();
+    if (!quitting && staying?.keeps()) {
+      win.hide();
+      staying.hidden();
+      return;
+    }
     if (asking) return;
     asking = true;
     void mayClose(win)
       .then((yes) => {
-        if (!yes) return;
+        if (!yes) return void (quitting = false);
         ready = true;
         win.close();
       })
@@ -139,6 +160,8 @@ async function mayClose(win: BrowserWindow): Promise<boolean> {
 
 /** A question whose safe answer comes first, and is what Escape means. True: "Close anyway". */
 async function secondChosen(win: BrowserWindow, message: string, detail: string, safe: string): Promise<boolean> {
+  // Asked from the sign by the clock, the window may be hidden: the question is about its words.
+  if (!win.isVisible()) win.show();
   const { response } = await dialog.showMessageBox(win, {
     type: 'warning',
     message,

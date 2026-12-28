@@ -191,8 +191,10 @@ const given = () => givenFiles(process.argv, process.cwd(), [app.getAppPath()]);
 // A second start hands its files to the Aven that runs, and ends.
 if (!app.requestSingleInstanceLock({ files: given() })) app.quit();
 else {
-  app.on('second-instance', (_event, _argv, _cwd, data) => {
+  app.on('second-instance', (_event, argv, _cwd, data) => {
     if (win?.isMinimized()) win.restore();
+    // Hidden while online: started again, it is wanted on the screen.
+    if (win && !win.isVisible() && !argv.includes('--hidden')) win.show();
     win?.focus();
     const files = (data as { files?: unknown } | null)?.files;
     if (Array.isArray(files)) importing?.given(files.filter((f) => typeof f === 'string'));
@@ -470,7 +472,16 @@ else {
       },
     );
     const show = () => {
-      win = openWindow();
+      const staying = {
+        keeps: agent.staying.keeps,
+        hidden: () => {
+          // A recording is not left running where nobody sees it: the window stops it and keeps it.
+          if (voice.listening) tell({ about: 'voice', what: 'suspend' });
+          agent.staying.hidden();
+        },
+      };
+      // Started by Windows: only its sign by the clock, while it is online.
+      win = openWindow(staying, process.argv.includes('--hidden') && staying.keeps());
       // A window that is gone or loaded anew records nothing any more.
       const deaf = () => {
         void voice.end();

@@ -111,6 +111,9 @@ export async function readerFiles() {
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+  // The sign by the clock, beside the main process that shows it.
+  await mkdir('dist/main', { recursive: true });
+  await cp('build/icon.png', 'dist/main/icon.png');
   await readerFiles();
   await aiFiles();
   await Promise.all([

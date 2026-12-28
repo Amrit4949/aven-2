@@ -71,7 +71,7 @@ const settings = async () => {
 };
 await settings();
 const here = page.getByRole('switch', { name: 'On this computer' });
-const online = page.getByRole('switch', { name: 'Online' });
+const online = page.getByRole('switch', { name: 'Online', exact: true });
 check('both switches are off at first', (await here.getAttribute('aria-checked')) === 'false' && (await online.getAttribute('aria-checked')) === 'false'); // prettier-ignore
 check('the online door shows nothing while its switch is off', (await page.getByRole('button', { name: 'Go online' }).count()) === 0); // prettier-ignore
 await here.click();
