@@ -335,13 +335,19 @@ export const useApp = create<App>((set, get) => {
       const mine = (asked += 1);
       const changes = settingsChanged;
       const { place } = get().spot;
-      const [list, all, pinned, clipped, spaces, notebooks, tags, tasks, settings, searches] = await Promise.all([
-        place.view === 'notes'
-          ? library.list(listWhere(place.where, get().filter), get().sort, get().limit)
-          : get().list,
-        readRecent(get().look),
-        library.list({ pinned: true }, 'updated', 100_000),
-        library.list({ clips: true }, 'updated', 1),
+      // Each of these goes through all the notes. Asked for at once, they are answered in one stretch, which with 2,000
+      // notes kept the main process computing for over 50 ms on a slow machine. So one after another.
+      const heavy = async () => {
+        const list =
+          place.view === 'notes'
+            ? await library.list(listWhere(place.where, get().filter), get().sort, get().limit)
+            : get().list;
+        const all = await readRecent(get().look);
+        const pinned = await library.list({ pinned: true }, 'updated', 100_000);
+        return { list, all, pinned, clipped: await library.list({ clips: true }, 'updated', 1) };
+      };
+      const [{ list, all, pinned, clipped }, spaces, notebooks, tags, tasks, settings, searches] = await Promise.all([
+        heavy(),
         library.spaces(),
         library.notebooks(),
         library.tags(),
@@ -362,11 +368,10 @@ export const useApp = create<App>((set, get) => {
       const mine = (freshened += 1);
       const { spot, filter, sort } = get();
       const { place } = spot;
-      const [first, all, pinned] = await Promise.all([
-        place.view === 'notes' ? library.list(listWhere(place.where, filter), sort, PAGE) : null,
-        readRecent(get().look),
-        library.list({ pinned: true }, 'updated', 100_000),
-      ]);
+      // One after another, as in "refresh".
+      const first = place.view === 'notes' ? await library.list(listWhere(place.where, filter), sort, PAGE) : null;
+      const all = await readRecent(get().look);
+      const pinned = await library.list({ pinned: true }, 'updated', 100_000);
       // A full reading that began since brings all of this and more.
       if (before !== asked || mine !== freshened) return;
       set({ recent: all, pinned: pinned.notes });

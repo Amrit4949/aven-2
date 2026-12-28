@@ -14,7 +14,6 @@ The first line of "Done when" of phase 11 is still the owner's too (the answers 
 
 - `npm ci` reports 14 weaknesses (3 low, 7 moderate, 4 high). All are in tools that build (`electron-builder`, and since phase 13b the packer of the extension file with its own `zod` 3); nothing of them is in the installed app. For phase 14.
 - **One app test got stuck once, cause not found.** Since phase 01 a timed-out step prints why (`test/app/why.mjs`). Run 51033859149 (the first on `main`, Linux) was red in `keys.mjs`: the click on Settings, Shortcuts waited 5 s "to be stable". The same commit was green on `phase-00`. Playwright reported no movement, so it looks as if the window drew no frame in that time. Not seen again here: six whole runs of the app tests on one processor each, and 165 starts with this one click, three windows at once, on the styles before and after the review. If it comes again: note `document.visibilityState`, whether the window is visible, and whether `requestAnimationFrame` still answers. Do not hide it with a longer wait or a second try.
-- **Reading the list of 2,000 notes anew comes near the 50 ms** the main process may compute, on GitHub's Windows, while the Drive copy is written: 47, 38 and 50 ms in the three runs of phase 13b before, 54 ms once in the review of its steps 6 to 8 (`driveSpeed.mjs`, red for it). It is four questions to the library in one turn, and clearing up memory. No letter typed was late (18 ms at most). To mend: let the window have its turn between the four. Do not loosen the check.
 - Tagging 2,000 notes in one go stops the app for about a second (phase 04, see its entry).
 - The keys of the list are not on Settings, Shortcuts (phase 04).
 - After mending a damaged library a tag may be back that was renamed or taken off since the safety copy: the tags of both files are joined, and nothing is taken off (`adopt`). No word is touched. Seen in the code, not tried.
@@ -58,6 +57,7 @@ The first line of "Done when" of phase 11 is still the owner's too (the answers 
 13. **The page's form was taken without an `Origin`.** Now it must name the door.
 14. **"Waiting to be let in" had the newest on top,** so a request that came in moved the button under the pointer to another app. The newest is last now.
 15. The tokens' file is for its owner only on Linux too.
+16. **An older one: reading the lists anew with 2,000 notes** kept the main process computing for up to 54 ms on GitHub's Windows (`driveSpeed.mjs`; 50 is the most). The window asked for its lists all at once, and they were answered in one stretch. It asks for them one after another now, and in the same test here they are no longer among the longest stretches. It is not of this phase, but it made the Windows run red. (`driveSpeed.mjs`)
 
 **The points of the owner's session.**
 
@@ -98,7 +98,10 @@ The first line of "Done when" of phase 11 is still the owner's too (the answers 
     - By the test hook, the pipe and the online door alike: reading changed 0 rows; notes back to the byte 11 of 11, 20 of 20 and 21 of 21; 0 rows not as they were. Online: nothing without a token; 30 kinds of change made and taken back.
     - 0 addresses asked, 0 errors in the window, no port of Aven's left listening, nothing of a test left. The folder was the same to the byte, and no output holds a word of the owner's.
     - After fb3e5fb only this changed: a visitor's IPv4 address written as IPv6 counts as that one address. The test sends none.
-15. **Windows.** The run of this commit; its result is added here.
+15. **Windows. Run 52299116792 (d2bcb43) was red three times, each time in an older part;** Linux was green, and the online door was good each time, also ending Aven and with it Tailscale's command.
+    - First and third: `driveSpeed.mjs`, 54 and 53 ms where 50 is the most. The three runs before had 47, 38 and 50. Measured here in turn, the code before this review and after it: 43, 41, 36 and 41, 40. So the review did not slow it; it was near its limit, and is mended (16 above).
+    - Second: `several.mjs`, a press on "Delete tag" with 2,000 notes. Third: `lists.mjs`, a press on "Undo" after tagging 2,000. Both waited 5 s for an answer while that machine's disk stood still, three or four times, 1.1 to 1.7 s each, as the test's own watcher wrote. Each was good in the other runs. That is the open point about tagging 2,000 notes, on a disk that does not answer.
+    - The run of the mended code: its result is added here.
 16. The list for the owner is below.
 
 **Shall phase 13b go into `main` now?** Yes, I would bring all of it in, with one condition: the owner first goes through steps 1 to 10 of the list. Both doors are off at first, and no old row of the library is touched. What could still turn up there is an app that cannot sign in, not a note that is lost. The owner decides.
