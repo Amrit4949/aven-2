@@ -63,8 +63,8 @@ export interface Deps {
   change: (who: Who, noteId: string, plan: () => Plan, trash?: boolean) => Promise<Record<string, unknown>>;
   /** Before a note is made: the brake counts those too. */
   mayMake: (who: Who) => void;
-  /** Why an online app may not put a picture from a web address into a note; null: it may. */
-  noWebPictures: (who: Who) => string | null;
+  /** Why an online app may not put pictures from these web addresses into a note; null: it may, or there are none. */
+  noWebPictures: (who: Who, addresses: string[]) => string | null;
   /** After a write that is no change of one note's own. */
   wrote: (noteId: string | null) => void;
   /** Shows a note in Aven's window. */

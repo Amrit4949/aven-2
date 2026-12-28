@@ -127,9 +127,9 @@ export function oneLine(text: string, what: string): string {
   return clean;
 }
 
-/** Whether `after` holds a picture's web address that `before` did not: a chip with "Get it", which asks that address
+/** The web addresses of pictures that `after` holds and `before` did not: each a chip with "Get it", which asks that address
     once it is pressed, with whatever words the address carries. */
-export function newWebAddresses(before: NoteDoc, after: NoteDoc): boolean {
+export function newWebAddresses(before: NoteDoc, after: NoteDoc): string[] {
   const of = (doc: NoteDoc) => {
     const found = new Set<string>();
     const walk = (node: DocNode) => {
@@ -140,5 +140,5 @@ export function newWebAddresses(before: NoteDoc, after: NoteDoc): boolean {
     return found;
   };
   const had = of(before);
-  return [...of(after)].some((address) => !had.has(address));
+  return [...of(after)].filter((address) => !had.has(address));
 }

@@ -5,7 +5,7 @@
    behind.
    It uses the true folders of Windows, because that is what it has to prove. So it never runs on a person's
    computer, and it stops if any of those folders is there already. */
-import { fork, spawnSync } from 'node:child_process';
+import { execFileSync, fork, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
   cpSync,
@@ -282,6 +282,16 @@ const disk = fork('test/app/plainDisk.mjs');
 {
   const open = await startApp(null, { program });
   const kit = { ...open, profile: home, check, sql: (query, ...values) => ask(home, query, ...values), wait: (ms) => open.page.waitForTimeout(ms) }; // prettier-ignore
+  // Who may read what lets apps in: the person, Windows itself and the administrators, and nobody else.
+  await open.page.evaluate(() => window.aven.ask('agent.turn', ['online', true]));
+  for (const name of ['ai-online.json', 'ai-apps.json']) {
+    const file = path.join(home, name);
+    const said = (await until(() => existsSync(file))) ? execFileSync('icacls', [file], { encoding: 'utf8' }).replace(file, '') : ''; // prettier-ignore
+    const who = [...said.matchAll(/^\s*(.+?):\(/gm)].map((m) => m[1].trim());
+    const mine = `\\${process.env.USERNAME}`.toLowerCase();
+    check(`${name} is for the person, Windows and the administrators only`, who.length > 0 && who.every((w) => ['nt authority\\system', 'builtin\\administrators'].includes(w.toLowerCase()) || w.toLowerCase().endsWith(mine)), who.join(', ')); // prettier-ignore
+  }
+  await open.page.evaluate(() => window.aven.ask('agent.turn', ['online', false]));
   extension = await doorRun({ kit, startAgain: () => startApp(null, { program }), image: path.basename(program), env: {}, own }); // prettier-ignore
   check('no error in the window', open.trouble.length === 0, open.trouble.join(' | '));
 }

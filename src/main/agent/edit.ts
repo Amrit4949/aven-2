@@ -158,7 +158,7 @@ function editPlan(deps: Deps, who: Who, input: Input): Plan {
   if (gone.length) throw new Refusal('The new Markdown must keep every picture, file, link to a note and comment of what it replaces (as read_note showed them). To take them out, remove the block.'); // prettier-ignore
   const content = doc.content.flatMap((b, i) => [...(before.get(i) ?? []), ...(put.get(i) ?? [b]), ...(after.get(i) ?? [])]); // prettier-ignore
   const next: NoteDoc = { ...doc, content: content.length ? content : [{ type: 'paragraph' }] };
-  const refused = newWebAddresses(doc, next) && deps.noWebPictures(who);
+  const refused = deps.noWebPictures(who, newWebAddresses(doc, next));
   if (refused) throw new Refusal(refused);
   const what = count === 1 ? 'Changed a block' : `Changed ${count} blocks`;
   return textPlan(deps, who, 'edit_note', note, next, what, {
@@ -219,7 +219,7 @@ export function editActions(deps: Deps): Action[] {
         const none: Refs = { files: new Set(), comments: new Set(), noteTitle: (n) => lib().titles([n])[0]?.name ?? null, noteByTitle: (t) => lib().noteByTitle(t) }; // prettier-ignore
         const blocks = input.markdown ? freshIds(blocksOf(String(input.markdown), none)) : [];
         const doc: NoteDoc = { type: 'doc', content: blocks.length ? blocks : [{ type: 'paragraph' }] };
-        const refused = newWebAddresses({ type: 'doc', content: [] }, doc) && deps.noWebPictures(who);
+        const refused = deps.noWebPictures(who, newWebAddresses({ type: 'doc', content: [] }, doc));
         if (refused) throw new Refusal(refused);
         const made = lib().aiMake(who, { notebookId, title, doc, tags }, 'Made this note');
         deps.wrote(made.note);

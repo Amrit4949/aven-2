@@ -182,7 +182,7 @@ export function organiseActions(deps: Deps): Action[] {
       if (input.after !== undefined && !blockIds(note.doc).includes(String(input.after))) throw new Refusal('There is no block with that id. Read the note again.'); // prettier-ignore
       // An online app has no business knowing what lies on this computer, or making it ask an address on the web.
       if (who.door === 'online' && input.file !== undefined) throw new Refusal('An app that came online cannot give a file of this computer. Send the picture as "data".'); // prettier-ignore
-      const refused = input.url !== undefined && deps.noWebPictures(who);
+      const refused = deps.noWebPictures(who, input.url === undefined ? [] : [String(input.url)]);
       if (refused) throw new Refusal(refused);
       const got = await pictureBytes(deps, who, input);
       const kind = imageOf(got.bytes);

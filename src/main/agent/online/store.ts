@@ -115,7 +115,7 @@ export class Store {
       s.refresh = s.refresh.filter((x) => x.until > t);
     }
     this.data.signins = this.data.signins.filter((s) => s.refresh.some((x) => x.usedAt === undefined));
-    writeWhole(this.file, new TextEncoder().encode(JSON.stringify(this.data)));
+    writeWhole(this.file, new TextEncoder().encode(JSON.stringify(this.data)), 0o600);
   }
 
   get port(): number {

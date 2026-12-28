@@ -64,7 +64,7 @@ export class Limits {
       else this.times.set(key, [this.now()]);
     }
     if (this.times.size > this.sweepAt) {
-      for (const key of [...this.times.keys()]) this.had(key);
+      for (const key of this.times.keys()) this.had(key);
       this.sweepAt = Math.max(200, this.times.size * 2);
     }
     return true;

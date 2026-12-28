@@ -382,6 +382,20 @@ describe('an app of the owner’s', () => {
     expect((await app.call('add_picture', { note, rev: kit.lib.readNote(note).rev, url })).ok).toBe(true);
     await kit.agent.call('here', 'Claude', 'add_picture', { note, rev: kit.lib.readNote(note).rev, url });
     expect(asked).toEqual([true, false]);
+    // Nor may it leave an address of the owner's network, or one without https, in a note for "Get it" to ask.
+    for (const at of [
+      'http://example.org/a.png',
+      'https://192.168.1.1/a.png',
+      'https://printer.local/a.png',
+      'http://127.0.0.1:80/x.png',
+    ]) {
+      // prettier-ignore
+      const markdown = `![x](${at})`;
+      expect((await app.call('make_note', { title: 'x', markdown })).said, at).toMatch(/must be https/);
+      expect((await app.call('add_picture', { note, rev: kit.lib.readNote(note).rev, url: at })).said).toMatch(/must be https/); // prettier-ignore
+    }
+    expect((await app.call('make_note', { title: 'x', markdown: `![x](${url})` })).ok).toBe(true);
+    expect(asked).toHaveLength(2);
   });
 
   it('is listed with the site it was let in for', async () => {

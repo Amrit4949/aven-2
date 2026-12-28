@@ -4,12 +4,13 @@ import { closeSync, fsyncSync, mkdirSync, openSync, renameSync, rmSync, writeFil
 import path from 'node:path';
 
 /** Written beside its place first, and moved there only when every byte is on the disk. Never use
-    `writeSync` for this: on a disk that is nearly full it writes a part and calls that a success. */
-export function writeWhole(target: string, data: string | Uint8Array): void {
+    `writeSync` for this: on a disk that is nearly full it writes a part and calls that a success. `mode` counts where a
+    file has one; on Windows it has the rights of its folder. */
+export function writeWhole(target: string, data: string | Uint8Array, mode = 0o666): void {
   mkdirSync(path.dirname(target), { recursive: true });
   const part = `${target}.part`;
   try {
-    const fd = openSync(part, 'w');
+    const fd = openSync(part, 'w', mode);
     try {
       writeFileSync(fd, data);
       fsyncSync(fd);

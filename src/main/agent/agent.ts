@@ -6,7 +6,7 @@ import { AGENT_OFF, type AgentChange, type AgentDoor, type AgentState, type Agen
 import { CannotChange } from '../../shared/agent/words';
 import { Unreadable } from '../../shared/agent/read';
 import { PLAIN } from '../../shared/trouble';
-import { WebError } from '../import/web';
+import { WebError, webAddress } from '../import/web';
 import { Refused } from '../library/library';
 import { why } from '../library/trouble';
 import { actionsOf } from './actions';
@@ -57,7 +57,12 @@ export class Agent {
       ...options,
       change: (who, noteId, plan, trash) => this.change(who, noteId, plan, trash),
       mayMake: (who) => this.mayMake(who),
-      noWebPictures: (who) => (who.door === 'online' && !options.apps.fetches() ? NO_WEB : null),
+      noWebPictures: (who, addresses) => {
+        if (who.door !== 'online' || !addresses.length) return null;
+        if (!options.apps.fetches()) return NO_WEB;
+        // Also one that only stands in the note until the owner presses "Get it".
+        return addresses.every(isOpenWeb) ? null : NOT_OPEN;
+      },
       show: async (noteId) => {
         await options.window.show(noteId);
         options.front?.();
@@ -243,6 +248,16 @@ export class Agent {
   }
 }
 
+/** An address of the public web over https, as far as the address itself tells. */
+function isOpenWeb(address: string): boolean {
+  try {
+    return webAddress(address, null).protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
+const NOT_OPEN = 'A picture’s address must be https, and on the public web.';
 const STOPPED = 'Aven has stopped this: too many notes were changed or made in an hour. The owner can let it go on in Aven, under Settings, AI apps.'; // prettier-ignore
 const ONLY_READ = 'The owner lets this app only read.';
 export const GONE = 'This app is not let in any more. The owner can add Aven to it again.';
