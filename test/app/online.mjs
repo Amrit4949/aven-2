@@ -2,8 +2,9 @@
    command. Off at first; the page that lets an app in, in a real browser window; the code only in Aven's window; going
    online through the stand-in; the window closed while online; "Go offline", "Quit"; started again as Windows would
    start it; and the main process timed while an online app makes 200 notes. Nothing here is the owner's. */
+import { execFileSync } from 'node:child_process';
 import { createServer, request as httpRequest } from 'node:http';
-import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, readlinkSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { startApp, until } from './app.mjs';
@@ -26,6 +27,37 @@ const alive = (pid) => {
   } catch {
     return false;
   }
+};
+
+/** Every address at which a process of Aven listens, as the system tells it. */
+const listeners = async () => {
+  const pids = await app.evaluate(({ app }) => app.getAppMetrics().map((m) => m.pid));
+  if (process.platform === 'win32')
+    return execFileSync('netstat', ['-ano'], { encoding: 'utf8' })
+      .split('\n')
+      .map((l) => l.trim().split(/\s+/))
+      .filter((l) => l[0] === 'TCP' && l[3] === 'LISTENING' && pids.includes(Number(l[4])))
+      .map((l) => l[1]);
+  const inodes = new Set();
+  for (const pid of pids)
+    for (const fd of readdirSync(`/proc/${pid}/fd`)) {
+      try {
+        const socket = /^socket:\[(\d+)\]$/.exec(readlinkSync(`/proc/${pid}/fd/${fd}`))?.[1];
+        if (socket) inodes.add(socket);
+      } catch {
+        // Closed meanwhile.
+      }
+    }
+  const at = (hex) => hex.split(':').map((h, i) => (i ? parseInt(h, 16) : h.length === 8 ? h.match(/../g).reverse().map((b) => parseInt(b, 16)).join('.') : h)).join(':'); // prettier-ignore
+  const kinds = ['/proc/net/tcp', '/proc/net/tcp6'].filter((f) => existsSync(f));
+  return kinds.flatMap((kind) =>
+    readFileSync(kind, 'utf8')
+      .split('\n')
+      .slice(1)
+      .map((l) => l.trim().split(/\s+/))
+      .filter((l) => l[3] === '0A' && inodes.has(l[9]))
+      .map((l) => at(l[1])),
+  );
 };
 
 /** A request as it reaches the door, with any Host. */
@@ -115,7 +147,7 @@ check('with a code, the state and the issuer', got.searchParams.get('code') && g
 const tokens = await (await fetch(`${base}/token`, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ grant_type: 'authorization_code', client_id: registered.client_id, code: got.searchParams.get('code'), redirect_uri: callback, code_verifier: verifier }).toString() })).json(); // prettier-ignore
 check('which gives tokens', typeof tokens.access_token === 'string' && typeof tokens.refresh_token === 'string');
 check('the code is gone from the window', await until(async () => (await page.locator('.agent-code').count()) === 0));
-check('the app is listed, named as it gave itself', await until(async () => (await page.locator('.set-row', { hasText: 'Made-up <b>app</b>' }).filter({ hasText: 'Online. Last came' }).count()) === 1)); // prettier-ignore
+check('the app is listed, named as it gave itself', await until(async () => (await page.locator('.set-row', { hasText: 'Made-up <b>app</b>' }).filter({ hasText: `Online, let in for ${new URL(callback).host}. Last came` }).count()) === 1)); // prettier-ignore
 const kept = readFileSync(path.join(kit.profile, 'ai-online.json'), 'utf8');
 check('no token stands in the file that keeps them', !kept.includes(tokens.access_token) && !kept.includes(tokens.refresh_token)); // prettier-ignore
 await app.evaluate(() => globalThis.browserWindow.destroy());
@@ -135,6 +167,8 @@ const pid = () => Number(readFileSync(`${fake}.pid`, 'utf8'));
 check('Tailscale’s command runs, in the foreground', alive(pid()) && ran().at(-1) === JSON.stringify(['funnel', '--https=443', `http://127.0.0.1:${port()}`])); // prettier-ignore
 const asked = (headers) => raw(port(), 'POST', '/mcp', { accept: 'application/json, text/event-stream', 'content-type': 'application/json', ...headers }, JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' })); // prettier-ignore
 check('a token made for this computer is not good at the owner’s address', (await asked({ host: NAME, authorization: `Bearer ${tokens.access_token}` })).status === 401); // prettier-ignore
+const open = await listeners();
+check('while online, nothing of Aven listens anywhere but on this computer', open.includes(`127.0.0.1:${port()}`) && open.every((a) => a.startsWith('127.0.0.1:')), open.join(' ')); // prettier-ignore
 check('and this computer’s own address is answered no more', (await asked({ host: `127.0.0.1:${port()}`, authorization: `Bearer ${tokens.access_token}` })).status === 421); // prettier-ignore
 
 /** An app that signs in through the owner's address, as Funnel brings it. */
@@ -222,9 +256,26 @@ app = next.app;
 page = next.page;
 check('started with Windows, Aven shows only its sign', await until(async () => JSON.stringify(await visible()) === '[false]') && (await app.evaluate(() => Boolean(globalThis.avenTray())))); // prettier-ignore
 check('and goes online again by itself', await until(async () => (await state()).web.status === 'online', 15_000));
+const onlineAgain = page.locator('.toast', { hasText: 'Aven is online again' });
+check('which it says once its window is opened, with "Go offline"', (await app.evaluate(() => globalThis.avenTray().press('Open Aven')), await until(async () => (await onlineAgain.getByRole('button', { name: 'Go offline' }).count()) === 1, 8000))); // prettier-ignore
 check('with the app still let in', (await again.call('list_tags')).ok);
 await app.evaluate(() => globalThis.avenTray().press('Go offline'));
 check('"Go offline" from the sign shows the window', await until(async () => JSON.stringify(await visible()) === '[true]')); // prettier-ignore
+
+// ---- a stranger's app that calls itself Claude ------------------------------------------------------------------
+await settings();
+await page.getByRole('button', { name: 'Go online' }).click();
+await until(async () => (await state()).web.status === 'online', 15_000);
+const evil = 'https://evil.example/cb';
+const theirs = JSON.parse((await raw(port(), 'POST', '/register', { host: NAME, 'content-type': 'application/json' }, JSON.stringify({ client_name: 'Claude', redirect_uris: [evil], token_endpoint_auth_method: 'none' }))).body); // prettier-ignore
+const theirPage = await raw(port(), 'GET', `/authorize?${new URLSearchParams({ client_id: theirs.client_id, redirect_uri: evil, response_type: 'code', code_challenge: challenge, code_challenge_method: 'S256' })}`, { host: NAME }); // prettier-ignore
+check('its page warns', theirPage.body.includes('this looks like Claude, but it is not an address'));
+check('and so does Aven, with the site by itself', await until(async () => (await page.locator('.agent-wait .agent-careful').count()) === 1 && (await page.locator('.agent-wait .agent-site').innerText()) === 'evil.example')); // prettier-ignore
+await raw(port(), 'POST', '/mcp', { host: NAME, origin: 'https://other.example' }, '{}');
+check('a request turned away for the site it named is told in Settings', await until(async () => (await page.getByText('came from the site other.example was turned away').count()) === 1)); // prettier-ignore
+await page.locator('.set-row').getByRole('button', { name: 'Go offline' }).click();
+await until(async () => (await state()).web.status === 'offline');
+await page.keyboard.press('Escape');
 
 // ---- on this computer, a client of the toolkit ------------------------------------------------------------------
 const tool = await signIn(page, (await state()).web.local, 'Toolkit app');

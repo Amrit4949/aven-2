@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto';
 import net from 'node:net';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { appName } from '../src/main/agent/appName';
-import { cameFrom, PER_MINUTE, UNFINISHED_MOST } from '../src/main/agent/online/http';
+import { cameFrom, Limits, PER_MINUTE, UNFINISHED_MOST } from '../src/main/agent/online/http';
 import { addressSays, asSeen, isAppSite } from '../src/main/agent/online/known';
 import { redirectOf } from '../src/main/agent/online/redirect';
 import { ASKS_MOST, REGISTERED_MOST } from '../src/main/agent/online/signIn';
@@ -260,6 +260,24 @@ describe('many who knock', () => {
     expect((await app.call('list_tags')).ok).toBe(true);
     expect(app.provider.stored!.access_token).not.toBe(before);
     for (const s of sockets) s.destroy();
+  });
+
+  it('from any number of addresses, a flood leaves no more behind than was let through', () => {
+    let t = 0;
+    const limits = new Limits(() => t);
+    let through = 0;
+    for (let i = 0; i < 100_000; i += 1) if (limits.take(['page', 200], [`page:${i}`, 20])) through += 1;
+    expect(through).toBe(200);
+    expect(limits.size).toBeLessThanOrEqual(201);
+    for (let minute = 1; minute <= 20; minute += 1) {
+      t += 60_001;
+      for (let i = 0; i < 200; i += 1) limits.take(['page', 200], [`page:${minute}:${i}`, 20]);
+    }
+    expect(limits.size).toBeLessThan(1000);
+    // What was refused is not counted: an address may come again as soon as its own have run out.
+    for (let i = 0; i < 30; i += 1) limits.take(['form', 1000], ['form:x', 20]);
+    t += 60_001;
+    expect(limits.take(['form', 1000], ['form:x', 20])).toBe(true);
   });
 
   it('an address is used for sharing out only as Funnel writes it', () => {

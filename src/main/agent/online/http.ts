@@ -42,18 +42,36 @@ export const PER_MINUTE = {
 
 export class Limits {
   private times = new Map<string, number[]>();
+  private sweepAt = 200;
   constructor(private readonly now: () => number = Date.now) {}
 
-  /** False: that is too many within this minute. */
-  take(key: string, most: number): boolean {
-    const t = this.now();
-    const had = (this.times.get(key) ?? []).filter((at) => at > t - 60_000);
-    const ok = had.length < most;
-    if (ok) had.push(t);
-    this.times.set(key, had);
-    if (this.times.size > 200)
-      for (const [k, v] of this.times) if (!v.some((at) => at > t - 60_000)) this.times.delete(k);
-    return ok;
+  private had(key: string): number[] {
+    const from = this.now() - 60_000;
+    const all = this.times.get(key);
+    if (!all) return [];
+    while (all.length && all[0]! <= from) all.shift();
+    if (!all.length) this.times.delete(key);
+    return all;
+  }
+
+  /** False: that is too many within this minute, by one of these counts. Only what was let through is counted, and the
+      one for all is looked at first: so a flood from any number of addresses leaves nothing behind here. */
+  take(...counts: [key: string, most: number][]): boolean {
+    if (counts.some(([key, most]) => this.had(key).length >= most)) return false;
+    for (const [key] of counts) {
+      const had = this.times.get(key);
+      if (had) had.push(this.now());
+      else this.times.set(key, [this.now()]);
+    }
+    if (this.times.size > this.sweepAt) {
+      for (const key of [...this.times.keys()]) this.had(key);
+      this.sweepAt = Math.max(200, this.times.size * 2);
+    }
+    return true;
+  }
+  /** How many counts are held, for a test. */
+  get size(): number {
+    return this.times.size;
   }
 }
 
@@ -255,7 +273,7 @@ export class DoorServer {
     }
     const type = request.headers['content-type'] ?? '';
     const slow = (kind: 'register' | 'page' | 'form') =>
-      !this.limits.take(`${kind}:${from}`, PER_MINUTE[kind]) || !this.limits.take(kind, PER_MINUTE[kind] * 10);
+      !this.limits.take([kind, PER_MINUTE[kind] * 10], [`${kind}:${from}`, PER_MINUTE[kind]]);
     const stranger = (most: number) => bodyOf(request, most, Math.min(STRANGER_TIME, this.options.times?.whole ?? STRANGER_TIME)); // prettier-ignore
     const tooMany = () => no(429, { 'Retry-After': '60' });
     const signIn = this.options.signIn;
@@ -317,7 +335,7 @@ export class DoorServer {
       const error = request.headers.authorization ? ', error="invalid_token"' : '';
       return no(401, { 'WWW-Authenticate': `Bearer resource_metadata="${about}"${error}` });
     }
-    if (!this.limits.take(`app:${signin}`, this.options.perApp ?? PER_MINUTE.app)) return no(429, { 'Retry-After': '30' }); // prettier-ignore
+    if (!this.limits.take([`app:${signin}`, this.options.perApp ?? PER_MINUTE.app])) return no(429, { 'Retry-After': '30' }); // prettier-ignore
     // No stream of its own is offered, and there are no sessions to end.
     if (request.method !== 'POST') return no(405, { Allow: 'POST' });
     const body = await bodyOf(request, PROTOCOL_MOST);

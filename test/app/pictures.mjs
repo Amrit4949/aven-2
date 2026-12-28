@@ -31,7 +31,7 @@ const wait = (ms = 400) => page.waitForTimeout(ms);
 const say = (line) => process.stdout.write(`${line}\n`);
 
 /** An app registers and opens its page, as through Funnel: it then waits to be let in. */
-async function asksToBeLetIn(port) {
+async function asksToBeLetIn(port, clientName = 'claude-ai', back = 'https://claude.ai/api/mcp/auth_callback') {
   const name = 'aven-test.tail1234.ts.net';
   const send = (method, at, headers, body) =>
     new Promise((done, fail) => {
@@ -47,9 +47,8 @@ async function asksToBeLetIn(port) {
       sent.on('error', fail);
       sent.end(body);
     });
-  const back = 'https://claude.ai/api/mcp/auth_callback';
-  const { client_id } = JSON.parse(await send('POST', '/register', { 'content-type': 'application/json' }, JSON.stringify({ client_name: 'claude-ai', redirect_uris: [back], token_endpoint_auth_method: 'none' }))); // prettier-ignore
-  await send('GET', `/authorize?${new URLSearchParams({ client_id, redirect_uri: back, response_type: 'code', code_challenge: 'x'.repeat(43), code_challenge_method: 'S256' })}`, {}); // prettier-ignore
+  const { client_id } = JSON.parse(await send('POST', '/register', { 'content-type': 'application/json' }, JSON.stringify({ client_name: clientName, redirect_uris: [back], token_endpoint_auth_method: 'none' }))); // prettier-ignore
+  return send('GET', `/authorize?${new URLSearchParams({ client_id, redirect_uri: back, response_type: 'code', code_challenge: 'x'.repeat(43), code_challenge_method: 'S256' })}`, {}); // prettier-ignore
 }
 
 const size = async (width) => {
@@ -421,7 +420,24 @@ for (let i = 0; i < 100 && web.status !== 'online'; i += 1) {
   web = (await door('agent.state')).web;
 }
 say(`online for the pictures: ${web.status === 'online'}`);
-await asksToBeLetIn(Number(JSON.parse(readFileSync(path.join(profile, 'ai-online.json'), 'utf8')).port));
+const doorAt = Number(JSON.parse(readFileSync(path.join(profile, 'ai-online.json'), 'utf8')).port);
+// The real one, Gemini, and a stranger's that takes Claude's name; and the page each of them shows.
+const pages = {
+  claude: await asksToBeLetIn(doorAt),
+  gemini: await asksToBeLetIn(doorAt, 'Gemini', 'https://oauth-redirect.googleusercontent.com/r/user_bound_custom-mcp-made-up'), // prettier-ignore
+  stranger: await asksToBeLetIn(doorAt, 'Claude', 'https://claude.ai.sign-in.example/api/mcp/auth_callback'),
+};
+for (const [who, html] of Object.entries(pages)) {
+  const shown = app.waitForEvent('window');
+  await app.evaluate(({ BrowserWindow }, text) => {
+    const win = new BrowserWindow({ show: true, width: 683, height: 900, webPreferences: { partition: 'made-up-browser' } }); // prettier-ignore
+    void win.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(text)}`);
+  }, html);
+  const browser = await shown;
+  await browser.waitForSelector('form');
+  await browser.screenshot({ path: path.join(out, `let-in-page-${who}.png`) });
+  await browser.close();
+}
 for (const [themeId, name] of [
   ['white', 'White'],
   ['paper', 'Paper'],
@@ -433,10 +449,13 @@ for (const [themeId, name] of [
     await size(width);
     await page.keyboard.press('Control+,');
     await page.locator('.set-groups .side-row', { hasText: 'AI apps' }).click();
-    await page.locator('.agent-wait').waitFor();
+    await page.locator('.agent-wait').last().waitFor();
     await page.getByRole('heading', { name: 'Online', exact: true }).evaluate((el) => el.scrollIntoView());
     await shot(`${themeId}-${width}-ai-online`);
-    await page.locator('.agent-wait').evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    await page
+      .locator('.agent-wait')
+      .last()
+      .evaluate((el) => el.scrollIntoView({ block: 'center' }));
     await shot(`${themeId}-${width}-ai-online-waiting`);
     await page.getByRole('heading', { name: 'Apps that have come' }).evaluate((el) => el.scrollIntoView());
     await shot(`${themeId}-${width}-ai-online-apps`);
