@@ -443,8 +443,8 @@ describe('the brake', () => {
     for (const id of ids.slice(0, 20)) await kit.call('delete_note', { note: id });
     expect(await refused(kit.call('delete_note', { note: ids[20]! }))).toMatch(/stopped/);
     expect(await refused(kit.call('list_tags'))).toMatch(/stopped/);
-    // Another app is not stopped.
-    await kit.call('list_tags', {}, 'Gemini');
+    // Another app on this computer is stopped with it: a name proves nothing there.
+    expect(await refused(kit.call('list_tags', {}, 'Gemini'))).toMatch(/stopped/);
     const app = kit.agent.state().apps.find((a) => a.name === 'Claude')!;
     expect(app.stopped).toBe(true);
     kit.agent.letOn(app.id);

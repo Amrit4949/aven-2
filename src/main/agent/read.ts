@@ -2,6 +2,7 @@
    amount; what is longer is asked for in parts. */
 
 import { writeBlock } from '../../shared/agent/write';
+import { existsSync } from 'node:fs';
 import type { DocNode, NoteDoc } from '../../shared/doc/types';
 import { spanOf } from '../../shared/search/parse';
 import { CLOSE, OPEN } from '../../shared/search/found';
@@ -71,6 +72,11 @@ function blocksFrom(
   }
   return { blocks: out };
 }
+
+/** A picture may stand in a note though its file is not here: an old one that never came along, or one that was taken
+    out of the folder. Null: it is here. */
+const missing = (facts: { path: string } | null): string | null =>
+  !facts ? 'Its file never came into Aven.' : existsSync(facts.path) ? null : 'Its file is gone from Aven’s library.';
 
 const picturesIn = (node: DocNode, out: { id: string; caption: string }[]) => {
   if (node.type === 'picture' && node.attrs?.id) out.push({ id: String(node.attrs.id), caption: String(node.attrs.caption ?? '') }); // prettier-ignore
@@ -173,7 +179,8 @@ export function readActions(deps: Deps): Action[] {
         .slice(0, 100)
         .map((p) => {
           const seen = lib().pictureFacts(p.id);
-          return { picture: p.id, ...(p.caption ? { caption: short(p.caption, 300) } : {}), ...(seen ? { width: seen.width, height: seen.height, ...(seen.words ? { wordsInIt: short(seen.words, 1000) } : {}) } : {}) }; // prettier-ignore
+          const gone = missing(seen);
+          return { picture: p.id, ...(p.caption ? { caption: short(p.caption, 300) } : {}), ...(seen ? { width: seen.width, height: seen.height, ...(seen.words ? { wordsInIt: short(seen.words, 1000) } : {}) } : {}), ...(gone ? { missing: gone } : {}) }; // prettier-ignore
         });
       const linked = [...new Set(noteLinksIn(note.doc))].slice(0, 100);
       return {
@@ -209,6 +216,10 @@ export function readActions(deps: Deps): Action[] {
     destroys: false,
     run: async (_app, input) => {
       const note = noteOf(lib(), input.note);
+      if (picturesIn(note.doc, []).some((p) => p.id === input.picture)) {
+        const gone = missing(lib().pictureFacts(String(input.picture)));
+        if (gone) throw new Refusal(`That picture cannot be looked at. ${gone} The note itself is whole.`);
+      }
       const file = lib().noteFile(note.id, String(input.picture));
       if (!file || !file.mime.startsWith('image/')) throw new Refusal('There is no such picture in that note.');
       const picture = await deps.shrink(String(input.picture), file.mime, file.path, file.width, file.height);

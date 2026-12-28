@@ -114,6 +114,11 @@ async function show(token: string, noteId: string): Promise<void> {
     await rest(100);
   }
   useApp.getState().openNote(noteId);
+  // Aven's window comes to the front while the owner may be writing to the app that asked: those keys must not go
+  // into a note. Nothing here has the focus until the owner presses into it; a new note takes it once it is open.
+  await opened(noteId);
+  await rest(100);
+  if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
   await ask('agent.shown', token);
 }
 

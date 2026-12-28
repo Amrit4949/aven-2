@@ -7,7 +7,7 @@ import { imageOf } from '../files/sniff';
 import { safeName } from '../files/names';
 import { isDay } from '../../shared/text/days';
 import { tagName } from '../../shared/text/tagName';
-import { blockIds, nameOf, noteOf, notebookOf, oneLine, short } from './content';
+import { beside, blockIds, nameOf, noteOf, notebookOf, oneLine, short } from './content';
 import { fresh } from './edit';
 import { pictureBytes, PICTURE_MOST } from './picture';
 import { undoPlan } from './undo';
@@ -51,7 +51,7 @@ export function organiseActions(deps: Deps): Action[] {
         next: note.doc,
         title,
         commit: (doc) => {
-          const done = lib().aiText(app, 'rename_note', note.id, note.rev, { doc, title }, `Renamed it from “${short(nameOf(note), 80)}”`); // prettier-ignore
+          const done = lib().aiText(app, 'rename_note', note.id, note.rev, { doc, title }, `Renamed it from “${short(nameOf(note), 80)}”`, undefined, beside(doc, note.doc)); // prettier-ignore
           return { rev: done.rev, result: { change: done.change, note: note.id, rev: done.rev } };
         },
       };
@@ -210,7 +210,7 @@ export function organiseActions(deps: Deps): Action[] {
       base: note.doc,
       next,
       commit: (doc) => {
-        const done = lib().aiText(app, 'add_picture', note.id, note.rev, { doc }, 'Added a picture');
+        const done = lib().aiText(app, 'add_picture', note.id, note.rev, { doc }, 'Added a picture', undefined, beside(doc, next)); // prettier-ignore
         return { rev: done.rev, result: { change: done.change, note: note.id, rev: done.rev, picture: fileId, block: block.attrs!.bid } }; // prettier-ignore
       },
     };
@@ -222,8 +222,8 @@ export function organiseActions(deps: Deps): Action[] {
     { change: id },
     ['change'],
     async (app, input) => {
-      const { noteId, plan } = undoPlan(deps, String(input.change), app);
-      if (noteId) return { result: await deps.change(app, noteId, plan) };
+      const { noteId, trash: trashes, plan } = undoPlan(deps, String(input.change), app);
+      if (noteId) return { result: await deps.change(app, noteId, plan, trashes) };
       const made = plan();
       const outcome = made.kind === 'other' ? made.commit() : made.commit(made.next);
       deps.wrote(null);

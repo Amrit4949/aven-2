@@ -34,6 +34,11 @@ export function sameDoc(a: NoteDoc, b: NoteDoc): boolean {
   return true;
 }
 
+/** What a change left by itself, where the window wrote more with it: words the owner typed in the same moment. They
+    are not the app's, and "Undo" must not take them. */
+export const beside = (written: NoteDoc, planned: NoteDoc): NoteDoc | undefined =>
+  sameDoc(written, planned) ? undefined : planned;
+
 /** The names of a note's top blocks: a block's own id, or for one without, where it stands ("~3"), which holds for
     this `rev` only. A heading without an id has the one the editor gives it, which links to it use. */
 export function blockIds(doc: NoteDoc): string[] {

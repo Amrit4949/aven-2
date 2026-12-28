@@ -10,7 +10,7 @@
 import { randomUUID } from 'node:crypto';
 import { deflateRawSync, inflateRawSync } from 'node:zlib';
 import type { NoteDoc } from '../../shared/doc/types';
-import { Back } from './back';
+import { AiRead } from './aiRead';
 import { INBOX } from './base';
 import type { NewNote } from './notes';
 import type { TagChange } from './order';
@@ -35,7 +35,8 @@ export type AiUndo =
       drop?: AiComment;
       bring?: AiComment;
     }
-  | { kind: 'trash'; at: number }
+  /** `at` 0: a note the app made; `rev` is the one it was made with. */
+  | { kind: 'trash'; at: number; rev?: number }
   | { kind: 'restore'; trashedAt: number }
   | { kind: 'move'; from: string; to: string }
   | { kind: 'pin'; was: number | null; now: number | null }
@@ -86,7 +87,7 @@ export interface TextChange {
 
 const why = (app: string) => `before ${app} changed it`;
 
-export class AiLog extends Back {
+export class AiLog extends AiRead {
   private current(noteId: string): Current {
     const row = this.one<Current>(
       'SELECT title, doc, rev, updatedAt, trashedAt, pinnedAt, notebookId FROM notes WHERE id = ?',
@@ -153,7 +154,8 @@ export class AiLog extends Back {
     );
   }
 
-  /** The words or title of a note, changed by an app. `rev` is the one the change was made on. */
+  /** The words or title of a note, changed by an app. `rev` is the one the change was made on. `left`: the note as the
+      change alone left it, where what is written also holds words the owner typed meanwhile. */
   aiText(
     app: string,
     action: string,
@@ -162,6 +164,7 @@ export class AiLog extends Back {
     change: TextChange,
     what: string,
     comment?: { id: string; quote: string; text: string },
+    left?: NoteDoc,
   ): { change: string; rev: number } {
     return this.tx(() => {
       const now = this.current(noteId);
@@ -181,14 +184,17 @@ export class AiLog extends Back {
         afterUpdatedAt: next.updatedAt,
         ...(added ? { drop: added } : {}),
       };
-      return { change: this.log(app, action, noteId, what, undo, next.doc), rev: next.rev };
+      return {
+        change: this.log(app, action, noteId, what, undo, left ? JSON.stringify(left) : next.doc),
+        rev: next.rev,
+      };
     });
   }
 
   aiMake(app: string, from: NewNote, what: string): { change: string; note: string; rev: number } {
     return this.tx(() => {
       const note = this.createNote(from);
-      const change = this.log(app, 'make_note', note.id, what, { kind: 'trash', at: 0 });
+      const change = this.log(app, 'make_note', note.id, what, { kind: 'trash', at: 0, rev: note.rev });
       return { change, note: note.id, rev: note.rev };
     });
   }
@@ -335,16 +341,20 @@ export class AiLog extends Back {
     };
   }
 
-  /** The notes this app changed, and put into the trash, since `since`: what the brake counts. */
-  aiCounts(app: string, since: number): { changed: string[]; trashed: string[] } {
-    const rows = this.all<{ noteId: string; action: string }>(
-      "SELECT DISTINCT noteId, action FROM ai_changes WHERE app = ? AND at > ? AND noteId IS NOT NULL AND action <> 'make_note'",
-      app,
+  /** The notes that were changed, and put into the trash, since `since`: what the brake counts. By this app alone, or
+      by every app but these. */
+  aiCounts(by: { app: string } | { but: string[] }, since: number): { changed: string[]; trashed: string[] } {
+    const mine = 'app' in by;
+    const rows = this.all<{ noteId: string; trashed: number }>(
+      `SELECT DISTINCT noteId, json_extract(undo, '$.kind') = 'restore' AS trashed FROM ai_changes
+       WHERE app ${mine ? '=' : 'NOT IN'} ${mine ? '?' : '(SELECT value FROM json_each(?))'} AND at > ?
+         AND noteId IS NOT NULL AND action <> 'make_note'`,
+      mine ? by.app : JSON.stringify(by.but),
       since,
     );
     return {
       changed: [...new Set(rows.map((r) => r.noteId))],
-      trashed: [...new Set(rows.filter((r) => r.action === 'delete_note').map((r) => r.noteId))],
+      trashed: rows.filter((r) => r.trashed === 1).map((r) => r.noteId),
     };
   }
 
@@ -393,6 +403,7 @@ export class AiLog extends Back {
     rev: number,
     back: { doc: NoteDoc | null; title: string },
     what: string,
+    left?: NoteDoc,
   ): { change: string | null; rev: number } {
     return this.tx(() => {
       const { entry, before, now } = this.aiTextOf(id);
@@ -425,12 +436,12 @@ export class AiLog extends Back {
         ...(drop ? { bring: drop } : {}),
         ...(bring ? { drop: bring } : {}),
       };
-      return { change: this.undone(entry, by, inverse, what, next.doc), rev: next.rev };
+      return { change: this.undone(entry, by, inverse, what, left ? JSON.stringify(left) : next.doc), rev: next.rev };
     });
   }
 
   /** Takes back a change that left the words as they were. */
-  aiTakeBack(id: string, by: string | null, what: string): { change: string | null } {
+  aiTakeBack(id: string, by: string | null, what: string): { change: string | null; kept?: string } {
     return this.tx(() => {
       const entry = this.openEntry(id);
       const undo = entry.undo;
@@ -441,8 +452,15 @@ export class AiLog extends Back {
       };
       if (noteId && ['trash', 'restore', 'move', 'pin', 'tag', 'untag', 'done'].includes(undo.kind))
         this.keepBefore(noteId, this.current(noteId), by === null ? 'before an AI change was taken back' : why(by));
+      // A note the app made, and somebody wrote in since: the owner may put it into the trash, the app may not.
+      const written = undo.kind === 'trash' && undo.rev !== undefined && this.current(noteId).rev !== undo.rev;
+      if (written && by !== null)
+        throw new Refused('Words were written in that note since it was made. delete_note puts it into the trash.');
       const inverse = this.invert(undo, noteId, changed);
-      return { change: this.undone(entry, by, inverse, what, null) };
+      return {
+        change: this.undone(entry, by, inverse, what, null),
+        ...(written ? { kept: 'The note was written in since; it is in the trash with all its words.' } : {}),
+      };
     });
   }
 
@@ -517,42 +535,5 @@ export class AiLog extends Back {
         return { kind: 'notebook', id: undo.id };
       }
     }
-  }
-
-  // ---- reading for AI apps ----------------------------------------------------------------------
-
-  /** The notes that link to this one, by id and name only: not their words. */
-  linkedFrom(noteId: string, limit: number): { id: string; title: string }[] {
-    return this.all(
-      `SELECT n.id, CASE WHEN trim(n.title) <> '' THEN n.title ELSE substr(n.text, 1, 80) END AS title
-       FROM links l JOIN notes n ON n.id = l.fromId WHERE l.toId = ? AND n.trashedAt IS NULL
-       ORDER BY n.updatedAt DESC LIMIT ?`,
-      noteId,
-      limit,
-    );
-  }
-  /** The open tasks that belong to a note. */
-  tasksOf(noteId: string): { id: string; text: string; dueOn: string | null; done: boolean }[] {
-    return this.all<{ id: string; text: string; dueOn: string | null; doneAt: number | null }>(
-      'SELECT id, text, dueOn, doneAt FROM tasks WHERE noteId = ? AND deletedAt IS NULL ORDER BY position LIMIT 200',
-      noteId,
-    ).map(({ doneAt, ...t }) => ({ ...t, done: doneAt !== null }));
-  }
-  /** The note whose title is just this, where there is one only. */
-  noteByTitle(title: string): string | null {
-    const rows = this.all<{ id: string }>('SELECT id FROM notes WHERE title = ? AND trashedAt IS NULL LIMIT 2', title);
-    return rows.length === 1 ? rows[0]!.id : null;
-  }
-  /** Whether a picture or file stands in this note, and what it is. */
-  noteFile(
-    noteId: string,
-    fileId: string,
-  ): { kind: string; mime: string; path: string; width: number | null; height: number | null; size: number } | null {
-    const f = this.one<{ kind: string; mime: string; width: number | null; height: number | null; size: number }>(
-      'SELECT kind, mime, width, height, size FROM files f JOIN note_files u ON u.fileId = f.id WHERE u.noteId = ? AND f.id = ?',
-      noteId,
-      fileId,
-    );
-    return f ? { ...f, path: this.filePath(fileId, f.mime) } : null;
   }
 }

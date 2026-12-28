@@ -80,19 +80,30 @@ export class Agent {
   private stillMay(app: string): void {
     const records = this.options.apps.named(app);
     if (!records.some((r) => this.options.apps.on(r.door))) throw new Refusal(AGENT_OFF);
+    if (records.some((r) => this.stopped(r.door, app))) throw new Refusal(STOPPED);
     if (records.some((r) => r.readOnly)) throw new Refusal('The owner lets this app only read.');
   }
 
-  /** Stops an app that would put more than 20 notes into the trash, or change more than 100, within an hour. */
+  /** Stops an app that would put more than 20 notes into the trash, or change more than 100, within an hour. On this
+      computer an app is told from another only by the name it gives, and may give any: so what comes by that door is
+      counted together. Online each app has signed in, and is counted by itself. */
   private brake(app: string, noteId: string, trash: boolean): void {
-    const records = this.options.apps.named(app);
-    const since = Math.max(this.now() - HOUR, ...records.map((r) => r.allowedAt ?? 0));
-    const { changed, trashed } = this.options.library().aiCounts(app, since);
+    const { apps } = this.options;
+    const records = apps.named(app);
+    const local = records.some((r) => r.door === 'here');
+    const since = Math.max(this.now() - HOUR, ...(local ? apps.at('here') : records).map((r) => r.allowedAt ?? 0));
+    const { changed, trashed } = this.options.library().aiCounts(local ? { but: apps.onlyOnline() } : { app }, since);
     const over = (had: string[], most: number) => !had.includes(noteId) && had.length + 1 > most;
     if (over(changed, MOST_CHANGED) || (trash && over(trashed, MOST_TRASHED))) {
-      records.forEach((r) => this.options.apps.stop(r));
+      records.forEach((r) => apps.stop(r));
       throw new Refusal(STOPPED);
     }
+  }
+
+  /** One that is stopped on this computer stops the door: it could come back under any other name. */
+  private stopped(door: AgentDoor, app: string): boolean {
+    const { apps } = this.options;
+    return (door === 'here' ? apps.at('here') : apps.named(app).filter((r) => r.door === door)).some((r) => r.stoppedAt !== undefined); // prettier-ignore
   }
 
   /** Runs one action for an app. Every refusal and failure is a `Refusal` with words for the app. */
@@ -104,8 +115,8 @@ export class Agent {
       throw new Refusal(`An app gives a name of 1 to ${NAME_MOST} signs.`);
     const action = this.actions.find((a) => a.name === name);
     if (!action) throw new Refusal('There is no such action.');
+    if (this.stopped(door, who)) throw new Refusal(STOPPED);
     const record = this.options.apps.visit(door, who);
-    if (record.stoppedAt !== undefined) throw new Refusal(STOPPED);
     if (record.readOnly && !action.reads) throw new Refusal('The owner lets this app only read.');
     const given = input ?? {};
     const bad = wrong(given, action.input);
@@ -184,4 +195,4 @@ export class Agent {
   }
 }
 
-const STOPPED = 'Aven has stopped this app: it changed too many notes in an hour. The owner can let it go on in Aven, under Settings, AI apps.'; // prettier-ignore
+const STOPPED = 'Aven has stopped this: too many notes were changed in an hour. The owner can let it go on in Aven, under Settings, AI apps.'; // prettier-ignore

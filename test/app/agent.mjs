@@ -313,6 +313,24 @@ await page.locator('.side-label', { hasText: /^Home$/ }).click();
 await wait(2200);
 await got('show_note', { note });
 check('show_note opens the note', await until(async () => (await kit.title()) === 'Money Bills'));
+// The owner may be writing to the app that asked, as the window comes to the front: in a note that was open with its
+// caret, and in one just made, which takes the caret by itself.
+const justMade = (await got('make_note', { title: 'Just made', markdown: 'by the app' })).note;
+for (const [what, id] of [
+  ['open', note],
+  ['just made', justMade],
+]) {
+  if (id === note) await atEndOf('c');
+  await wait(2200);
+  const untouched = one('SELECT doc, title FROM notes WHERE id = ?', id);
+  await got('show_note', { note: id });
+  await page.keyboard.type('meant for the other app');
+  await page.keyboard.press('Enter');
+  await wait(1500);
+  const now = one('SELECT doc, title FROM notes WHERE id = ?', id);
+  check(`keys that come right after show_note go into no note (${what})`, JSON.stringify(now) === JSON.stringify(untouched) && !(await text()).includes('meant for'), (await text()).slice(-60)); // prettier-ignore
+}
+await kit.open('Money Bills');
 
 // ---- the 50 ms rule: 200 notes made, a long note read, a search ------------------------------------------------
 const long = await kit.make('Long', Array.from({ length: 2000 }, (_, i) => para(`l${i}`, `Line ${i} of the Constitution, भाग पाँच, with words to fill the line.`))); // prettier-ignore

@@ -68,6 +68,15 @@ export class Apps {
   named(name: string): AppRecord[] {
     return this.data.apps.filter((a) => a.name === name);
   }
+  /** The apps that came by this door. */
+  at(door: AgentDoor): AppRecord[] {
+    return this.data.apps.filter((a) => a.door === door);
+  }
+  /** The names that came online and never by the door on this computer. */
+  onlyOnline(): string[] {
+    const here = new Set(this.at('here').map((a) => a.name));
+    return this.at('online').flatMap((a) => (here.has(a.name) ? [] : [a.name]));
+  }
   private byId(id: string): AppRecord | undefined {
     return this.data.apps.find((a) => appId(a.door, a.name) === id);
   }

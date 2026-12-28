@@ -3,11 +3,13 @@
 
 import { takeBack } from '../../shared/agent/merge';
 import type { NoteDoc } from '../../shared/doc/types';
-import { blockKey, nameOf, noteOf, sameDoc } from './content';
+import { beside, blockKey, nameOf, noteOf, sameDoc } from './content';
 import { Refusal, type Deps, type Plan } from './types';
 
 export interface UndoPlan {
   noteId: string | null;
+  /** It puts the note into the trash. */
+  trash: boolean;
   plan: () => Plan;
 }
 
@@ -29,6 +31,7 @@ export function undoPlan(deps: Deps, changeId: string, by: string | null): UndoP
     return {
       // A change of a task or a notebook is no change of a note's own words or place.
       noteId: ['task', 'taskBack', 'tick', 'notebook', 'notebookBack'].includes(entry.undo.kind) ? null : noteId,
+      trash: entry.undo.kind === 'trash',
       plan: () => ({
         kind: 'other',
         commit: () => ({ result: { ...lib().aiTakeBack(changeId, by, said()), undone: changeId } }),
@@ -37,6 +40,7 @@ export function undoPlan(deps: Deps, changeId: string, by: string | null): UndoP
   }
   return {
     noteId,
+    trash: false,
     plan: () => {
       const { entry: e, before, now } = lib().aiTextOf(changeId);
       const note = noteOf(lib(), e.noteId);
@@ -66,7 +70,7 @@ export function undoPlan(deps: Deps, changeId: string, by: string | null): UndoP
         commit: (doc) => {
           // What says the same as before the change is written as it was, byte for byte.
           const back = { doc: sameDoc(doc, was) ? null : doc, title };
-          const done = lib().aiTakeBackText(changeId, by, now.rev, back, said());
+          const done = lib().aiTakeBackText(changeId, by, now.rev, back, said(), beside(doc, next));
           return {
             rev: done.rev,
             result: {

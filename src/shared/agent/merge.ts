@@ -80,17 +80,43 @@ export interface TakenBack {
   kept: number;
 }
 
-export function takeBack(now: NoteDoc, before: NoteDoc, after: NoteDoc, key: Key): TakenBack {
-  let content = [...now.content];
-  let kept = 0;
-  /** Where a block stands now: by what it says, first where its id says. */
-  const find = (block: DocNode): number => {
+/** Which block of the note as it is now is this block of `list`; -1: it is not there, or was changed since. A block is
+    known by its id. One that lost its id, as by being cut and pasted, is known by what it says, but never one that
+    has another id in `list`: that is another block that says the same. */
+function finder(now: DocNode[], list: DocNode[], key: Key): (block: DocNode) => number {
+  const ids = new Set(list.map(bidOf).filter((id) => id !== null));
+  const keys = now.map(key);
+  const found = new Map<DocNode, number>();
+  const taken = new Set<number>();
+  const look = (block: DocNode): number => {
     const want = key(block);
     const bid = bidOf(block);
-    const byId = bid ? content.findIndex((n) => bidOf(n) === bid) : -1;
-    if (byId >= 0 && key(content[byId]!) === want) return byId;
-    return content.findIndex((n) => key(n) === want);
+    if (bid !== null) {
+      const at = now.findIndex((n) => bidOf(n) === bid);
+      if (at >= 0) return keys[at] === want ? at : -1;
+      return now.findIndex((n, i) => keys[i] === want && !taken.has(i) && !ids.has(bidOf(n) ?? ''));
+    }
+    // Several without an id may say the same: the third of them is the third, as long as none of them has gone.
+    const same = list.filter((n) => bidOf(n) === null && key(n) === want);
+    const there = now.flatMap((n, i) => (bidOf(n) === null && keys[i] === want ? [i] : []));
+    return there.length >= same.length ? (there[same.indexOf(block)] ?? -1) : -1;
   };
+  return (block) => {
+    const had = found.get(block);
+    if (had !== undefined) return had;
+    const at = look(block);
+    found.set(block, at);
+    taken.add(at);
+    return at;
+  };
+}
+
+export function takeBack(now: NoteDoc, before: NoteDoc, after: NoteDoc, key: Key): TakenBack {
+  const find = finder(now.content, after.content, key);
+  /** The blocks as they are now, each with what comes back after it. */
+  const places = now.content.map((node) => ({ node: node as DocNode | null, back: [] as DocNode[] }));
+  const [head, tail]: [DocNode[], DocNode[]] = [[], []];
+  let kept = 0;
   const removed: Step[] = [];
   for (const step of stepsOf(before.content, after.content, key)) {
     if (!step.after) {
@@ -98,22 +124,31 @@ export function takeBack(now: NoteDoc, before: NoteDoc, after: NoteDoc, key: Key
       continue;
     }
     const at = find(step.after);
-    if (at < 0) {
-      // Put in by the change and gone since: nothing to take out. Written anew and changed again: it stays.
-      const bid = bidOf(step.after);
-      if (step.before || (bid && content.some((n) => bidOf(n) === bid))) kept += 1;
+    if (at >= 0) {
+      places[at]!.node = step.before ?? null;
       continue;
     }
-    if (step.before) content[at] = step.before;
-    else content.splice(at, 1);
+    // Put in by the change and gone since: nothing to take out. Written anew and changed again: it stays.
+    const bid = bidOf(step.after);
+    if (step.before || (bid && now.content.some((n) => bidOf(n) === bid))) kept += 1;
   }
-  // Blocks the change took out come back, each after the block it stood after.
+  // Blocks the change took out come back, each after the block it stood after, unless they are back already.
+  const ids = new Set(now.content.map(bidOf));
+  const count = (list: DocNode[], want: string) => list.filter((n) => bidOf(n) === null && key(n) === want).length;
+  const more = new Map<string, number>();
   for (const { before: block, anchor } of removed) {
-    if (!block || find(block) >= 0) continue;
+    if (!block) continue;
+    const bid = bidOf(block);
+    if (bid !== null && ids.has(bid)) continue;
+    if (bid === null) {
+      const want = key(block);
+      const extra = more.get(want) ?? count(now.content, want) - count(after.content, want);
+      more.set(want, extra - 1);
+      if (extra > 0) continue;
+    }
     const at = anchor ? find(anchor) : -1;
-    if (!anchor) content = [block, ...content];
-    else if (at >= 0) content.splice(at + 1, 0, block);
-    else content.push(block);
+    (anchor ? (places[at]?.back ?? tail) : head).push(block);
   }
+  const content = [...head, ...places.flatMap(({ node, back }) => [...(node ? [node] : []), ...back]), ...tail];
   return { content: content.length ? content : [{ type: 'paragraph' }], kept };
 }

@@ -111,7 +111,11 @@ export function AgentGroup() {
 
 function AppRow({ app, change }: { app: AgentApp; change: (s: AgentState) => void }) {
   const where = app.door === 'here' ? 'On this computer' : 'Online';
-  const note = `${where}. Last came ${WHEN.format(app.lastAt)}.${app.stopped ? ' Stopped: it changed too many notes in an hour.' : ''}`;
+  const stopped =
+    app.door === 'here'
+      ? ' Stopped: too many notes were changed in an hour. No app on this computer gets in until you let it go on.'
+      : ' Stopped: it changed too many notes in an hour.';
+  const note = `${where}. Last came ${WHEN.format(app.lastAt)}.${app.stopped ? stopped : ''}`;
   return (
     <SettingRow name={app.name} note={note}>
       {app.stopped && <Button label="Let it go on" onClick={() => void ask('agent.letOn', app.id).then(change)} />}

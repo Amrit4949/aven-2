@@ -62,8 +62,11 @@ export function setUpAgent(parts: AgentParts) {
     front: () => {
       const w = win();
       if (!w) return;
+      // In front, but without the keyboard where that can be: the owner may be writing in the app that asked.
       if (w.isMinimized()) w.restore();
-      w.show();
+      else if (!w.isVisible()) w.showInactive();
+      w.setAlwaysOnTop(true);
+      w.setAlwaysOnTop(false);
       w.moveTop();
     },
     wrote: (noteId) => {

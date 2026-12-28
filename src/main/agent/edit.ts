@@ -12,6 +12,7 @@ import { isSafeUrl } from '../../shared/legacy/tags';
 import { tagName } from '../../shared/text/tagName';
 import type { Note } from '../library/library';
 import {
+  beside,
   blockIds,
   blockKey,
   freshIds,
@@ -85,7 +86,7 @@ function textPlan(deps: Deps, app: string, action: string, note: Note, next: Not
     base: note.doc,
     next,
     commit: (doc) => {
-      const done = deps.library().aiText(app, action, note.id, note.rev, { doc }, what, extra.comment);
+      const done = deps.library().aiText(app, action, note.id, note.rev, { doc }, what, extra.comment, beside(doc, next));
       return { rev: done.rev, result: { change: done.change, note: note.id, rev: done.rev, ...extra.result?.() } };
     },
   };
