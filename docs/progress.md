@@ -104,7 +104,7 @@ The first line of "Done when" of phase 11 is still the owner's too (the answers 
     - First and third: `driveSpeed.mjs`, 54 and 53 ms where 50 is the most. The three runs before had 47, 38 and 50. Measured here in turn, the code before this review and after it: 43, 41, 36 and 41, 40. So the review did not slow it; it was near its limit, and is mended (16 above).
     - Second: `several.mjs`, a press on "Delete tag" with 2,000 notes. Third: `lists.mjs`, a press on "Undo" after tagging 2,000. Both waited 5 s for an answer while that machine's disk stood still, three or four times, 1.1 to 1.7 s each, as the test's own watcher wrote. Each was good in the other runs. That is the open point about tagging 2,000 notes, on a disk that does not answer.
     - Run 52325970482 (2d0e871), the first try of mend 16: red on Linux and Windows for it, in `lists.mjs` and `hindi.mjs`. `driveSpeed.mjs` and the online door were good.
-    - The run of the last code: its result is added here.
+    - **The last run, 52344180165 (c54b02a, `[windows] [keep]`): green,** Linux, Windows and the installed Aven. Windows: 863 quick tests passed, 5 skipped; every app part all good (2,583 lines "ok"). While online nothing of Aven listens but on 127.0.0.1; ended by force, Aven takes Tailscale's command with it; the installed Aven goes online through the stand-in; only the person, Windows and the administrators may read `ai-online.json` and `ai-apps.json`; "Start with Windows" goes with Aven. 200 notes through the online door in 2.2 s, the longest hold 35 ms.
 16. The list for the owner is below.
 
 **Shall phase 13b go into `main` now?** Yes, I would bring all of it in, with one condition: the owner first goes through steps 1 to 10 of the list. Both doors are off at first, and no old row of the library is touched. What could still turn up there is an app that cannot sign in, not a note that is lost. The owner decides.
@@ -114,6 +114,8 @@ The first line of "Done when" of phase 11 is still the owner's too (the answers 
 - Very many addresses at once can still keep a new app from being let in while they do (point 10).
 - After "Go offline" or "Disconnect", an app that does not register anew must be taken out and added again in that app.
 - While Aven is not running, nothing answers at the address.
+- **`driveSpeed.mjs` still comes near its 50 ms** on GitHub's Windows: 46 ms in the green run, for reading the lists anew with 2,000 notes while the Drive copy is written. It can be red again there. The next to make cheaper are the pinned notes: finding them goes through all notes. An index would do it, which is a new step of the schema. Do not loosen the check, and do not have the window ask one after another (mend 16).
+- `lists.mjs` and `several.mjs` were red once each while GitHub's disk stood still for over a second, several times in a row (point 15).
 - Gemini's address back is known only from people who used it. If it is another, Aven warns wrongly: step 5 of the list says what to do.
 
 **Not proven**
@@ -121,7 +123,7 @@ The first line of "Done when" of phase 11 is still the owner's too (the answers 
 - No real AI app has signed in, and no real Tailscale was used. See "Not proven" in the third session's entry below; all of it stands but the `Origin` of Claude's and Gemini's servers, which would now be let through.
 - That Tailscale writes the visitor's address was read, not seen.
 
-**The owner's installer:** the address is added here once the run is green. This one serves all the lists: this one, that of the door on this computer (review of steps 1 to 5), that of phase 13 and that of phase 12.
+**The owner's installer:** "Aven-Setup" at the foot of https://github.com/Amrit4949/aven-2/actions/runs/52344180165, there until **2 January 2027, 11 in the evening** (India). This one serves all the lists: this one, that of the door on this computer (review of steps 1 to 5), that of phase 13 and that of phase 12.
 
 **On the owner's computer.** About 30 minutes. This list takes the place of the one in the third session's entry below. Use a note made for trying, not a real one. **What Gemini reads goes to Google, and what Claude reads goes to Anthropic. The laptop must be on and on the internet while an app uses it.**
 
