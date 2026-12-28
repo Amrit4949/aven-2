@@ -77,6 +77,7 @@ The first line of "Done when" of phase 11 is still the owner's too (the answers 
 9. **The real notes.** The owner's session ran four at 672510b (Linux, numbers only; the folder the same to the byte, no word of the owner's in the output), all good and line for line as their last runs except times:
    - `realAgent.mjs`: by the test hook and through the door 9 of 9 notes read whole, 11,491 words, none missing; reading changed 0 rows; 30 kinds of change made and taken back; notes back to the byte 11 of 11, then 20 of 20; 0 rows not as they were; nothing on stderr; 0 addresses asked.
    - `realPictures.mjs`, `realPrint.mjs`, `realImport.mjs`.
+   - `realAgent.mjs` again at 7ded405, the last code: all good, line for line the same except times.
 
 **Tried to break.** 2,000 notes and a Hindi note of 99,000 letters: whole, in one answer or more. Two apps at one block in the same instant: one change is made, the other app reads again. Aven killed four times in the middle of an app's changes (177 made): every change that stood had its text in History and could be taken back.
 
@@ -92,11 +93,11 @@ The first line of "Done when" of phase 11 is still the owner's too (the answers 
 
 **Not proven.** No real AI app has used the door. Claude's app installing the file, its Node, its patience, its limit on an answer. The words for removing Aven from Claude's app. What Windows does with `.mcpb` when no program takes it. Whether Windows lets Aven come to the front when another program has the keyboard. Gemini CLI. A second person signed in to the same computer was not tried, only the rights were read.
 
-**The owner's installer:** the last run of this review; its address follows here once it is green.
+**The owner's installer:** "Aven-Setup" at the foot of https://github.com/Amrit4949/aven-2/actions/runs/52236107231, there until **midday of 2 January 2027**.
 
 **On the owner's computer.** About 30 minutes. This list takes the place of the one in the second entry below. **One installer, this one, serves phases 12, 13 and 13b;** the lists of phases 12 and 13 stand in their reviews. For every change use a note made for trying, not a real one.
 
-1. **Install** from the address above. Your notes stay.
+1. **Install.** Open the address above, signed in to GitHub. At the bottom, under "Artifacts", press "Aven-Setup", open the zip file and start `Aven-Setup-0.1.0.exe`. If Windows warns: "More info", "Run anyway". Your notes stay.
 2. **Claude's desktop app:** get it from claude.ai/download if it is not there, and sign in. If you have added Aven to it before, take Aven out first: in Claude's app, Settings, Extensions, Aven, remove.
 3. **In Aven:** Settings, AI apps. Switch on "On this computer". Press "Add to Claude's desktop app" and say yes in Claude's app. If nothing opens: in Claude's app, Settings, Extensions, Advanced settings, "Install Extension…", and choose `Aven.mcpb` in Downloads.
 4. **What Claude reads goes to Anthropic.** Ask it one after another; it may ask you before each step:
@@ -119,7 +120,7 @@ The first line of "Done when" of phase 11 is still the owner's too (the answers 
 - **The mended code (672510b), a clean copy, here:** all 63 app parts passed, and `closeFirst.mjs`.
 - **After it** only this changed: calls take turns (mend 10), the name "Anthropic", and tests. On that code: 782 quick tests passed, 2 skipped; `door.mjs`, `agent.mjs`, `closeFirst.mjs`, and `realAgent.mjs` and `realImport.mjs` on made-up notes: all good.
 - **Run 52229940831 (672510b, `[windows]`): green,** Linux, Windows and the installed Aven. Windows: 779 quick tests passed, 5 skipped; every app test good; 200 notes through the door in 1.9 s, on the installed Aven in 2.1 s.
-- **The last run:** started by the commit of this entry (`[windows] [keep]`); its result follows here.
+- **The last run:** 52236107231 (7ded405, `[windows] [keep]`): **green,** Linux, Windows and the installed Aven. Windows: 779 quick tests passed, 5 skipped; every app test good. 200 notes through the door of the installed Aven in 2.1 s; the longest holds 86, 68, 66 and 58 ms, each a `COMMIT` waiting for the disk, 16 ms of computing at most. 40 searches at once: no hold of 10 ms. `lend.test.ts` 24 s. Its pictures of Settings, AI apps, were looked at. Only this file changed after it.
 - "Done when", for what is built: every one of the 27 actions through the extension file, its server and the pipe, on the installed Aven, each change taken back to the byte; nothing typed is lost (`agent.mjs`); a library of `main`'s shape opens with every row as it was (`agentKinds.test.ts`). With the real Claude app: the owner's list.
 - Pictures of Settings, AI apps, looked at in White, Paper and Dark at 1360 and 683 px, also with a stopped app.
 
