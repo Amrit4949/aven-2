@@ -14,6 +14,9 @@ const ADDRESS_MOST = 4096;
 /** A request must be here whole within so long, its head within less. */
 export const HEAD_TIME = 10_000;
 export const WHOLE_TIME = 30_000;
+/** A sender that was refused may still be sending: what comes is thrown away for this long, then it is cut off. Closed
+    at once, Windows resets the connection and the sender never reads why. */
+export const REFUSED_TIME = 2000;
 
 /** A minute's worth of each kind of request from strangers, in all: behind Funnel they all come from one place. */
 export const PER_MINUTE = {
@@ -131,14 +134,13 @@ export class DoorServer {
     this.server = null;
   }
 
-  private send(response: ServerResponse, reply: Reply, close = false): void {
+  private send(response: ServerResponse, reply: Reply): void {
     if (response.headersSent || response.destroyed) return;
     response.writeHead(reply.status, {
       'Cache-Control': 'no-store',
       'X-Content-Type-Options': 'nosniff',
       ...reply.headers,
       'Content-Length': Buffer.byteLength(reply.body),
-      ...(close ? { Connection: 'close' } : {}),
     });
     response.end(reply.body);
   }
@@ -146,9 +148,12 @@ export class DoorServer {
   private async serve(request: IncomingMessage, response: ServerResponse): Promise<void> {
     /** A status and nothing more. */
     const no = (status: number, headers: Record<string, string> = {}) => {
-      this.send(response, { status, headers, body: '' }, true);
-      // What is still being sent is not waited for.
-      response.once('finish', () => request.destroy());
+      this.send(response, { status, headers, body: '' });
+      if (request.complete) return;
+      request.resume();
+      const cut = setTimeout(() => request.socket.destroy(), REFUSED_TIME);
+      cut.unref();
+      request.once('end', () => clearTimeout(cut));
     };
     try {
       await this.route(request, response, no);

@@ -10,7 +10,7 @@ import net from 'node:net';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { describedClient } from '../src/main/agent/online/cimd';
-import { HEAD_TIME, PER_MINUTE, WHOLE_TIME } from '../src/main/agent/online/http';
+import { HEAD_TIME, PER_MINUTE, REFUSED_TIME, WHOLE_TIME } from '../src/main/agent/online/http';
 import { CODE_TIME, GRANT_TIME, REGISTERED_MOST } from '../src/main/agent/online/signIn';
 import { ACCESS_TIME, REFRESH_TIME } from '../src/main/agent/online/store';
 import { get, WebError } from '../src/main/import/web';
@@ -355,6 +355,21 @@ describe('too much, too large, too slowly', () => {
     expect((await sent('/authorize', 'application/x-www-form-urlencoded', big(4096))).status).toBe(413);
     expect((await sent('/token', 'application/x-www-form-urlencoded', big(16 * 1024))).status).toBe(413);
     expect((await raw(online.port(), 'GET', `/authorize?${big(4096)}`, host())).status).toBe(414);
+    // A sender that goes on after being refused is cut off, not listened to for ever.
+    const cut = await new Promise<{ answer: string; after: number }>((done) => {
+      const from = Date.now();
+      let answer = '';
+      const socket = net.connect(online.port(), '127.0.0.1', () => socket.write(`POST /register HTTP/1.1\r\nHost: 127.0.0.1:${online.port()}\r\nContent-Type: application/json\r\nContent-Length: 100000000\r\n\r\n`)); // prettier-ignore
+      const drip = setInterval(() => socket.write('x'.repeat(1000)), 100);
+      socket.on('data', (d) => (answer += d.toString()));
+      socket.on('error', () => undefined);
+      socket.on('close', () => {
+        clearInterval(drip);
+        done({ answer, after: Date.now() - from });
+      });
+    });
+    expect(cut.answer).toMatch(/^HTTP\/1\.1 413/);
+    expect(cut.after).toBeLessThan(REFUSED_TIME + 2000);
     // Held by what it says it sends, before a byte of it comes.
     expect((await raw(online.port(), 'POST', '/register', { ...host(), 'content-type': 'application/json', 'content-length': '100000000' })).status).toBe(413); // prettier-ignore
   });

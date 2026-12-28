@@ -83,7 +83,7 @@ Steps 6 to 8 are done, on the branch `phase-13b`. **Aven can now be reached from
 **Not proven**
 
 - No real AI app has signed in: not Claude's, not Gemini's. Not their `Origin`, their redirect address (Gemini), how they renew, what they make of the page.
-- No real Tailscale: its words when Funnel is not allowed, its program's place, the name in its status.
+- No real Tailscale: its words when Funnel is not allowed, its program's place, the name in its status, and whether Windows lets a person who is no administrator open a funnel.
 - The sign by the clock and its balloon on the owner's screen; "Start with Windows" after a real restart.
 
 **On the owner's computer.** About 30 minutes, after the list of the review of steps 1 to 5 (the door on this computer). Use a note made for trying, not a real one. **What Gemini reads goes to Google, and what Claude reads goes to Anthropic. The laptop must be on and on the internet while an app uses it.**
