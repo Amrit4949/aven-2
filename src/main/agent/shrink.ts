@@ -50,9 +50,10 @@ const picture = (bytes: Uint8Array, mime: (typeof SENDABLE)[number]): Answer['pi
   data: Buffer.from(bytes).toString('base64'),
 });
 
-/** Runs in the hidden window, on the picture it shows. Answers JPEG in base64, on white where it was see-through. */
-const DRAW = `async (side, quality) => {
-  const picture = document.images[0];
+/** Runs in the hidden window, on an empty page (`aven://look/`): the picture is shown there as a picture, never opened as
+    a page, so nothing written in it can run. Answers JPEG in base64, on white where it was see-through. */
+const DRAW = `async (id, side, quality) => {
+  const picture = (globalThis.picture ??= Object.assign(new Image(), { src: '/file/' + id }));
   await picture.decode();
   const part = Math.min(1, side / Math.max(picture.naturalWidth, picture.naturalHeight));
   const width = Math.max(1, Math.round(picture.naturalWidth * part));
@@ -72,9 +73,11 @@ const DRAW = `async (side, quality) => {
 async function inWindow(id: string): Promise<Answer['picture'] | null> {
   const win = new BrowserWindow({ show: false, webPreferences: { sandbox: true } });
   try {
-    await win.loadURL(`aven://app/file/${id}`);
+    await win.loadURL('aven://look/');
     for (const [side, quality] of TRIES) {
-      const data = (await win.webContents.executeJavaScript(`(${DRAW})(${side}, ${quality})`)) as string;
+      const data = (await win.webContents.executeJavaScript(
+        `(${DRAW})(${JSON.stringify(id)}, ${side}, ${quality})`,
+      )) as string;
       if (data.length <= SENT_MOST) return { mime: 'image/jpeg', data };
     }
     return null;

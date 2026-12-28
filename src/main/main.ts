@@ -75,6 +75,13 @@ protocol.registerSchemesAsPrivileged([
   { scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true } },
 ]);
 
+/** A picture opened as a page, not shown in one, could run what is written in it (an SVG may hold a script): nothing in
+    a file of the library runs, asks for anything, or counts as Aven's own page. */
+const FILE_CSP = "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:";
+/** An empty page at an address of its own, on which `shrink.ts` draws one picture. */
+const LOOK = '<!doctype html><title>picture</title>';
+const LOOK_CSP = "default-src 'none'; img-src 'self'";
+
 const CSP = [
   "default-src 'none'",
   "script-src 'self'",
@@ -146,8 +153,8 @@ async function showFolder(folder: string): Promise<void> {
 function serve(): void {
   protocol.handle('aven', async (request) => {
     const url = new URL(request.url);
-    // Four pages live here: the window, and the hidden ones that lay old notes out (aven://old-page/), print notes
-    // (aven://print/) and read what is brought in (aven://read-page/).
+    // Five pages live here: the window, and the hidden ones that lay old notes out (aven://old-page/), print notes
+    // (aven://print/), read what is brought in (aven://read-page/) and draw a picture smaller (aven://look/).
     const page = ['old-page', 'print', 'read-page'].includes(url.hostname) ? url.hostname : 'app';
     const root = path.join(here, '..', page);
     const name = decodeURIComponent(url.pathname);
@@ -160,8 +167,14 @@ function serve(): void {
       const info = keeper.current?.fileOf(name.slice(6));
       if (!info) return new Response('Not found', { status: 404 });
       if (info.mime.startsWith('audio/')) return serveInParts(info.path, info.mime, request.headers.get('range'));
-      return net.fetch(pathToFileURL(info.path).href, { headers: request.headers });
+      const got = await net.fetch(pathToFileURL(info.path).href, { headers: request.headers });
+      const headers = new Headers(got.headers);
+      headers.set('Content-Security-Policy', FILE_CSP);
+      headers.set('X-Content-Type-Options', 'nosniff');
+      return new Response(got.body, { status: got.status, headers });
     }
+    if (url.hostname === 'look')
+      return new Response(LOOK, { headers: { 'Content-Type': 'text/html', 'Content-Security-Policy': LOOK_CSP } });
     const file = path.join(root, name === '/' ? 'index.html' : name);
     if (!file.startsWith(root + path.sep) || !existsSync(file)) return new Response('Not found', { status: 404 });
     const answer = await net.fetch(pathToFileURL(file).href);

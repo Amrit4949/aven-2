@@ -29,8 +29,9 @@ export const computer: Computer = {
   async smaller(id, dots) {
     const win = new BrowserWindow({ show: false, webPreferences: { sandbox: true } });
     try {
-      await win.loadURL(`aven://app/file/${id}`);
-      const png = (await win.webContents.executeJavaScript(`(${shrink})(${dots})`)) as string | null;
+      await win.loadURL('aven://look/'); // never the picture itself as a page: nothing in a file is run
+      const png = (await win.webContents.executeJavaScript(`(${shrink})(${JSON.stringify(id)}, ${dots})`)) as
+        string | null;
       return png ? Buffer.from(png, 'base64') : null;
     } catch {
       return null; // read as it is
@@ -40,9 +41,9 @@ export const computer: Computer = {
   },
 };
 
-/** Runs in that window, on the picture it shows. Answers PNG in base64. */
-const shrink = `async (dots) => {
-  const picture = document.images[0];
+/** Runs in that window, on its empty page. Answers PNG in base64. */
+const shrink = `async (id, dots) => {
+  const picture = Object.assign(new Image(), { src: '/file/' + id });
   await picture.decode();
   const part = Math.sqrt(dots / (picture.naturalWidth * picture.naturalHeight));
   if (part >= 1) return null;
