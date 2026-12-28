@@ -4,8 +4,9 @@
    against the note's own words, in order; makes each kind of change on each note and takes each back with "Undo"; and
    checks that reading changed no row, that each note is back to the byte and every row that was there is as it was.
    Then it goes through the real door (steps 4 and 5): a client of the toolkit, the server from the extension file and
-   the pipe; every note is read whole again, and one change of each kind made and taken back with "undo_change". It
-   prints numbers and fixed words only: no title, no word, no id, no path and no address, not even when something goes
+   the pipe; every note is read whole again, and one change of each kind made and taken back with "undo_change". And
+   through the online door (step 8): a client of the toolkit signs in on 127.0.0.1, is let in by the code Aven's window
+   shows, and does the same; without a token the door gives nothing. It prints numbers and fixed words only: no title, no word, no id, no path and no address, not even when something goes
    wrong. The folder is only read, and everything made stays in the scratch folder and goes with it. */
 import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync } from 'node:fs';
@@ -15,9 +16,12 @@ import { clean, scratch, startApp } from './app.mjs';
 import { connectApp, unpacked } from './doorKit.mjs';
 import { print } from './driveKit.mjs';
 import { ask } from './library.mjs';
+import { signIn } from './onlineKit.mjs';
 import { letters, wordsOf } from './pdfKit.mjs';
 import { chooseFolder } from './printKit.mjs';
 
+// An app reads and changes much more in a minute here than one does in use.
+process.env.AVEN_ONLINE_PER_MINUTE = '100000';
 const from = process.env.REAL_NOTES;
 const say = (line) => process.stdout.write(`${line}\n`);
 if (!from || !existsSync(from)) {
@@ -401,6 +405,28 @@ try {
   say(`through the door: the server wrote ${door.errors().length} signs to stderr, and ${door.broken()} lines that are not the protocol`); // prettier-ignore
   if (door.errors().length || door.broken()) wrong('the server wrote what it should not');
   await door.close();
+
+  // ---- through the online door: a client of the toolkit, signed in on this computer ----------------------------
+  doing = 'signing in at the online door';
+  await page.evaluate(() => window.aven.ask('agent.turn', ['online', true]));
+  await soon(async () => (await page.evaluate(() => window.aven.ask('agent.state', []))).web.status === 'offline');
+  const local = (await page.evaluate(() => window.aven.ask('agent.state', []))).web.local;
+  const unasked = await fetch(local, { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream' }, body: '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' }); // prettier-ignore
+  const nothing = unasked.status === 401 && (await unasked.text()) === '';
+  say(`at the online door without a token: nothing is given: ${yes(nothing)}`);
+  if (!nothing) wrong('the online door answered without a token');
+  const online = await signIn(page, local, 'Made-up app');
+  say(`a client of the toolkit signed in at the online door: ${yes((await online.client.listTools()).tools.length === 27)}`); // prettier-ignore
+  doing = 'reading through the online door';
+  await readAll(online.call, notes, 'through the online door: ');
+  await lookAll(online.call, notes, 'through the online door: ');
+  doing = 'changing and undoing through the online door';
+  const takeBackOnline = async (change) => {
+    const r = await online.call('undo_change', { change });
+    return { ok: r.ok, said: r.result?.kept };
+  };
+  await changeAll(way(online.call, takeBackOnline, true), notes, 'through the online door: ');
+  await online.client.close();
 
   doing = 'ending';
   await app.close();

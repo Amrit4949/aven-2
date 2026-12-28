@@ -56,6 +56,8 @@ export interface HttpOptions {
   base: () => string;
   /** How many requests of one app a minute; a test may say more. */
   perApp?: number;
+  /** How long a request's head and the whole of it may take to arrive; a test may say less. */
+  times?: { head: number; whole: number };
   now?: () => number;
   failed: (error: unknown) => void;
 }
@@ -100,10 +102,10 @@ export class DoorServer {
   listen(port: number): Promise<number> {
     const server = http.createServer(
       {
-        headersTimeout: HEAD_TIME,
-        requestTimeout: WHOLE_TIME,
+        headersTimeout: this.options.times?.head ?? HEAD_TIME,
+        requestTimeout: this.options.times?.whole ?? WHOLE_TIME,
         keepAliveTimeout: 5000,
-        connectionsCheckingInterval: 1000,
+        connectionsCheckingInterval: Math.min(1000, this.options.times?.head ?? HEAD_TIME),
         maxHeaderSize: 16 * 1024,
       },
       (request, response) => void this.serve(request, response),

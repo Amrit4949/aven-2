@@ -56,7 +56,7 @@ await new Promise((done) => back.listen(0, '127.0.0.1', done));
 const callback = `http://127.0.0.1:${back.address().port}/callback`;
 
 const kit = await start();
-const { check, wait, one, sql } = kit;
+const { check, one, sql } = kit;
 let page = kit.page;
 let app = kit.app;
 const settings = async () => {
@@ -176,7 +176,10 @@ const held = await holds(app, 8);
 process.stdout.write(`     200 notes through the online door in ${took} ms; the longest holds: ${held.slice(0, 4).map((h) => `${h.ms} ms (${h.computing} computing)`).join(', ')}\n`); // prettier-ignore
 tellHolds(held.filter((h) => h.computing > 50));
 check('200 notes were made', made === 200 && one('SELECT count(*) AS n FROM notes WHERE title LIKE ?', 'Online %').n === 200); // prettier-ignore
-check('no action computes for more than 50 ms at a time', held.every((h) => h.computing <= 50));
+check(
+  'no action computes for more than 50 ms at a time',
+  held.every((h) => h.computing <= 50),
+);
 check('each is in "What AI apps did" as having come online', sql("SELECT count(*) AS n FROM ai_changes WHERE door = 'online'")[0].n === 200); // prettier-ignore
 
 // ---- closing the window while online ----------------------------------------------------------------------------

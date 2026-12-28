@@ -39,6 +39,7 @@ export interface OnlineOptions {
   /** How long to wait before the address is tried again. */
   again?: number;
   perApp?: number;
+  times?: { head: number; whole: number };
   /** Something that Settings shows, or whether Aven stays open, has changed. */
   changed: () => void;
   failed: (error: unknown) => void;
@@ -97,6 +98,7 @@ export class OnlineDoor {
       origins: () => [this.base()],
       base: () => this.base(),
       ...(options.perApp ? { perApp: options.perApp } : {}),
+      ...(options.times ? { times: options.times } : {}),
       now,
       failed: options.failed,
     });
