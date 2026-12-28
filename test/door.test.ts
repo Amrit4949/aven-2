@@ -28,6 +28,8 @@ describe('the version of the door', () => {
 describe('the name of an app', () => {
   it('is what it gives, cut to 40 signs between whole letters, without what cannot be shown', () => {
     expect(appName('claude-ai')).toBe('Claude');
+    for (const name of ['Anthropic', 'Anthropic/Desktop', 'Anthropic (tools)']) expect(appName(name)).toBe('Claude');
+    expect(appName('Anthropica')).toBe('Anthropica');
     expect(appName('gemini-cli-mcp-client')).toBe('Gemini CLI');
     expect(appName('  Some\napp\u0007  ')).toBe('Some app');
     const long = appName(`App ${'क्षि'.repeat(30)}`);
