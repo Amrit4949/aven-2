@@ -57,7 +57,9 @@ The first line of "Done when" of phase 11 is still the owner's too (the answers 
 13. **The page's form was taken without an `Origin`.** Now it must name the door.
 14. **"Waiting to be let in" had the newest on top,** so a request that came in moved the button under the pointer to another app. The newest is last now.
 15. The tokens' file is for its owner only on Linux too.
-16. **An older one: reading the lists anew with 2,000 notes** kept the main process computing for up to 54 ms on GitHub's Windows (`driveSpeed.mjs`; 50 is the most). The window asked for its lists all at once, and they were answered in one stretch. It asks for them one after another now, and in the same test here they are no longer among the longest stretches. It is not of this phase, but it made the Windows run red. (`driveSpeed.mjs`)
+16. **An older one: reading the lists anew with 2,000 notes** kept the main process computing for up to 54 ms on GitHub's Windows (`driveSpeed.mjs`; 50 is the most). The dearest part was the number of clipped web pages: 17 of about 29 ms here. All notes were gone through twice for it, the second time for a row nobody looks at. Asked for a number only, the library now goes through them once. (`order.test.ts`)
+    - A first try (2d0e871) had the window ask for its lists one after another. Two older app tests went red on Linux and Windows, and it was taken back.
+    - They showed a fault of a test: `hindi.mjs` looked for a new tag's row the moment the library had it, before the window had read it, and pressed on another row of that name. On the code before this review it failed so too, about once in ten here, never on GitHub. It waits for the row now, and is good also on the slower first try.
 
 **The points of the owner's session.**
 
@@ -101,7 +103,8 @@ The first line of "Done when" of phase 11 is still the owner's too (the answers 
 15. **Windows. Run 52299116792 (d2bcb43) was red three times, each time in an older part;** Linux was green, and the online door was good each time, also ending Aven and with it Tailscale's command.
     - First and third: `driveSpeed.mjs`, 54 and 53 ms where 50 is the most. The three runs before had 47, 38 and 50. Measured here in turn, the code before this review and after it: 43, 41, 36 and 41, 40. So the review did not slow it; it was near its limit, and is mended (16 above).
     - Second: `several.mjs`, a press on "Delete tag" with 2,000 notes. Third: `lists.mjs`, a press on "Undo" after tagging 2,000. Both waited 5 s for an answer while that machine's disk stood still, three or four times, 1.1 to 1.7 s each, as the test's own watcher wrote. Each was good in the other runs. That is the open point about tagging 2,000 notes, on a disk that does not answer.
-    - The run of the mended code: its result is added here.
+    - Run 52325970482 (2d0e871), the first try of mend 16: red on Linux and Windows for it, in `lists.mjs` and `hindi.mjs`. `driveSpeed.mjs` and the online door were good.
+    - The run of the last code: its result is added here.
 16. The list for the owner is below.
 
 **Shall phase 13b go into `main` now?** Yes, I would bring all of it in, with one condition: the owner first goes through steps 1 to 10 of the list. Both doors are off at first, and no old row of the library is touched. What could still turn up there is an app that cannot sign in, not a note that is lost. The owner decides.

@@ -73,6 +73,23 @@ describe('lists', () => {
     expect(lib.list({ spaceId: 's1' }).total).toBe(225);
     expect(lib.listIds({ tag: 'polity' })).toHaveLength(450);
   });
+  it('asked for its number only, it says the same number and does not read the notes for rows', async () => {
+    await old();
+    for (const where of [{}, { notebookId: 'nb-polity' }, { clips: true }, { query: 'council' }, { trashed: true }]) {
+      const told = lib.list(where, 'updated', 0);
+      expect(told.notes).toEqual([]);
+      expect(told.total, JSON.stringify(where)).toBe(lib.list(where, 'updated', 200).total);
+    }
+    const asked: string[] = [];
+    const { all } = lib as unknown as { all: (sql: string, ...values: unknown[]) => unknown[] };
+    (lib as unknown as { all: typeof all }).all = (sql, ...values) => {
+      asked.push(sql);
+      return Reflect.apply(all, lib, [sql, ...values]);
+    };
+    lib.list({}, 'updated', 0);
+    lib.list({ clips: true }, 'updated', 200);
+    expect(asked.filter((sql) => sql.includes('ORDER BY'))).toEqual([]);
+  });
   it('a filter finds by the words of the search and keeps the order of the list', async () => {
     await old();
     const found = lib.list({ query: 'council part tag:revise', keepOrder: true }, 'updated', 500);

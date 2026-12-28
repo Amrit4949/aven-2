@@ -67,7 +67,8 @@ check('the field is still there', (await page.locator('.side-name').count()) ===
 await page.keyboard.press('Enter');
 const name = 'Ethics राज्य सभा';
 check('the new name arrives whole', await until(() => Boolean(one('SELECT 1 FROM notebooks WHERE name = ?', name))));
-check('the row shows it', (await side(name).count()) === 1);
+// The library has it a moment before the window reads it again.
+check('the row shows it', await until(async () => (await side(name).count()) === 1));
 
 await side(name).click({ button: 'right' });
 await menuRow('Rename').click();
@@ -122,11 +123,14 @@ await page.locator('.menu-search input').waitFor();
 quiet('add tag', await write('राज्य सभा', RAJYA));
 await page.keyboard.press('Enter');
 check('the tag arrives whole', await until(() => tagged('राज्य सभा') === 1));
-// A pinned note has the same name; the tag stands below it.
-await page
-  .locator('.side-row', { hasText: /^राज्य सभा/ })
-  .last()
-  .click({ button: 'right' });
+// A pinned note has the same name; the tag stands below it, once the window has read it. Before that the last row of
+// the name is the note's, whose menu has no "Rename".
+const named = page.locator('.side-row', { hasText: /^राज्य सभा/ });
+check(
+  'the tag stands in the sidebar, below the note of its name',
+  await until(async () => (await named.count()) === 2),
+);
+await named.last().click({ button: 'right' });
 await menuRow('Rename').click();
 await page.locator('.side-name').waitFor();
 quiet('rename a tag', await write('नीति', NITI));

@@ -49,7 +49,8 @@ const START = 3000;
 export class Lists extends Notes {
   list(where: Where = {}, sort: Sort = 'updated', limit = 200, offset = 0): Listed {
     const asked = this.asked(where, sort);
-    const ids = asked.page(limit, offset);
+    // Asked for no rows, or with none there, only the number is told: the rows would go through every note once more.
+    const ids = limit > 0 && asked.total > 0 ? asked.page(limit, offset) : [];
     const heads = this.all<Row>(`SELECT ${HEAD} FROM notes n WHERE n.id IN ${ONE_OF}`, JSON.stringify(ids));
     const of = new Map(heads.map((r) => [String(r.id), r]));
     const notes = ids.flatMap((id) => (of.has(id) ? [this.head(of.get(id)!)] : []));
