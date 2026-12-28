@@ -139,7 +139,9 @@ The first line of "Done when" of phase 11 is still the owner's too (the answers 
 
 **Checks, with their real results.**
 
-- **Linux, here, a clean copy (fb3e5fb):** types, lint and Prettier clean; 865 quick tests passed, 2 skipped; the app parts were still running when this was written.
+- **Linux, here, a clean copy (fb3e5fb):** types, lint and Prettier clean; 865 quick tests passed, 2 skipped; 63 of 64 app parts all good (2,380 lines "ok").
+  - One line was red: `old-ink.mjs`, 403 of 412 hand-drawn strokes on the right words where 98 of 100 are asked. This machine had not the letters that GitHub's job installs (`AVEN_OLD_FONTS`). With them the part is all good (347 of 351); without them it was red again with the same numbers. Nothing of old pen marks changed since `main`.
+  - After it one thing changed (d2bcb43): how a visitor's address is counted. Its 69 tests of the online door are good, and the run below is of that code.
 - **New quick tests:** `onlineStranger.test.ts`, 27. Two of the older tests say something else now, because the rule changed: the metadata, a 401 and a bad token are never "too many"; a renewing token ends the sign-in after its minute. The stand-in for a browser names its `Origin`, as browsers do.
 - **`online.mjs`** (the running app): 53 lines, all good, among them where Aven listens, a stranger's "Claude", and the word at the next start. 200 notes through the online door in 0.8 s, the longest hold 24 ms (21 computing).
 - **Pictures** of the page (Claude, Gemini, a stranger's "Claude") and of Settings, AI apps, online, in White, Paper and Dark at 1360 and 683 px were looked at.
