@@ -4,9 +4,8 @@ Newest first. One entry per session: what works now, what was decided, what is o
 
 ## Next
 
-1. **The owner tries phase 13b** by the list "On the owner's computer" in the review of steps 6 to 8 below, and phases 12 and 13 by theirs. One installer, that of this review, serves all.
-2. **The owner decides whether phase 13b goes into `main`.** It is reviewed whole, on the branch `phase-13b`. The review would bring it in once steps 1 to 10 of the list went well.
-3. Then phase 14.
+1. **Do phase 14.** Phase 13b came into `main` on 28 December 2026 at the owner's word, before the owner tried it on their computer. The review would have waited for steps 1 to 10 of its list.
+2. **The owner tries phases 12, 13 and 13b** by the lists "On the owner's computer". For 13b that is the list in the review of steps 6 to 8 below, which takes the place of the third session's. One installer serves all: "Aven-Setup" of run 52344180165, there until 2 January 2027; after that, the installer of a later Windows run. What the owner's try finds is mended before anything new is built.
 
 The first line of "Done when" of phase 11 is still the owner's too (the answers of the helper).
 
