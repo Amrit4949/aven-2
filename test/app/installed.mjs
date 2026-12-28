@@ -291,6 +291,29 @@ await new Promise((done) => {
 });
 oldIsAsItWas('used by an AI app');
 
+// The online door on the installed Aven, with a stand-in for Tailscale: "Start with Windows" stands in Windows, and
+// Aven runs on with its window closed, so that removing it below is removing it while it is online.
+const RUN = 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run';
+const startsWith = () => reg(RUN, '/v', 'Aven 2');
+const net = mkdtempSync(path.join(process.env.RUNNER_TEMP ?? process.env.TEMP, 'aven-online-'));
+const fake = path.join(net, 'tailscale.json');
+writeFileSync(fake, '{}');
+process.env.AVEN_TAILSCALE = path.resolve('test/fixtures/fakeTailscale.mjs');
+process.env.FAKE_TAILSCALE = fake;
+{
+  const { app, page } = await startApp(path.join(net, 'profile'), { program });
+  const ask_ = (name, ...args) => page.evaluate(([n, a]) => window.aven.ask(n, a), [name, args]);
+  await ask_('agent.turn', 'online', true);
+  await ask_('agent.go', true);
+  check('the installed Aven goes online through Tailscale’s command', await until(async () => (await ask_('agent.state')).web.status === 'online', 30_000)); // prettier-ignore
+  check('“Start with Windows” is not set by itself', startsWith() === '(none)', startsWith());
+  await ask_('agent.startWithWindows', true);
+  check('chosen, Windows starts it hidden', await until(() => startsWith().includes('--hidden'), 10_000), startsWith());
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].close());
+  check('closed, it stays on', await until(() => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.isVisible() === false), 10_000)); // prettier-ignore
+}
+delete process.env.AVEN_TAILSCALE;
+
 // As Windows does it. The remover works on from a copy of itself, so its end is seen by the program being gone.
 const library = path.join(home, 'Library');
 const before = look(library);
@@ -301,6 +324,7 @@ for (let i = 0; i < 120 && (existsSync(program) || existsSync(remover)); i += 1)
     setTimeout(r, 500);
   });
 check('the program is gone after removing it', !existsSync(program) && !existsSync(remover));
+check('“Start with Windows” is gone with it', startsWith() === '(none)', startsWith());
 check('and its entry in “Open with” with it', reg(opens) === '(none)', reg(opens, '/s'));
 // The extension stays in Claude's app, and says that Aven cannot be found.
 {

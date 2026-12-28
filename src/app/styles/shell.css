@@ -665,11 +665,6 @@ body,
   border-radius: var(--r-xs);
   overflow-wrap: anywhere;
 }
-.agent-change .set-control {
-  flex: 0 1 auto;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-}
 .agent-done {
   font-size: 13px;
   color: var(--text-2);

@@ -182,6 +182,16 @@ check(
 );
 check('each is in "What AI apps did" as having come online', sql("SELECT count(*) AS n FROM ai_changes WHERE door = 'online'")[0].n === 200); // prettier-ignore
 
+// ---- "Take back all since", from the list -------------------------------------------------------------------------
+await page.keyboard.press('Escape');
+await settings();
+const since = page.locator('.agent-change').nth(49).getByRole('button', { name: 'Take back all since' });
+await since.click();
+check('it asks once more before it does', (await page.getByRole('button', { name: 'Yes, take them all back' }).count()) === 1); // prettier-ignore
+await page.getByRole('button', { name: 'Yes, take them all back' }).click();
+check('the last 50 notes made online go to the trash, and no other', await until(async () => one('SELECT count(*) AS n FROM notes WHERE title LIKE ? AND trashedAt IS NOT NULL', 'Online %').n === 50, 20_000)); // prettier-ignore
+await page.keyboard.press('Escape');
+
 // ---- closing the window while online ----------------------------------------------------------------------------
 const visible = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().filter((w) => w.webContents.getURL().startsWith('aven://app/')).map((w) => w.isVisible())); // prettier-ignore
 await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w.webContents.getURL().startsWith('aven://app/')).close()); // prettier-ignore
@@ -222,6 +232,18 @@ check('a client of the toolkit signs in on this computer', (await tool.client.li
 await settings();
 await page.getByRole('switch', { name: 'Online', exact: true }).click();
 check('switched off, nothing listens', await until(async () => (await listening()) === 0));
+
+// Ended without a word, Aven leaves no address open: Tailscale's command is its child, and Windows ends it with it
+// (the same holds for the real command, which lies in another folder).
+if (process.platform === 'win32') {
+  await page.getByRole('switch', { name: 'Online', exact: true }).click();
+  await until(async () => (await state()).web.status === 'offline');
+  await page.getByRole('button', { name: 'Go online' }).click();
+  await until(async () => (await state()).web.status === 'online', 15_000);
+  const orphan = pid();
+  process.kill(app.process().pid);
+  check('Aven ended at once, Tailscale’s command is ended too', await until(async () => !alive(orphan), 10_000));
+}
 
 back.close();
 rmSync(fake, { force: true });

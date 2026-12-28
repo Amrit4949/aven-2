@@ -1,10 +1,11 @@
 /* Takes pictures of the app on the made-up notes into look/: Home, a note, the list and Settings, and a note
    with pictures and files and one with drawing boxes, in White and Dark, wide and narrow. On Windows also the whole screen in all three themes, because the
    three window buttons are not part of the page. Nothing is checked; a person looks at them. */
-import { mkdirSync, writeFileSync } from 'node:fs';
-import { createServer } from 'node:http';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { createServer, request } from 'node:http';
 import path from 'node:path';
 import { clean, fill, scratch, startApp } from './app.mjs';
+import { signIn } from './onlineKit.mjs';
 import { chooseFolder } from './printKit.mjs';
 import { screenTo } from './screen.mjs';
 
@@ -20,9 +21,36 @@ const site = createServer((_q, a) => {
 });
 await new Promise((r) => site.listen(0, '127.0.0.1', r));
 process.env.AVEN_WEB_URL = `http://127.0.0.1:${site.address().port}`;
+// A stand-in for Tailscale's command, for the pictures of the online door.
+const tailscale = path.join(profile, 'tailscale.json');
+writeFileSync(tailscale, '{}');
+process.env.AVEN_TAILSCALE = path.resolve('test/fixtures/fakeTailscale.mjs');
+process.env.FAKE_TAILSCALE = tailscale;
 const { app, page, trouble } = await startApp(profile);
 const wait = (ms = 400) => page.waitForTimeout(ms);
 const say = (line) => process.stdout.write(`${line}\n`);
+
+/** An app registers and opens its page, as through Funnel: it then waits to be let in. */
+async function asksToBeLetIn(port) {
+  const name = 'aven-test.tail1234.ts.net';
+  const send = (method, at, headers, body) =>
+    new Promise((done, fail) => {
+      const sent = request(
+        { host: '127.0.0.1', port, method, path: at, headers: { host: name, ...headers }, agent: false },
+        (res) => {
+          // prettier-ignore
+          let got = '';
+          res.on('data', (d) => (got += d));
+          res.on('end', () => done(got));
+        },
+      );
+      sent.on('error', fail);
+      sent.end(body);
+    });
+  const back = 'https://claude.ai/api/mcp/auth_callback';
+  const { client_id } = JSON.parse(await send('POST', '/register', { 'content-type': 'application/json' }, JSON.stringify({ client_name: 'claude-ai', redirect_uris: [back], token_endpoint_auth_method: 'none' }))); // prettier-ignore
+  await send('GET', `/authorize?${new URLSearchParams({ client_id, redirect_uri: back, response_type: 'code', code_challenge: 'x'.repeat(43), code_challenge_method: 'S256' })}`, {}); // prettier-ignore
+}
 
 const size = async (width) => {
   await app.evaluate(({ BrowserWindow }, w) => {
@@ -381,6 +409,41 @@ for (const [themeId, name] of [
     await page.keyboard.press('Escape');
   }
 }
+// The online door: an app that was let in, the owner's address (a made-up one), and an app that waits to be let in. No
+// code and no secret is ever in a picture.
+const door = (name, ...args) => page.evaluate(([n, a]) => window.aven.ask(n, a), [name, args]);
+await door('agent.turn', 'online', true);
+let web = (await door('agent.state')).web;
+await signIn(page, web.local, 'Gemini');
+await door('agent.go', true);
+for (let i = 0; i < 100 && web.status !== 'online'; i += 1) {
+  await wait(200);
+  web = (await door('agent.state')).web;
+}
+say(`online for the pictures: ${web.status === 'online'}`);
+await asksToBeLetIn(Number(JSON.parse(readFileSync(path.join(profile, 'ai-online.json'), 'utf8')).port));
+for (const [themeId, name] of [
+  ['white', 'White'],
+  ['paper', 'Paper'],
+  ['dark', 'Dark'],
+]) {
+  await size(1360);
+  await theme(name);
+  for (const width of [1360, 683]) {
+    await size(width);
+    await page.keyboard.press('Control+,');
+    await page.locator('.set-groups .side-row', { hasText: 'AI apps' }).click();
+    await page.locator('.agent-wait').waitFor();
+    await page.getByRole('heading', { name: 'Online', exact: true }).evaluate((el) => el.scrollIntoView());
+    await shot(`${themeId}-${width}-ai-online`);
+    await page.locator('.agent-wait').evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    await shot(`${themeId}-${width}-ai-online-waiting`);
+    await page.getByRole('heading', { name: 'Apps that have come' }).evaluate((el) => el.scrollIntoView());
+    await shot(`${themeId}-${width}-ai-online-apps`);
+    await page.keyboard.press('Escape');
+  }
+}
+await door('agent.go', false);
 await size(1360);
 await page.keyboard.press('Control+k');
 await page.locator('.palette input').fill('कार्यपालिका');

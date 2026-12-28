@@ -116,6 +116,19 @@ export function AgentGroup() {
                   </button>
                 </>
               )}
+              {!c.undone && (
+                <>
+                  {' · '}
+                  <button
+                    type="button"
+                    className="agent-note"
+                    disabled={busy !== null}
+                    onClick={() => (since === c.id ? void undoSince(c) : setSince(c.id))}
+                  >
+                    {since === c.id ? 'Yes, take them all back' : 'Take back all since'}
+                  </button>
+                </>
+              )}
             </p>
           </div>
           <div className="set-control">
@@ -123,14 +136,6 @@ export function AgentGroup() {
               <span className="agent-done">Taken back</span>
             ) : (
               <Button icon="undo" label="Undo" disabled={busy !== null} onClick={() => void undo(c)} />
-            )}
-            {!c.undone && (
-              <Button
-                kind="quiet"
-                label={since === c.id ? 'Yes, take them all back' : 'Take back all since'}
-                disabled={busy !== null}
-                onClick={() => (since === c.id ? void undoSince(c) : setSince(c.id))}
-              />
             )}
           </div>
         </div>

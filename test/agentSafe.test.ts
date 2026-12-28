@@ -163,3 +163,30 @@ describe('a picture whose file never came in', () => {
     expect(await refused(kit.call('look_at_picture', { note: kit.ids.money, picture: kit.ids.picture }))).toMatch(/gone from Aven/); // prettier-ignore
   });
 });
+
+describe('"Take back all since"', () => {
+  it('takes back every change of that app from there on, and what it had taken back itself stays so', async () => {
+    const note = make(p('a', t('one')), p('b', t('two')));
+    const other = make(p('c', t('three')));
+    const start = noteRow(kit.lib, note);
+    const first = (await kit.call('pin_note', { note })).change as string;
+    const edited = await edit(note, { do: 'replace', block: 'a', markdown: 'by the app' });
+    // The app takes its own edit back, then takes that back, then writes again: an odd and an even chain.
+    const back = (await kit.call('undo_change', { change: edited })).change as string;
+    await kit.call('undo_change', { change: back });
+    await kit.call('tag_note', { note, tag: 'made-up' });
+    const tagged = (await kit.call('tag_note', { note: other, tag: 'made-up' })).change as string;
+    await kit.call('undo_change', { change: tagged });
+    await kit.call('delete_note', { note: other });
+    // Another app's change between them is not touched.
+    await kit.call('restore_note', { note: other });
+    await kit.call('pin_note', { note: other }, 'Another');
+    const done = await kit.agent.undoSince(first);
+    expect(done).toMatchObject({ ok: true, said: expect.stringMatching(/taken back/) });
+    expect(noteRow(kit.lib, note)).toEqual(start);
+    expect(words(note)).toEqual(['one', 'two']);
+    expect(kit.lib.readNote(other).pinnedAt).not.toBeNull();
+    expect(kit.lib.tagsOf(note)).toEqual([]);
+    expect(kit.lib.tagsOf(other)).toEqual([]);
+  });
+});
