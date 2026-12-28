@@ -214,3 +214,8 @@ Each of these cost time once. Read the part that belongs to your phase.
 - A window that comes to the front takes the keys the person is typing elsewhere. Let nothing in it have the focus first.
 - What is sent to a page that is not loaded yet is lost without a word (`webContents.send`). The bridge keeps the question until the page can answer (`preload.ts`).
 - One transaction for each row waits for the disk for each row: 2 ms on a laptop, 60 on GitHub's Windows. Work that can be made again goes through `waitOnce`.
+- A limit that all strangers share is a stranger's weapon: whoever uses it up shuts the owner's apps out. Answer what costs nothing, and count the rest for each address. Then see that the counting itself leaves nothing behind for what it refused: going over a list of all who knocked held Aven 63 ms.
+- `Referrer-Policy: no-referrer` on a page makes the browser send its form with `Origin: null`. With `same-origin` it names the page's site, and still tells no other site.
+- `timingSafeEqual` throws where the bytes are not as many. Two texts of as many letters may differ in bytes: six Hindi figures against six others.
+- An answer of 401 after the work is done makes an app renew its token and do the work again.
+- A stand-in of tests read when a file is loaded (`const DEV = process.env…`) is read before anything can decide that it does not count. Read it where it is used.
