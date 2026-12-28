@@ -2,7 +2,9 @@
    a copy of it into a scratch library in the usual way (Settings, Import and export, Choose folder), switches AI apps
    on, and then, through the actions an AI app gets (phase 13b): reads every live note whole, holding every word of it
    against the note's own words, in order; makes each kind of change on each note and takes each back with "Undo"; and
-   checks that reading changed no row, that each note is back to the byte and every row that was there is as it was. It
+   checks that reading changed no row, that each note is back to the byte and every row that was there is as it was.
+   Then it goes through the real door (steps 4 and 5): a client of the toolkit, the server from the extension file and
+   the pipe; every note is read whole again, and one change of each kind made and taken back with "undo_change". It
    prints numbers and fixed words only: no title, no word, no id, no path and no address, not even when something goes
    wrong. The folder is only read, and everything made stays in the scratch folder and goes with it. */
 import { createHash } from 'node:crypto';
@@ -10,6 +12,7 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync } fr
 import path from 'node:path';
 import { pngOf } from '../fixtures/pictures.ts';
 import { clean, scratch, startApp } from './app.mjs';
+import { connectApp, unpacked } from './doorKit.mjs';
 import { print } from './driveKit.mjs';
 import { ask } from './library.mjs';
 import { letters, wordsOf } from './pdfKit.mjs';
@@ -124,12 +127,12 @@ const plain = (md) =>
 const hook = (name, input) =>
   app.evaluate((_e, args) => globalThis.avenAgent(...args), ['here', 'Claude', name, input]);
 const undo = (change) => page.evaluate((id) => window.aven.ask('agent.undo', [id]), change);
-/** A note read whole, in as many parts as it takes. */
-const readWhole = async (note) => {
+/** A note read whole, in as many parts as it takes, by the way `call` goes. */
+const readWhole = async (note, call = hook) => {
   const parts = [];
   let first = null;
   for (let at = '0'; at !== undefined;) {
-    const r = await hook('read_note', { note, from: at });
+    const r = await call('read_note', { note, from: at });
     if (!r.ok) return null;
     first ??= r.result;
     for (const b of r.result.blocks) {
@@ -159,81 +162,184 @@ function wordIn(doc) {
   return found.find((f) => f.clean) ?? found[0] ?? null;
 }
 
-const made = {};
-const undone = {};
-let refused = 0;
-let undoFailed = 0;
-let noneAnew = 0;
+/** One way to Aven: how an action is called, how a change is taken back, and what came of it. With `once`, each kind
+    of change is made only once, on the first note that takes it. */
+const way = (call, takeBack, once = false) => ({ call, takeBack, once, made: {}, undone: {}, refused: 0, undoFailed: 0, noneAnew: 0 }); // prettier-ignore
 const count = (all, kind) => (all[kind] = (all[kind] ?? 0) + 1);
+const done = (w, kind) => w.once && Boolean(w.made[kind]);
 
-/** One change, then its "Undo". True: it was made. */
-async function changeAndBack(kind, name, input) {
-  const r = await hook(name, input);
+/** Takes a change back, and counts it where it did not take all back. */
+async function back(w, change) {
+  const u = await w.takeBack(change);
+  if (u.ok && !u.said) return true;
+  w.undoFailed += 1;
+  return false;
+}
+
+/** One change, then its "Undo". The answer of the change; null where it was refused. */
+async function changeAndBack(w, kind, name, input, between) {
+  if (done(w, kind)) return null;
+  const r = await w.call(name, input);
   if (!r.ok) {
-    refused += 1;
-    return false;
+    w.refused += 1;
+    return null;
   }
-  count(made, kind);
-  const u = await undo(r.result.change);
-  if (u.ok && !u.said) count(undone, kind);
-  else undoFailed += 1;
-  return true;
+  count(w.made, kind);
+  await between?.(r.result);
+  if (await back(w, r.result.change)) count(w.undone, kind);
+  return r.result;
 }
 const row = (id) => sql('SELECT rev, notebookId, pinnedAt, trashedAt, title, doc FROM notes WHERE id = ?', id)[0];
 
-async function changes(id) {
+async function changes(w, id) {
   const rev = () => row(id).rev;
-  const read = await readWhole(id);
+  const read = await readWhole(id, w.call);
   const blocks = read.blocks;
   const first = blocks[0].block;
   const edit = (edits) => ({ note: id, rev: rev(), edits });
   // A block written anew, where Markdown can hold it: the first that may be.
-  let anew = false;
-  for (const b of blocks) {
-    if (b.fixed || b.markdown.length > 30_000) continue;
-    const r = await hook('edit_note', edit([{ do: 'replace', block: b.block, markdown: `${b.markdown}\n\nzorblat made-up` }])); // prettier-ignore
-    if (r.ok) {
-      anew = true;
-      count(made, 'written anew');
-      const u = await undo(r.result.change);
-      if (u.ok && !u.said) count(undone, 'written anew');
-      else undoFailed += 1;
-      break;
+  if (!done(w, 'written anew')) {
+    let anew = false;
+    for (const b of blocks) {
+      if (b.fixed || b.markdown.length > 30_000) continue;
+      anew = Boolean(await changeAndBack(w, 'written anew', 'edit_note', edit([{ do: 'replace', block: b.block, markdown: `${b.markdown}\n\nzorblat made-up` }]))); // prettier-ignore
+      if (anew) break;
     }
-    refused += 1;
+    if (!anew) w.noneAnew += 1;
   }
-  if (!anew) noneAnew += 1;
-  await changeAndBack('put before', 'edit_note', edit([{ do: 'before', block: first, markdown: 'Made-up zorblat before.' }])); // prettier-ignore
-  await changeAndBack('put after', 'edit_note', edit([{ do: 'after', block: first, markdown: '- [ ] made-up zorblat' }])); // prettier-ignore
-  await changeAndBack('taken out', 'edit_note', edit([{ do: 'remove', block: blocks.at(-1).block }]));
+  await changeAndBack(w, 'put before', 'edit_note', edit([{ do: 'before', block: first, markdown: 'Made-up zorblat before.' }])); // prettier-ignore
+  await changeAndBack(w, 'put after', 'edit_note', edit([{ do: 'after', block: first, markdown: '- [ ] made-up zorblat' }])); // prettier-ignore
+  await changeAndBack(w, 'taken out', 'edit_note', edit([{ do: 'remove', block: blocks.at(-1).block }]));
   const doc = JSON.parse(row(id).doc);
   const word = wordIn(doc);
   if (word) {
-    const at = (await readWhole(id)).blocks[word.at].block;
+    const at = (await readWhole(id, w.call)).blocks[word.at].block;
     const quote = { note: id, block: at, words: word.word, nth: 1 };
-    await changeAndBack('words replaced', 'replace_words', { ...quote, rev: rev(), with: 'zorblat' });
+    await changeAndBack(w, 'words replaced', 'replace_words', { ...quote, rev: rev(), with: 'zorblat' });
     for (const format of ['bold', 'italic', 'underline', 'strike', 'highlight', 'superscript', 'subscript', 'code', 'link']) // prettier-ignore
-      await changeAndBack(format, 'format_text', { ...quote, rev: rev(), format, ...(format === 'link' ? { link: 'https://example.org/' } : {}) }); // prettier-ignore
-    await changeAndBack('comment', 'add_comment', { ...quote, rev: rev(), text: 'A made-up remark.' });
+      await changeAndBack(w, format, 'format_text', { ...quote, rev: rev(), format, ...(format === 'link' ? { link: 'https://example.org/' } : {}) }); // prettier-ignore
+    await changeAndBack(w, 'comment', 'add_comment', { ...quote, rev: rev(), text: 'A made-up remark.' });
+    if (!done(w, 'comment done'))
+      await changeAndBack(
+        w,
+        'comment to mark',
+        'add_comment',
+        { ...quote, rev: rev(), text: 'Another made-up remark.' },
+        async () => {
+          // prettier-ignore
+          const comment = sql('SELECT id FROM comments WHERE noteId = ? ORDER BY rowid DESC LIMIT 1', id)[0]?.id;
+          await changeAndBack(w, 'comment done', 'comment_done', { comment });
+        },
+      );
   }
-  await changeAndBack('picture', 'add_picture', { note: id, rev: rev(), data: Buffer.from(pngOf(30, 20, 9)).toString('base64') }); // prettier-ignore
-  await changeAndBack('task', 'add_task', { note: id, text: 'A made-up task', day: '2026-12-31' });
-  await changeAndBack('renamed', 'rename_note', { note: id, rev: rev(), title: 'Zorblat' });
-  const other = await hook('make_notebook', { name: `Made-up ${Math.random().toString(36).slice(2, 8)}` });
-  if (other.ok) {
-    await changeAndBack('moved', 'move_note', { note: id, notebook: other.result.notebook });
-    const u = await undo(other.result.change);
-    if (!u.ok) undoFailed += 1;
-  } else refused += 1;
-  await changeAndBack('tagged', 'tag_note', { note: id, tag: 'zorblat/made-up' });
-  await changeAndBack('pinned', 'pin_note', { note: id, on: row(id).pinnedAt === null });
-  await changeAndBack('deleted', 'delete_note', { note: id });
-  const deleted = await hook('delete_note', { note: id });
-  if (deleted.ok) {
-    await changeAndBack('restored', 'restore_note', { note: id });
-    const u = await undo(deleted.result.change);
-    if (!u.ok) undoFailed += 1;
-  } else refused += 1;
+  await changeAndBack(w, 'picture', 'add_picture', { note: id, rev: rev(), data: Buffer.from(pngOf(30, 20, 9)).toString('base64') }); // prettier-ignore
+  await changeAndBack(w, 'task', 'add_task', { note: id, text: 'A made-up task', day: '2026-12-31' }, async (r) => {
+    await changeAndBack(w, 'ticked', 'tick_task', { task: r.task });
+  });
+  await changeAndBack(w, 'renamed', 'rename_note', { note: id, rev: rev(), title: 'Zorblat' });
+  if (!done(w, 'moved'))
+    await changeAndBack(
+      w,
+      'notebook made',
+      'make_notebook',
+      { name: `Made-up ${Math.random().toString(36).slice(2, 8)}` },
+      async (r) => {
+        // prettier-ignore
+        await changeAndBack(w, 'moved', 'move_note', { note: id, notebook: r.notebook });
+      },
+    );
+  await changeAndBack(w, 'note made', 'make_note', { title: 'Zorblat', markdown: 'Made up.' });
+  await changeAndBack(w, 'tagged', 'tag_note', { note: id, tag: 'zorblat/made-up' }, async () => {
+    await changeAndBack(w, 'tag taken off', 'untag_note', { note: id, tag: 'zorblat/made-up' });
+  });
+  await changeAndBack(w, 'pinned', 'pin_note', { note: id, on: row(id).pinnedAt === null });
+  await changeAndBack(w, 'deleted', 'delete_note', { note: id });
+  if (!done(w, 'restored'))
+    await changeAndBack(w, 'deleted to restore', 'delete_note', { note: id }, async () => {
+      await changeAndBack(w, 'restored', 'restore_note', { note: id });
+    });
+}
+
+/** Each picture of each note, as an app is shown it: how many came, and how long the longest one is. */
+async function lookAll(call, notes, how) {
+  let all = 0;
+  let seen = 0;
+  let longest = 0;
+  for (const note of notes) {
+    const got = await readWhole(note.id, call);
+    for (const { picture } of got?.pictures ?? []) {
+      all += 1;
+      const r = await call('look_at_picture', { note: note.id, picture });
+      if (!r.ok || !r.picture) continue;
+      seen += 1;
+      longest = Math.max(longest, r.picture.data.length);
+    }
+  }
+  say(`${how}pictures looked at: ${seen} of ${all}; the longest is ${longest} letters long; under 900,000: ${yes(longest <= 900_000)}`); // prettier-ignore
+  if (longest > 900_000) wrong('a picture is too long for an app');
+}
+
+/** What came of the changes of one way, in numbers, held against every row that was there before them. */
+async function changeAll(w, notes, how) {
+  const bytes = () => new Map(sql('SELECT id, title, doc FROM notes').map((n) => [n.id, `${n.title}\n${n.doc}`]));
+  const was = bytes();
+  const all = rows();
+  for (const note of notes) await changes(w, note.id);
+  const kinds = Object.keys(w.made).sort();
+  say(`${how}changes made and taken back: ${kinds.length} kinds: ${kinds.map((k) => `${k} ${w.made[k]}/${w.undone[k] ?? 0}`).join(', ')}`); // prettier-ignore
+  say(`${how}changes refused, mostly formats that are there already: ${w.refused}; notes with no block that could be written anew: ${w.noneAnew}; "Undo" that did not do all: ${w.undoFailed}`); // prettier-ignore
+  if (w.undoFailed) wrong('an "Undo" did not take all back');
+  const now = bytes();
+  const back = [...was].filter(([id, text]) => now.get(id) === text).length;
+  say(`${how}notes back to the byte: ${back} of ${was.size}`);
+  if (back !== was.size) wrong('a note did not come back');
+  const changed = gone(all);
+  say(`${how}rows that were there and are not as they were: ${changed}`);
+  if (changed) wrong('a row changed');
+}
+
+/** Every note read whole by one way, its words held in order against the note's own; reading changes no row. */
+async function readAll(call, notes, how) {
+  const before = rows();
+  let words = 0;
+  let lost = 0;
+  let whole = 0;
+  let parts = 0;
+  let fixed = 0;
+  let blocks = 0;
+  for (const note of notes) {
+    const got = await readWhole(note.id, call);
+    if (!got) {
+      wrong('a note could not be read');
+      continue;
+    }
+    const want = [...wordsOf(note.title), ...wordsOf(note.text)];
+    const all = letters([got.title, ...got.blocks.map((b) => plain(b.markdown))].join(' '));
+    let at = 0;
+    const missed = want.filter((w) => {
+      const found = all.indexOf(w, at);
+      if (found >= 0) at = found + w.length;
+      return found < 0;
+    }).length;
+    words += want.length;
+    lost += missed;
+    blocks += got.blocks.length;
+    fixed += got.blocks.filter((b) => b.fixed).length;
+    parts += got.blocks.filter((b) => b.part).length;
+    if (!missed) whole += 1;
+    await call('note_history', { note: note.id });
+    await call('search_notes', { words: want[0] ?? 'a' });
+  }
+  await call('recent_notes', {});
+  await call('list_notebooks', {});
+  await call('list_tags', {});
+  await call('due_tasks', {});
+  say(`${how}read whole with every word in order: ${whole} of ${notes.length} notes; ${words} words, ${lost} not there; ${blocks} blocks, ${fixed} that can only be moved or taken out, ${parts} too long for one answer`); // prettier-ignore
+  if (whole !== notes.length) wrong('not every word was read');
+  const read = gone(before);
+  const more = rows().size - before.size;
+  say(`${how}reading changed ${read} rows and added ${more}`);
+  if (read || more) wrong('reading changed the library');
 }
 
 try {
@@ -274,64 +380,27 @@ try {
 
   // ---- reading ----------------------------------------------------------------------------------------------
   doing = 'reading every note whole';
-  const before = rows();
-  let words = 0;
-  let lost = 0;
-  let whole = 0;
-  let parts = 0;
-  let fixed = 0;
-  let blocks = 0;
-  for (const note of notes) {
-    const got = await readWhole(note.id);
-    if (!got) {
-      wrong('a note could not be read');
-      continue;
-    }
-    const want = [...wordsOf(note.title), ...wordsOf(note.text)];
-    const all = letters([got.title, ...got.blocks.map((b) => plain(b.markdown))].join(' '));
-    let at = 0;
-    const missed = want.filter((w) => {
-      const found = all.indexOf(w, at);
-      if (found >= 0) at = found + w.length;
-      return found < 0;
-    }).length;
-    words += want.length;
-    lost += missed;
-    blocks += got.blocks.length;
-    fixed += got.blocks.filter((b) => b.fixed).length;
-    parts += got.blocks.filter((b) => b.part).length;
-    if (!missed) whole += 1;
-    await hook('note_history', { note: note.id });
-    await hook('search_notes', { words: want[0] ?? 'a' });
-  }
-  await hook('recent_notes', {});
-  await hook('list_notebooks', {});
-  await hook('list_tags', {});
-  await hook('due_tasks', {});
-  say(`read whole with every word in order: ${whole} of ${notes.length} notes; ${words} words, ${lost} not there; ${blocks} blocks, ${fixed} that can only be moved or taken out, ${parts} too long for one answer`); // prettier-ignore
-  if (whole !== notes.length) wrong('not every word was read');
-  const read = gone(before);
-  const more = rows().size - before.size;
-  say(`reading changed ${read} rows and added ${more}`);
-  if (read || more) wrong('reading changed the library');
+  await readAll(hook, notes, '');
 
   // ---- each kind of change, and back ---------------------------------------------------------------------------
   doing = 'changing and undoing';
-  const bytes = () => new Map(sql('SELECT id, title, doc FROM notes').map((n) => [n.id, `${n.title}\n${n.doc}`]));
-  const was = bytes();
-  const all = rows();
-  for (const note of notes) await changes(note.id);
-  const kinds = Object.keys(made).sort();
-  say(`changes made and taken back: ${kinds.map((k) => `${k} ${made[k]}/${undone[k] ?? 0}`).join(', ')}`);
-  say(`changes refused, mostly formats that are there already: ${refused}; notes with no block that could be written anew: ${noneAnew}; "Undo" that did not do all: ${undoFailed}`); // prettier-ignore
-  if (undoFailed) wrong('an "Undo" did not take all back');
-  const now = bytes();
-  const back = [...was].filter(([id, text]) => now.get(id) === text).length;
-  say(`notes back to the byte: ${back} of ${was.size}`);
-  if (back !== was.size) wrong('a note did not come back');
-  const changed = gone(all);
-  say(`rows that were there and are not as they were: ${changed}`);
-  if (changed) wrong('a row changed');
+  await changeAll(way(hook, undo), notes, '');
+
+  // ---- through the real door: a client of the toolkit, the bundled server and the pipe -----------------------
+  doing = 'going through the door';
+  const ext = await unpacked(path.resolve('dist/ai/Aven.mcpb'), path.join(root, 'extension'));
+  const door = await connectApp({ args: ext.args, env: { AVEN_PROFILE: profile } });
+  await readAll(door.call, notes, 'through the door: ');
+  await lookAll(door.call, notes, 'through the door: ');
+  doing = 'changing and undoing through the door';
+  const takeBack = async (change) => {
+    const r = await door.call('undo_change', { change });
+    return { ok: r.ok, said: r.result?.kept };
+  };
+  await changeAll(way(door.call, takeBack, true), notes, 'through the door: ');
+  say(`through the door: the server wrote ${door.errors().length} signs to stderr, and ${door.broken()} lines that are not the protocol`); // prettier-ignore
+  if (door.errors().length || door.broken()) wrong('the server wrote what it should not');
+  await door.close();
 
   doing = 'ending';
   await app.close();
