@@ -1,6 +1,7 @@
 /* One action an AI app can ask for, and what it needs of Aven. Both doors (session 2 and 3 of phase 13b) call the same
    list as it is. */
 
+import type { AgentDoor } from '../../shared/agent';
 import type { NoteDoc } from '../../shared/doc/types';
 import type { Library } from '../library/library';
 import type { Schema } from './check';
@@ -16,6 +17,14 @@ export interface Answer {
 
 export type Input = Record<string, unknown>;
 
+/** Who is asking. On this computer an app is only the name it gives; online it is its sign-in, so that two apps of one
+    name stay two. */
+export interface Who {
+  door: AgentDoor;
+  name: string;
+  signin?: string;
+}
+
 export interface Action {
   name: string;
   /** For the app: what it does, an example, and what it may not do. */
@@ -25,7 +34,7 @@ export interface Action {
   reads: boolean;
   /** It may take something away or write over it; all of it can be taken back. */
   destroys: boolean;
-  run: (app: string, input: Input) => Promise<Answer>;
+  run: (who: Who, input: Input) => Promise<Answer>;
 }
 
 /** A change of one note, planned against the library as it is now. A change of words is made in the open note first
@@ -51,7 +60,11 @@ export interface Outcome {
 export interface Deps {
   library: () => Library;
   /** Makes a change of a note, through the window where the note is open. `trash`: it goes into the trash. */
-  change: (app: string, noteId: string, plan: () => Plan, trash?: boolean) => Promise<Record<string, unknown>>;
+  change: (who: Who, noteId: string, plan: () => Plan, trash?: boolean) => Promise<Record<string, unknown>>;
+  /** Before a note is made: the brake counts those too. */
+  mayMake: (who: Who) => void;
+  /** Why an online app may not put a picture from a web address into a note; null: it may. */
+  noWebPictures: (who: Who) => string | null;
   /** After a write that is no change of one note's own. */
   wrote: (noteId: string | null) => void;
   /** Shows a note in Aven's window. */

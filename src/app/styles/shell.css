@@ -665,9 +665,40 @@ body,
   border-radius: var(--r-xs);
   overflow-wrap: anywhere;
 }
+.agent-change .set-control {
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
 .agent-done {
   font-size: 13px;
   color: var(--text-2);
+}
+.agent-address,
+.agent-code {
+  margin: 8px 0 0;
+  user-select: text;
+  overflow-wrap: anywhere;
+}
+.agent-address {
+  font:
+    13px/1.5 ui-monospace,
+    Consolas,
+    monospace;
+}
+.agent-code {
+  font:
+    600 28px/1.2 ui-monospace,
+    Consolas,
+    monospace;
+  letter-spacing: 0.12em;
+}
+.agent-wait .set-row {
+  border-bottom: 0;
+}
+.agent-wait {
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 8px;
 }
 .agent-lines {
   margin: 8px 0;

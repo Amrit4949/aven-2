@@ -73,8 +73,7 @@ await settings();
 const here = page.getByRole('switch', { name: 'On this computer' });
 const online = page.getByRole('switch', { name: 'Online' });
 check('both switches are off at first', (await here.getAttribute('aria-checked')) === 'false' && (await online.getAttribute('aria-checked')) === 'false'); // prettier-ignore
-await online.click({ force: true }); // greyed, so it says it is not enabled
-check('the online door cannot be switched yet', (await online.getAttribute('aria-checked')) === 'false' && (await online.getAttribute('data-tip')) === 'The online door is not built yet'); // prettier-ignore
+check('the online door shows nothing while its switch is off', (await page.getByRole('button', { name: 'Go online' }).count()) === 0); // prettier-ignore
 await here.click();
 check('switched on', await until(async () => (await here.getAttribute('aria-checked')) === 'true'));
 await page.keyboard.press('Escape');

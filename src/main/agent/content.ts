@@ -126,3 +126,19 @@ export function oneLine(text: string, what: string): string {
   if (/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/.test(clean)) throw new Refusal(`${what} is one line.`);
   return clean;
 }
+
+/** Whether `after` holds a picture's web address that `before` did not: a chip with "Get it", which asks that address
+    once it is pressed, with whatever words the address carries. */
+export function newWebAddresses(before: NoteDoc, after: NoteDoc): boolean {
+  const of = (doc: NoteDoc) => {
+    const found = new Set<string>();
+    const walk = (node: DocNode) => {
+      if (node.type === 'picture' && !node.attrs?.id && node.attrs?.src) found.add(String(node.attrs.src));
+      node.content?.forEach(walk);
+    };
+    doc.content.forEach(walk);
+    return found;
+  };
+  const had = of(before);
+  return [...of(after)].some((address) => !had.has(address));
+}

@@ -133,6 +133,8 @@ export function agentNews(news: AgentNews): void {
     if (open.id !== noteId && !inSight(noteId) && !holder(noteId)) void run();
     else turn = turn.then(run);
   } else if (news.ask === 'show') void show(news.token, news.noteId);
+  // The online door: Settings reads how it stands again.
+  else if (news.ask === 'web') useApp.getState().touch();
   else {
     const app = useApp.getState();
     void app.refresh();

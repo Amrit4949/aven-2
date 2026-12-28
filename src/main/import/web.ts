@@ -149,6 +149,8 @@ export interface GetOptions {
   time?: number;
   most?: number;
   resolve?: Resolve;
+  /** No address without https, also after a redirect. */
+  httpsOnly?: boolean;
 }
 
 function ask(url: URL, options: GetOptions, signal: AbortSignal): Promise<IncomingMessage> {
@@ -210,7 +212,11 @@ async function body(response: IncomingMessage, most: number): Promise<Buffer> {
 export async function get(address: string, options: GetOptions): Promise<Got> {
   const late = AbortSignal.timeout(options.time ?? PAGE_TIME);
   const signal = options.signal ? AbortSignal.any([options.signal, late]) : late;
-  let url = webAddress(address, options.test);
+  const checked = (url: URL) => {
+    if (options.httpsOnly && url.protocol !== 'https:' && url.origin !== options.test) throw new WebError('address');
+    return url;
+  };
+  let url = checked(webAddress(address, options.test));
   try {
     for (let hop = 0; ; hop += 1) {
       const response = await ask(url, options, signal);
@@ -219,7 +225,7 @@ export async function get(address: string, options: GetOptions): Promise<Got> {
         response.destroy();
         const to = response.headers.location;
         if (!to || hop >= REDIRECTS) throw new WebError('refused');
-        url = webAddress(new URL(to, url).href, options.test);
+        url = checked(webAddress(new URL(to, url).href, options.test));
         continue;
       }
       if (status < 200 || status >= 300) {

@@ -216,7 +216,7 @@ describe('around the list', () => {
       expect(tables.map((name) => JSON.stringify(after.prepare(`SELECT * FROM ${name}`).all(), (_k, v: unknown) => (v instanceof Uint8Array ? Buffer.from(v).toString('hex') : v)))).toEqual(before); // prettier-ignore
       expect(after.prepare('PRAGMA user_version').get()).toEqual({ user_version: MIGRATIONS.length });
       const names = (after.prepare("SELECT name FROM sqlite_master WHERE name NOT LIKE 'find_%' AND sql IS NOT NULL ORDER BY name").all() as { name: string }[]).map((x) => x.name); // prettier-ignore
-      expect(names.filter((n) => !schema.some((s) => s.name === n))).toEqual(['ai_changes', 'ai_changes_by_app', 'ai_changes_by_time']); // prettier-ignore
+      expect(names.filter((n) => !schema.some((s) => s.name === n))).toEqual(['ai_changes', 'ai_changes_by_app', 'ai_changes_by_signin', 'ai_changes_by_time']); // prettier-ignore
       after.close();
     } finally {
       rmSync(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 });
@@ -229,6 +229,28 @@ describe('around the list', () => {
     const db = new DatabaseSync(':memory:');
     migrate(db);
     db.close();
+  });
+
+  it('a library of the second session gains only the two new columns, its changes as made on this computer', () => {
+    const dir = mkdtempSync(path.join(process.env.SCRATCH ?? tmpdir(), 'agent-v7-'));
+    try {
+      const made = new Library(dir);
+      made.close();
+      const db = new DatabaseSync(path.join(dir, 'library.db'));
+      db.exec('DROP INDEX ai_changes_by_signin; ALTER TABLE ai_changes DROP COLUMN signin; ALTER TABLE ai_changes DROP COLUMN door; PRAGMA user_version = 7;'); // prettier-ignore
+      db.prepare("INSERT INTO ai_changes (id, at, app, action, noteId, what, undo) VALUES ('x', 1, 'Claude', 'pin_note', NULL, 'Pinned it', '{}')").run(); // prettier-ignore
+      const before = db.prepare('SELECT id, at, app, action, noteId, what, undo, after, undoneAt, undoneBy FROM ai_changes').all(); // prettier-ignore
+      db.close();
+      new Library(dir).close();
+      const after = new DatabaseSync(path.join(dir, 'library.db'));
+      expect(after.prepare('SELECT id, at, app, action, noteId, what, undo, after, undoneAt, undoneBy FROM ai_changes').all()).toEqual(before); // prettier-ignore
+      expect(after.prepare('SELECT door, signin FROM ai_changes').all()).toEqual([{ door: 'here', signin: null }]);
+      after.close();
+    } finally {
+      rmSync(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 });
+    }
+    const step = MIGRATIONS[7]!.replace(/\/\*[\s\S]*?\*\//g, '');
+    for (const part of step.split(';').map((s) => s.trim()).filter(Boolean)) expect(part).toMatch(/^(ALTER TABLE ai_changes ADD COLUMN|CREATE INDEX) /); // prettier-ignore
   });
 
   it('mending a damaged library keeps what AI apps did, and its "Undo" still works', async () => {
@@ -258,7 +280,7 @@ describe('around the list', () => {
     expect(new Apps(file).state()).toEqual({ here: false, online: false, apps: [] });
     const apps = new Apps(file);
     apps.turn('online', true);
-    apps.visit('online', 'Gemini');
+    apps.letIn('one', 'Gemini', 'a-client');
     expect(new Apps(file).state()).toMatchObject({ here: false, online: true, apps: [{ name: 'Gemini' }] });
     expect(readFileSync(file, 'utf8')).not.toContain(kit.dir);
     writeFileSync(file, '{"here": tr');
@@ -273,8 +295,10 @@ describe('around the list', () => {
     expect(await kit.call('pin_note', { note: kit.ids.money }, 'Gemini', 'online').catch((e: Error) => e.message)).toBe('The owner lets this app only read.'); // prettier-ignore
     await kit.call('list_tags', {}, 'Gemini', 'online');
     const before = rows(kit.lib);
-    kit.agent.disconnect(app().id);
+    kit.apps.disconnect(app().id);
     expect(kit.agent.state().apps.map((a) => a.name)).not.toContain('Gemini');
+    // Without its record nothing is answered to it.
+    expect(await kit.agent.call('online', 'Gemini', 'list_tags', {}, 'in-Gemini').catch((e: Error) => e.message)).toMatch(/not let in any more/); // prettier-ignore
     expect(rows(kit.lib)).toEqual(before);
   });
 

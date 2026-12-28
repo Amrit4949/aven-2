@@ -88,7 +88,7 @@ describe('"Undo" in a note changed since', () => {
     const note = make(p('a', t('one')), p('b', t('two')));
     // The disk failed at the first try, the owner typed on, and the window wrote both in one go.
     const planned = [p('a', t('by the app')), p('b', t('two'))];
-    const done = kit.lib.aiText('Claude', 'edit_note', note, revOf(note), { doc: { type: 'doc', content: [planned[0]!, p('b', t('two, typed'))] } }, 'Changed a block', undefined, { type: 'doc', content: planned }); // prettier-ignore
+    const done = kit.lib.aiText({ door: 'here', name: 'Claude' }, 'edit_note', note, revOf(note), { doc: { type: 'doc', content: [planned[0]!, p('b', t('two, typed'))] } }, 'Changed a block', undefined, { type: 'doc', content: planned }); // prettier-ignore
     expect(await kit.agent.undo(done.change)).toEqual({ ok: true });
     expect(words(note)).toEqual(['one', 'two, typed']);
   });

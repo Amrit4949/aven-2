@@ -2,26 +2,22 @@
      dist/ai/server/index.cjs   the server, bundled with all it uses, and the licences of that
      dist/ai/Aven.mcpb          the same with its manifest, packed by `@anthropic-ai/mcpb`, which is used only here
    The installed app has the folder dist/ai beside app.asar (scripts/installer.cjs). */
-import { cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, rm, writeFile } from 'node:fs/promises';
 import { builtinModules } from 'node:module';
 import path from 'node:path';
 import { packExtension } from '@anthropic-ai/mcpb';
 import { tsImport } from 'tsx/esm/api';
 import { build } from 'vite';
+import { licences } from './licences.mjs';
 
 export const OUT = 'dist/ai';
 const STAGE = 'dist/ai-build';
 
 /** The actions, as the protocol lists them. */
 export async function toolDefinitions() {
-  const { actionsOf } = await tsImport('../src/main/agent/actions.ts', import.meta.url);
+  const { actionsOf, toolsOf } = await tsImport('../src/main/agent/actions.ts', import.meta.url);
   // Only what each action is called, says and takes is read: nothing of Aven is needed to list them.
-  return actionsOf({}).map((a) => ({
-    name: a.name,
-    description: a.words,
-    inputSchema: a.input,
-    annotations: { readOnlyHint: a.reads, destructiveHint: a.destroys },
-  }));
+  return toolsOf(actionsOf({}));
 }
 
 const tools = (list) => ({
@@ -30,31 +26,11 @@ const tools = (list) => ({
   load: (id) => (id === '\0aven-tools' ? `export default ${JSON.stringify(list)}` : null),
 });
 
-/** The licence of each package that ends up in the bundle, with its text: they ask to go with their code. */
-const licences = (into) => ({
-  name: 'aven-licences',
-  async generateBundle(_options, bundle) {
-    const roots = new Set();
-    for (const chunk of Object.values(bundle))
-      for (const id of chunk.moduleIds ?? []) {
-        const found = /^(.*[\\/]node_modules[\\/](?:@[^\\/]+[\\/])?[^\\/]+)[\\/]/.exec(id);
-        if (found) roots.add(found[1]);
-      }
-    for (const root of [...roots].sort()) {
-      const about = JSON.parse(await readFile(path.join(root, 'package.json'), 'utf8'));
-      const file = (await readdir(root)).find((n) => /^licen[cs]e(\.|$)/i.test(n));
-      if (!about.license || !file) throw new Error(`no licence found for ${about.name}`);
-      const text = (await readFile(path.join(root, file), 'utf8')).replace(/\r\n/g, '\n').trim();
-      into.push({ name: about.name, version: about.version, license: about.license, text });
-    }
-  },
-});
-
 const server = (list, found) => ({
   configFile: false,
   logLevel: 'warn',
   publicDir: false,
-  plugins: [tools(list), licences(found)],
+  plugins: [tools(list), licences('LICENSES.txt', found)],
   resolve: {
     conditions: ['node', 'import'],
     alias: [{ find: '../validation/ajv-provider.js', replacement: path.resolve('src/aiServer/noAjv.ts') }],
@@ -99,8 +75,6 @@ export async function aiFiles() {
   await rm(STAGE, { recursive: true, force: true });
   const found = [];
   await build(server(list, found));
-  const notes = found.map((p) => `${p.name} ${p.version} (${p.license})\n\n${p.text}\n`);
-  await writeFile(`${OUT}/server/LICENSES.txt`, notes.join(`\n${'-'.repeat(72)}\n\n`));
   const stage = `${STAGE}/extension`;
   await mkdir(stage, { recursive: true });
   await cp(`${OUT}/server`, `${stage}/server`, { recursive: true });

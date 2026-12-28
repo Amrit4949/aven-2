@@ -81,6 +81,12 @@ export const MIGRATIONS: string[] = [
   CREATE INDEX ai_changes_by_time ON ai_changes(at);
   CREATE INDEX ai_changes_by_app ON ai_changes(app, at);
   `,
+  /* 8: by which door an app came, and online which sign-in it was, so that two apps of one name stay two. The rows
+     that are there came by the door on this computer, the only one there was. */ `
+  ALTER TABLE ai_changes ADD COLUMN door TEXT NOT NULL DEFAULT 'here';
+  ALTER TABLE ai_changes ADD COLUMN signin TEXT;
+  CREATE INDEX ai_changes_by_signin ON ai_changes(signin, at);
+  `,
 ];
 
 /** The library was made by a later Aven than this one. Nothing in it may be touched. */

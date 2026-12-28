@@ -4,6 +4,42 @@
 import { Back } from './back';
 
 export class AiRead extends Back {
+  /** What was done since `since`, for the brake: the notes changed and put into the trash, and how many were made. By
+      one online sign-in, or by every app on this computer together. */
+  aiCounts(
+    of: { signin: string } | { door: 'here' },
+    since: number,
+  ): { changed: string[]; trashed: string[]; made: number } {
+    const [where, value] = 'signin' in of ? ['signin = ?', of.signin] : ['door = ?', of.door];
+    const rows = this.all<{ noteId: string; trashed: number }>(
+      `SELECT DISTINCT noteId, json_extract(undo, '$.kind') = 'restore' AS trashed FROM ai_changes
+       WHERE ${where} AND at > ? AND noteId IS NOT NULL AND action <> 'make_note'`,
+      value,
+      since,
+    );
+    const made = this.one<{ n: number }>(
+      `SELECT count(*) AS n FROM ai_changes WHERE ${where} AND at > ? AND action = 'make_note'`,
+      value,
+      since,
+    )!.n;
+    return {
+      changed: [...new Set(rows.map((r) => r.noteId))],
+      trashed: rows.filter((r) => r.trashed === 1).map((r) => r.noteId),
+      made,
+    };
+  }
+
+  /** The changes of the app that made this one, from this one on, the newest first: what "Undo all since" takes back. */
+  aiSince(id: string): { id: string; action: string; undoneAt: number | null; undoneBy: string | null }[] {
+    return this.all(
+      `SELECT c.id, c.action, c.undoneAt, c.undoneBy FROM ai_changes c, ai_changes f
+       WHERE f.id = ? AND c.door = f.door AND c.signin IS f.signin AND (f.signin IS NOT NULL OR c.app = f.app)
+         AND (c.at > f.at OR (c.at = f.at AND c.rowid >= f.rowid))
+       ORDER BY c.at DESC, c.rowid DESC`,
+      id,
+    );
+  }
+
   /** The notes that link to this one, by id and name only: not their words. */
   linkedFrom(noteId: string, limit: number): { id: string; title: string }[] {
     return this.all(

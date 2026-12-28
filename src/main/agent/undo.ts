@@ -4,7 +4,7 @@
 import { takeBack } from '../../shared/agent/merge';
 import type { NoteDoc } from '../../shared/doc/types';
 import { beside, blockKey, nameOf, noteOf, sameDoc } from './content';
-import { Refusal, type Deps, type Plan } from './types';
+import { Refusal, type Deps, type Plan, type Who } from './types';
 
 export interface UndoPlan {
   noteId: string | null;
@@ -18,12 +18,16 @@ const KEPT = (n: number) =>
     ? 'One part that was changed since stays as it is now.'
     : `${n} parts that were changed since stay as they are now.`;
 
+/** Whether this app made that change: online by its sign-in, on this computer by its name. */
+const itsOwn = (by: Who, entry: { app: string; door: string; signin: string | null }) =>
+  entry.door === by.door && (by.door === 'online' ? entry.signin === by.signin : entry.app === by.name);
+
 /** `by` null: the owner. */
-export function undoPlan(deps: Deps, changeId: string, by: string | null): UndoPlan {
+export function undoPlan(deps: Deps, changeId: string, by: Who | null): UndoPlan {
   const lib = () => deps.library();
   const entry = lib().aiEntry(changeId);
   if (!entry) throw new Refusal('There is no such change.');
-  if (by !== null && entry.app !== by) throw new Refusal('An app can take back only its own changes.');
+  if (by !== null && !itsOwn(by, entry)) throw new Refusal('An app can take back only its own changes.');
   if (entry.undoneAt !== null) throw new Refusal('That change is taken back already.');
   const said = () => `Took back: ${entry.what.replace(/^Took back: /, '')}`;
   const noteId = entry.noteId;

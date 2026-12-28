@@ -14,6 +14,7 @@ import type {
   AgentState,
   AgentUndone,
   AgentChange,
+  MadeClient,
 } from './agent';
 import type { AiAnswer, AiAsk, AiModels, AiState, KeyResult, OldKeyResult } from './ai';
 import type { BackAsk, BackFrom, BackLook, BroughtBack } from './back';
@@ -237,7 +238,19 @@ export interface AppApi {
   'web.stop': () => void;
   /** AI apps: the switches and the apps that have come. */
   'agent.state': () => AgentState;
-  'agent.turn': (door: AgentDoor, on: boolean) => AgentState;
+  'agent.turn': (door: AgentDoor, on: boolean) => Promise<AgentState>;
+  /** "Go online" (true) or "Go offline": the online door's address. Only a press calls this. */
+  'agent.go': (on: boolean) => Promise<AgentState>;
+  /** Shows the code for one app that asks to be let in; `said`: why none shows. */
+  'agent.showCode': (ref: string) => Promise<{ state: AgentState; said: string | null }>;
+  /** An id and secret for one app that cannot register itself, shown once. */
+  'agent.makeClient': (name: string) => MadeClient | null;
+  'agent.removeClient': (id: string) => AgentState;
+  /** Whether online apps may make Aven fetch a picture from a web address. */
+  'agent.fetch': (on: boolean) => AgentState;
+  'agent.startWithWindows': (on: boolean) => AgentState;
+  /** Opens Tailscale's page about what keeps the door from going online. Only a press calls this. */
+  'agent.help': () => void;
   /** Puts Aven's extension file into Downloads and opens it, for Claude's desktop app. Only a press calls this. */
   'agent.add': () => Promise<AgentAdded>;
   /** The lines another app on this computer needs to reach Aven. */
@@ -249,6 +262,8 @@ export interface AppApi {
   /** "What AI apps did", the newest first, from `offset`. */
   'agent.log': (offset: number) => { changes: AgentChange[]; more: boolean };
   'agent.undo': (changeId: string) => Promise<AgentUndone>;
+  /** Takes back that change and every later one of the same app. */
+  'agent.undoSince': (changeId: string) => Promise<AgentUndone>;
   /** The window listens: an app's change may come through it. */
   'agent.ready': () => void;
   /** The window does not make the change of this token itself. */
@@ -336,6 +351,14 @@ export const APP_CALLS = [
   'agent.disconnect',
   'agent.log',
   'agent.undo',
+  'agent.undoSince',
+  'agent.go',
+  'agent.showCode',
+  'agent.makeClient',
+  'agent.removeClient',
+  'agent.fetch',
+  'agent.startWithWindows',
+  'agent.help',
   'agent.ready',
   'agent.answer',
   'agent.plan',

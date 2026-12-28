@@ -9,11 +9,19 @@
 
 import { randomUUID } from 'node:crypto';
 import { deflateRawSync, inflateRawSync } from 'node:zlib';
+import type { AgentDoor } from '../../shared/agent';
 import type { NoteDoc } from '../../shared/doc/types';
 import { AiRead } from './aiRead';
 import { INBOX } from './base';
 import type { NewNote } from './notes';
 import type { TagChange } from './order';
+
+/** Who made a change: the name it gives, the door it came by, and online its sign-in. */
+export interface AiBy {
+  door: AgentDoor;
+  name: string;
+  signin?: string;
+}
 
 /** A comment as the app added it. */
 export interface AiComment {
@@ -54,6 +62,9 @@ export interface AiChange {
   id: string;
   at: number;
   app: string;
+  door: AgentDoor;
+  /** Online: the sign-in of the app. Null on this computer. */
+  signin: string | null;
   action: string;
   noteId: string | null;
   /** The note's title, or its first line, as it is now. */
@@ -116,7 +127,7 @@ export class AiLog extends AiRead {
   }
 
   private log(
-    app: string,
+    by: AiBy,
     action: string,
     noteId: string | null,
     what: string,
@@ -125,10 +136,12 @@ export class AiLog extends AiRead {
   ): string {
     const id = randomUUID();
     this.run(
-      'INSERT INTO ai_changes (id, at, app, action, noteId, what, undo, after) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+      'INSERT INTO ai_changes (id, at, app, door, signin, action, noteId, what, undo, after) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
       id,
       this.now(),
-      app,
+      by.name,
+      by.door,
+      by.signin ?? null,
       action,
       noteId,
       what,
@@ -157,7 +170,7 @@ export class AiLog extends AiRead {
   /** The words or title of a note, changed by an app. `rev` is the one the change was made on. `left`: the note as the
       change alone left it, where what is written also holds words the owner typed meanwhile. */
   aiText(
-    app: string,
+    by: AiBy,
     action: string,
     noteId: string,
     rev: number,
@@ -170,7 +183,7 @@ export class AiLog extends AiRead {
       const now = this.current(noteId);
       if (now.trashedAt !== null) throw new Refused('That note is in the trash. Restore it first.');
       if (now.rev !== rev) throw new Refused('The note was changed meanwhile. Read the note again.');
-      const version = this.keepBefore(noteId, now, why(app));
+      const version = this.keepBefore(noteId, now, why(by.name));
       const added = comment ? { ...comment, createdAt: this.now() } : undefined;
       if (added) this.addComment(noteId, added);
       this.write(noteId, rev, change);
@@ -185,74 +198,74 @@ export class AiLog extends AiRead {
         ...(added ? { drop: added } : {}),
       };
       return {
-        change: this.log(app, action, noteId, what, undo, left ? JSON.stringify(left) : next.doc),
+        change: this.log(by, action, noteId, what, undo, left ? JSON.stringify(left) : next.doc),
         rev: next.rev,
       };
     });
   }
 
-  aiMake(app: string, from: NewNote, what: string): { change: string; note: string; rev: number } {
+  aiMake(by: AiBy, from: NewNote, what: string): { change: string; note: string; rev: number } {
     return this.tx(() => {
       const note = this.createNote(from);
-      const change = this.log(app, 'make_note', note.id, what, { kind: 'trash', at: 0, rev: note.rev });
+      const change = this.log(by, 'make_note', note.id, what, { kind: 'trash', at: 0, rev: note.rev });
       return { change, note: note.id, rev: note.rev };
     });
   }
 
-  aiNotebook(app: string, name: string, spaceId: string | null, what: string): { change: string; notebook: string } {
+  aiNotebook(by: AiBy, name: string, spaceId: string | null, what: string): { change: string; notebook: string } {
     return this.tx(() => {
       const { id } = this.saveNotebook({ name, spaceId });
-      return { change: this.log(app, 'make_notebook', null, what, { kind: 'notebook', id }), notebook: id };
+      return { change: this.log(by, 'make_notebook', null, what, { kind: 'notebook', id }), notebook: id };
     });
   }
 
   /** A change that leaves the words as they are: the note goes into History all the same, then `work` says how to
       take it back. */
-  private aiMark(app: string, action: string, noteId: string, what: string, work: (now: Current) => AiUndo): string {
+  private aiMark(by: AiBy, action: string, noteId: string, what: string, work: (now: Current) => AiUndo): string {
     return this.tx(() => {
       const now = this.current(noteId);
-      this.keepBefore(noteId, now, why(app));
-      return this.log(app, action, noteId, what, work(now));
+      this.keepBefore(noteId, now, why(by.name));
+      return this.log(by, action, noteId, what, work(now));
     });
   }
 
-  aiMove(app: string, noteId: string, notebookId: string, what: string): string {
-    return this.aiMark(app, 'move_note', noteId, what, (now) => {
+  aiMove(by: AiBy, noteId: string, notebookId: string, what: string): string {
+    return this.aiMark(by, 'move_note', noteId, what, (now) => {
       if (now.notebookId === notebookId) throw new Refused('The note is in that notebook already.');
       this.move([noteId], notebookId);
       return { kind: 'move', from: now.notebookId, to: notebookId };
     });
   }
-  aiPin(app: string, noteId: string, on: boolean, what: string): string {
-    return this.aiMark(app, 'pin_note', noteId, what, (now) => {
+  aiPin(by: AiBy, noteId: string, on: boolean, what: string): string {
+    return this.aiMark(by, 'pin_note', noteId, what, (now) => {
       if ((now.pinnedAt !== null) === on) throw new Refused(`The note is ${on ? 'pinned' : 'not pinned'} already.`);
       this.pin([noteId], on);
       return { kind: 'pin', was: now.pinnedAt, now: this.current(noteId).pinnedAt };
     });
   }
-  aiTag(app: string, noteId: string, tag: string, what: string): string {
-    return this.aiMark(app, 'tag_note', noteId, what, () => {
+  aiTag(by: AiBy, noteId: string, tag: string, what: string): string {
+    return this.aiMark(by, 'tag_note', noteId, what, () => {
       const change = this.tagNotes([noteId], tag);
       if (!change.on.length) throw new Refused('The note has that tag already.');
       return { kind: 'tag', change };
     });
   }
-  aiUntag(app: string, noteId: string, tag: string, what: string): string {
-    return this.aiMark(app, 'untag_note', noteId, what, () => {
+  aiUntag(by: AiBy, noteId: string, tag: string, what: string): string {
+    return this.aiMark(by, 'untag_note', noteId, what, () => {
       if (!this.tagsOf(noteId).includes(tag)) throw new Refused('The note does not have that tag.');
       this.removeTag(noteId, tag);
       return { kind: 'untag', tag };
     });
   }
-  aiTrash(app: string, noteId: string, what: string): string {
-    return this.aiMark(app, 'delete_note', noteId, what, (now) => {
+  aiTrash(by: AiBy, noteId: string, what: string): string {
+    return this.aiMark(by, 'delete_note', noteId, what, (now) => {
       if (now.trashedAt !== null) throw new Refused('That note is in the trash already.');
       this.trash([noteId]);
       return { kind: 'restore', trashedAt: this.current(noteId).trashedAt! };
     });
   }
-  aiRestore(app: string, noteId: string, what: string): string {
-    return this.aiMark(app, 'restore_note', noteId, what, (now) => {
+  aiRestore(by: AiBy, noteId: string, what: string): string {
+    return this.aiMark(by, 'restore_note', noteId, what, (now) => {
       if (now.trashedAt === null) throw new Refused('That note is not in the trash.');
       this.restore([noteId]);
       return { kind: 'trash', at: now.trashedAt };
@@ -260,7 +273,7 @@ export class AiLog extends AiRead {
   }
 
   aiTask(
-    app: string,
+    by: AiBy,
     text: string,
     dueOn: string | null,
     noteId: string | null,
@@ -269,7 +282,7 @@ export class AiLog extends AiRead {
     return this.tx(() => {
       const task = this.addTask(text, dueOn, noteId);
       const undo: AiUndo = { kind: 'task', id: task.id, text: task.text, dueOn: task.dueOn };
-      return { change: this.log(app, 'add_task', noteId, what, undo), task: task.id };
+      return { change: this.log(by, 'add_task', noteId, what, undo), task: task.id };
     });
   }
   aiTaskOf(
@@ -282,14 +295,14 @@ export class AiLog extends AiRead {
       ) ?? null
     );
   }
-  aiTick(app: string, id: string, done: boolean, what: string): string {
+  aiTick(by: AiBy, id: string, done: boolean, what: string): string {
     return this.tx(() => {
       const task = this.aiTaskOf(id);
       if (!task) throw new Refused('There is no such task.');
       if ((task.doneAt !== null) === done) throw new Refused(done ? 'It is done already.' : 'It is not ticked.');
       this.tickTask(id, done);
       const undo: AiUndo = { kind: 'tick', id, was: task.doneAt, now: this.aiTaskOf(id)!.doneAt };
-      return this.log(app, 'tick_task', task.noteId, what, undo);
+      return this.log(by, 'tick_task', task.noteId, what, undo);
     });
   }
 
@@ -301,13 +314,13 @@ export class AiLog extends AiRead {
       ) ?? null
     );
   }
-  aiCommentDone(app: string, id: string, done: boolean, what: string): string {
+  aiCommentDone(by: AiBy, id: string, done: boolean, what: string): string {
     return this.tx(() => {
       const comment = this.aiCommentOf(id);
       if (!comment) throw new Refused('There is no such comment.');
       if ((comment.doneAt !== null) === done)
         throw new Refused(done ? 'It is done already.' : 'It is not marked done.');
-      return this.aiMark(app, 'comment_done', comment.noteId, what, () => {
+      return this.aiMark(by, 'comment_done', comment.noteId, what, () => {
         this.commentDone(id, done);
         return { kind: 'done', id, was: comment.doneAt, now: this.aiCommentOf(id)!.doneAt };
       });
@@ -319,7 +332,7 @@ export class AiLog extends AiRead {
   /** The newest first, `limit` from `offset`. */
   aiChanges(limit: number, offset = 0): AiChange[] {
     return this.all(
-      `SELECT c.id, c.at, c.app, c.action, c.noteId, c.what, c.undoneAt, c.undoneBy,
+      `SELECT c.id, c.at, c.app, c.door, c.signin, c.action, c.noteId, c.what, c.undoneAt, c.undoneBy,
          CASE WHEN n.id IS NULL THEN NULL WHEN trim(n.title) <> '' THEN n.title ELSE substr(n.text, 1, 80) END AS note
        FROM ai_changes c LEFT JOIN notes n ON n.id = c.noteId ORDER BY c.at DESC, c.rowid DESC LIMIT ? OFFSET ?`,
       limit,
@@ -329,7 +342,7 @@ export class AiLog extends AiRead {
 
   aiEntry(id: string): AiEntry | null {
     const row = this.one<Omit<AiEntry, 'undo' | 'after' | 'note'> & { undo: string; after: Uint8Array | null }>(
-      'SELECT id, at, app, action, noteId, what, undo, after, undoneAt, undoneBy FROM ai_changes WHERE id = ?',
+      'SELECT id, at, app, door, signin, action, noteId, what, undo, after, undoneAt, undoneBy FROM ai_changes WHERE id = ?',
       id,
     );
     if (!row) return null;
@@ -341,35 +354,13 @@ export class AiLog extends AiRead {
     };
   }
 
-  /** The notes that were changed, and put into the trash, since `since`: what the brake counts. By this app alone, or
-      by every app but these. */
-  aiCounts(by: { app: string } | { but: string[] }, since: number): { changed: string[]; trashed: string[] } {
-    const mine = 'app' in by;
-    const rows = this.all<{ noteId: string; trashed: number }>(
-      `SELECT DISTINCT noteId, json_extract(undo, '$.kind') = 'restore' AS trashed FROM ai_changes
-       WHERE app ${mine ? '=' : 'NOT IN'} ${mine ? '?' : '(SELECT value FROM json_each(?))'} AND at > ?
-         AND noteId IS NOT NULL AND action <> 'make_note'`,
-      mine ? by.app : JSON.stringify(by.but),
-      since,
-    );
-    return {
-      changed: [...new Set(rows.map((r) => r.noteId))],
-      trashed: rows.filter((r) => r.trashed === 1).map((r) => r.noteId),
-    };
-  }
-
   // ---- taking back -----------------------------------------------------------------------------
 
-  private undone(
-    entry: AiEntry,
-    by: string | null,
-    inverse: AiUndo,
-    what: string,
-    after: string | null,
-  ): string | null {
-    this.run('UPDATE ai_changes SET undoneAt = ?, undoneBy = ? WHERE id = ?', this.now(), by, entry.id);
-    // Taken back by an app, it is a change of that app, and can be taken back itself.
-    return by === null ? null : this.log(by, 'undo_change', entry.noteId, what, inverse, after);
+  private undone(entry: AiEntry, by: AiBy | null, inverse: AiUndo, what: string, after: string | null): string | null {
+    // Taken back by an app, it is a change of that app, and can be taken back itself; its id says by which.
+    const made = by === null ? null : this.log(by, 'undo_change', entry.noteId, what, inverse, after);
+    this.run('UPDATE ai_changes SET undoneAt = ?, undoneBy = ? WHERE id = ?', this.now(), made, entry.id);
+    return made;
   }
 
   private openEntry(id: string): AiEntry {
@@ -399,7 +390,7 @@ export class AiLog extends AiRead {
   /** Writes a change of words back. `doc` null: the note as it was, byte for byte. */
   aiTakeBackText(
     id: string,
-    by: string | null,
+    by: AiBy | null,
     rev: number,
     back: { doc: NoteDoc | null; title: string },
     what: string,
@@ -410,7 +401,7 @@ export class AiLog extends AiRead {
       const undo = entry.undo as Extract<AiUndo, { kind: 'text' }>;
       const noteId = entry.noteId!;
       if (now.rev !== rev) throw new Refused('The note was changed meanwhile. Try again.');
-      const version = this.keepBefore(noteId, now, by === null ? 'before an AI change was taken back' : why(by));
+      const version = this.keepBefore(noteId, now, by === null ? 'before an AI change was taken back' : why(by.name));
       this.write(noteId, rev, { doc: back.doc ?? (JSON.parse(before.doc) as NoteDoc), title: back.title });
       // Nothing was written since the change: the note goes back to its place among the notes, too.
       if (back.doc === null && now.updatedAt === undo.afterUpdatedAt)
@@ -441,7 +432,7 @@ export class AiLog extends AiRead {
   }
 
   /** Takes back a change that left the words as they were. */
-  aiTakeBack(id: string, by: string | null, what: string): { change: string | null; kept?: string } {
+  aiTakeBack(id: string, by: AiBy | null, what: string): { change: string | null; kept?: string } {
     return this.tx(() => {
       const entry = this.openEntry(id);
       const undo = entry.undo;
@@ -451,7 +442,11 @@ export class AiLog extends AiRead {
         throw new Refused('That was changed since, so it stays as it is now.');
       };
       if (noteId && ['trash', 'restore', 'move', 'pin', 'tag', 'untag', 'done'].includes(undo.kind))
-        this.keepBefore(noteId, this.current(noteId), by === null ? 'before an AI change was taken back' : why(by));
+        this.keepBefore(
+          noteId,
+          this.current(noteId),
+          by === null ? 'before an AI change was taken back' : why(by.name),
+        );
       // A note the app made, and somebody wrote in since: the owner may put it into the trash, the app may not.
       const written = undo.kind === 'trash' && undo.rev !== undefined && this.current(noteId).rev !== undo.rev;
       if (written && by !== null)

@@ -5,13 +5,16 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { build } from 'vite';
 import { aiFiles } from './ai.mjs';
+import { licences } from './licences.mjs';
 
 // Everything that Electron itself provides stays outside the bundle.
 const external = ['electron', /^node:/];
-const part = (entry, format, file) => ({
+const part = (entry, format, file, plugins = [], alias = []) => ({
   configFile: false,
   logLevel: 'warn',
   publicDir: false,
+  plugins,
+  resolve: { conditions: ['node', 'import'], alias },
   build: {
     outDir: 'dist/main',
     emptyOutDir: false,
@@ -21,7 +24,13 @@ const part = (entry, format, file) => ({
     rolldownOptions: { external },
   },
 });
-export const parts = [part('src/main/main.ts', 'es', 'main.js'), part('src/main/preload.ts', 'cjs', 'preload.cjs')];
+/* The main process takes in the parts of the protocol's toolkit that the online door uses; their licences stand beside
+   it. The toolkit's checker of answers to questions is left out, as in the server (see ai.mjs): the door asks nothing. */
+const noAjv = { find: '../validation/ajv-provider.js', replacement: path.resolve('src/aiServer/noAjv.ts') };
+export const parts = [
+  part('src/main/main.ts', 'es', 'main.js', [licences('LICENSES.txt')], [noAjv]),
+  part('src/main/preload.ts', 'cjs', 'preload.cjs'),
+];
 
 /** The hidden page on which old notes are laid out as the old app did (dist/old-page). */
 export const oldPage = {

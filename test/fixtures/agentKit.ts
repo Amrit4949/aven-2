@@ -99,7 +99,12 @@ export function makeKit(clock?: () => number): Kit {
     ...(clock ? { now: clock } : {}),
   });
   agent.turn('here', true);
-  const call: Kit['call'] = async (name, input = {}, app = 'Claude', door = 'here') => (await agent.call(door, app, name, input)).result; // prettier-ignore
+  // Online an app is let in once by the owner and is then its sign-in, here one for each name.
+  const call: Kit['call'] = async (name, input = {}, app = 'Claude', door = 'here') => {
+    const signin = `in-${app}`;
+    if (door === 'online' && !apps.find({ door, name: app, signin })) apps.letIn(signin, app, `client-${app}`);
+    return (await agent.call(door, app, name, input, signin)).result;
+  };
   const kit: Kit = {
     dir,
     lib,

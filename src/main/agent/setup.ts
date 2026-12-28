@@ -2,6 +2,7 @@
    the window, the door on this computer, the calls of the second door for Settings, and the test hook. */
 
 import { app, shell, type BrowserWindow } from 'electron';
+import type { AgentState } from '../../shared/agent';
 import path from 'node:path';
 import { DOOR_VERSION, SAID, type DoorAnswer, type DoorRequest } from '../../shared/agent/door';
 import type { News } from '../../shared/api';
@@ -13,6 +14,7 @@ import { Agent } from './agent';
 import { appName } from './appName';
 import { Apps } from './apps';
 import { addExtension, otherLines } from './extension';
+import { OnlineDoor, type Funnel } from './online/door';
 import { testHook } from './hook';
 import { PICTURE_MOST } from './picture';
 import { PipeDoor } from './pipeDoor';
@@ -55,7 +57,12 @@ export function setUpAgent(parts: AgentParts) {
   let telling: NodeJS.Timeout | undefined;
   const data = app.getPath('userData');
   const apps = new Apps(path.join(data, 'ai-apps.json'));
-  const agent = new Agent({
+  const funnel: Funnel = {
+    find: async () => ({ trouble: 'Going online is not built yet.', link: null }),
+    open: async () => ({ trouble: 'Going online is not built yet.', link: null }),
+    close: () => undefined,
+  };
+  const agent: Agent = new Agent({
     library: parts.library,
     apps,
     window: door,
@@ -89,6 +96,19 @@ export function setUpAgent(parts: AgentParts) {
     shrink,
   });
   testHook(process.env, agent);
+  const test = process.env.AVEN_PROFILE ? process.env : {};
+  const online = new OnlineDoor({
+    data,
+    apps,
+    agent: () => agent,
+    funnel,
+    testWeb: testOrigin(process.env),
+    ...(test.AVEN_ONLINE_PER_MINUTE ? { perApp: Number(test.AVEN_ONLINE_PER_MINUTE) } : {}),
+    changed: () => parts.tell({ about: 'agent', ask: 'web' }),
+    failed: parts.failed,
+  });
+  void online.start();
+  const state = (): AgentState => ({ ...agent.state(), web: online.web() });
 
   /** One call that came through the pipe. */
   const answer = async (request: DoorRequest): Promise<DoorAnswer> => {
@@ -117,19 +137,55 @@ export function setUpAgent(parts: AgentParts) {
   pipe.set();
 
   const calls: Pick<AppAnswers, AgentCall> = {
-    'agent.state': () => agent.state(),
-    'agent.turn': (at, on) => {
-      const state = agent.turn(at, on);
-      pipe.set();
-      return state;
+    'agent.state': state,
+    'agent.turn': async (at, on) => {
+      if (at === 'online') await online.turn(on === true);
+      else {
+        agent.turn('here', on);
+        pipe.set();
+      }
+      return state();
     },
+    'agent.go': async (on) => {
+      if (on === true) await online.go();
+      else online.offline();
+      return state();
+    },
+    'agent.showCode': async (ref) => {
+      const said = await online.showCode(String(ref));
+      return { state: state(), said };
+    },
+    'agent.makeClient': (name) => online.makeClient(String(name).slice(0, 100)),
+    'agent.removeClient': (id) => {
+      online.removeClient(String(id));
+      return state();
+    },
+    'agent.fetch': (on) => {
+      online.letFetch(on === true);
+      return state();
+    },
+    'agent.startWithWindows': (on) => {
+      online.startWithWindows(on === true);
+      return state();
+    },
+    'agent.help': () => undefined,
     'agent.add': () => addExtension(parts.folder, app.getPath('downloads'), (file) => shell.openPath(file)),
     'agent.other': () => otherLines(parts.folder),
-    'agent.letOn': (id) => agent.letOn(id),
-    'agent.readOnly': (id, on) => agent.readOnly(id, on),
-    'agent.disconnect': (id) => agent.disconnect(id),
+    'agent.letOn': (id) => {
+      agent.letOn(id);
+      return state();
+    },
+    'agent.readOnly': (id, on) => {
+      agent.readOnly(id, on);
+      return state();
+    },
+    'agent.disconnect': (id) => {
+      online.disconnect(String(id));
+      return state();
+    },
     'agent.log': (offset) => agent.log(offset),
     'agent.undo': (id) => agent.undo(id),
+    'agent.undoSince': (id) => agent.undoSince(id),
     'agent.ready': () => {
       listens = true;
     },
@@ -146,6 +202,7 @@ export function setUpAgent(parts: AgentParts) {
       door.closed();
     },
     close: () => {
+      online.quit();
       pipe.close();
       agent.close();
     },
