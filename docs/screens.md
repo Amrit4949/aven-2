@@ -64,7 +64,8 @@ A list made by a search ("Show all in the list", or a saved search) marks the fo
 - **File**: a chip with its name and size. A press opens a copy of it (from the folder "Opened", emptied at each start); right press: open, save as, delete. A program or script is only saved.
 - **Pasting** (`Ctrl+V`, or dropping): from Aven as it was; a page from the web, Word, Excel, a chat or a mail with its headings, lists, tables, bold and highlights; a screenshot or picture file as a picture (a grey box holds its place; into the visible line of a hidden answer only words go, a picture stands above it); other files as chips; Markdown read as such; else a line each. `Ctrl+Shift+V` always plain. Text that a PDF broke is tidied by itself, with "Undo" in the toast (Settings, Writing).
 - **Copying** keeps the looks for Word, Docs and mail; as plain text, bullets are "-" and table cells are set apart by tabs.
-- **Right press in the words**: Cut, Copy, Paste, Paste as plain text.
+- **Right press in the words**: Cut, Copy, Paste, Paste as plain text. With words chosen also Make a task; in a table also the menus of the row and of the column, which the grips open for the mouse.
+- **The menu key** (or Shift+F10) does the same at the caret. On a chosen picture, drawing box, file or recording it opens that thing's own menu, with the keys in it; a recording's then also plays and pauses. `Ctrl+Shift+Enter` ticks the to-do at the caret, since Tab sets the line further in.
 - **Draw**: pen, highlighter, eraser, colours, three thicknesses, smart lines, hide pen marks, clear pen marks, undo, redo, Done. A line under words becomes an underline; through them, strikes them; the highlighter marks; a loop becomes a ring. Anything else stays as drawn, on the nearest word or on the picture under it. The other end of the pen rubs out while it is turned. With Shift a straight line, level or upright when it nearly is. A press without moving makes a dot.
 - **Finger and palm**: once a real pen was used, a finger never draws, it scrolls; a hand resting while the pen is near, or just after, does nothing.
 - **Drawing box**: a stroke that begins more than 3 em from any word (and says nothing about words), or in an empty note, makes a box below the block above it, as does Insert, Drawing. A stroke that begins in a box stays in it; near the lower edge the box grows, and the edge can be dragged, not above the lowest stroke. With the pen off a press chooses the box, two presses switch the pen on in it. Its bar, and the right button also while the pen is on: blank, ruled or grid paper; copy as picture; save as picture; and last, in red and in words, clear and delete. At 2,000 strokes it says so and offers a new box. Backspace or Delete beside a box chooses it first and takes no words; with a box chosen, typing or pasting goes into a line after it.
@@ -188,8 +189,12 @@ In a note, with words chosen: ⋯ in the bar over them, Make a task.
 | AI apps | the two doors, each off at first; online: the address, waiting apps and their codes; the apps that have come; what AI apps did | 13b |
 | Import and export | in: files, a folder, a web page. Out: everything, all notes as Markdown or PDF. The old Aven: from this computer, or without it from its Drive copy or export file; last report; place old pen marks again | 2, 3, 13 |
 | Shortcuts | every key, made from the lists | starter |
-| About | version, licences | 14 |
+| About | version, where the library is, facts for help, licences | 14 |
+
+## About
+
+In Settings. The version; where the library is, with "Open folder"; "Copy facts for help", which puts the facts on the clipboard and shows them: versions, the screen, sizes, counts and the kind and time of the last troubles, and no title, word, name, address or key; and the licences of all that goes into the installer, each opened by a press.
 
 ## Dialogs drawn already (`npm run mockups`)
 
-`?group=about`.
+`?group=…` draws one group of Settings.

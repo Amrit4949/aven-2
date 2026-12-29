@@ -19,22 +19,12 @@ window.aven = {
   takeFiles: async () => ({ files: [], tooLarge: [], failed: [], without: [] }),
   bringFiles: async () => false,
 };
-const { GROUPS, Settings } = await import('../src/app/settings/Settings');
-type Group = (typeof GROUPS)[number];
-
-const Empty = () => <p className="set-note">Drawn in its own phase.</p>;
-const more = (id: string, name: string, icon: Group['icon'], body: Group['body'] = Empty): Group => ({
-  id,
-  name,
-  icon,
-  body,
-});
-const ALL: Group[] = [...GROUPS, more('about', 'About Aven', 'info')];
+const { Settings } = await import('../src/app/settings/Settings');
 
 const q = new URLSearchParams(location.search);
 document.documentElement.dataset.theme = q.get('theme') ?? 'light';
 createRoot(document.getElementById('root') as HTMLElement).render(
   <div className="window">
-    <Settings groups={ALL} first={q.get('group') ?? 'about'} />
+    <Settings first={q.get('group') ?? 'about'} />
   </div>,
 );

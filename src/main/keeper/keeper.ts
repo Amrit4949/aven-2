@@ -26,6 +26,7 @@ import { mend } from '../library/recover';
 import { CopyNotWhole, copyIsSound, dayOf, openCopy } from '../library/safety';
 import { MIGRATIONS, NewerLibrary } from '../library/schema';
 import { why } from '../library/trouble';
+import { Troubles } from '../about/troubles';
 import { dropPart, writeWhole } from '../library/whole';
 import { Rescue } from './rescue';
 
@@ -43,6 +44,7 @@ interface Mending {
 export class Keeper {
   readonly folder: string;
   readonly rescue: Rescue;
+  readonly troubles: Troubles;
   private readonly lookFolder: string;
   private readonly mendFolder: string;
   private library: Library | null = null;
@@ -61,6 +63,7 @@ export class Keeper {
     this.lookFolder = path.join(userData, 'Look');
     this.mendFolder = path.join(userData, 'Mend');
     this.rescue = new Rescue(this.folder, now);
+    this.troubles = new Troubles(path.join(userData, 'troubles.json'), now);
     try {
       this.closeLook(); // one left behind by a stop in the middle
     } catch {
@@ -176,6 +179,7 @@ export class Keeper {
 
   /** Every error that leaves by a door passes here. */
   failed(error: unknown): void {
+    this.troubles.add(why(error));
     if (why(error) === 'damaged' || error instanceof CopyNotWhole) this.suspect = true;
   }
 

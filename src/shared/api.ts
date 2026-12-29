@@ -16,6 +16,7 @@ import type {
   AgentChange,
   MadeClient,
 } from './agent';
+import type { AboutState, Licence } from './about';
 import type { AiAnswer, AiAsk, AiModels, AiState, KeyResult, OldKeyResult } from './ai';
 import type { BackAsk, BackFrom, BackLook, BroughtBack } from './back';
 import type { ChooseHow, Chosen, CopyState } from './drive';
@@ -128,6 +129,10 @@ export type LibraryState =
   { ok: true; back: number; waiting: number; mended?: Recovered } | { ok: false; why: Why | 'newer'; copies: Copy[] };
 
 export interface AppApi {
+  'about.state': () => AboutState;
+  /** Numbers, versions and kinds only, put on the clipboard and answered. Only a press calls this. */
+  'about.copyFacts': () => Promise<string>;
+  'about.licences': () => Promise<Licence[]>;
   'library.state': () => LibraryState;
   'library.copies': () => Copy[];
   'library.copyNow': () => Promise<Copy>;
@@ -275,6 +280,9 @@ export interface AppApi {
   'agent.shown': (token: string) => void;
 }
 export const APP_CALLS = [
+  'about.state',
+  'about.copyFacts',
+  'about.licences',
   'library.state',
   'library.copies',
   'library.copyNow',

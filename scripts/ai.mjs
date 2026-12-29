@@ -8,7 +8,7 @@ import path from 'node:path';
 import { packExtension } from '@anthropic-ai/mcpb';
 import { tsImport } from 'tsx/esm/api';
 import { build } from 'vite';
-import { licences } from './licences.mjs';
+import { gathering, licences } from './licences.mjs';
 
 export const OUT = 'dist/ai';
 const STAGE = 'dist/ai-build';
@@ -26,11 +26,11 @@ const tools = (list) => ({
   load: (id) => (id === '\0aven-tools' ? `export default ${JSON.stringify(list)}` : null),
 });
 
-const server = (list, found) => ({
+const server = (list, roots) => ({
   configFile: false,
   logLevel: 'warn',
   publicDir: false,
-  plugins: [tools(list), licences('LICENSES.txt', found)],
+  plugins: [tools(list), licences('LICENSES.txt'), gathering(roots)],
   resolve: {
     conditions: ['node', 'import'],
     alias: [{ find: '../validation/ajv-provider.js', replacement: path.resolve('src/aiServer/noAjv.ts') }],
@@ -68,13 +68,13 @@ async function manifest(list, version) {
   };
 }
 
-export async function aiFiles() {
+/** `roots` also gets the packages the server is bundled with, for the list of all of them. */
+export async function aiFiles(roots = new Set()) {
   const list = await toolDefinitions();
   const { DOOR_VERSION } = await tsImport('../src/shared/agent/door.ts', import.meta.url);
   await rm(OUT, { recursive: true, force: true });
   await rm(STAGE, { recursive: true, force: true });
-  const found = [];
-  await build(server(list, found));
+  await build(server(list, roots));
   const stage = `${STAGE}/extension`;
   await mkdir(stage, { recursive: true });
   await cp(`${OUT}/server`, `${stage}/server`, { recursive: true });
@@ -83,5 +83,4 @@ export async function aiFiles() {
   const packed = await packExtension({ extensionPath: stage, outputPath: `${OUT}/Aven.mcpb`, silent: true });
   if (!packed) throw new Error('the extension file could not be packed');
   await rm(STAGE, { recursive: true, force: true });
-  return found.map((p) => `${p.name} ${p.version} (${p.license})`);
 }

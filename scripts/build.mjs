@@ -5,7 +5,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { build } from 'vite';
 import { aiFiles } from './ai.mjs';
-import { licences } from './licences.mjs';
+import { gathering, licences, shipped } from './licences.mjs';
 
 // Everything that Electron itself provides stays outside the bundle.
 const external = ['electron', /^node:/];
@@ -115,13 +115,17 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   await mkdir('dist/main', { recursive: true });
   await cp('build/icon.png', 'dist/main/icon.png');
   await readerFiles();
-  await aiFiles();
+  // What ends up in each bundle is noted, for the list of licences.
+  const roots = new Set();
+  await aiFiles(roots);
+  const noted = (config) => ({ ...config, plugins: [...(config.plugins ?? []), gathering(roots)] });
   await Promise.all([
-    build({ logLevel: 'warn' }),
-    build(oldPage),
-    build(printPage),
-    build(readPage),
-    build(reader),
-    ...parts.map((p) => build(p)),
+    build({ logLevel: 'warn', plugins: [gathering(roots)] }),
+    build(noted(oldPage)),
+    build(noted(printPage)),
+    build(noted(readPage)),
+    build(noted(reader)),
+    ...parts.map((p) => build(noted(p))),
   ]);
+  await shipped(roots, [...NEEDS, '@tesseract.js-data/eng', '@tesseract.js-data/hin']);
 }

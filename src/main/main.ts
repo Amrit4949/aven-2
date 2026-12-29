@@ -20,6 +20,7 @@ import { homedir, hostname } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { News } from '../shared/api';
+import { About } from './about/about';
 import { setUpAgent } from './agent/setup';
 import { Gemini, serviceAddress } from './ai/gemini';
 import { Helper } from './ai/helper';
@@ -362,10 +363,21 @@ else {
     powerMonitor.on('suspend', () => tell({ about: 'voice', what: 'suspend' }));
     const listening = (from: WebContents | null) => voice.listening && from !== null && from === win?.webContents;
     guardMicrophone(session.defaultSession, listening, (what) => what === 'clipboard-sanitized-write');
+    const about = new About({
+      library: () => keeper.use(),
+      folder: keeper.folder,
+      troubles: keeper.troubles,
+      drive: () => copy.state(),
+      copies: () => keeper.copies(),
+      licences: path.join(here, '..'),
+    });
     openDoors(
       () => win,
       () => keeper.use(),
       {
+        'about.state': () => about.state(),
+        'about.copyFacts': () => about.copyFacts(),
+        'about.licences': () => about.licences(),
         // The library is opened, and looked through if need be, only once the window can be seen.
         'library.state': async () => {
           await shown(win);

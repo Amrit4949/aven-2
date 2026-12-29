@@ -1,6 +1,7 @@
 /* Settings: groups on the left, the chosen group on the right. A new group is one more entry in GROUPS. */
 
 import { useEffect, useState, type ReactNode } from 'react';
+import { AboutGroup } from './AboutGroup';
 import { AgentGroup } from './AgentGroup';
 import { AiGroup } from './AiGroup';
 import { DriveGroup } from './DriveGroup';
@@ -102,6 +103,7 @@ export const GROUPS: Group[] = [
   { id: 'apps', name: 'AI apps', icon: 'plug', body: AgentGroup },
   { id: 'import', name: 'Import and export', icon: 'bringIn', body: ImportGroup },
   { id: 'shortcuts', name: 'Shortcuts', icon: 'keyboard', body: Shortcuts },
+  { id: 'about', name: 'About', icon: 'info', body: AboutGroup },
 ];
 
 export function Settings({ groups = GROUPS, first }: { groups?: Group[]; first?: string }) {

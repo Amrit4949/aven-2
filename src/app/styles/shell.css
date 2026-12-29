@@ -719,6 +719,23 @@ body,
   overflow-wrap: anywhere;
   user-select: text;
 }
+/* Settings, About: one line a licence; a press shows its text. */
+.licences summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+  font-size: 13px;
+}
+.licences summary span {
+  color: var(--text-2);
+}
+.licences summary b {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
 .set-row > div:first-child {
   min-width: 0;
   overflow-wrap: anywhere;
