@@ -5,6 +5,7 @@ Newest first. One entry per session: what works now, what was decided, what is o
 ## Next
 
 1. **Review phase 14.**
+   - **The installer:** "Aven-Setup" (version 1.0.0) at the foot of https://github.com/Amrit4949/aven-2/actions/runs/52448810352 (commit `97009cd`), there **until 3 January 2027**. If the week begins later, ask for a new run.
 2. **The owner's week** begins after that review, with its installer: `docs/week.md`. It holds the lists of phases 12, 13, 13b and 14 in one order, and then the switch. What the week finds is mended before anything new is built. The switch, and the name "Aven", happen only at the owner's word.
 
 ## Open points
@@ -18,7 +19,7 @@ Newest first. One entry per session: what works now, what was decided, what is o
 - Tasks without a day are ordered by dragging only, not by keys (phase 08). So are columns' widths (the menu's "Fit columns to words" and "Same width for all" are reached by keys).
 - "Choose a day" shows its day in the order of Windows' language (month first on an English (United States) one). The day set is named in words beside the task (phase 08).
 - **A question for the owner: shall Pause let the microphone go?** Windows' sign stays on while a recording is paused. See the review of phase 12, point 5.
-- "Compare and write" (Drive copy) can begin up to 20 s late when it is pressed while a round is still going on: a change noted meanwhile puts the pressed one off (`poke` over `plan` in `drive.ts`; read in the code, not shown). `drive.mjs` waits 15 s for it and was red once in the review of phase 12, green 9 times. Nothing is lost by it (phase 10).
+- "Compare and write" (Drive copy) can begin up to 20 s late when it is pressed while a round is still going on: a change noted meanwhile puts the pressed one off (`poke` over `plan` in `drive.ts`; read in the code, not shown). `drive.mjs` waits 15 s for it and was red once in the review of phase 12, green 9 times; that red may have been the fault mended in phase 14. Nothing is lost by it (phase 10).
 - The name of a recording is counted among the words of its note, as the name of a file is (phase 12).
 - A recording's player and a file chip cannot be reached by Tab from within the note: Tab indents there (phase 12). With the thing chosen by the arrows, the menu key opens its menu, and a recording's then also plays and pauses (phase 14).
 - Aven 2 has no text alignment (left, centre). The old app offered it, and lost it on saving (A3). Not asked for; not added.
@@ -91,7 +92,7 @@ Built on the branch `phase-14`. **Steps 1, 2, 3, 6 and 7 are done; steps 4 and 5
 | E6 AI apps | works with stand-ins; owner: a real AI app | `door.mjs`, `installed.mjs` |
 | E7 online | works with stand-ins; owner: real Tailscale, Gemini, Claude | `online.mjs`, `installed.mjs` |
 
-**Step 2: every control** (`test/app/controls.mjs`; its screens are in `controlsScreens.mjs`, one for each screen, menu and dialog of `docs/screens.md`, 63 of them).
+**Step 2: every control** (`test/app/controls.mjs`; its screens are in `controlsScreens.mjs`, one for each screen, menu and dialog of `docs/screens.md`, 64 of them; Settings, About was left out at first and added after the last Windows run).
 
 - `look`: each screen at 1366, 1093 and 683 px, at 100, 125 and 150 %, in White, Paper and Dark: nothing off the window or covered, every control named, a tip on each that is only a sign, a reason on each greyed one, words at 4.5 to 1. **How Windows' scale was stood for:** Chromium's `--force-device-scale-factor` draws as Windows does at that setting; the widths are the page's own pixels. Pictures were looked at (White at 1366, Dark at 683 and 150 %).
 - `press`: each control reached by Tab and the arrows, and pressed by the mouse and by Enter; something must come of it.
@@ -124,6 +125,9 @@ Built on the branch `phase-14`. **Steps 1, 2, 3, 6 and 7 are done; steps 4 and 5
 - **On Windows, steps 2 to 7** (run 52431707112, `d6fdbeb`): Linux green. Windows red in one line of `installed.mjs` ("closed, it stays on"): the window mended above. The walk red in six lines: it had put a recording where it meant to choose words. Its press walk said ok but was hollow on some screens ("0 controls"): the arrows of its keyboard pass open notes a moment late, and took the screen away. Both are faults of the walk, mended; an empty screen is red now.
 - **Press walk after that,** here: 62 of 63 screens ok; `note` was red because the editor redraws a box that the walk marks. Mended in the walk, and `note` alone is ok, 24 of 24.
 - **The whole check here** (`npm run check`, real tests passed over): quick tests 879 passed, 2 skipped; app tests 2410 ok and 2 red, both in `drive.mjs`, the Drive mend above. After it: quick tests 880 passed, 2 skipped; types, lint and prettier clean; `drive.mjs` ok 24 times in a row, `driveBack`, `driveKill`, `driveSpeed` and `driveBackSpeed` ok.
+- **On Windows, the last run** (52448810352, `97009cd`): all jobs green. Linux: app tests 2444 ok, none red. Windows: quick tests 877 passed, 5 skipped; app tests and `installed.mjs` 2628 lines ok, none red; `driveSpeed.mjs` ok (it prints its measure of 50 ms only when it fails). The walk: 140 lines ok, none red (73 of the wishes; the look at 63 screens at 1366 and 683 px, 100 and 150 %; the press of 63 screens).
+- **After that run,** tests only: Settings, About walked here (nine looks ok; 11 of 11 controls pressed), and `realPictures.mjs` mended.
+- **On the owner's real notes** (the owner's session, Linux, numbers only): all 13 real tests hold, at `97009cd` and `0170d83`. `realFacts.mjs`: none of their 6 titles, 5 tags or 2 notebook names, and no word of theirs, is in the 24 lines of facts. The folder of notes was the same to the byte afterwards.
 
 ## Review of phase 13b, steps 6 to 8 (28 December 2026)
 

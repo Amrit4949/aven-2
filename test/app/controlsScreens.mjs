@@ -154,6 +154,7 @@ export const SCREENS = [
   settingsGroup('AI apps'),
   settingsGroup('Import and export'),
   settingsGroup('Shortcuts'),
+  settingsGroup('About'),
   { name: 'print', root: '.dialog', open: async (k) => { await k.note(); await k.page.keyboard.press('Control+p'); await k.page.locator('.dialog .print-bar, .dialog').first().waitFor(); await k.page.waitForTimeout(700); } }, // prettier-ignore
   { name: 'web-page', root: '.web-box, .dialog', open: async (k) => { await k.page.keyboard.press('Control+k'); await k.page.locator('.palette input').fill('web'); await k.page.locator('.palette-row', { hasText: 'Bring in a web page' }).click(); } }, // prettier-ignore
   { name: 'files-in', root: '.dialog.bring', open: async (k) => { await settingsGroup('Import and export').open(k); await k.page.getByRole('button', { name: 'Bring in a folder' }).click(); await k.page.locator('.dialog.bring').getByRole('button', { name: 'Bring in', exact: true }).waitFor({ timeout: 30_000 }); } }, // prettier-ignore
