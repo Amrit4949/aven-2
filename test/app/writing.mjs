@@ -197,5 +197,27 @@ await page.keyboard.type('x');
 check('Escape leaves the caret in the words', (await page.locator('.note tr').first().innerText()).includes('x'));
 await page.keyboard.press('Control+z');
 
+// ---- the menu key on what is chosen, and on words ----------------------------------------------------------------
+const things = await make('Chosen things', [
+  p(t('Before')),
+  { type: 'drawing', attrs: { height: 320, paper: 'blank', ink: [] } },
+  p(t('Words to remember')),
+]);
+await pick('Chosen things');
+const focused = () => page.evaluate(() => document.activeElement?.textContent ?? '');
+await page.locator('.note > p', { hasText: 'Words to' }).click();
+await page.keyboard.press('Home');
+await page.keyboard.press('Backspace'); // beside a box it chooses the box first
+await page.keyboard.press('Shift+F10');
+check('the menu key on a chosen drawing opens its menu, with the keys in it', await until(async () => (await focused()).includes('paper')), await focused()); // prettier-ignore
+await page.keyboard.press('Escape');
+check('Escape gives the keys back to the note', await until(() => page.evaluate(() => document.activeElement?.closest('.note') !== null))); // prettier-ignore
+await page.locator('.note > p', { hasText: 'Words to' }).click();
+await page.keyboard.press('Home');
+await page.keyboard.press('Shift+End');
+await page.keyboard.press('Shift+F10');
+await kit.menuRow('Make a task').click();
+check('and on chosen words the menu makes a task', await until(() => Boolean(one("SELECT 1 FROM tasks WHERE text = 'Words to remember'")))); // prettier-ignore
+
 const own = sql("SELECT id FROM notes WHERE title = 'A linked new one' OR text LIKE 'Made with the usual look%'");
-await kit.end([], [long, counted, grid, ...own.map((n) => n.id)]);
+await kit.end([], [long, counted, grid, things, ...own.map((n) => n.id)]);

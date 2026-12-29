@@ -41,7 +41,13 @@ export function DayMenu({ value, onPick }: { value: string | null; onPick: (day:
           Choose a day
           <input type="date" value={typed} onChange={(e) => setTyped(e.target.value)} />
         </label>
-        <Button kind="secondary" label="Set" type="submit" disabled={!isDay(typed)} />
+        <Button
+          kind="secondary"
+          label="Set"
+          type="submit"
+          disabled={!isDay(typed)}
+          {...(isDay(typed) ? {} : { 'data-tip': 'Choose a day first' })}
+        />
       </form>
       <div className="menu-section">{row('No day', null)}</div>
     </div>

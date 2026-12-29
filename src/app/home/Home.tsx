@@ -1,7 +1,7 @@
 /* The first page: what was open last, what is to be done, and a place to write at once. Which of these it shows,
    and in which order, is the person's own choice. */
 
-import { useState, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { NoteHead } from '../../main/library/library';
 import { textDoc } from '../../shared/doc/types';
 import { fileUrl } from '../../shared/files';
@@ -58,13 +58,16 @@ function Cards({ notes, wrap }: { notes: NoteHead[]; wrap?: boolean }) {
   const time = useNow();
   const [menu, setMenu] = useState<{ at: Anchor; note: NoteHead } | null>(null);
   const close = () => setMenu(null);
+  const inRow = useColumns();
   return (
-    <div className={`cards${wrap ? ' cards-all' : ''}`}>
-      {notes.map((n) => (
+    <div ref={inRow.ref} className={`cards${wrap ? ' cards-all' : ''}`}>
+      {notes.map((n, i) => (
         <button
           type="button"
           className="card note-card"
           key={n.id}
+          // Only the first row is seen: a card below it must not take the keys.
+          inert={!wrap && i >= inRow.columns}
           onClick={() => openNote(n.id)}
           onContextMenu={(e) => setMenu({ at: menuAt(e), note: n })}
         >
@@ -81,6 +84,21 @@ function Cards({ notes, wrap }: { notes: NoteHead[]; wrap?: boolean }) {
       )}
     </div>
   );
+}
+
+/** How many cards stand side by side in the grid, kept right while the window changes its width. */
+function useColumns() {
+  const ref = useRef<HTMLDivElement>(null);
+  const [columns, setColumns] = useState(Number.POSITIVE_INFINITY);
+  useLayoutEffect(() => {
+    const el = ref.current as HTMLDivElement;
+    const count = () => setColumns(getComputedStyle(el).gridTemplateColumns.split(' ').length);
+    count();
+    const watch = new ResizeObserver(count);
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, []);
+  return { ref, columns };
 }
 
 function Recent() {
@@ -133,7 +151,13 @@ function QuickNote() {
         />
         <div className="quick-foot">
           <span>Goes to the Inbox</span>
-          <Button kind="secondary" label="Save" disabled={!text.trim()} onClick={save} />
+          <Button
+            kind="secondary"
+            label="Save"
+            disabled={!text.trim()}
+            {...(text.trim() ? {} : { 'data-tip': 'Write something first' })}
+            onClick={save}
+          />
         </div>
       </div>
     </section>

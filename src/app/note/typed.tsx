@@ -93,7 +93,13 @@ export function TypedField({ typed, label }: { typed: Typed; label: string }) {
         }}
       />
       <div className="typed-foot">
-        <Button kind="secondary" label="Save" type="submit" disabled={!typed.text.trim()} />
+        <Button
+          kind="secondary"
+          label="Save"
+          type="submit"
+          disabled={!typed.text.trim()}
+          {...(typed.text.trim() ? {} : { 'data-tip': 'Write something first' })}
+        />
       </div>
     </form>
   );

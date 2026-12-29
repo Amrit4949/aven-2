@@ -44,6 +44,9 @@
   --on-accent: #ffffff;
   --danger: #cf2a10;
   --select: #2f6fde;
+  /* Blue words on the blue tint of what is chosen: darker, to be read. */
+  --select-text: #2461c9;
+  --ok-text: #137a41;
   --hover: color-mix(in srgb, var(--text) 5%, transparent);
   --pressed: color-mix(in srgb, var(--text) 9%, transparent);
   --select-tint: color-mix(in srgb, var(--select) 12%, transparent);
@@ -161,8 +164,10 @@
   --text-2: #b3aea9;
   --text-3: #7d7873;
   --accent: #f4442a;
-  --danger: #ff6b55;
+  --danger: #ff7a66;
   --select: #7aa7ff;
+  --select-text: #7aa7ff;
+  --ok-text: #6fd896;
   --hover: color-mix(in srgb, var(--text) 8%, transparent);
   --pressed: color-mix(in srgb, var(--text) 13%, transparent);
   --select-tint: color-mix(in srgb, var(--select) 18%, transparent);

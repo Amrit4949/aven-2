@@ -139,7 +139,7 @@
 .picture-bar .tool-size.is-on,
 .drawing-bar .tool-size.is-on {
   background: var(--select-tint);
-  color: var(--select);
+  color: var(--select-text);
 }
 
 .big-picture {

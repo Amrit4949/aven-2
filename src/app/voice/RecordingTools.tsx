@@ -42,6 +42,9 @@ export function RecordingTools({ editor, readOnly }: { editor: Editor; readOnly:
             sections={[
               {
                 rows: [
+                  ...(menu.play
+                    ? [{ icon: 'play' as const, label: 'Play or pause', onPick: pick((of) => of.play!()) }]
+                    : []),
                   ...(readOnly ? [] : [{ icon: 'note' as const, label: 'Rename', onPick: pick(setRenaming) }]),
                   {
                     icon: 'bringIn' as const,

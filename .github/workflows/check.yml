@@ -191,12 +191,13 @@ jobs:
           compression-level: 0
           if-no-files-found: error
 
-  # The walks of a release (test/app/walk.mjs) on the installed Aven: every wish of the owner's, on a scratch folder.
+  # The walks of a release (test/app/walk.mjs) on the installed Aven: every wish of the owner's and every control, on
+  # scratch folders.
   # Apart, so that the other Windows job takes no longer for it. Asked for with [walk] in the message.
   walk:
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[walk]')
     runs-on: windows-latest
-    timeout-minutes: 45
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -224,7 +225,11 @@ jobs:
           $program = "$env:LOCALAPPDATA\Programs\aven-library\Aven 2.exe"
           if (-not (Test-Path $program)) { throw "not installed: $program" }
           "AVEN_PROGRAM=$program" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+      # Pictures of two widths at two scales, so that they stay small enough to be looked at.
       - run: node test/app/walk.mjs 2>&1 | tee -a look/walk.txt
+        env:
+          WIDTHS: '1366,683'
+          SCALES: '1,1.5'
       - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:

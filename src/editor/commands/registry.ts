@@ -15,7 +15,7 @@ import { allShown, answersIn } from '../plugins/hiddenAnswer';
 import { answerTables } from './answers';
 import { clearPenMarks, hasPenMarks } from './penMarks';
 import { tidyChange } from './tidy';
-import { ask, commentable, heading, inList, keysBack, last, mark, sizeAt, step, today } from './kinds';
+import { ask, commentable, heading, inList, keysBack, last, mark, sizeAt, step, ticking, today } from './kinds';
 
 export type CommandId =
   | 'undo'
@@ -37,6 +37,7 @@ export type CommandId =
   | 'bullets'
   | 'numbers'
   | 'todo'
+  | 'tick'
   | 'quote'
   | 'callout'
   | 'codeBlock'
@@ -215,6 +216,7 @@ export const COMMANDS: Record<CommandId, Command> = Object.fromEntries(
           e.commands.toggleTaskList();
         },
       },
+      { id: 'tick', label: 'Tick the to-do', icon: 'todo', keys: 'Ctrl+Shift+Enter', ...ticking },
       {
         id: 'quote',
         label: 'Quote',

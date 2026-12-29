@@ -176,7 +176,7 @@ button {
   background: none;
 }
 .menu-row.is-on {
-  color: var(--select);
+  color: var(--select-text);
   background: var(--select-tint);
 }
 .menu-row.is-danger {

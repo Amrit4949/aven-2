@@ -52,7 +52,14 @@ export function WebPage() {
                 onChange={(e) => type(e.target.value)}
               />
             </div>
-            <Button label="Show" type="submit" disabled={off || !address.trim()} />
+            <Button
+              label="Show"
+              type="submit"
+              disabled={off || !address.trim()}
+              {...(off || !address.trim()
+                ? { 'data-tip': off ? 'Aven is busy with a page' : 'Type a web address first' }
+                : {})}
+            />
           </form>
           {busy === 'page' && <p role="status">Fetching the page…</p>}
           {says && <p role="alert">{says}</p>}

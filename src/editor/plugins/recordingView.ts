@@ -20,6 +20,8 @@ export interface RecordingAsk {
   name: string;
   pos: number;
   at: Element;
+  /** Asked for with the keys: the menu then plays and pauses too. */
+  play?: () => void;
 }
 
 const SPEEDS = [1, 1.25, 1.5, 2];
@@ -153,14 +155,19 @@ export function recordingView(source: RecordingSource) {
       if (audio) audio.playbackRate = SPEEDS[rate]!;
       draw();
     });
+    let byKey = false;
+    more.addEventListener('pressed-by-key', () => (byKey = true));
     more.addEventListener('click', () => {
       const pos = getPos();
       if (pos === undefined) return;
+      const keys = byKey;
+      byKey = false;
       const detail: RecordingAsk = {
         id: String(node.attrs.id ?? ''),
         name: String(node.attrs.name ?? '') || 'Recording',
         pos,
         at: more,
+        ...(keys ? { play: () => play.click() } : {}),
       };
       dom.dispatchEvent(new CustomEvent<RecordingAsk>('recording-ask', { bubbles: true, detail }));
     });

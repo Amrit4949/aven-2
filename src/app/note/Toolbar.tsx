@@ -156,6 +156,7 @@ export function HighlightTool({ editor, tools }: { editor: Editor; tools: Tools 
         type="button"
         className="split-more"
         aria-label="Highlight colours"
+        data-tip="Highlight colours"
         aria-expanded={menu.isOpen}
         onClick={menu.toggle}
       >

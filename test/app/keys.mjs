@@ -112,6 +112,21 @@ const special = {
     await page.keyboard.press('Control+z');
     return ok;
   },
+  'Tick the to-do': async (keys) => {
+    await word();
+    await page.keyboard.press('Control+Shift+9');
+    await wait();
+    const b = await words();
+    await press(keys);
+    await wait();
+    const ticked = (await words()) !== b;
+    await page.keyboard.press('Control+z');
+    await wait();
+    const back = (await words()) === b;
+    await page.keyboard.press('Control+z');
+    await wait();
+    return ticked && back;
+  },
   Link: async (keys) => {
     await word();
     await press(keys);

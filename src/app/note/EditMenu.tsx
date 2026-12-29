@@ -12,10 +12,13 @@ import { ask } from '../state/ask';
 import { asTrouble } from '../state/trouble';
 import { Menu, type MenuRow } from '../ui/Menu';
 import { pointAnchor, Popover, type Anchor } from '../ui/layers';
+import { menuByKey } from './menuKey';
 import { say } from './pasteHost';
+import { makeTask } from './SelectionBar';
 
 export function EditMenu({ editor, readOnly }: { editor: Editor; readOnly: boolean }) {
   const [open, setOpen] = useState<{ at: Anchor; chosen: boolean; byKey: boolean } | null>(null);
+  useEffect(() => menuByKey(editor), [editor]);
   useEffect(() => {
     const el = editor.view.dom;
     const context = (e: MouseEvent) => {
@@ -72,6 +75,21 @@ export function EditMenu({ editor, readOnly }: { editor: Editor; readOnly: boole
           { label: 'Column of the table', icon: 'colRight', sub: true, onPick: table('column') },
         ]
       : [];
+  // The bar over chosen words offers it to the mouse; here it is for the keys too.
+  const task: MenuRow[] =
+    open.chosen && !readOnly
+      ? [
+          {
+            label: 'Make a task',
+            icon: 'task',
+            onPick: () => {
+              close();
+              const { from, to } = editor.state.selection;
+              void makeTask(editor, from, to);
+            },
+          },
+        ]
+      : [];
   const rows: MenuRow[] = [
     {
       label: 'Cut',
@@ -87,7 +105,7 @@ export function EditMenu({ editor, readOnly }: { editor: Editor; readOnly: boole
   return (
     <Popover at={open.at} onClose={close}>
       <div ref={menu}>
-        <Menu label="Words" sections={inTable.length ? [{ rows }, { rows: inTable }] : [{ rows }]} />
+        <Menu label="Words" sections={[{ rows }, { rows: task }, { rows: inTable }].filter((s) => s.rows.length)} />
       </div>
     </Popover>
   );

@@ -63,6 +63,14 @@ export const commentable = (e: Editor) => {
   const words = selection instanceof TextSelection || selection instanceof AllSelection;
   return words && !selection.empty && e.can().setMark('comment', { id: '' });
 };
+/** The box of a to-do is pressed with the mouse; this is its key, since Tab sets the line further in there. */
+export const ticking = {
+  can: (e: Editor) => e.isActive('taskItem'),
+  run: (e: Editor) => {
+    e.view.focus();
+    e.commands.updateAttributes('taskItem', { checked: !e.getAttributes('taskItem').checked });
+  },
+};
 export const inList = (e: Editor) => (e.isActive('taskItem') ? 'taskItem' : 'listItem');
 /** After a press in a menu the keys go back into the note, so that Ctrl+Z is heard. While the pen is on, its
     own keys are heard wherever they are. */

@@ -125,7 +125,7 @@ function AskButton({ editor }: { editor: Editor }) {
 }
 
 /** The chosen words as a task that knows its note. Every word is kept; nothing of the note changes. */
-async function makeTask(editor: Editor, from: number, to: number): Promise<void> {
+export async function makeTask(editor: Editor, from: number, to: number): Promise<void> {
   const words = editor.state.doc
     .textBetween(from, to, ' ', (node) => String(node.attrs.label ?? node.attrs.title ?? ' '))
     .replace(/\s+/g, ' ')

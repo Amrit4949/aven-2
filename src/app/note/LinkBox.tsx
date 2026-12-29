@@ -70,7 +70,13 @@ export function LinkBox({ editor }: { editor: Editor }) {
             aria-label="Web address"
           />
         </div>
-        <Button kind="primary" label={at.now ? 'Change' : 'Add link'} type="submit" disabled={!href} />
+        <Button
+          kind="primary"
+          label={at.now ? 'Change' : 'Add link'}
+          type="submit"
+          disabled={!href}
+          {...(href ? {} : { 'data-tip': 'Type a web address first' })}
+        />
         {at.now && <Button kind="quiet" label="Remove" onClick={() => apply(null)} />}
       </form>
     </Popover>
