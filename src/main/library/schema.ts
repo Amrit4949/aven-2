@@ -87,6 +87,12 @@ export const MIGRATIONS: string[] = [
   ALTER TABLE ai_changes ADD COLUMN signin TEXT;
   CREATE INDEX ai_changes_by_signin ON ai_changes(signin, at);
   `,
+  /* 9: the pinned notes and the clipped web pages found without going through every note: what stands after a note's
+     words in its row is read past all of them. The window asks for both after many changes. Indexes only: no row is
+     touched. */ `
+  CREATE INDEX notes_pinned ON notes(trashedAt, updatedAt DESC, pinnedAt, id) WHERE pinnedAt IS NOT NULL;
+  CREATE INDEX notes_clipped ON notes(trashedAt, updatedAt DESC, pinnedAt, id) WHERE kind = 'clip';
+  `,
 ];
 
 /** The library was made by a later Aven than this one. Nothing in it may be touched. */

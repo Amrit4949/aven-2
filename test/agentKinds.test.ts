@@ -200,9 +200,9 @@ describe('around the list', () => {
       const lib = new Library(dir);
       fill(lib);
       lib.close();
-      // Migrations only add: taking the new table away again gives the shape `main` writes.
+      // Migrations only add: taking the newer table and indexes away again gives the shape of that version.
       const db = new DatabaseSync(path.join(dir, 'library.db'));
-      db.exec('DROP TABLE ai_changes; PRAGMA user_version = 6;');
+      db.exec('DROP TABLE ai_changes; DROP INDEX notes_pinned; DROP INDEX notes_clipped; PRAGMA user_version = 6;');
       const seen = () =>
         (db.prepare("SELECT name, sql FROM sqlite_master WHERE name NOT LIKE 'find_%' AND sql IS NOT NULL ORDER BY name").all() as { name: string }[]); // prettier-ignore
       const schema = seen();
@@ -216,7 +216,7 @@ describe('around the list', () => {
       expect(tables.map((name) => JSON.stringify(after.prepare(`SELECT * FROM ${name}`).all(), (_k, v: unknown) => (v instanceof Uint8Array ? Buffer.from(v).toString('hex') : v)))).toEqual(before); // prettier-ignore
       expect(after.prepare('PRAGMA user_version').get()).toEqual({ user_version: MIGRATIONS.length });
       const names = (after.prepare("SELECT name FROM sqlite_master WHERE name NOT LIKE 'find_%' AND sql IS NOT NULL ORDER BY name").all() as { name: string }[]).map((x) => x.name); // prettier-ignore
-      expect(names.filter((n) => !schema.some((s) => s.name === n))).toEqual(['ai_changes', 'ai_changes_by_app', 'ai_changes_by_signin', 'ai_changes_by_time']); // prettier-ignore
+      expect(names.filter((n) => !schema.some((s) => s.name === n))).toEqual(['ai_changes', 'ai_changes_by_app', 'ai_changes_by_signin', 'ai_changes_by_time', 'notes_clipped', 'notes_pinned']); // prettier-ignore
       after.close();
     } finally {
       rmSync(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 });
@@ -237,7 +237,7 @@ describe('around the list', () => {
       const made = new Library(dir);
       made.close();
       const db = new DatabaseSync(path.join(dir, 'library.db'));
-      db.exec('DROP INDEX ai_changes_by_signin; ALTER TABLE ai_changes DROP COLUMN signin; ALTER TABLE ai_changes DROP COLUMN door; PRAGMA user_version = 7;'); // prettier-ignore
+      db.exec('DROP INDEX ai_changes_by_signin; ALTER TABLE ai_changes DROP COLUMN signin; ALTER TABLE ai_changes DROP COLUMN door; DROP INDEX notes_pinned; DROP INDEX notes_clipped; PRAGMA user_version = 7;'); // prettier-ignore
       db.prepare("INSERT INTO ai_changes (id, at, app, action, noteId, what, undo) VALUES ('x', 1, 'Claude', 'pin_note', NULL, 'Pinned it', '{}')").run(); // prettier-ignore
       const before = db.prepare('SELECT id, at, app, action, noteId, what, undo, after, undoneAt, undoneBy FROM ai_changes').all(); // prettier-ignore
       db.close();
