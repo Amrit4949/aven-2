@@ -21,6 +21,7 @@ const parts = [
   'closeFirst',
   'oldStop',
   'old',
+  'again',
   'voiceGone',
   'safety',
   'voiceTrouble',
@@ -28,6 +29,7 @@ const parts = [
   'run',
   'keys',
   'quiet',
+  'about',
 ];
 let bad = 0;
 const clock = () => new Date().toISOString().slice(11, 19);
@@ -174,6 +176,7 @@ if (process.env.REAL_NOTES)
     'realPrint',
     'realImport',
     'realAgent',
+    'realFacts',
   ])
     // prettier-ignore
     await runPart(part);

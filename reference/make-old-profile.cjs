@@ -1,13 +1,15 @@
 /* Makes a stand-in for the old Aven's folder (%APPDATA%\Aven), with one made-up record of every kind.
      npx electron reference/make-old-profile.cjs <folder> [number of extra notes] [file for the records]
      The records are also written as JSON into that file, so that a test can compare. With `hold` in
-     place of a number, an existing folder is opened and held, as the old app does while it runs.
+     place of a number, an existing folder is opened and held, as the old app does while it runs. With `write`
+     and a file of records ({ store: [record] }), they are put into a folder that is there, as when the old app
+     is written in once more.
      With `empty`, the library is made and nothing is put into it. With `again`, a folder that is there is opened
      once more and much is written to its storage, so that what it held is sorted into a table, as in an app that
      was used for long.
    The shapes are the old app's own; the words are invented. Tests use it. Never point it at a real folder. */
 const { app, BrowserWindow, protocol } = require('electron');
-const { writeFileSync } = require('node:fs');
+const { readFileSync, writeFileSync } = require('node:fs');
 const path = require('node:path');
 
 const args = process.argv.slice(process.argv.findIndex((a) => a.endsWith('make-old-profile.cjs')) + 1);
@@ -251,6 +253,23 @@ async function fill(extra, key) {
   return all;
 }
 
+/** Runs inside the page: puts these records into the database that is there. */
+async function put(records) {
+  const db = await new Promise((done, fail) => {
+    const q = indexedDB.open('aven');
+    q.onsuccess = () => done(q.result);
+    q.onerror = () => fail(q.error);
+  });
+  for (const [store, list] of Object.entries(records))
+    await new Promise((done, fail) => {
+      const t = db.transaction(store, 'readwrite');
+      for (const value of list) t.objectStore(store).put(value);
+      t.oncomplete = done;
+      t.onerror = () => fail(t.error);
+    });
+  db.close();
+}
+
 /** Runs inside the page: opens the database and does not let go of it. */
 async function hold() {
   globalThis.held = await new Promise((done, fail) => {
@@ -270,6 +289,14 @@ void app.whenReady().then(async () => {
   if (holding) {
     await win.webContents.executeJavaScript(`(${hold})()`);
     process.stdout.write('held\n');
+    return;
+  }
+  if (args[1] === 'write') {
+    const records = readFileSync(path.resolve(args[2]), 'utf8');
+    await win.webContents.executeJavaScript(`(${put})(${records})`);
+    process.stdout.write('written\n');
+    win.destroy();
+    setTimeout(() => app.quit(), 800);
     return;
   }
   if (args[1] === 'again') {
