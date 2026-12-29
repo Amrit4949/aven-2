@@ -1,9 +1,11 @@
 /* The right-press menu of the words: Cut, Copy, Paste, Paste as plain text. Electron shows none of its own.
-   Pictures and file chips have menus of their own. */
+   Pictures and file chips have menus of their own. In a table it leads to the menus of the row and the column, which
+   the grips open for the mouse: so the menu key reaches all they offer. */
 
 import type { Editor } from '@tiptap/core';
 import { useEffect, useRef, useState } from 'react';
 import { pastePlain } from '../../editor/plugins/paste';
+import type { TableMenuRequest } from '../../editor/plugins/fitTable';
 import { penKey } from '../../editor/pen/penLayer';
 import { couldNot } from '../../shared/trouble';
 import { ask } from '../state/ask';
@@ -56,6 +58,20 @@ export function EditMenu({ editor, readOnly }: { editor: Editor; readOnly: boole
   };
   const trashed = 'A note in the trash is only read';
   const nothing = 'Choose some words first';
+  const table = (kind: 'row' | 'column') => () => {
+    setOpen(null);
+    editor.view.focus();
+    const at = editor.view.coordsAtPos(editor.state.selection.head);
+    const detail: TableMenuRequest = { kind, x: at.left, y: at.bottom, byKey: open.byKey };
+    editor.view.dom.dispatchEvent(new CustomEvent('table-menu', { detail }));
+  };
+  const inTable: MenuRow[] =
+    !readOnly && editor.isActive('table')
+      ? [
+          { label: 'Row of the table', icon: 'rowBelow', sub: true, onPick: table('row') },
+          { label: 'Column of the table', icon: 'colRight', sub: true, onPick: table('column') },
+        ]
+      : [];
   const rows: MenuRow[] = [
     {
       label: 'Cut',
@@ -71,7 +87,7 @@ export function EditMenu({ editor, readOnly }: { editor: Editor; readOnly: boole
   return (
     <Popover at={open.at} onClose={close}>
       <div ref={menu}>
-        <Menu label="Words" sections={[{ rows }]} />
+        <Menu label="Words" sections={inTable.length ? [{ rows }, { rows: inTable }] : [{ rows }]} />
       </div>
     </Popover>
   );

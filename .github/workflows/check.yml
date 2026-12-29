@@ -191,6 +191,48 @@ jobs:
           compression-level: 0
           if-no-files-found: error
 
+  # The walks of a release (test/app/walk.mjs) on the installed Aven: every wish of the owner's, on a scratch folder.
+  # Apart, so that the other Windows job takes no longer for it. Asked for with [walk] in the message.
+  walk:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[walk]')
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - name: A bigger screen
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force look | Out-Null
+          try { Set-DisplayResolution -Width 1920 -Height 1080 -Force } catch { "the screen keeps its size: $_" }
+          Add-Type -AssemblyName System.Windows.Forms
+          "screen: $([System.Windows.Forms.Screen]::PrimaryScreen.Bounds)" | Tee-Object -Append look/walk.txt
+      - name: The clock of India
+        shell: pwsh
+        run: Set-TimeZone -Id "India Standard Time"
+      - run: npm ci 2>&1 | tee -a look/walk.txt
+      - run: node node_modules/electron/install.js 2>&1 | tee -a look/walk.txt
+      - run: npm run installer 2>&1 | tee -a look/walk.txt
+      - name: Install it
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem installer/Aven-Setup-*.exe | Select-Object -First 1
+          Start-Process -FilePath $setup.FullName -ArgumentList '/S' -Wait
+          $program = "$env:LOCALAPPDATA\Programs\aven-library\Aven 2.exe"
+          if (-not (Test-Path $program)) { throw "not installed: $program" }
+          "AVEN_PROGRAM=$program" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+      - run: node test/app/walk.mjs 2>&1 | tee -a look/walk.txt
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: look-walk
+          path: look/
+          retention-days: 1
+          if-no-files-found: ignore
+
   # An hour's recording in real time, which no other run waits for: only where the message asks for it.
   hour:
     if: contains(github.event.head_commit.message, '[hour]')
@@ -210,8 +252,8 @@ jobs:
           AVEN_HOUR: 1
 
   report:
-    needs: windows
-    if: ${{ !cancelled() && needs.windows.result != 'skipped' }}
+    needs: [windows, walk]
+    if: ${{ !cancelled() && (needs.windows.result != 'skipped' || needs.walk.result != 'skipped') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -219,7 +261,8 @@ jobs:
     steps:
       - uses: actions/download-artifact@v8
         with:
-          name: look
+          pattern: look*
+          merge-multiple: true
           path: look
       # Always a fresh repository: the branch holds one commit and nothing else is ever pushed by force.
       - name: Put look/ on the branch windows-results

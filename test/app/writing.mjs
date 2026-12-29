@@ -171,5 +171,31 @@ await page.keyboard.press('Control+Shift+D');
 check('also after Aven was closed', await until(async () => (await smart()) === 'false'), await smart());
 await page.keyboard.press('Escape');
 
+// ---- a table by the menu key alone -----------------------------------------------------------------------------
+const cell = (words) => ({ type: 'tableCell', content: [p(t(words))] });
+const row = (a, b) => ({ type: 'tableRow', content: [cell(a), cell(b)] });
+const grid = await make('A table for keys', [{ type: 'table', content: [row('one', 'two'), row('three', 'four')] }]);
+await pick('A table for keys');
+await page.locator('.note td', { hasText: 'one' }).click();
+const size = () => page.evaluate(() => [document.querySelectorAll('.note tr').length, document.querySelector('.note tr').children.length].join('x')); // prettier-ignore
+const byKey = async (which, what) => {
+  await page.keyboard.press('Shift+F10');
+  await kit.menuRow(which).click();
+  await kit.menuRow(what).click();
+};
+await byKey('Row of the table', 'Insert row below');
+check('the menu key reaches the rows of a table', await until(async () => (await size()) === '3x2'), await size());
+await byKey('Column of the table', 'Insert column right');
+check('and its columns', await until(async () => (await size()) === '3x3'), await size());
+await page.keyboard.press('Control+z');
+await page.keyboard.press('Control+z');
+check('one undo for each', await until(async () => (await size()) === '2x2'), await size());
+await page.keyboard.press('Shift+F10');
+await kit.menuRow('Row of the table').click();
+await page.keyboard.press('Escape');
+await page.keyboard.type('x');
+check('Escape leaves the caret in the words', (await page.locator('.note tr').first().innerText()).includes('x'));
+await page.keyboard.press('Control+z');
+
 const own = sql("SELECT id FROM notes WHERE title = 'A linked new one' OR text LIKE 'Made with the usual look%'");
-await kit.end([], [long, counted, ...own.map((n) => n.id)]);
+await kit.end([], [long, counted, grid, ...own.map((n) => n.id)]);

@@ -72,6 +72,8 @@ export interface TableMenuRequest {
   kind: 'row' | 'column' | 'table';
   x: number;
   y: number;
+  /** Asked for with the keys: the first row takes them, and they go back to the words. */
+  byKey?: boolean;
 }
 
 export class FitTableView implements NodeView {

@@ -1,7 +1,7 @@
 /* What a table's grips open: everything one can do with a row or a column. */
 
 import type { Editor } from '@tiptap/core';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import * as table from '../../editor/commands/table';
 import type { TableMenuRequest } from '../../editor/plugins/fitTable';
 import { CELL_COLOURS } from '../../editor/schema/nodes';
@@ -31,8 +31,16 @@ export function TableMenu({ editor }: { editor: Editor }) {
     el.addEventListener('table-menu', show);
     return () => el.removeEventListener('table-menu', show);
   }, [editor]);
+  // Asked for with the keys, its first row takes them, also in the list of colours.
+  const menu = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (at?.byKey) menu.current?.querySelector<HTMLElement>('[role="menuitem"]:not(:disabled)')?.focus();
+  }, [at, colours]);
   if (!at) return null;
-  const close = () => setAt(null);
+  const close = () => {
+    setAt(null);
+    if (at.byKey) editor.view.focus();
+  };
   const row = (label: string, icon: MenuRow['icon'], run: () => void, more: Partial<MenuRow> = {}): MenuRow => ({
     label,
     ...(icon ? { icon } : {}),
@@ -112,7 +120,9 @@ export function TableMenu({ editor }: { editor: Editor }) {
         ];
   return (
     <Popover at={at.anchor} onClose={close}>
-      <Menu label={at.kind === 'column' ? 'Column' : 'Row'} sections={sections} />
+      <div ref={menu}>
+        <Menu label={at.kind === 'column' ? 'Column' : 'Row'} sections={sections} />
+      </div>
     </Popover>
   );
 }
