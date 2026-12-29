@@ -42,6 +42,8 @@ Built on the branch `phase-14`. **Steps 1, 2, 3, 6 and 7 are done; steps 4 and 5
 - **Settings, About:** the name and version, where the library is, "Copy facts for help", and the licences of all 68 packages and letters that go into the installer (made by the build: `scripts/licences.mjs`).
 - **"Copy facts for help"** puts on the clipboard, and shows, only fixed words and numbers: versions, screens, sizes, counts, how the Drive copy stands, and the kind and time of the last troubles. `test/facts.test.ts` fills a library and a folder with titles, words, tags, names, a path with a user name, web, e-mail and `ts.net` addresses, keys, tokens, Client ID, `ai-*.json`, secrets and a trouble's words: none comes out.
 - **The keys reach more** (found by pressing every control): the menu key opens the row and column menus of a table, and the menu of a chosen picture, drawing, file or recording; "Make a task" stands in the words menu; `Ctrl+Shift+Enter` ticks a to-do in a note.
+- **The Drive copy takes a new folder's notes at once** (found by the whole check here). The writer leaves what was queued in the very millisecond its round begins; a press that queues everything and starts a round at once could hit that, and the notes then waited up to 5 minutes. Nothing was lost. It was so on `main` too; `drive.mjs` failed about 1 time in 5 here. `copy.ts` rests a moment first (`drive.test.ts`).
+- **Closed early, it stays closed** (found by `installed.mjs` on Windows): a window closed to "stays on" before it had first drawn itself came back by itself. `window.ts`.
 - **Version 1.0.0.**
 
 **Step 1: every wish of `docs/demand.md`, in the installed Aven on GitHub's Windows** (`test/app/wishes.mjs` and `wishesMore.mjs`, 73 lines, the Windows job `walk`). "Owner" means only the owner can tell.
@@ -115,6 +117,13 @@ Built on the branch `phase-14`. **Steps 1, 2, 3, 6 and 7 are done; steps 4 and 5
 - **`npm ci`:** 14 weaknesses before (3 low, 7 moderate, 4 high), 13 after (3 low, 6 moderate, 4 high). Taken: `semver` 7.8.6 for the builder, as the rest of the tree has it. Not taken, each needs a new major version: `tar` 8 (the builder and `node-gyp` ask for 7), `tmp` 0.2 under `external-editor` and `zod` 4 under the packer of the extension file (both change how they behave; the first is never run here), `minimatch` 11 and `@electron/universal` 3 (a Mac tool). `electron-builder` 26.18.1 changes none of these.
 
 **Packages:** none added.
+
+**Checks, with their real results**
+
+- **On Windows, step 1** (run 52415745305): green; the walk through the wishes, 73 lines, all ok in the installed Aven.
+- **On Windows, steps 2 to 7** (run 52431707112, `d6fdbeb`): Linux green. Windows red in one line of `installed.mjs` ("closed, it stays on"): the window mended above. The walk red in six lines: it had put a recording where it meant to choose words. Its press walk said ok but was hollow on some screens ("0 controls"): the arrows of its keyboard pass open notes a moment late, and took the screen away. Both are faults of the walk, mended; an empty screen is red now.
+- **Press walk after that,** here: 62 of 63 screens ok; `note` was red because the editor redraws a box that the walk marks. Mended in the walk, and `note` alone is ok, 24 of 24.
+- **The whole check here** (`npm run check`, real tests passed over): quick tests 879 passed, 2 skipped; app tests 2410 ok and 2 red, both in `drive.mjs`, the Drive mend above. After it: quick tests 880 passed, 2 skipped; types, lint and prettier clean; `drive.mjs` ok 24 times in a row, `driveBack`, `driveKill`, `driveSpeed` and `driveBackSpeed` ok.
 
 ## Review of phase 13b, steps 6 to 8 (28 December 2026)
 

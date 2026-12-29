@@ -85,42 +85,46 @@ async function begin(scale) {
     shell.showItemInFolder = () => void said('show');
     a.setPath('downloads', folder);
   }, given);
-  await setUp(page);
+  await setUp(page, `http://127.0.0.1:${site.address().port}`);
   return { app, page, profile };
 }
 
-async function setUp(page) {
-  await page.evaluate(async (key) => {
-    const canvas = document.createElement('canvas');
-    canvas.width = 640;
-    canvas.height = 360;
-    const g = canvas.getContext('2d');
-    g.fillStyle = '#7aa7d9';
-    g.fillRect(0, 0, 640, 360);
-    const blob = await new Promise((done) => canvas.toBlob(done, 'image/png'));
-    const map = await window.aven.ask('file.add', [new Uint8Array(await blob.arrayBuffer()), 'chart.png']);
-    const p = (...content) => ({ type: 'paragraph', content });
-    const t = (text) => ({ type: 'text', text });
-    const web = (src) => ({ type: 'picture', attrs: { id: null, src } });
-    const note = (title, content) => window.aven.call('createNote', [{ title, doc: { type: 'doc', content } }]);
-    await note('Rainfall and the budget', [
-      p(t('The chart shows the rise over six years.')),
-      p({ type: 'picture', attrs: { id: map.id, width: 60, caption: 'Rainfall, 2019 to 2024' } }),
-      p(web('https://news.example.org/a.png'), t(' A button, '), web('https://news.example.org/b.png')),
-    ]);
-    const ink = [{ tool: 'pen', size: 2, color: 'blue', pts: 'oAbQD3hQAlACUAJQAlA' }];
-    await note('A map of rivers', [
-      p(t('The rivers.')),
-      { type: 'drawing', attrs: { height: 320, paper: 'ruled', ink } },
-      { type: 'paragraph' },
-    ]);
-    const gone = await note('An old list of books', [p(t('Put in the trash for this walk.'))]);
-    await window.aven.call('trash', [[gone.id]]);
-    await window.aven.ask('ai.keep', [key]);
-    await window.aven.ask('ai.models', []);
-    await window.aven.call('saveSetting', ['ai', { on: true, model: 'test-fast', language: 'en', read: true }]);
-    await window.aven.ask('agent.turn', ['here', true]);
-  }, madeKey());
+async function setUp(page, web) {
+  await page.evaluate(
+    async ([key, site]) => {
+      const canvas = document.createElement('canvas');
+      canvas.width = 640;
+      canvas.height = 360;
+      const g = canvas.getContext('2d');
+      g.fillStyle = '#7aa7d9';
+      g.fillRect(0, 0, 640, 360);
+      const blob = await new Promise((done) => canvas.toBlob(done, 'image/png'));
+      const map = await window.aven.ask('file.add', [new Uint8Array(await blob.arrayBuffer()), 'chart.png']);
+      const p = (...content) => ({ type: 'paragraph', content });
+      const t = (text) => ({ type: 'text', text });
+      // Pictures still on the web point at the stand-in on this computer: "Get it" is pressed, and asks nobody else.
+      const web = (name) => ({ type: 'picture', attrs: { id: null, src: `${site}/${name}` } });
+      const note = (title, content) => window.aven.call('createNote', [{ title, doc: { type: 'doc', content } }]);
+      await note('Rainfall and the budget', [
+        p(t('The chart shows the rise over six years.')),
+        p({ type: 'picture', attrs: { id: map.id, width: 60, caption: 'Rainfall, 2019 to 2024' } }),
+        p(web('a.png'), t(' A button, '), web('b.png')),
+      ]);
+      const ink = [{ tool: 'pen', size: 2, color: 'blue', pts: 'oAbQD3hQAlACUAJQAlA' }];
+      await note('A map of rivers', [
+        p(t('The rivers.')),
+        { type: 'drawing', attrs: { height: 320, paper: 'ruled', ink } },
+        { type: 'paragraph' },
+      ]);
+      const gone = await note('An old list of books', [p(t('Put in the trash for this walk.'))]);
+      await window.aven.call('trash', [[gone.id]]);
+      await window.aven.ask('ai.keep', [key]);
+      await window.aven.ask('ai.models', []);
+      await window.aven.call('saveSetting', ['ai', { on: true, model: 'test-fast', language: 'en', read: true }]);
+      await window.aven.ask('agent.turn', ['here', true]);
+    },
+    [madeKey(), web],
+  );
   await page.reload();
   await page.locator('.window').waitFor();
   // A class that was recorded: from Chromium's made-up sound, once.
@@ -275,6 +279,8 @@ async function press() {
       await kit.width(1366);
     };
     const reopen = async (where) => {
+      // An arrow in the list opens its note a moment later: past that, or it takes the place of the one asked for.
+      await page.waitForTimeout(400);
       if (await open(kit, screen, where, true)) return true;
       await fresh();
       return open(kit, screen, where);
@@ -287,7 +293,8 @@ async function press() {
     }
     // Keys first: the screen as it was opened.
     const lost = screen.elsewhere ? [] : await unreached(page, screen.root);
-    if (screen.elsewhere) await open(kit, screen, 'for the mouse');
+    // Opened anew: the walk with the keys goes through the list too, and its arrows open other notes on the way.
+    await reopen('for the mouse');
     const all = (await page.evaluate(number, [screen.root, CONTROLS])).filter((c) => !c.off && !c.chosen);
     all.sort((a, b) => Number(TAKES.test(a.name)) - Number(TAKES.test(b.name)));
     const dead = [];
@@ -305,7 +312,10 @@ async function press() {
         const now = await page.evaluate(number, [screen.root, CONTROLS]);
         const at = now.find((n) => n.name === c.name && n.tag === c.tag) ?? now[c.i];
         if (!at || at.off || at.chosen) continue;
-        const target = page.locator(`[data-walk="${at.i}"]`);
+        // In a note the editor draws a box anew when it is marked, and the mark is gone: then it is found by its name.
+        const marked = page.locator(`[data-walk="${at.i}"]`);
+        const named = page.locator(`[aria-label^=${JSON.stringify(c.name)}]`).first();
+        const target = (await marked.count()) || !c.name ? marked : named;
         const before = await state(kit);
         try {
           if (how === 'mouse') {
@@ -328,7 +338,8 @@ async function press() {
         await screen.close?.(kit).catch(() => undefined);
       }
     }
-    report(!lost.length && !dead.length, `${screen.name}: ${all.length} controls, ${seen.size} kinds pressed`);
+    // A screen with nothing on it to press was not there when it was looked at.
+    report(all.length && !lost.length && !dead.length, `${screen.name}: ${all.length} controls, ${seen.size} kinds pressed`); // prettier-ignore
     if (lost.length) say(`       not reached by keys: ${lost.join('; ')}`);
     if (dead.length) say(`       nothing came of: ${dead.join('; ')}`);
     await run.app.close();

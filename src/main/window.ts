@@ -59,10 +59,15 @@ export function openWindow(staying?: Staying, hidden = false): BrowserWindow {
       spellcheck: false,
     },
   });
+  // The window's words can be there before its first show: closed to the sign by the clock in that moment, the late
+  // show must not bring it back.
+  let hiddenByClose = false;
   if (hidden) unseen.add(win);
   else {
     if (full) win.maximize();
-    win.once('ready-to-show', () => win.show());
+    win.once('ready-to-show', () => {
+      if (!hiddenByClose) win.show();
+    });
   }
   // Quit, from the sign by the clock or by Aven itself, closes; only the window's own close may hide.
   let quitting = false;
@@ -107,6 +112,7 @@ export function openWindow(staying?: Staying, hidden = false): BrowserWindow {
     if (ready) return;
     e.preventDefault();
     if (!quitting && staying?.keeps()) {
+      hiddenByClose = true;
       win.hide();
       staying.hidden();
       return;

@@ -59,7 +59,11 @@ export class Copy extends Put {
   private async all(): Promise<void> {
     const { library } = this;
     if (!roomIn(this.root)) throw new Stop('long');
-    // All that waits now. What is typed from here on belongs to the next round.
+    // All that waits now. What is typed from here on belongs to the next round. A row of this very millisecond is left
+    // too, since a second change could get the same time; so the clock first moves past what was queued just before,
+    // or a folder chosen a moment ago would get none of its notes.
+    await this.on.rest();
+    this.goOn();
     const started = this.on.now();
     const waiting = library.outbox().filter((r) => r.at !== started);
     this.long = waiting.length > MANY;

@@ -105,6 +105,20 @@ describe('what is written', () => {
     expect(changed).toEqual(['Ethics/Integrity and probity.md', `_aven/notes/${note!.id}.json`]);
   });
 
+  it('what was queued in the very millisecond a round begins is written by it', async () => {
+    for (const title of ['A', 'B']) kit.lib.createNote({ title, doc: doc(title) });
+    await kit.start();
+    // A clock that stands where the notes were queued, until the writer rests.
+    let ms = Math.max(...kit.lib.outbox().map((r) => r.at));
+    const rest = () => {
+      ms += 1;
+      return Promise.resolve();
+    };
+    expect(await kit.copy({ now: () => ms, rest })).toMatchObject({ doing: 'copied' });
+    expect(kit.lib.outbox()).toEqual([]);
+    expect(md()).toEqual(['Inbox/A.md', 'Inbox/B.md']);
+  });
+
   it('what is written while a round goes on is not forgotten', async () => {
     const a = kit.lib.createNote({ title: 'A', doc: doc('one') });
     kit.lib.createNote({ title: 'B', doc: doc('one') });

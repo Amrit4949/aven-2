@@ -28,11 +28,17 @@ const inNote = async (kit, title) => {
   await page.keyboard.press('Control+k');
   await page.locator('.palette input').fill(title);
   await page.locator('.palette-row', { hasText: title }).first().click();
-  await until(async () => (await page.locator('.note-title').inputValue()) === title);
+  // The walk types into titles too: the note then stands under a longer name.
+  if (!(await until(async () => (await page.locator('.note-title').inputValue()).startsWith(title))))
+    throw new Error('the note did not open');
   await page.keyboard.press('Escape');
 };
 const chooseWords = async ({ page }) => {
-  await page.locator('.note p').first().click();
+  // At the start of the line: its middle may hold something that is not words.
+  await page
+    .locator('.note p')
+    .first()
+    .click({ position: { x: 4, y: 8 } });
   await page.keyboard.press('Home');
   await page.keyboard.press('Shift+End');
   await page.locator('.select-bar').waitFor();
@@ -153,7 +159,7 @@ export const SCREENS = [
   { name: 'files-in', root: '.dialog.bring', open: async (k) => { await settingsGroup('Import and export').open(k); await k.page.getByRole('button', { name: 'Bring in a folder' }).click(); await k.page.locator('.dialog.bring').getByRole('button', { name: 'Bring in', exact: true }).waitFor({ timeout: 30_000 }); } }, // prettier-ignore
   { name: 'old-notes', root: '.dialog.bring', open: async (k) => { await settingsGroup('Import and export').open(k); await k.page.getByRole('button', { name: /^Bring in( again)?$/ }).click(); await k.page.locator('.dialog.bring .dialog-foot .btn').first().waitFor({ timeout: 60_000 }); await k.page.waitForTimeout(500); } }, // prettier-ignore
   { name: 'helper', root: '.helper-box', open: async (k) => { await k.note(); await chooseWords(k); await k.page.getByRole('button', { name: 'Ask about these words' }).click(); await k.page.locator('.helper-box').waitFor(); } }, // prettier-ignore
-  { name: 'recording', root: '.voice-strip', open: async (k) => { await k.note(); await k.page.locator('.note p').first().click(); if (!(await k.page.locator('.voice-strip').count())) await insert(k, 'Recording'); await k.page.locator('.voice-strip').waitFor(); }, close: async (k) => { const stop = k.page.locator('.voice-strip').getByRole('button', { name: 'Stop' }); if (await stop.count()) await stop.click(); await k.page.locator('.voice-strip').waitFor({ state: 'detached', timeout: 15_000 }); } }, // prettier-ignore
+  { name: 'recording', root: '.voice-strip', open: async (k) => { await inNote(k, 'Essay openings that work'); await k.page.locator('.note > *').last().click(); if (!(await k.page.locator('.voice-strip').count())) await insert(k, 'Recording'); await k.page.locator('.voice-strip').waitFor(); }, close: async (k) => { const stop = k.page.locator('.voice-strip').getByRole('button', { name: 'Stop' }); if (await stop.count()) await stop.click(); await k.page.locator('.voice-strip').waitFor({ state: 'detached', timeout: 15_000 }); } }, // prettier-ignore
   { name: 'player', root: '.note .rec', open: (k) => inNote(k, 'A recorded class') },
   layer('player-menu', async (k) => { await inNote(k, 'A recorded class'); await k.page.locator('.note .rec-more').click(); }), // prettier-ignore
 ];
