@@ -37,6 +37,7 @@ const PRIVATE = {
 
 const empty = (dir: string) => new Library(path.join(dir, 'Library'));
 const base = (library: Library): FactsNeeds => ({
+  name: 'Aven 2',
   library,
   version: '1.0.0',
   made: { electron: '45.8.2', chrome: '150.0.1', node: '24.1.0' },
@@ -133,6 +134,7 @@ describe('the facts for help', () => {
   it('tell nothing strange that a setting or a number holds', () => {
     const odd = facts({
       ...base(library),
+      name: PRIVATE.user,
       version: `1.0.0 ${PRIVATE.user}`,
       system: { name: PRIVATE.user, version: PRIVATE.folder, arch: PRIVATE.user },
       drive: { doing: PRIVATE.folder, notes: Number.NaN, toGo: 0 },

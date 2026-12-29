@@ -169,6 +169,10 @@ jobs:
           [IO.File]::AppendAllLines("$PWD/look/log.txt", [string[]]$lines)
           exit $code
       - run: npm run installer 2>&1 | tee -a look/log.txt
+      # The same Aven under the name "Aven", for the test of a change of name. It is not uploaded.
+      - run: node scripts/installer.cjs 2>&1 | tee -a look/log.txt
+        env:
+          AVEN_NAME: Aven
       - run: node test/app/installed.mjs 2>&1 | tee -a look/log.txt
       # Pictures also after a failure, so the report shows what it looked like.
       - if: ${{ !cancelled() }}

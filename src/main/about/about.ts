@@ -25,12 +25,13 @@ export class About {
   constructor(private readonly needs: AboutNeeds) {}
 
   state(): AboutState {
-    return { version: app.getVersion(), folder: this.needs.folder };
+    return { name: app.getName(), version: app.getVersion(), folder: this.needs.folder };
   }
 
   /** The text is put on the clipboard and given back, so that the person sees all that goes. */
   async copyFacts(): Promise<string> {
     const text = facts({
+      name: app.getName(),
       library: this.needs.library(),
       version: app.getVersion(),
       made: { electron: process.versions.electron, chrome: process.versions.chrome, node: process.versions.node },

@@ -8,7 +8,8 @@ import { type Trouble } from './troubles';
 
 export interface FactsNeeds {
   library: Library;
-  /** The version of Aven, and of what it is made on. */
+  /** The name Aven is shown by, its version, and what it is made on. */
+  name: string;
   version: string;
   made: { electron: string; chrome: string; node: string };
   system: { name: string; version: string; arch: string };
@@ -51,7 +52,7 @@ export function facts(needs: FactsNeeds): string {
   const came = brought?.notes ? n(brought.notes.added) + n(brought.notes.renewed) + n(brought.notes.beside) : null;
   const drive = needs.drive;
   const lines = [
-    `Aven 2, version ${version(needs.version)}`,
+    `${needs.name === 'Aven 2' ? 'Aven 2' : 'Aven'}, version ${version(needs.version)}`,
     `Made on Electron ${version(needs.made.electron)}, Chrome ${version(needs.made.chrome)}, Node ${version(needs.made.node)}`,
     `${['Windows', 'Linux', 'Mac'].includes(needs.system.name) ? needs.system.name : 'Other system'} ${version(needs.system.version)}, ${['x64', 'arm64'].includes(needs.system.arch) ? needs.system.arch : 'other'}`,
     ...needs.screens.map((s, i) => `Screen ${i + 1}: ${n(s.width)} x ${n(s.height)} at ${n(s.scale * 100)}%`),

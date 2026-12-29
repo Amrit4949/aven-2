@@ -29,7 +29,7 @@ export function AboutGroup() {
     );
   return (
     <>
-      <h3>Aven 2</h3>
+      <h3>{about?.name ?? 'Aven'}</h3>
       <SettingRow name="Version" note={about?.version ?? ''}>
         <span />
       </SettingRow>

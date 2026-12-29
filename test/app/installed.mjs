@@ -35,6 +35,8 @@ if (process.platform !== 'win32' || !process.env.GITHUB_ACTIONS)
 
 const { version } = JSON.parse(readFileSync('package.json', 'utf8'));
 const setup = path.resolve('installer', `Aven-Setup-${version}.exe`);
+// The same Aven shown as "Aven" (`AVEN_NAME=Aven node scripts/installer.cjs`), to try the change of name over it.
+const renamed = path.resolve('installer', 'renamed', `Aven-Setup-${version}.exe`);
 const programs = path.join(process.env.LOCALAPPDATA, 'Programs');
 const place = path.join(programs, 'aven-library');
 const program = path.join(place, 'Aven 2.exe');
@@ -87,8 +89,8 @@ const oldIsAsItWas = (when) => {
   }
 };
 
-const install = () => {
-  const run = spawnSync(setup, ['/S'], { timeout: 180_000 });
+const install = (file = setup) => {
+  const run = spawnSync(file, ['/S'], { timeout: 180_000 });
   check('the installer runs to its end', run.status === 0, String(run.error ?? run.status));
   check('the program is where it should be', existsSync(program), program);
 };
@@ -273,6 +275,44 @@ await session(seen);
 check('the note is there after installing over the first', saved());
 oldIsAsItWas('installed again');
 
+// The name "Aven": the program, its folders and the library stay; what is shown changes, and nothing is doubled.
+/** Each of Aven's shortcuts on the desktop and in the Start menu: its place, name and what it starts. */
+const shortcuts = () => {
+  const run = powershell(
+    `$shell = New-Object -ComObject WScript.Shell
+    foreach ($place in 'Desktop', 'Programs') {
+      Get-ChildItem -LiteralPath ([Environment]::GetFolderPath($place)) -Filter 'Aven*.lnk' |
+        ForEach-Object { "$place|$($_.BaseName)|$($shell.CreateShortcut($_.FullName).TargetPath)" }
+    }`,
+  );
+  if (run.status !== 0) stop(`the shortcuts cannot be read: ${run.stderr}`);
+  return run.stdout.trim().split(/\r?\n/).filter(Boolean);
+};
+/** The names under which Windows lists Aven among the installed programs. */
+const listed = () =>
+  powershell(
+    `Get-ItemProperty 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*' |
+      Where-Object { $_.DisplayName -like 'Aven*' } | ForEach-Object { $_.DisplayName }`,
+  )
+    .stdout.trim()
+    .split(/\r?\n/)
+    .filter(Boolean);
+const shown = (name) => `Desktop|${name}|${program}\nPrograms|${name}|${program}`;
+check('one shortcut on the desktop and one in the Start menu, “Aven 2”', shortcuts().join('\n') === shown('Aven 2'), shortcuts().join(' | ')); // prettier-ignore
+const libraryBefore = look(path.join(home, 'Library'));
+install(renamed);
+check('the name changes without a second icon: one shortcut in each place, “Aven”', shortcuts().join('\n') === shown('Aven'), shortcuts().join(' | ')); // prettier-ignore
+check('and one entry among the installed programs', listed().join() === `Aven ${version}`, listed().join());
+check('and “Open with” says Aven', reg(opens, '/v', 'FriendlyAppName').trim().endsWith('Aven'), reg(opens, '/v', 'FriendlyAppName')); // prettier-ignore
+check('nothing of the library was touched by it', look(path.join(home, 'Library')).join() === libraryBefore.join());
+await session(async (page, app) => {
+  const name = await app.evaluate(({ app: a }) => a.getName());
+  check('the renamed Aven is shown as Aven, with the same library', name === 'Aven', name);
+  await seen(page);
+});
+sameKinds('renamed');
+oldIsAsItWas('renamed');
+
 // The door for AI apps, on the installed Aven: the server finds it by the folder it uses for the owner.
 const own = mkdtempSync(path.join(process.env.RUNNER_TEMP ?? process.env.TEMP, 'aven-door-'));
 let extension;
@@ -334,6 +374,7 @@ for (let i = 0; i < 120 && (existsSync(program) || existsSync(remover)); i += 1)
     setTimeout(r, 500);
   });
 check('the program is gone after removing it', !existsSync(program) && !existsSync(remover));
+check('and its shortcuts', !shortcuts().length, shortcuts().join(' | '));
 check('“Start with Windows” is gone with it', startsWith() === '(none)', startsWith());
 check('and its entry in “Open with” with it', reg(opens) === '(none)', reg(opens, '/s'));
 // The extension stays in Claude's app, and says that Aven cannot be found.

@@ -9,7 +9,7 @@
 !macroend
 
 !macro customInstall
-  WriteRegStr SHCTX "${AVEN_OPEN}" "FriendlyAppName" "Aven 2"
+  WriteRegStr SHCTX "${AVEN_OPEN}" "FriendlyAppName" "${PRODUCT_NAME}"
   WriteRegStr SHCTX "${AVEN_OPEN}\shell\open\command" "" '"$INSTDIR\${APP_EXECUTABLE_FILENAME}" "%1"'
   !insertmacro avenKind ".md"
   !insertmacro avenKind ".markdown"
