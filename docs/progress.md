@@ -4,25 +4,24 @@ Newest first. One entry per session: what works now, what was decided, what is o
 
 ## Next
 
-1. **Do phase 14.** Phase 13b came into `main` on 28 December 2026 at the owner's word, before the owner tried it on their computer. The review would have waited for steps 1 to 10 of its list.
-2. **The owner tries phases 12, 13 and 13b** by the lists "On the owner's computer". For 13b that is the list in the review of steps 6 to 8 below, which takes the place of the third session's. One installer serves all: "Aven-Setup" of run 52344180165, there until 2 January 2027; after that, the installer of a later Windows run. What the owner's try finds is mended before anything new is built.
-
-The first line of "Done when" of phase 11 is still the owner's too (the answers of the helper).
+1. **Review phase 14.**
+2. **The owner's week** begins after that review, with its installer: `docs/week.md`. It holds the lists of phases 12, 13, 13b and 14 in one order, and then the switch. What the week finds is mended before anything new is built. The switch, and the name "Aven", happen only at the owner's word.
 
 ## Open points
 
-- `npm ci` reports 14 weaknesses (3 low, 7 moderate, 4 high). All are in tools that build (`electron-builder`, and since phase 13b the packer of the extension file with its own `zod` 3); nothing of them is in the installed app. For phase 14.
+- `npm ci` reports 13 weaknesses (3 low, 6 moderate, 4 high). All are in tools that build; nothing of them is in the installed app. Each needs a new major version somewhere (see phase 14).
 - **One app test got stuck once, cause not found.** Since phase 01 a timed-out step prints why (`test/app/why.mjs`). Run 51033859149 (the first on `main`, Linux) was red in `keys.mjs`: the click on Settings, Shortcuts waited 5 s "to be stable". The same commit was green on `phase-00`. Playwright reported no movement, so it looks as if the window drew no frame in that time. Not seen again here: six whole runs of the app tests on one processor each, and 165 starts with this one click, three windows at once, on the styles before and after the review. If it comes again: note `document.visibilityState`, whether the window is visible, and whether `requestAnimationFrame` still answers. Do not hide it with a longer wait or a second try.
 - Tagging 2,000 notes in one go stops the app for about a second (phase 04, see its entry).
 - The keys of the list are not on Settings, Shortcuts (phase 04).
 - After mending a damaged library a tag may be back that was renamed or taken off since the safety copy: the tags of both files are joined, and nothing is taken off (`adopt`). No word is touched. Seen in the code, not tried.
 - In the sidebar, the focus goes back to a row a moment after its name is typed with Enter (`RenameRow`). Phase 08 found that such a moment can take the focus out of the field one has gone to, and end a Hindi word being composed there; it mended its own, this one was not tried (phase 08).
-- Tasks without a day are ordered by dragging only, not by keys (phase 08).
+- Tasks without a day are ordered by dragging only, not by keys (phase 08). So are columns' widths (the menu's "Fit columns to words" and "Same width for all" are reached by keys).
 - "Choose a day" shows its day in the order of Windows' language (month first on an English (United States) one). The day set is named in words beside the task (phase 08).
 - **A question for the owner: shall Pause let the microphone go?** Windows' sign stays on while a recording is paused. See the review of phase 12, point 5.
 - "Compare and write" (Drive copy) can begin up to 20 s late when it is pressed while a round is still going on: a change noted meanwhile puts the pressed one off (`poke` over `plan` in `drive.ts`; read in the code, not shown). `drive.mjs` waits 15 s for it and was red once in the review of phase 12, green 9 times. Nothing is lost by it (phase 10).
 - The name of a recording is counted among the words of its note, as the name of a file is (phase 12).
-- A recording's player cannot be reached by keys from within the note: Tab indents there (phase 12; the same for a file chip).
+- A recording's player and a file chip cannot be reached by Tab from within the note: Tab indents there (phase 12). With the thing chosen by the arrows, the menu key opens its menu, and a recording's then also plays and pauses (phase 14).
+- Aven 2 has no text alignment (left, centre). The old app offered it, and lost it on saving (A3). Not asked for; not added.
 - **A Hindi number on a picture is read rightly about 19 times in 20** (764 of 800 on fresh made-up slides). A search for one can miss a picture that shows it (phase 09).
 - A picture that cannot be opened three times in a row, as while another program holds its file, counts as read without words. Its words can be typed in "Copy text" (phase 09, seen in the code, not tried).
 - A duplicate of a note starts with its headings folded as the note itself says, not as they were folded here.
@@ -31,6 +30,91 @@ The first line of "Done when" of phase 11 is still the owner's too (the answers 
 - `driveBackCut.test.ts` (phase 10) comes near its 30 s on GitHub's Windows now and then: each note brought back from Drive waits for the disk once, by design. `lend.test.ts` was the other; it is mended (review of phase 13b, mend 12).
 - An AI app can be talked into something by words in a note or a web page, and Aven cannot see it. It can change notes (each can be taken back, the brake stops it); online it cannot make Aven ask a web address unless the owner allowed it (review of steps 1 to 5; third session of 13b).
 - Comments cannot be put on cells chosen in a table, nor on a picture: no button is shown then, and the key does nothing (phase 05).
+
+## Phase 14: ready to take over (29 December 2026)
+
+Built on the branch `phase-14`. **Steps 1, 2, 3, 6 and 7 are done; steps 4 and 5 are ready** for the owner. `main` is untouched. Nothing was run on the owner's computer, and no real note was seen.
+
+**Review phase 14.**
+
+**What works now**
+
+- **Settings, About:** the name and version, where the library is, "Copy facts for help", and the licences of all 68 packages and letters that go into the installer (made by the build: `scripts/licences.mjs`).
+- **"Copy facts for help"** puts on the clipboard, and shows, only fixed words and numbers: versions, screens, sizes, counts, how the Drive copy stands, and the kind and time of the last troubles. `test/facts.test.ts` fills a library and a folder with titles, words, tags, names, a path with a user name, web, e-mail and `ts.net` addresses, keys, tokens, Client ID, `ai-*.json`, secrets and a trouble's words: none comes out.
+- **The keys reach more** (found by pressing every control): the menu key opens the row and column menus of a table, and the menu of a chosen picture, drawing, file or recording; "Make a task" stands in the words menu; `Ctrl+Shift+Enter` ticks a to-do in a note.
+- **Version 1.0.0.**
+
+**Step 1: every wish of `docs/demand.md`, in the installed Aven on GitHub's Windows** (`test/app/wishes.mjs` and `wishesMore.mjs`, 73 lines, the Windows job `walk`). "Owner" means only the owner can tell.
+
+| Wish | State | Shown by |
+| --- | --- | --- |
+| A1 old data not changed | works | `installed.mjs`, `old.mjs`, `again.mjs` |
+| A2 the new Drive copy | works; owner: the real Drive for Desktop | `wishes.mjs`, `drive.mjs`, `driveBack.mjs` |
+| A3 nothing lost on saving | works; there is no text alignment at all (open point) | `wishes.mjs`, `trash.mjs`, quick tests |
+| A4 trash in Settings | works | `wishes.mjs`, `trash.mjs` |
+| B1 its own look, as easy | owner | own mark and icons (`icons.ts`) |
+| B2 no glassy look | works | `wishes.mjs` |
+| B3 the mark in the title bar | works | `wishes.mjs` |
+| B4 White, Paper, Dark | works | `wishes.mjs` |
+| B5 theme in Settings | works | `wishes.mjs` |
+| B6 one row of clear icons, full screen | mended: one arrow had no tip | `wishes.mjs`, `controls.mjs` |
+| B7 every icon works | mended (step 2) | `controls.mjs`, `keys.mjs` |
+| C1 a better home | mended: cards not seen took the keys | `wishes.mjs`, `tasks.mjs` |
+| C2 spaces | works | `wishes.mjs`, `places.mjs` |
+| C3 Settings in groups | works | `wishes.mjs` |
+| C4 hide and drag | works | `wishes.mjs`, `places.mjs` |
+| C5 move a note to a notebook | works | `wishes.mjs`, `lists.mjs` |
+| C6 first line is the name, no empty notes | works | `wishes.mjs` |
+| D1 real letter size | works | `wishesMore.mjs`, `writing.mjs` |
+| D2 the page does not zoom | works | `wishesMore.mjs`, `figures.mjs` |
+| D3 full width, full screen | works | `wishesMore.mjs` |
+| D4 headings fold | works | `wishesMore.mjs`, `answers.mjs` |
+| D5 superscript, subscript | works: always over chosen words; in the row of tools when it is wide, else under More | `wishesMore.mjs`, `keys.mjs` |
+| D6 tables | mended: the keys reach rows and columns | `wishesMore.mjs`, `writing.mjs` |
+| D7 options on chosen words | mended: "Make a task" for the keys too | `wishesMore.mjs`, `writing.mjs` |
+| D8 Bold lit while typing | works | `wishesMore.mjs` |
+| D9 pen marks alike in full screen | works; owner: a real pen, the old marks on real notes | `wishesMore.mjs`, `pen.mjs` |
+| D10 no boxes at a right press | works | `wishesMore.mjs` |
+| D11 key term | works | `wishesMore.mjs` |
+| D12 broken PDF text | works | `wishesMore.mjs`, `paste.mjs` |
+| D13 hidden answers | works | `wishesMore.mjs`, `answers.mjs` |
+| D14 pictures, words in them | mended: the menu key on a picture | `wishesMore.mjs`, `slides.mjs`, `webPictures.mjs` |
+| D15 half a screen | works | `wishesMore.mjs`, `controls.mjs` |
+| D16 Hindi equal to English | works composed, and with Windows' InScript keys; owner: Windows' own input method as they use it | `wishesMore.mjs`, `hindi.mjs`, `keyboard.mjs` |
+| E1 search with filters, saved | works | `wishesMore.mjs`, `search.mjs` |
+| E2 the helper shows first | works with a stand-in; owner: Google's answers | `wishesMore.mjs`, `helper.mjs` |
+| E3 an installer | works | `installed.mjs` |
+| E4 recording | mended: play and pause by keys; owner: a real microphone | `wishesMore.mjs`, `voice.mjs` |
+| E5 plan high, build lower | owner: how it was built | these phases |
+| E6 AI apps | works with stand-ins; owner: a real AI app | `door.mjs`, `installed.mjs` |
+| E7 online | works with stand-ins; owner: real Tailscale, Gemini, Claude | `online.mjs`, `installed.mjs` |
+
+**Step 2: every control** (`test/app/controls.mjs`; its screens are in `controlsScreens.mjs`, one for each screen, menu and dialog of `docs/screens.md`, 63 of them).
+
+- `look`: each screen at 1366, 1093 and 683 px, at 100, 125 and 150 %, in White, Paper and Dark: nothing off the window or covered, every control named, a tip on each that is only a sign, a reason on each greyed one, words at 4.5 to 1. **How Windows' scale was stood for:** Chromium's `--force-device-scale-factor` draws as Windows does at that setting; the widths are the page's own pixels. Pictures were looked at (White at 1366, Dark at 683 and 150 %).
+- `press`: each control reached by Tab and the arrows, and pressed by the mouse and by Enter; something must come of it.
+- **Mended from it:** greyed buttons without a reason (quick note, link, comment, day, web page); the arrow of the highlight colours had no tip; the chosen row of a menu, "On" in Settings and "Delete" in Dark were too faint; the hidden cards of Home took the keys; the menu key (above).
+- **Left as it is:** the bars that float over chosen words, a picture or a drawing are not reached by Tab, since Tab indents in the note. Each thing on them has its keys or stands in a menu that the menu key opens. The line between columns and between the panes is dragged.
+- Not opened: the screen of a damaged library (`safety.mjs` walks it), and Bring back from Drive (`driveBack.mjs`).
+
+**Step 4: made ready**
+
+- **"Bring in again"** was built in phase 02. New: `test/app/again.mjs` writes into the made-up old Aven after the first time, with its own Electron 33: only the new and the changed note come; a note changed in both stands twice ("… (from the old Aven)"); a third time brings nothing; the old folder is the same to the byte. With the old Aven open, it says to close it and reads no further (Windows only: there alone a held file can be told).
+- **The two apps side by side.** Checked: different folders for the program (`Programs\aven-library`) and the library (`%APPDATA%\Aven 2`, named in `main.ts` whatever the app is called); `installed.mjs` holds every file of a made-up old Aven, program and data, against itself after installing, using, installing again, renaming and removing Aven 2; Aven 2 refuses the old app's Drive folder and writes only its own (`drivePlace.test.ts`, `drive.mjs`); Aven 2 has no key that works outside its own window, and becomes the opener of no kind of file; its key for Google is its own, and the old one is read only at a press. **Not tried:** the real old program beside it (it is not here). The old app's own writing is known from its data (`docs/old-aven.md`): its folder and "Aven Notes".
+- **The owner's list** is `docs/week.md`.
+
+**Step 5: made ready.** The steps of the switch are at the foot of `docs/week.md`: the counts to compare, what to do if they differ, and that `%APPDATA%\Aven` must stay and how to see it.
+
+**Step 6: the name stays "Aven 2".** To call it "Aven": change `productName` in `package.json`, and nothing else. The program's file stays "Aven 2.exe", so that shortcuts, "Start with Windows", "Open with" and the AI apps' file still find it. `installed.mjs` installs an installer named "Aven" over "Aven 2": the library is untouched, one shortcut in each place, one entry among the programs. **Do it only after the old program is removed:** two shortcuts named "Aven" would be in each other's way. That was not tried.
+
+**Step 7: version 1.0.0.** `test/fixtures/library-1.0.0.sql` is a library it made, from made-up notes (`release.mts`, run once; never edited). `test/release.test.ts` opens it with every row as it was, and asks for a safety copy once a later version has a new step.
+
+**From the review of 13b**
+
+- **`driveSpeed.mjs`:** schema step 9, indexes for the pinned notes and for the clipped pages (with 2,000 notes each query took 1.5 to 5 ms, now under 0.01). Tried on a library of shape 8 (`test/indexes.test.ts`); two tests of older steps also take the new indexes away to make their old library. The check is as it was.
+- **`npm ci`:** 14 weaknesses before (3 low, 7 moderate, 4 high), 13 after (3 low, 6 moderate, 4 high). Taken: `semver` 7.8.6 for the builder, as the rest of the tree has it. Not taken, each needs a new major version: `tar` 8 (the builder and `node-gyp` ask for 7), `tmp` 0.2 under `external-editor` and `zod` 4 under the packer of the extension file (both change how they behave; the first is never run here), `minimatch` 11 and `@electron/universal` 3 (a Mac tool). `electron-builder` 26.18.1 changes none of these.
+
+**Packages:** none added.
 
 ## Review of phase 13b, steps 6 to 8 (28 December 2026)
 

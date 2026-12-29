@@ -6,7 +6,7 @@ One installer serves all of it: "Aven-Setup" of the run named at the top of `doc
 
 ## Before the week (once, about 20 minutes)
 
-- [ ] 1. **Install** the new "Aven-Setup" (open the zip, start the `.exe`; if Windows warns: "More info", "Run anyway"). Your notes in Aven 2 stay. The old Aven stays as it is.
+- [ ] 1. **Install** the new "Aven-Setup" (open the zip, start the `.exe`; if Windows warns: "More info", "Run anyway"). Your notes in Aven 2 stay. The old Aven stays as it is: check that it still starts, then close it.
 - [ ] 2. **Close the old Aven** (look by the clock too).
 - [ ] 3. In Aven 2: Settings, Import and export. **"Bring in"** (or "Bring in again" if you did it before). Wait for the report. Press "Copy report" and keep it in a text file.
 - [ ] 4. In the report: the line "in the old library: notes N" is the same as added + renewed + beside + here + empty in the line "notes:", and "differ" and "failed" are 0. If not, stop and send the report.
