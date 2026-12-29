@@ -77,6 +77,10 @@ Do this when the week went well. It is two steps: one last bring-in, then compar
 - Aven does not open: it shows a page with your safety copies. Choose the newest. Send the report.
 - For a fault: Settings, About, "Copy facts for help", and tell what you pressed. It holds no word of your notes.
 
+## Later versions
+
+Install the new "Aven-Setup" over the old one. Your notes stay. Before anything in the library changes its shape, Aven makes a safety copy (Settings, Library and trash, "See copies").
+
 ## Later, at your word: the name "Aven"
 
 The new app keeps the name "Aven 2" until you say. If you want it called "Aven", do it **after the switch and after the old program is removed** (two shortcuts named "Aven" would get in each other's way). It is one small change; the folders and your notes do not move.
