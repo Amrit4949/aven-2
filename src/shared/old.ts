@@ -36,7 +36,7 @@ export interface LeaveOut {
 /** One note that is worth a look, and why. The report holds no title: the window asks for it by id. */
 export interface WorthALook {
   noteId: string;
-  why: 'differs' | 'missing' | 'beside' | 'cut' | 'trashed' | 'plain';
+  why: 'differs' | 'missing' | 'beside' | 'cut' | 'trashed' | 'plain' | 'older';
   /** How many pictures are missing. */
   n?: number;
 }
@@ -71,7 +71,7 @@ export interface BroughtIn {
     renewed: number;
     /** Changed there and here: the old one stands beside it. */
     beside: number;
-    /** Here already. */
+    /** Here already, or behind the text that is here: then only its History has the older one. */
     here: number;
     empty: number;
     samples: number;
@@ -191,7 +191,7 @@ export function reportText(r: BroughtIn, ink?: OldInkReport | null): string {
     `files: ${say(r.files)}, that no note mentions: documents ${r.documents.length}, others ${r.loose}`,
     `comments: ${say(r.comments)}`,
     `also: ${say({ versions: r.versions, notebooks: r.notebooks, spaces: r.spaces, tasks: r.tasks, searches: r.searches, pads: r.pads })}`,
-    `worth a look: ${say({ differs: why('differs'), missing: why('missing'), beside: why('beside'), cut: why('cut'), trashed: why('trashed'), plain: why('plain') })}`,
+    `worth a look: ${say({ differs: why('differs'), missing: why('missing'), beside: why('beside'), cut: why('cut'), trashed: why('trashed'), plain: why('plain'), older: why('older') })}`,
     `fields not known: ${r.unknown.join(', ') || 'none'}`,
     `the old library is as it was: ${r.unchanged ? 'yes' : 'NO'}`,
     `pen marks, note by note: ${marks.length || 'none placed yet'}`,

@@ -112,6 +112,8 @@ class Bringing {
   private readonly documents = new Map<string, string>();
   private readonly others = new Set<string>();
   private copied = false;
+  /** Read from a copy of the old library, which may be behind it and lacks some things: it only adds. */
+  private readonly aCopy: boolean;
   private done = 0;
   private readonly total: number;
 
@@ -122,6 +124,7 @@ class Bringing {
   ) {
     this.report = newReport(this.began, going.from);
     this.ink = withInk(old);
+    this.aCopy = going.from !== 'here';
     this.total = old.attachments.length + old.notes.length;
   }
 
@@ -211,8 +214,9 @@ class Bringing {
       const rows = library.oldRows('file', key);
       const last = rows.findLast((r) => r.newId);
       const known = last ? (JSON.parse(last.record) as OldRecord) : null;
-      // The bytes of a picture never change. A drawing can be drawn on, so it is always read.
-      const passed = known !== null && kindOf(known) !== 'drawing';
+      // The bytes of a picture never change. A drawing can be drawn on, so it is always read, but not from a copy: there
+      // it is a picture of itself, without its strokes.
+      const passed = known !== null && (kindOf(known) !== 'drawing' || this.aCopy);
       const file = passed ? { facts: known, bytes: null } : await old.one(id).catch(notThatOne);
       if (!file) report.files.unread += 1;
       else
@@ -223,9 +227,10 @@ class Bringing {
           this.count(kind, facts, key);
           if (kind === 'pageInk' || kind === 'revisions') {
             const noteId = text(facts.noteId) || id.slice(id.indexOf(':') + 1);
-            if (!library.knowsOld(kind, noteId, record, true)) {
+            const as = kind === 'pageInk' && this.inkIsBehind(noteId, facts) ? 'pageInkBehind' : kind;
+            if (!library.knowsOld(as, noteId, record, true)) {
               await this.copyFirst();
-              library.keepOld(kind, noteId, record);
+              library.keepOld(as, noteId, record);
             }
           } else {
             const under = kind === 'drawing' ? pictureUnder(facts, (x) => x !== key && ids.has(x)) : null;
@@ -244,6 +249,14 @@ class Bringing {
       if (!(await this.step())) return false;
     }
     return true;
+  }
+  /** Whether other pen marks of this note came before, and are not older than these of a copy. Then these are kept, and
+      not placed over them. */
+  private inkIsBehind(noteId: string, facts: OldRecord): boolean {
+    const last = this.library.oldRows('pageInk', noteId).at(-1);
+    if (!last || !this.aCopy) return false;
+    const [then, now] = [time((JSON.parse(last.record) as OldRecord).updatedAt), time(facts.updatedAt)];
+    return last.record !== JSON.stringify(facts) && !(then !== null && now !== null && now > then);
   }
   private count(kind: ReturnType<typeof kindOf>, facts: OldRecord, id: string): void {
     const n = this.report.old;
@@ -386,7 +399,14 @@ class Bringing {
         comments: turned.comments,
         versions,
       },
-      (a, b) => wordsOf(a) === wordsOf(b),
+      {
+        sameWords: (a, b) => wordsOf(a) === wordsOf(b),
+        behind: (now, last) => {
+          const [a, b] = [now, last].map((r) => time((JSON.parse(r) as OldRecord).updatedAt)) as (number | null)[];
+          // A copy of the same moment lacks recordings and the like: it is not the newer one.
+          return a != null && b != null && (a < b || (this.aCopy && a === b));
+        },
+      },
     );
     report.notes[came.how] += 1;
     if (came.how !== 'here') {
@@ -400,9 +420,12 @@ class Bringing {
       if (!same) this.look.push({ noteId: came.id, why: 'differs' });
     }
     if (came.how === 'beside') this.look.push({ noteId: came.id, why: 'beside' });
-    if (came.how === 'renewed' && came.trashedHere) this.look.push({ noteId: came.id, why: 'trashed' });
+    if ((came.how === 'renewed' && came.trashedHere) || came.untrashed)
+      this.look.push({ noteId: came.id, why: 'trashed' });
+    // From a copy that is to be expected, of its own folder it is not: the clock may have been wrong that day.
+    if (came.older && !this.aCopy) this.look.push({ noteId: came.id, why: 'older' });
     if (turned.plain) this.look.push({ noteId: came.id, why: 'plain' });
-    if (this.old.cut?.has(n.id)) this.look.push({ noteId: came.id, why: 'cut' });
+    if (came.how !== 'here' && this.old.cut?.has(n.id)) this.look.push({ noteId: came.id, why: 'cut' });
   }
 
   private async rest(): Promise<void> {
@@ -438,16 +461,21 @@ class Bringing {
         value !== undefined && (META.has(key) || (!SECRET.test(key) && !SECRET.test(JSON.stringify(value ?? null)))),
     );
     Object.assign(report.old, { tasks: tasks.length, searches: searches.length, pads: pads.length });
+    const isNew = (kind: string, id: string, record: string) =>
+      this.aCopy ? !library.oldRows(kind, id).length : !library.knowsOld(kind, id, record, true);
     const fresh =
-      tasks.some((t) => !library.knowsOld('task', t.id, t.record, true)) ||
-      pads.some((p) => !library.knowsOld('scratchpad', p.id, p.record, true)) ||
+      tasks.some((t) => isNew('task', t.id, t.record)) ||
+      pads.some((p) => isNew('scratchpad', p.id, p.record)) ||
       searches.some((s) => !library.oldRows('search', s).length);
     if (fresh) await this.copyFirst();
     library.tx(() => {
       for (const t of tasks) if (t.sample) library.keepOld('task', t.id, t.record);
-      report.tasks = library.bringTasks(tasks.filter((t) => !t.sample));
+      report.tasks = library.bringTasks(
+        tasks.filter((t) => !t.sample),
+        this.aCopy,
+      );
       report.searches = library.bringSearches(searches);
-      report.pads = library.bringPads(pads);
+      report.pads = library.bringPads(pads, this.aCopy);
       for (const [key, value] of others) library.keepOld('meta', key, JSON.stringify(value));
     });
   }

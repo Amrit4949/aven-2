@@ -29,7 +29,9 @@ const WHY: Record<WorthALook['why'], (n: number) => string> = {
     `${many(n, 'picture or file is', 'pictures or files are')} not on this computer. The place is marked in the note.`,
   beside: () => 'You changed this note here and in the old Aven. This is the old one; yours is as it was.',
   cut: () => 'The file in Drive is shorter or longer than it says. Part of the note may be missing.',
-  trashed: () => 'It was changed in the old Aven, and is in the trash here.',
+  older: () =>
+    'The old Aven has another text of this note, with an older time. It is in History (Note options); the newer one stays.',
+  trashed: () => 'It was changed in the old Aven or taken out of its trash, and lies in the trash here.',
 };
 
 /** "13 notes with pen marks: 214 pen lines made real, 96 marks kept on their words, 30 shown on a picture. 2 notes shown as pictures." */

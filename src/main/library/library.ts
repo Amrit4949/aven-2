@@ -2,6 +2,8 @@
      - a note comes in whole or not at all: its text, tags, comments, older texts and its old record
      - an old record is kept exactly as it was, and never written over: a later one stands beside it
      - what was written here is never lost: if both sides changed, both are kept
+     - an old library that is behind the one brought before, as its copy in Drive may be, adds what is not here and
+       takes nothing back: an older text goes into History only
      - where a note stands, whether it is pinned or in the trash, and its tags are decided here: a note that
        is here already stays where it is, and only tags that are new in its old record are put on it */
 
@@ -34,7 +36,21 @@ export interface OldText {
   comments: { id: string; quote: string; text: string; createdAt: number }[];
   versions: { at: number; title: string; doc: NoteDoc }[];
 }
-export type Came = { how: 'added' | 'renewed' | 'beside' | 'here'; id: string; trashedHere: boolean };
+/** `untrashed`: it came out of the trash of the old Aven since, and lies in the trash here. `older`: another text than
+    the one here, and an older one: it went into History only. */
+export type Came = {
+  how: 'added' | 'renewed' | 'beside' | 'here';
+  id: string;
+  trashedHere: boolean;
+  untrashed?: boolean;
+  older?: boolean;
+};
+/** How two records of one old note stand to each other. */
+export interface Compare {
+  sameWords: (a: string, b: string) => boolean;
+  /** Whether `record` is behind `last`, the one the note here was made from. */
+  behind: (record: string, last: string) => boolean;
+}
 export interface OldPlace {
   id: string;
   name: string;
@@ -50,6 +66,7 @@ export interface OldTaskRow {
   doneAt: number | null;
   createdAt: number | null;
 }
+const wasTrashed = (record: string) => Boolean((JSON.parse(record) as { deleted?: unknown }).deleted);
 /** The tags an old record names. */
 function tagsIn(record: string): string[] {
   const { tags } = JSON.parse(record) as { tags?: unknown };
@@ -100,11 +117,11 @@ export class Library extends AiLog {
     );
   }
 
-  /** One note of the old app. `sameWords` tells whether two of its records hold the same words. */
-  bringNote(from: OldText, sameWords: (a: string, b: string) => boolean): Came {
+  /** One note of the old app. */
+  bringNote(from: OldText, { sameWords, behind }: Compare): Came {
     const { note, record } = from;
     return this.tx((): Came => {
-      const rows = this.oldRows('note', note.id).filter((r) => r.newId !== null);
+      const rows = this.cameFrom(note.id);
       const last = rows.at(-1);
       const here = last
         ? this.one<{
@@ -119,7 +136,9 @@ export class Library extends AiLog {
         : undefined;
       const came = (how: Came['how'], id: string, rev: number | null): Came => {
         this.keepOld('note', note.id, record, id, rev);
-        return { how, id, trashedHere: how !== 'added' && Boolean(here?.trashedAt) };
+        const trashedHere = how !== 'added' && Boolean(here?.trashedAt);
+        const untrashed = trashedHere && last !== undefined && wasTrashed(last.record) && !wasTrashed(record);
+        return { how, id, trashedHere, untrashed };
       };
       // Tags that an earlier record had were put on then. If one is gone since, it was taken off here.
       const had = new Set(rows.flatMap((r) => tagsIn(r.record)));
@@ -142,6 +161,12 @@ export class Library extends AiLog {
         this.addVersions(from, here.id);
         this.changed('note', here.id);
         return came('here', here.id, last.rev);
+      }
+      if (behind(record, last.record)) {
+        this.keepAt(here.id, note.updatedAt, note.title, JSON.stringify(note.doc), 'from the old Aven');
+        this.addVersions(from, here.id);
+        this.keepBehind(note.id, record, here.id);
+        return { how: 'here', id: here.id, trashedHere: Boolean(here.trashedAt), older: true };
       }
       if (last.rev !== here.rev) {
         // Beside it means: in the notebook it stands in now, with the tags it has now.
@@ -253,12 +278,13 @@ export class Library extends AiLog {
     });
   }
 
-  bringTasks(tasks: OldTaskRow[]): number {
+  /** `onlyNew`: from a copy of the old library, which may be behind. A task has no time of its own that would tell. */
+  bringTasks(tasks: OldTaskRow[], onlyNew = false): number {
     return this.tx(() => {
       let added = 0;
       for (const t of tasks) {
         const last = this.oldRows('task', t.id).findLast((r) => r.newId);
-        if (last?.record === t.record) continue;
+        if (last && (onlyNew || last.record === t.record)) continue;
         const at = this.now();
         const noteId = t.noteId && this.has(t.noteId) ? t.noteId : null;
         if (last) {
@@ -317,8 +343,8 @@ export class Library extends AiLog {
     });
   }
 
-  /** The scratch pads: what is here stays first, and each old one follows. */
-  bringPads(pads: (Pad & { record: string })[]): number {
+  /** The scratch pads: what is here stays first, and each old one follows. `onlyNew` as for tasks. */
+  bringPads(pads: (Pad & { record: string })[], onlyNew = false): number {
     return this.tx(() => {
       const now = this.settings();
       const there: Pad[] = Array.isArray(now.scratchPads)
@@ -329,7 +355,7 @@ export class Library extends AiLog {
       let added = 0;
       for (const { record, ...pad } of pads) {
         const last = this.oldRows('scratchpad', pad.id).at(-1);
-        if (last?.record === record) continue;
+        if (last && (onlyNew || last.record === record)) continue;
         const mine = there.find((p) => p.id === last?.newId);
         const before = last ? String((JSON.parse(last.record) as { text?: unknown }).text ?? '') : null;
         if (mine && mine.text === before) {

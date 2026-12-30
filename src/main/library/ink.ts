@@ -17,6 +17,9 @@ export interface OldRow {
   broughtAt: number;
   rev: number | null;
 }
+/** Stands as `rev` with an old record of a note that was behind the one brought before it: its text went into History
+    only. The revisions of a note begin at 1. */
+const BEHIND = 0;
 /** One note whose pen marks wait, or are to be placed again. */
 export interface InkCase {
   oldId: string;
@@ -47,6 +50,15 @@ export class OldInk extends Lists {
     ).filter((r) => r.oldId === oldId || r.oldId.startsWith(`${oldId}@`));
     const stamp = (r: OldRow) => (r.oldId === oldId ? -1 : Number(r.oldId.slice(oldId.length + 1)));
     return rows.sort((a, b) => a.broughtAt - b.broughtAt || stamp(a) - stamp(b));
+  }
+
+  /** The records the notes here were made from, the newest last. */
+  protected cameFrom(oldId: string): OldRow[] {
+    return this.oldRows('note', oldId).filter((r) => r.newId !== null && r.rev !== BEHIND);
+  }
+  /** Keeps the record of a note that is behind the one here. */
+  protected keepBehind(oldId: string, record: string, noteId: string): void {
+    this.keepOld('note', oldId, record, noteId, BEHIND);
   }
 
   /** Keeps an old record as it was. The first stands under its id, a later one under `id@time`. */
@@ -114,7 +126,7 @@ export class OldInk extends Lists {
   private inkState(oldId: string) {
     const inks = this.oldRows('pageInk', oldId);
     const ink = inks.at(-1);
-    const old = this.oldRows('note', oldId).findLast((r) => r.newId !== null);
+    const old = this.cameFrom(oldId).at(-1);
     const now = old && this.one<{ rev: number }>('SELECT rev FROM notes WHERE id = ?', old.newId);
     if (!ink || !old?.newId || !now) return null;
     const from = old.rev ?? 0;
