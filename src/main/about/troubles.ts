@@ -10,6 +10,8 @@ export interface Trouble {
   why: Why;
 }
 const KEPT = 20;
+/** Beyond this there are no dates. */
+const LAST = 8.64e15;
 
 /** What of a kept file can be trusted: entries with a known kind and a time, and nothing else of them. */
 export function troublesIn(text: string): Trouble[] {
@@ -17,7 +19,10 @@ export function troublesIn(text: string): Trouble[] {
     const all = JSON.parse(text) as unknown;
     if (!Array.isArray(all)) return [];
     return all
-      .filter((t): t is Trouble => Number.isFinite((t as Trouble)?.at) && WHYS.includes((t as Trouble)?.why))
+      .filter(
+        (t): t is Trouble =>
+          Number.isFinite((t as Trouble)?.at) && Math.abs(t.at) <= LAST && WHYS.includes((t as Trouble)?.why),
+      )
       .map((t) => ({ at: t.at, why: t.why }))
       .slice(-KEPT);
   } catch {

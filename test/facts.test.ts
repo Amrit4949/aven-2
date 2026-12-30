@@ -1,7 +1,7 @@
 /* "Copy facts for help" goes to strangers: numbers, versions and kinds only. A made-up library and folder are filled
    with every kind of private thing, each marked "zq", and none of them may come out. */
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { hostname, tmpdir, userInfo } from 'node:os';
 import path from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { facts, type FactsNeeds } from '../src/main/about/facts';
@@ -131,6 +131,35 @@ describe('the facts for help', () => {
     expect([...wordsOf(text)].filter((w) => !fixed.has(w))).toEqual([]);
   });
 
+  it('hold no number of the owner’s: names that look like numbers, versions, days or paths', () => {
+    // Each is unlike any number the facts may tell, so that finding it means that it came from the name.
+    const names = ['73.91.82', '918273645', '4711-08-15', 'D:\\8642 13579', '192.168.77.41', '+91 70707 31313'];
+    const odd = empty(path.join(root, 'numbers'));
+    for (const name of names) {
+      const book = odd.saveNotebook({ name });
+      const note = odd.createNote({ title: name, notebookId: book.id, tags: [name] });
+      odd.addTask(name, null, note.id);
+      odd.saveSearch({ name, query: name });
+      odd.saveSpace({ name });
+    }
+    odd.saveSetting('drive', { on: true, folder: `C:\\Users\\${names[1]}\\My Drive`, inDrive: true });
+    odd.saveSetting('broughtIn', { notes: { added: names[1], renewed: { n: names[1] }, beside: null }, stopped: names[0] }); // prettier-ignore
+    const told = facts({ ...base(odd), drive: { doing: names[1]!, notes: 0, toGo: 0 }, troubles: [{ at: 0, why: 'other' }] }); // prettier-ignore
+    odd.close();
+    for (const name of names) {
+      expect(told).not.toContain(name);
+      for (const part of name.match(/\d{3,}/g) ?? []) expect(told).not.toContain(part);
+    }
+  });
+
+  it('do not know this computer or who sits at it', () => {
+    const { username, homedir } = userInfo();
+    // Alone, each could be a word or a number of the facts by chance ("root", "7").
+    for (const own of [hostname(), homedir, username].filter((w) => w.length > 5)) expect(text).not.toContain(own);
+    const source = ['about', 'facts', 'troubles'].map((f) => readFileSync(`src/main/about/${f}.ts`, 'utf8')).join('\n');
+    expect(source).not.toMatch(/node:os|hostname|userInfo|homedir|process\.env/);
+  });
+
   it('tell nothing strange that a setting or a number holds', () => {
     const odd = facts({
       ...base(library),
@@ -157,7 +186,7 @@ describe('the troubles that are kept', () => {
   it('a file that is not as it should be gives nothing strange', () => {
     expect(troublesIn('not a list')).toEqual([]);
     expect(troublesIn('{"at":1}')).toEqual([]);
-    expect(troublesIn(JSON.stringify([{ at: 'x', why: 'full' }, { at: 1, why: 'other', words: 'Zq' }]))).toEqual([{ at: 1, why: 'other' }]); // prettier-ignore
+    expect(troublesIn(JSON.stringify([{ at: 'x', why: 'full' }, { at: 1, why: 'other', words: 'Zq' }, { at: 1e300, why: 'full' }]))).toEqual([{ at: 1, why: 'other' }]); // prettier-ignore
   });
   it('a folder that cannot be written to does not stop anything', () => {
     const troubles = new Troubles(path.join(root, 'no', 'such', 'folder.json'));
