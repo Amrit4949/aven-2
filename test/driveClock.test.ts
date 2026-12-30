@@ -73,6 +73,27 @@ describe('when', () => {
     await until(() => there('A'));
   });
 
+  it('what the person pressed while a round goes on begins right after it, whatever is typed meanwhile', async () => {
+    let first = true;
+    const slow = shakyDisk(async (call) => {
+      if (call !== 'write' || !first) return;
+      first = false;
+      await wait(300);
+    });
+    const d = run({ quiet: 3000, most: 60_000 }, slow);
+    add('A');
+    const round = d.now();
+    await wait(50);
+    kit.lib.copyAgain(); // "Compare and write"
+    d.changed();
+    await wait(50);
+    d.poke(); // a word typed, or a picture read
+    await round;
+    const began = Date.now();
+    await until(() => !kit.lib.allCopied('again').length && !kit.lib.outbox().length);
+    expect(Date.now() - began).toBeLessThan(2000);
+  });
+
   it('switched off it writes nothing, and off in the middle it stops', async () => {
     for (const name of ['A', 'B', 'C']) add(name);
     let writes = 0;

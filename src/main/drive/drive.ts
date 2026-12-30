@@ -54,6 +54,8 @@ export class Drive {
   private due = Infinity;
   /** The first change that was not written yet. */
   private first: number | null = null;
+  /** A round that the person asked for, and that has not begun: no change since puts it off. */
+  private asked = false;
   private running: Promise<void> | null = null;
   private stopped = false;
   private doing: CopyDoing = 'copied';
@@ -93,7 +95,7 @@ export class Drive {
     const now = Date.now();
     this.first ??= now;
     // A folder that is gone and a full disk are looked at in their own time.
-    if (this.doing === 'waiting' || this.doing === 'full') return;
+    if (this.asked || this.doing === 'waiting' || this.doing === 'full') return;
     this.plan(Math.max(0, Math.min(this.times.quiet, this.first + this.times.most - now)), true);
   }
 
@@ -131,6 +133,7 @@ export class Drive {
   changed(): void {
     this.is(folderOf(this.library()) === null ? 'off' : 'writing');
     this.missing = 0;
+    this.asked = true;
     this.plan(0, true);
   }
 
@@ -191,6 +194,7 @@ export class Drive {
     try {
       const library = this.library();
       const root = folderOf(library);
+      if (!this.held) this.asked = false;
       if (!library || root === null || this.held) return;
       this.first = null;
       done = await new Copy(library, root, {
