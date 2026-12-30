@@ -22,19 +22,24 @@ function windowState(): { width: number; height: number; x?: number; y?: number;
   }
 }
 
-/** Started with Windows while online: the window is there, and not shown. */
+/** Started with Windows while online, or closed before it was ever shown: the window is there, and not shown. */
 const unseen = new WeakSet<BrowserWindow>();
+/** Those that wait for the window to be seen. */
+const waiting = new Set<() => void>();
 
-/** Ends once the window can be seen, or at once where it is not to be seen. */
+/** Ends once the window can be seen, or at once where it is not to be seen: the library must be open for the Drive copy
+    and for AI apps also then. */
 export function shown(win: BrowserWindow | null): Promise<void> {
   if (!win || win.isVisible() || unseen.has(win)) return Promise.resolve();
   return new Promise((done) => {
+    waiting.add(done);
     win.once('show', () => done());
   });
 }
 
 export interface Staying {
-  /** Closing the window is to hide it and keep Aven running. */
+  /** Closing the window is to hide it and keep Aven running. Only where its sign stands by the clock: without it nobody
+      could find Aven again. */
   keeps: () => boolean;
   /** It was hidden. */
   hidden: () => void;
@@ -113,7 +118,10 @@ export function openWindow(staying?: Staying, hidden = false): BrowserWindow {
     e.preventDefault();
     if (!quitting && staying?.keeps()) {
       hiddenByClose = true;
+      unseen.add(win);
       win.hide();
+      for (const done of waiting) done();
+      waiting.clear();
       staying.hidden();
       return;
     }

@@ -111,7 +111,12 @@ export function setUpAgent(parts: AgentParts) {
     },
     failed: parts.failed,
   });
-  tray = makeTray({ win, keeps: () => online.keepsRunning(), goOffline: () => online.offline() });
+  tray = makeTray({
+    win,
+    keeps: () => online.keepsRunning(),
+    goOffline: () => online.offline(),
+    failed: parts.failed,
+  });
   tray.update();
   void online.start();
   if (test.AVEN_PROFILE) (globalThis as Record<string, unknown>).avenTray = () => tray?.test();
@@ -207,7 +212,7 @@ export function setUpAgent(parts: AgentParts) {
   return {
     calls,
     /** While online, the window hides instead of closing. */
-    staying: { keeps: () => online.keepsRunning(), hidden: () => tray?.hidden() },
+    staying: { keeps: () => tray?.stays() === true, hidden: () => tray?.hidden() },
     /** The window went, or is loaded anew. */
     deaf: () => {
       listens = false;

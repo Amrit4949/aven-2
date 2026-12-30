@@ -147,6 +147,7 @@ await runPart('door');
 /* The online door, with a stand-in for Tailscale's command: its page in a window of its own, the window closed while
    online, and Aven started again as Windows would start it. By itself: it starts and ends Aven and times it. */
 await runPart('online');
+await runPart('onlineClosed');
 /* Presses the arrows of hidden answers and headings, and starts Aven again. */
 await runPart('answers');
 /* Measures how long the window stands still while a save waits. Beside two parts that bring in old notes it measured

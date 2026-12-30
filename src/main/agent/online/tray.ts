@@ -12,6 +12,7 @@ export interface TrayParts {
   win: () => BrowserWindow | null;
   keeps: () => boolean;
   goOffline: () => void;
+  failed: (error: unknown) => void;
 }
 
 export function makeTray(parts: TrayParts) {
@@ -43,18 +44,30 @@ export function makeTray(parts: TrayParts) {
   const update = () => {
     if (parts.keeps() && !tray) {
       const icon = nativeImage.createFromPath(path.join(import.meta.dirname, 'icon.png')).resize({ width: 32 });
-      tray = new Tray(icon);
-      tray.setToolTip('Aven is online');
-      tray.setContextMenu(menu());
-      tray.on('click', open);
+      try {
+        if (icon.isEmpty()) throw new Error('The sign has no picture');
+        tray = new Tray(icon);
+        tray.setToolTip('Aven is online');
+        tray.setContextMenu(menu());
+        tray.on('click', open);
+      } catch (e) {
+        parts.failed(e); // then the window closes as ever, and Aven with it
+      }
     } else if (!parts.keeps() && tray) {
       tray.destroy();
       tray = null;
+      // Without its sign Aven must not run unseen: it would hold the library, and nobody could end it.
+      if (parts.win()?.isVisible() === false) open();
     }
   };
 
   return {
     update,
+    /** Whether Aven may run on with its window closed: it is online, and its sign stands. */
+    stays(): boolean {
+      update();
+      return parts.keeps() && tray !== null;
+    },
     open,
     /** The window was closed and only hidden: the first time it says where Aven went. */
     hidden() {
