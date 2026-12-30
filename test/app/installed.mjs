@@ -192,6 +192,12 @@ const ofAven = path.join(place, 'resources');
 const partsOf = readdirSync(ofAven, { recursive: true }).map(String).filter((n) => statSync(path.join(ofAven, n)).isFile()); // prettier-ignore
 const holding = partsOf.filter((n) => /mupdf/i.test(n) || /mupdf/i.test(readFileSync(path.join(ofAven, n), 'latin1')));
 check(`none of the ${partsOf.length} files of the installed app holds the PDF reader of the tests`, partsOf.length > 0 && !holding.length, holding.join()); // prettier-ignore
+// Any other program would come without its licence (scripts/licences.mjs knows the packages, not the builder's helpers).
+const exes = readdirSync(place, { recursive: true })
+  .map(String)
+  .filter((n) => /\.exe$/i.test(n))
+  .sort();
+check('no program lies there but Aven and its remover', exes.join() === 'Aven 2.exe,Uninstall Aven 2.exe', exes.join());
 // The packer of the extension file is for building only: neither its files nor what it is made of.
 const packer = partsOf.filter((n) => /@anthropic-ai|mcpb[\\/]/i.test(n) || /anthropic-ai\/mcpb|galactus|node-forge/i.test(readFileSync(path.join(ofAven, n), 'latin1'))); // prettier-ignore
 check('nor anything of the packer of extension files', !packer.length, packer.join());

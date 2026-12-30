@@ -34,6 +34,8 @@ require('electron-builder')
         oneClick: true,
         perMachine: false,
         deleteAppDataOnUninstall: false,
+        // A small program of somebody else's that only an updater would use, for all users of a computer. Aven has none.
+        packElevateHelper: false,
         artifactName: 'Aven-Setup-${version}.${ext}',
         // "Open with" for the kinds Aven can bring in, without becoming the program that opens any of them.
         include: 'build/installer.nsh',
