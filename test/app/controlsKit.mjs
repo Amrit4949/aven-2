@@ -162,10 +162,12 @@ export function number([roots, selector]) {
     });
 }
 
-/** What a press can change: the page, what has the keys, the look, and what the system was asked for. Runs in the
-    page. */
-export function print() {
+/** What a press can change: the page, what has the keys, the look, and what the system was asked for. That the pressed
+    control itself has the keys now is told apart (`own`): a button that does nothing takes them too. `i` is its mark,
+    and `name` what it is called where the editor has drawn it anew. Runs in the page. */
+export function print({ i, name }) {
   const at = document.activeElement;
+  const own = at !== null && (at.getAttribute('data-walk') === String(i) || (name !== '' && (at.getAttribute('aria-label') || at.textContent || '').trim().slice(0, 60) === name)); // prettier-ignore
   const body = document.body.cloneNode(true);
   body.querySelectorAll('.tip, [data-walk]').forEach((e) => {
     if (e.classList.contains('tip')) e.remove();
@@ -176,7 +178,7 @@ export function print() {
   const scrolled = [...document.querySelectorAll('.set-scroll, .note-scroll, .dialog-body')].map((e) => e.scrollTop);
   const fields = [...document.querySelectorAll('input, textarea')].map((e) => `${e.value}${e.checked}`);
   const look = `${document.documentElement.dataset.theme} ${sizes} ${scrolled} ${fields} ${getSelection()}`;
-  return `${html}|${at?.tagName}.${at?.getAttribute('aria-label') ?? at?.className}|${look}`;
+  return { page: `${html}|${look}`, keys: `${at?.tagName}.${at?.getAttribute('aria-label') ?? at?.className}`, own };
 }
 
 /** Every control under `roots` that neither Tab nor the arrows reach. The page stands as `open` left it. */

@@ -252,11 +252,17 @@ async function look() {
   }
 }
 
-/** What a press changed: the page, or what was asked of the system. */
-const state = async (kit) =>
-  `${await kit.page.evaluate(print)}|${await kit.app.evaluate(() => globalThis.calls.join())}`;
-/** Waits for the press to show itself. */
-const changed = async (kit, before) => until(async () => (await state(kit)) !== before, 2500);
+/** What a press can change: the page, what has the keys, or what was asked of the system. */
+const state = async (kit, c) => {
+  const seen = await kit.page.evaluate(print, c);
+  return { ...seen, page: `${seen.page}|${await kit.app.evaluate(() => globalThis.calls.join())}` };
+};
+/** Waits for the press to show itself. The pressed control having the keys is no sign of it. */
+const changed = async (kit, before, c) =>
+  until(async () => {
+    const now = await state(kit, c);
+    return now.page !== before.page || (!now.own && now.keys !== before.keys);
+  }, 2500);
 /* Needs a printer, which these machines have none of; the dialog of the system is the rest of it. */
 const NEEDS_PRINTER = /^Print$/;
 /* Taken last on its screen, since what it takes away is not there for the others. */
@@ -311,12 +317,13 @@ async function press() {
         if (!(await reopen(`for ${c.name}`))) break;
         const now = await page.evaluate(number, [screen.root, CONTROLS]);
         const at = now.find((n) => n.name === c.name && n.tag === c.tag) ?? now[c.i];
+        if (!at) dead.push(`${c.name || c.tag} (${how}): not there any more`);
         if (!at || at.off || at.chosen) continue;
         // In a note the editor draws a box anew when it is marked, and the mark is gone: then it is found by its name.
         const marked = page.locator(`[data-walk="${at.i}"]`);
         const named = page.locator(`[aria-label^=${JSON.stringify(c.name)}]`).first();
         const target = (await marked.count()) || !c.name ? marked : named;
-        const before = await state(kit);
+        const before = await state(kit, at);
         try {
           if (how === 'mouse') {
             await target.click({ timeout: 2000, modifiers: [] });
@@ -331,7 +338,8 @@ async function press() {
           }
           // A field takes the keys by a press alone.
           const field = (at.tag === 'input' && !['checkbox', 'radio', 'range'].includes(at.type)) || at.tag === 'textarea'; // prettier-ignore
-          if (!(field && how === 'mouse') && !(await changed(kit, before))) dead.push(`${c.name || c.tag} (${how})`);
+          if (!(field && how === 'mouse') && !(await changed(kit, before, at)))
+            dead.push(`${c.name || c.tag} (${how})`);
         } catch (e) {
           dead.push(`${c.name || c.tag} (${how}): ${e.message.split('\n')[0]}`);
         }
