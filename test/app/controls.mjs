@@ -317,7 +317,10 @@ async function press() {
         if (!(await reopen(`for ${c.name}`))) break;
         const find = async () => {
           const now = await page.evaluate(number, [screen.root, CONTROLS]);
-          return now.find((n) => n.name === c.name && n.tag === c.tag);
+          // The name of a recording holds the minute it was made in.
+          const like = (name) => name.replace(/\d+/g, '0');
+          const same = now.filter((n) => n.tag === c.tag && like(n.name) === like(c.name));
+          return same.find((n) => n.name === c.name) ?? same[0];
         };
         let at = await find();
         // An earlier press took it away, greyed it or chose it, and was right to: on a fresh Aven it is there again.
@@ -343,7 +346,10 @@ async function press() {
             if (at.tag === 'input' && ['text', 'search', 'password', ''].includes(at.type))
               await page.keyboard.type('a');
             else if (at.tag === 'textarea') await page.keyboard.type('a');
-            else if (at.type === 'range' || drag) await page.keyboard.press('ArrowRight');
+            else if (at.type === 'range')
+              // At its end already, as a sound that was played, it can only go back.
+              await page.keyboard.press((await target.evaluate((e) => e.value === e.max)) ? 'ArrowLeft' : 'ArrowRight');
+            else if (drag) await page.keyboard.press('ArrowRight');
             else if (at.type === 'checkbox' || at.type === 'radio') await page.keyboard.press('Space');
             else await page.keyboard.press('Enter');
           }

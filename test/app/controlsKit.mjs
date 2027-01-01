@@ -151,9 +151,9 @@ export function number([roots, selector]) {
         type: e.getAttribute('type') ?? '',
         // A title in the trash can be read and not written in.
         off: Boolean(e.disabled || e.readOnly) || e.getAttribute('aria-disabled') === 'true',
-        // The line between two columns, which is dragged; and the box of a to-do in a note.
+        // The line between two columns, which is dragged; and what stands in the words of a note.
         drag: e.getAttribute('role') === 'separator',
-        tick: e.matches('.ProseMirror input[type="checkbox"]'),
+        inNote: e.closest('.ProseMirror') !== null,
         // Already what is chosen: a press changes nothing, and is right to.
         chosen:
           (radio && (e.getAttribute('aria-checked') === 'true' || e.getAttribute('aria-selected') === 'true')) ||
@@ -211,6 +211,16 @@ export async function unreached(page, roots) {
       }
     }
   }
-  // In a note Tab sets the line further in: there Ctrl+Shift+Enter ticks a to-do (keys.mjs).
-  return all.filter((c) => !c.off && !c.tick && !seen.has(c.i)).map((c) => c.name || c.tag);
+  // Tab stops in the note, where it sets the line further in. What stands behind it is reached from the other end.
+  await page.evaluate(() => {
+    document.activeElement?.blur();
+    getSelection()?.removeAllRanges();
+  });
+  for (let n = 0; n < 12 && all.some((c) => !c.off && !c.inNote && !seen.has(c.i)); n += 1) {
+    await page.keyboard.press('Shift+Tab');
+    await note();
+  }
+  // In the note itself Ctrl+Shift+Enter ticks a to-do (keys.mjs), and a picture or a recording is chosen with the arrows
+  // and has its menu by the menu key (writing.mjs).
+  return all.filter((c) => !c.off && !c.inNote && !seen.has(c.i)).map((c) => c.name || c.tag);
 }
