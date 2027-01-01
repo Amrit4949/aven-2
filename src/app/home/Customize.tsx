@@ -17,6 +17,7 @@ export function Customize() {
   const box = useDialog();
   const look = readHome(settings.home);
   const save = (next: HomeLook | null) => setSetting('home', next);
+  const atFirst = JSON.stringify(look) === JSON.stringify(readHome(null));
   const move = (id: WidgetId, to: number) => save(movedWidget(look, id, to));
   return (
     <div
@@ -75,7 +76,17 @@ export function Customize() {
           ))}
         </ul>
         <footer className="dialog-foot">
-          <Button kind="quiet" label="As it was at first" onClick={() => save(null)} />
+          <Button
+            kind="quiet"
+            label="As it was at first"
+            disabled={atFirst}
+            data-tip={atFirst ? 'Home is as it was at first' : undefined}
+            onClick={() => {
+              save(null);
+              // It is greyed now, and a greyed button would let the keys fall out of the dialog.
+              box.current?.querySelector<HTMLElement>('[data-first]')?.focus();
+            }}
+          />
           <Button kind="secondary" label="Done" data-first="" onClick={close} />
         </footer>
       </section>
