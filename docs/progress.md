@@ -19,7 +19,7 @@ Newest first. One entry per session: what works now, what was decided, what is o
 - Tasks without a day are ordered by dragging only, not by keys (phase 08). So are columns' widths (the menu's "Fit columns to words" and "Same width for all" are reached by keys).
 - "Choose a day" shows its day in the order of Windows' language (month first on an English (United States) one). The day set is named in words beside the task (phase 08).
 - **A question for the owner: shall Pause let the microphone go?** Windows' sign stays on while a recording is paused. See the review of phase 12, point 5.
-- "Compare and write" (Drive copy) can begin up to 20 s late when it is pressed while a round is still going on: a change noted meanwhile puts the pressed one off (`poke` over `plan` in `drive.ts`; read in the code, not shown). `drive.mjs` waits 15 s for it and was red once in the review of phase 12, green 9 times; that red may have been the fault mended in phase 14. Nothing is lost by it (phase 10).
+- A drawing of the old Aven that was drawn on in both since the first bringing in: the one here stays, the old one is kept in the library, and nothing says so (review of phase 14).
 - The name of a recording is counted among the words of its note, as the name of a file is (phase 12).
 - A recording's player and a file chip cannot be reached by Tab from within the note: Tab indents there (phase 12). With the thing chosen by the arrows, the menu key opens its menu, and a recording's then also plays and pauses (phase 14).
 - Aven 2 has no text alignment (left, centre). The old app offered it, and lost it on saving (A3). Not asked for; not added.
@@ -31,6 +31,59 @@ Newest first. One entry per session: what works now, what was decided, what is o
 - `driveBackCut.test.ts` (phase 10) comes near its 30 s on GitHub's Windows now and then: each note brought back from Drive waits for the disk once, by design. `lend.test.ts` was the other; it is mended (review of phase 13b, mend 12).
 - An AI app can be talked into something by words in a note or a web page, and Aven cannot see it. It can change notes (each can be taken back, the brake stops it); online it cannot make Aven ask a web address unless the owner allowed it (review of steps 1 to 5; third session of 13b).
 - Comments cannot be put on cells chosen in a table, nor on a picture: no button is shown then, and the key does nothing (phase 05).
+
+## Review of phase 14 (30 December 2026 to 1 January 2027)
+
+**Phase 14 holds, after the mends below,** but for what its "Done when" asks of the owner: a week without a lost word, and their word. `main` is untouched (b1798fc). Nothing was run on the owner's computer.
+
+**Would I bring phase 14 into `main` now? Yes,** all of it: no row of an old library is touched by its schema step, each mend has a test, and what the week can still find is mended after it just as well. The owner decides.
+
+**Mended, the worst first.** Seen on the builder's code; each has a test that was red on it.
+
+1. **An old library that is behind could take something back.** "Bring in again" went by "the record differs". After the old program is removed and its folder with it, Settings offers the old app's copy in Google Drive. Brought in then, over the same notes:
+   - an older text went over the newer one, and a note changed here got a second one of old words;
+   - a note lost its recording from its text, since that copy has none; a drawing became a picture that can no longer be drawn on;
+   - a ticked task was open again, a scratch pad had old words, older pen marks could go over newer.
+   The texts were all in History, but the note showed the wrong one. Now an older text goes into History only, and a copy (Drive, export file, or the old folder put back from a copy) only adds what is not here. Where the old folder itself has an older text, the report names the note ("older"). (`oldStale.test.ts`)
+2. **Aven could run on with no window and no sign by the clock.** "Go online" pressed for the first time, the window closed while it tried, and then it could not: the sign went, the window stayed hidden. Such an Aven holds the library. It was so on `main` too. Now the window comes back; the window only hides while the sign really stands, and where no sign can be made, closing ends Aven. (`onlineClosed.mjs`)
+3. **Closed before its first show, Aven never opened its library:** online, it answered no app and wrote no Drive copy until the window was opened. This came with "closed early, it stays closed". (`onlineClosed.mjs`)
+4. **A note taken out of the old Aven's trash** after the first time stayed in the trash here without a word. It is named under "Worth a look" now. (`oldStale.test.ts`)
+5. **"Compare and write" could begin 20 s late** (the open point). Shown with a test, and mended: no change puts off what the person pressed. It is **not** the fault the builder mended in `copy.ts`. (`driveClock.test.ts`)
+6. **The press walk was still hollow.** It took "the pressed button has the focus" for "something came of it", so a dead button passed; and a control that was gone was passed over in silence. Put right, it found:
+   - in the search box, choosing the note that is open already did nothing, and the box stayed (also with no walk: `search.mjs`);
+   - buttons that could do nothing and were not greyed: smaller and bigger at their end, Undo and Redo of the pen with nothing to undo, "As it was at first" in Customize Home.
+7. **The owner's list** (`docs/week.md`): see point 7.
+8. **The installer held a helper program of the builder's** (`elevate.exe`), which Aven never uses and whose licence was not listed. It is left out. (`installed.mjs`)
+9. A time in the file of troubles that is no date could have kept "Copy facts for help" from working.
+10. One quick test only held until the new year (`safety.test.ts`). The app was right.
+
+**The points of the owner's session**
+
+1. **Public.** What is new was searched for names, addresses, paths, keys, other programs and models: none in any file. **The lines under this review's first seven commits name the tool with its model** (c1bcebf to 8b7e4fb), as once before; the later ones do not. They are pushed, and history is not rewritten without the owner's word.
+2. **"Bring in again".** Read in the code: the old folder is copied and only the copy is opened; the lock files are asked, never written; `Local Storage` is only looked at; the Drive folder "Aven Notes" is listed and read. Its four rules hold (`oldAgain.test.ts`, `again.mjs`).
+   - "Bring in" and "Bring in again" are one button and one code.
+   - A note put into the old trash since stays in Aven 2, outside the trash.
+   - **Left open:** a drawing that was drawn on in both since. Aven's stays in the note; the old one is kept in the library, and nothing says so.
+3. **The Drive copy.** `rest()` is 4 ms, and "stopped?" is asked right after it, before the library is touched: it holds up neither "Quit" nor a round. A row of the very same millisecond waits for the next round: written late, never lost, and not twice, since a file that is the same is not written again. Aven writes no copy of its own before sleep; what waited is written after waking, as before. Is it the whole cause of the red in `drive.mjs`? It was a whole cause: every row queued in that millisecond waited up to 5 minutes, and the test waits less. Since the mend `drive.mjs` was good 24 times in a row for the builder and 7 of 7 times here.
+4. **Closed early, it stays closed:** mends 2 and 3. "Start with Windows" and the sign hold (`online.mjs`, `installed.mjs`).
+5. **"Copy facts for help"** gave nothing away. Tried too: names like a number, a version, a day, a path, a telephone number; a setting with words where numbers belong. It never asks for the computer's or the person's name, and a test holds that (`facts.test.ts`).
+6. **Schema step 9** adds two indexes and nothing else; it is tried on a library of shape 8 with a safety copy first; `library-1.0.0.sql` opens with every row as it was. No other test makes an older library without dropping the new indexes.
+7. **`docs/week.md`.** What could have misled the owner:
+   - "N is the number of notes the old Aven shows" would not fit while all is well: N also counts its trash and the empty notes. Now: N is as many or more.
+   - added + renewed + beside + here + empty = N is true by itself whenever a run ends. So it cannot show a note that was never read. Added: the five notes changed last, opened in both; and the number under Settings, Library and trash, which is N less "empty", or more.
+   - After a run that was stopped, the sum can be wrong while all is well: press once more.
+   - The press "Bring them in" was missing; what Aven shows when its library cannot be opened was told wrongly.
+   - `week.test.ts` holds the sums on made-up libraries, and every name of a button or line against the app.
+8. **The old app's data.** `installed.mjs` holds every file and folder of a made-up old Aven, with its time and bytes, after each step: installed, used, renamed, removed. The old program's own remover cannot be tried here, so the list now says: keep the program, which is safest; or first copy `%APPDATA%\Aven` to the laptop's own disk, not into Drive, Desktop or Documents (it holds the old app's key).
+9. **The rename.** The library's folder is named in `main.ts` by itself. Tried on Linux with the built app called "Aven" beside a made-up old folder: it uses "Aven 2" and touches nothing in "Aven"; `installed.mjs` shows the same on Windows. Nobody may start the remover with `--delete-app-data`: the builder's script would then delete folders by the app's name.
+10. **The table of wishes** is honest: each "works" was read against its test. An empty screen is red. The press walk: mend 6.
+11. **Packages.** The 13 weaknesses are in tools that build: none of those packages is among the 68 that `licences.mjs` finds in the bundles, and only `zod` is there under the same name, in its good version 4. `semver` 7.8.6: the builder calls six plain functions of it, and the installer it makes is the one tested. The 68 are made from what the bundles really hold, the letters found by their files.
+12. **Real notes:** asked of the owner's session at 3779a7e; the result follows.
+13. **Windows:** the last run of this review follows.
+
+**Checks, with their real results**
+
+They follow with the last run.
 
 ## Phase 14: ready to take over (29 December 2026)
 
