@@ -60,7 +60,13 @@ function Appearance() {
       </div>
       <h3>Size</h3>
       <SettingRow name="App text size" note="Menus, lists and notes together.">
-        <Stepper value={Math.round(look.scale * 100)} unit="%" label="App text size" onStep={step} />
+        <Stepper
+          value={Math.round(look.scale * 100)}
+          unit="%"
+          label="App text size"
+          onStep={step}
+          can={(by) => SCALES[SCALES.indexOf(look.scale) + by] !== undefined}
+        />
       </SettingRow>
       <p className="set-note">
         To make the words of one note bigger, open it and press Ctrl =, or use Note options, Appearance.

@@ -271,6 +271,7 @@ export function Toolbar({ editor }: { editor: Editor }) {
           value={tools.size}
           label="Text size"
           onStep={(by) => COMMANDS[by > 0 ? 'bigger' : 'smaller'].run(editor)}
+          can={(by) => COMMANDS[by > 0 ? 'bigger' : 'smaller'].can(editor)}
         />
       ),
     },

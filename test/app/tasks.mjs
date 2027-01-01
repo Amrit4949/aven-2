@@ -490,11 +490,7 @@ await page.locator('.home-custom').click();
 const asAtFirst = page.locator('.dialog.customize').getByRole('button', { name: 'As it was at first' });
 await asAtFirst.focus();
 await page.keyboard.press('Enter');
-check(
-  'then "As it was at first" has nothing more to do and is greyed, and the keys stay in the dialog',
-  (await until(() => asAtFirst.isDisabled())) &&
-    (await page.evaluate(() => document.activeElement?.closest('.customize') !== null)),
-);
+check('then it is greyed, and the keys stay in the dialog', (await until(() => asAtFirst.isDisabled())) && (await page.evaluate(() => document.activeElement?.closest('.customize') !== null))); // prettier-ignore
 await page.keyboard.press('Escape');
 check('as it was at first', (await widgets()) === 'Recent notes,My tasks,Quick note,Scratch pad', await widgets());
 

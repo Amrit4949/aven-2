@@ -76,6 +76,10 @@ function Marks({ editor, clear }: { editor: Editor; clear?: boolean }) {
 
 export function PenBar({ editor }: { editor: Editor }) {
   const pen = useEditorState({ editor, selector: ({ editor: e }) => penKey.getState(e.state) as PenState });
+  const can = useEditorState({
+    editor,
+    selector: ({ editor: e }) => ({ undo: COMMANDS.undo.can(e), redo: COMMANDS.redo.can(e) }),
+  });
   const setLook = useApp((s) => s.setLook);
   const smartLines = useApp((s) => s.look.penSmart);
   const set = (next: Partial<PenState>) => editor.commands.setPen(next);
@@ -164,8 +168,20 @@ export function PenBar({ editor }: { editor: Editor }) {
       rank: 9,
       node: (
         <>
-          <IconButton icon="undo" label="Undo" keys="Ctrl+Z" onClick={() => COMMANDS.undo.run(editor)} />
-          <IconButton icon="redo" label="Redo" keys="Ctrl+Y" onClick={() => COMMANDS.redo.run(editor)} />
+          <IconButton
+            icon="undo"
+            label="Undo"
+            keys="Ctrl+Z"
+            off={!can.undo && 'There is nothing to undo'}
+            onClick={() => COMMANDS.undo.run(editor)}
+          />
+          <IconButton
+            icon="redo"
+            label="Redo"
+            keys="Ctrl+Y"
+            off={!can.redo && 'There is nothing to redo'}
+            onClick={() => COMMANDS.redo.run(editor)}
+          />
         </>
       ),
     },

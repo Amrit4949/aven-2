@@ -315,10 +315,21 @@ async function press() {
       const { drag } = c;
       for (const how of drag ? ['keys'] : ['mouse', 'keys']) {
         if (!(await reopen(`for ${c.name}`))) break;
-        const now = await page.evaluate(number, [screen.root, CONTROLS]);
-        const at = now.find((n) => n.name === c.name && n.tag === c.tag) ?? now[c.i];
-        if (!at) dead.push(`${c.name || c.tag} (${how}): not there any more`);
-        if (!at || at.off || at.chosen) continue;
+        const find = async () => {
+          const now = await page.evaluate(number, [screen.root, CONTROLS]);
+          return now.find((n) => n.name === c.name && n.tag === c.tag);
+        };
+        let at = await find();
+        // An earlier press took it away, greyed it or chose it, and was right to: on a fresh Aven it is there again.
+        if (!at || at.off || at.chosen) {
+          await fresh();
+          if (!(await open(kit, screen, `for ${c.name}, anew`))) break;
+          at = await find();
+        }
+        if (!at || at.off || at.chosen) {
+          dead.push(`${c.name || c.tag} (${how}): not there to be pressed`);
+          continue;
+        }
         // In a note the editor draws a box anew when it is marked, and the mark is gone: then it is found by its name.
         const marked = page.locator(`[data-walk="${at.i}"]`);
         const named = page.locator(`[aria-label^=${JSON.stringify(c.name)}]`).first();

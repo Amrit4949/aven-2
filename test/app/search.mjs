@@ -52,6 +52,15 @@ const shut = async () => {
   await box.waitFor({ state: 'detached' });
 };
 
+// ---- the note that is open already ----
+await open();
+await boxRows.first().click();
+await box.waitFor({ state: 'detached' });
+await open();
+await boxRows.first().click();
+check('chosen once more, the open note is gone to: the box goes', await until(async () => (await box.count()) === 0));
+if (await box.count()) await shut();
+
 // ---- why it was found ----
 await open('devol');
 check('a row shows the words round the found one, marked whole', await until(async () => (await lit(boxRows.first())).join() === 'devolution'), (await lit(boxRows.first())).join()); // prettier-ignore

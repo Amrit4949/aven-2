@@ -298,6 +298,7 @@ function NoteMenu({ editor, note, change, reload, write, find, close }: Props & 
               value={size}
               label="Text size"
               onStep={(by) => change({ page: { ...page, size: nextNoteSize(size, by) } })}
+              can={(by) => nextNoteSize(size, by) !== size}
             />
           </label>
           <div className="row">

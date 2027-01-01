@@ -31,9 +31,11 @@ type IconButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'>
   keys?: string;
   on?: boolean;
   small?: boolean;
+  /** It can do nothing now, and why. It keeps the focus, which a `disabled` one would drop under the finger. */
+  off?: string | false;
 };
 /** An icon always has a name: it is read aloud, and shown with its keys when the pointer rests on it. */
-export function IconButton({ icon, label, keys, on, small, className, ...rest }: IconButtonProps) {
+export function IconButton({ icon, label, keys, on, small, off, className, ...rest }: IconButtonProps) {
   return (
     <button
       type="button"
@@ -43,6 +45,7 @@ export function IconButton({ icon, label, keys, on, small, className, ...rest }:
       data-tip={label}
       data-keys={keys}
       {...rest}
+      {...(off ? { 'aria-disabled': true, 'data-tip': off, onClick: undefined } : {})}
     >
       <Icon name={icon} size={small ? 16 : 18} />
     </button>
@@ -122,26 +125,40 @@ export function Tick({ done, label, onToggle }: { done: boolean; label: string; 
   );
 }
 
-/** A − 16 + stepper: the way text size is changed everywhere. */
+/** A − 16 + stepper: the way text size is changed everywhere. `can`: whether there is one more step that way. */
 export function Stepper({
   value,
   label,
   unit = '',
   onStep,
+  can = () => true,
 }: {
   value: number;
   label: string;
   unit?: string;
   onStep?: (by: 1 | -1) => void;
+  can?: (by: 1 | -1) => boolean;
 }) {
   return (
     <div className="stepper" role="group" aria-label={label}>
-      <IconButton icon="minus" label={`${label}: smaller`} small onClick={() => onStep?.(-1)} />
+      <IconButton
+        icon="minus"
+        label={`${label}: smaller`}
+        small
+        off={!can(-1) && 'This is the smallest'}
+        onClick={() => onStep?.(-1)}
+      />
       <output className="tnum">
         {value}
         {unit}
       </output>
-      <IconButton icon="plus" label={`${label}: bigger`} small onClick={() => onStep?.(1)} />
+      <IconButton
+        icon="plus"
+        label={`${label}: bigger`}
+        small
+        off={!can(1) && 'This is the biggest'}
+        onClick={() => onStep?.(1)}
+      />
     </div>
   );
 }

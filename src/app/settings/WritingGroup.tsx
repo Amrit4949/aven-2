@@ -13,15 +13,16 @@ export function WritingGroup() {
   const writing = writingOf(settings);
   const size = writing.size ?? 16;
   const change = (part: PageLook & { tidy?: boolean }) => setSetting('writing', { ...writing, ...part });
+  const after = (by: 1 | -1) => (by > 0 ? NOTE_SIZES.find((s) => s > size) : NOTE_SIZES.findLast((s) => s < size));
   const step = (by: 1 | -1) => {
-    const next = by > 0 ? NOTE_SIZES.find((s) => s > size) : NOTE_SIZES.findLast((s) => s < size);
+    const next = after(by);
     if (next) change({ size: next });
   };
   return (
     <>
       <h3>New notes</h3>
       <SettingRow name="Usual text size" note="Notes there already keep the size they have.">
-        <Stepper value={size} label="Usual text size" onStep={step} />
+        <Stepper value={size} label="Usual text size" onStep={step} can={(by) => after(by) !== undefined} />
       </SettingRow>
       <SettingRow name="Page width">
         <Segmented

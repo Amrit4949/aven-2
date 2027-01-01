@@ -149,7 +149,8 @@ export function number([roots, selector]) {
           .slice(0, 60),
         tag: e.tagName.toLowerCase(),
         type: e.getAttribute('type') ?? '',
-        off: Boolean(e.disabled) || e.getAttribute('aria-disabled') === 'true',
+        // A title in the trash can be read and not written in.
+        off: Boolean(e.disabled || e.readOnly) || e.getAttribute('aria-disabled') === 'true',
         // The line between two columns, which is dragged; and the box of a to-do in a note.
         drag: e.getAttribute('role') === 'separator',
         tick: e.matches('.ProseMirror input[type="checkbox"]'),
@@ -157,6 +158,7 @@ export function number([roots, selector]) {
         chosen:
           (radio && (e.getAttribute('aria-checked') === 'true' || e.getAttribute('aria-selected') === 'true')) ||
           e.getAttribute('aria-current') === 'page' ||
+          e.matches('.pen-bar [aria-pressed="true"]') ||
           (e.getAttribute('role') === 'option' && e.getAttribute('aria-selected') === 'true'),
       };
     });

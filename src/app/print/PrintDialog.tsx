@@ -135,6 +135,7 @@ export function PrintDialog() {
                   unit=" pt"
                   label="Letters"
                   onStep={(by) => pick({ size: PRINT_SIZES[size + by] ?? options.size })}
+                  can={(by) => PRINT_SIZES[size + by] !== undefined}
                 />
               </Row>
               <Row name="Hidden answers">

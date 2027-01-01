@@ -78,7 +78,8 @@ button {
   background: var(--select-tint);
   color: var(--select);
 }
-.icon-btn:disabled {
+.icon-btn:disabled,
+.icon-btn[aria-disabled] {
   color: var(--text-3);
   background: none;
 }

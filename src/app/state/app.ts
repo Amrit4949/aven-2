@@ -319,7 +319,7 @@ export const useApp = create<App>((set, get) => {
       const { place } = get().spot;
       visit({ place: place.view === 'notes' && !inTrash(place) ? place : ALL, noteId: id });
       // The note may be the open one already; then nothing was gone to, and the dialog is still there.
-      if (then) set({ dialog: null, arrive: { id, ...then } });
+      set({ dialog: null, ...(then ? { arrive: { id, ...then } } : {}) });
     },
     newNote: () => {
       const { place } = get().spot;
