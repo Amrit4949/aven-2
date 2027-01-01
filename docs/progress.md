@@ -50,7 +50,7 @@ Newest first. One entry per session: what works now, what was decided, what is o
 4. **A note taken out of the old Aven's trash** after the first time stayed in the trash here without a word. It is named under "Worth a look" now. (`oldStale.test.ts`)
 5. **"Compare and write" could begin 20 s late** (the open point). Shown with a test, and mended: no change puts off what the person pressed. It is **not** the fault the builder mended in `copy.ts`. (`driveClock.test.ts`)
 6. **The press walk was still hollow.** It took "the pressed button has the focus" for "something came of it", so a dead button passed; and a control that was gone was passed over in silence. Put right, it found:
-   - in the search box, choosing the note that is open already did nothing, and the box stayed (also with no walk: `search.mjs`);
+   - in the search box, choosing the note that is open already did nothing, and the box stayed (`search.mjs`);
    - buttons that could do nothing and were not greyed: smaller and bigger at their end, Undo and Redo of the pen with nothing to undo, "As it was at first" in Customize Home.
 7. **The owner's list** (`docs/week.md`): see point 7.
 8. **The installer held a helper program of the builder's** (`elevate.exe`), which Aven never uses and whose licence was not listed. It is left out. (`installed.mjs`)
@@ -78,7 +78,8 @@ Newest first. One entry per session: what works now, what was decided, what is o
 9. **The rename.** The library's folder is named in `main.ts` by itself. Tried on Linux with the built app called "Aven" beside a made-up old folder: it uses "Aven 2" and touches nothing in "Aven"; `installed.mjs` shows the same on Windows. Nobody may start the remover with `--delete-app-data`: the builder's script would then delete folders by the app's name.
 10. **The table of wishes** is honest: each "works" was read against its test. An empty screen is red. The press walk: mend 6.
 11. **Packages.** The 13 weaknesses are in tools that build: none of those packages is among the 68 that `licences.mjs` finds in the bundles, and only `zod` is there under the same name, in its good version 4. `semver` 7.8.6: the builder calls six plain functions of it, and the installer it makes is the one tested. The 68 are made from what the bundles really hold, the letters found by their files.
-12. **Real notes:** asked of the owner's session at 3779a7e; the result follows.
+12. **Real notes:** all 13 real tests held at 3779a7e, run by the owner's session; after it only tests and this page changed. The folder was the same to the byte, no output held a word of the owner's, nothing was left running.
+   - It also tried point 2 on a copy of the owner's notes, laid out as a folder like "Aven Notes" (notes and pen marks, no pictures): the first time 11 added, 11 checked, 0 differ, 0 failed, 2 with something missing. Then a word was typed into one of them. The second time: "Nothing new", 11 here, no note, version, tag or old record more, and the typed word where it was.
 13. **Windows:** the last run of this review follows.
 
 **Checks, with their real results**
