@@ -4,9 +4,10 @@ Newest first. One entry per session: what works now, what was decided, what is o
 
 ## Next
 
-1. **Review phase 14.**
-   - **The installer:** "Aven-Setup" (version 1.0.0) at the foot of https://github.com/Amrit4949/aven-2/actions/runs/52448810352 (commit `97009cd`), there **until 3 January 2027**. If the week begins later, ask for a new run.
-2. **The owner's week** begins after that review, with its installer: `docs/week.md`. It holds the lists of phases 12, 13, 13b and 14 in one order, and then the switch. What the week finds is mended before anything new is built. The switch, and the name "Aven", happen only at the owner's word.
+1. **The owner's week,** by `docs/week.md`. It begins when the owner likes.
+   - **The installer:** "Aven-Setup" (version 1.0.0) at the foot of https://github.com/Amrit4949/aven-2/actions/runs/53088519744 (commit `0f445e4`), there **until 6 January 2027, 10:45 in the morning** (India). Sign in to GitHub first. If the week begins later, ask for a new run.
+   - What the week finds is mended before anything new is built. The switch, and the name "Aven", happen only at the owner's word.
+2. **Phase 14 into `main`:** the review would bring it in; the owner decides.
 
 ## Open points
 
@@ -80,11 +81,16 @@ Newest first. One entry per session: what works now, what was decided, what is o
 11. **Packages.** The 13 weaknesses are in tools that build: none of those packages is among the 68 that `licences.mjs` finds in the bundles, and only `zod` is there under the same name, in its good version 4. `semver` 7.8.6: the builder calls six plain functions of it, and the installer it makes is the one tested. The 68 are made from what the bundles really hold, the letters found by their files.
 12. **Real notes:** all 13 real tests held at 3779a7e, run by the owner's session; after it only tests and this page changed. The folder was the same to the byte, no output held a word of the owner's, nothing was left running.
    - It also tried point 2 on a copy of the owner's notes, laid out as a folder like "Aven Notes" (notes and pen marks, no pictures): the first time 11 added, 11 checked, 0 differ, 0 failed, 2 with something missing. Then a word was typed into one of them. The second time: "Nothing new", 11 here, no note, version, tag or old record more, and the typed word where it was.
-13. **Windows:** the last run of this review follows.
+13. **Windows:** run 53088519744 (`0f445e4`, `[windows] [walk] [keep]`), all jobs green. After it only this page changed.
 
 **Checks, with their real results**
 
-They follow with the last run.
+- **Here, a clean copy of `0f445e4`** (`npm run check`, Linux, with the old Aven's own Electron and the letters of the old page; real tests passed over): types and lint clean; quick tests 942 passed, 2 skipped; app tests 2,423 lines ok, none red. Prettier clean.
+- **On GitHub, run 53088519744:** Linux green. Windows: quick tests 939 passed, 5 skipped; app tests and `installed.mjs` 2,640 lines ok, none red. The walk on the installed Aven: 141 lines ok, none red (the wishes; the look at 64 screens at 1366 and 683 px, 100 and 150 %; the press of 64 screens, with mend 6).
+- **The builder's code** (`a46650c`) was begun here too, and had no red line as far as it came (about half of the app tests).
+- **Pictures** of Home, Customize, the pen's bar, the table menu, the old notes and five groups of Settings were looked at, in White at 1366 and in Dark at 683 px and 150 %.
+
+**Not proven:** the old program's own remover; the real Google Drive, a real microphone, pen and printer, real Tailscale and a real AI app; 1093 px and 125 % were looked at by the builder only. The owner has tried none of phases 12 to 14 yet.
 
 ## Phase 14: ready to take over (29 December 2026)
 
