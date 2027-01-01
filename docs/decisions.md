@@ -23,6 +23,9 @@ Each was made with a reason, and each can be changed by the owner. A phase follo
 | 15 | Hindi and English are equals: bundled fonts, search, input method | UPSC material is in both, and the old app could read Hindi in pictures. None was seen in the notes read |
 | 16 | Which headings are folded is kept beside the notes (the setting `folds`), never in a note | Folding is reading. In the note, each fold would write the whole note anew, give it a new `rev`, and could make a second copy of it or bring it into the Drive copy as changed. Beside it, the worst that can go wrong is a fold that is open again. It is not lost to the Drive copy or to "Everything" (phases 10, 13): both hold the settings, and every safety copy does. The PDF or Markdown of one note shows all its words, folded or not |
 | 17 | AI apps may find, read, make, change and delete notes, all of them, once the owner switches it on: Claude's desktop app on this computer; online, through the owner's own address, the Gemini app and Claude on the web and the phone. Every change goes into History first and can be undone; nothing is deleted for good | Asked on 27 December 2026 (E6, E7): "It should have full function", "both Gemini and Claude chat app", "We will build online too, so that Gemini could access also". Off until switched on, because what an app reads goes to its company. Phase 13b |
+| 18 | A table fits the page at first. Made wider, it scrolls sideways in its own frame; the page itself never scrolls sideways, and a table without the new mark is held to the page as before | Asked on 1 January 2027 (F6): tables of many columns were squeezed, and the page must stay as it is (D6) |
+| 19 | A video file kept in a note plays in it; a video on the web stays a link that opens in the browser | Asked (F3). A file needs nothing from outside; a web player would need a foreign page inside the note |
+| 20 | Letter spacing and the room between blocks are settings of the note, as letter size is (6). New notes get more room and 17 px; a note that lacks a setting keeps its old look | Asked (F2, F7). No old note may change: "ANY PREVIOUS DATA WILL NOT BE CHANGED" |
 
 ## Left out at first
 
@@ -34,7 +37,7 @@ Each can come back if it is missed; the data for it is kept.
 | Supabase connection | No wish for it was found; it is one more way for notes to leave the computer. The MCP server, left out here at first, was asked for on 27 December 2026: see 17 |
 | Slab, script and handwritten letters; page sizes A4, 1280, 1800, 2800 | See 8. Printing has real A4 |
 | Live web pages inside a note (`html:live`) | Runs foreign code beside the notes |
-| A video that plays inside a note | Needs a foreign page inside the note. An old one comes in as a link, which opens in the browser |
+| A video of the web that plays inside a note | Needs a foreign page inside the note. An old one comes in as a link, which opens in the browser. A video file plays in the note (19) |
 | Ready-made notes (lecture, meeting, source, daily log) | No sign of their use in the notes seen. A note can be duplicated (phase 4) |
 | Speech turned into words, spoken commands, "Scan a page" with the camera | The sound is kept (phase 12); a photo goes in by paste or drag (phase 6) and its words can be searched (phase 9) |
 | Home widgets for activity, links, tags, "verify", captured | The new Home is for writing and for what is due |
@@ -47,4 +50,4 @@ Each can come back if it is missed; the data for it is kept.
 | Q1 | Where does this project live? | Answered on 22 December 2026: in a private repository on GitHub |
 | Q2 | Is Aven used on one computer or on several? | One. With several, a phase for joining both sides follows phase 10 |
 | Q3 | Is there a pen or a touch screen? | Mouse, pen and touch all work; phase 7 is tried with what there is |
-| Q4 | Is anything on the "left out" list missed? | The MCP server, answered on 27 December 2026 (17). The rest stays left out |
+| Q4 | Is anything on the "left out" list missed? | The MCP server, answered on 27 December 2026 (17); a video file playing in its note, on 1 January 2027 (19). The rest stays left out |

@@ -4,10 +4,10 @@ Newest first. One entry per session: what works now, what was decided, what is o
 
 ## Next
 
-1. **The owner's week,** by `docs/week.md`. It begins when the owner likes.
-   - **The installer:** "Aven-Setup" (version 1.0.0) at the foot of https://github.com/Amrit4949/aven-2/actions/runs/53088519744 (commit `0f445e4`), there **until 6 January 2027, 10:45 in the morning** (India). Sign in to GitHub first. If the week begins later, ask for a new run.
+1. **Phase 15: the owner's list** (`docs/phases/15-owners-list.md`), asked on 1 January 2027 and built before the week, as the owner chose. Three sessions (steps 1 to 5, then 6 and 7, then 8 and 9), each started at the owner's word, then one review. After each session the owner's session runs the real tests.
+2. **The owner's week,** by `docs/week.md`, with the installer of phase 15's review. It begins when the owner likes.
+   - Until then there is the installer of phase 14's review: "Aven-Setup" (version 1.0.0) at the foot of https://github.com/Amrit4949/aven-2/actions/runs/53088519744 (commit `0f445e4`), there **until 6 January 2027, 10:45 in the morning** (India). Sign in to GitHub first.
    - What the week finds is mended before anything new is built. The switch, and the name "Aven", happen only at the owner's word.
-2. **Phase 14 into `main`:** the review would bring it in; the owner decides.
 
 ## Open points
 

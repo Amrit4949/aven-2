@@ -49,7 +49,7 @@ Studies for the UPSC examination, on one Windows laptop as far as is known. The 
 | D3 | "Even when the full width is on, it is not moving to the left side of the screen" | Wide uses the whole width; full screen hides the sidebar and the list | Starter |
 | D4 | "There is no toggle option given." (headings that fold) | Every heading folds | Starter |
 | D5 | "Option of superscript and subscript is not provided", "make it a visible button" | Buttons in the bar over chosen words and in the toolbar | Starter |
-| D6 | tables: "add box every possible way row and lines, which only will fit one the page and texts should adopt the tables frame" | A + between any two rows or columns; drag a line; never wider than the page | Starter |
+| D6 | tables: "add box every possible way row and lines, which only will fit one the page and texts should adopt the tables frame" | A + between any two rows or columns; drag a line. The page never gets wider: a table fits it, or, made wider, scrolls sideways in its own frame (F6) | Starter, 15 |
 | D7 | "see how clear options are given when texts are selected" | A small bar over chosen words | Starter |
 | D8 | "when i click Bold and start writing the Bold should be highlighted" | Buttons light up for what is on at the caret | Starter |
 | D9 | "highlights and drawn lines must look the same in and out of focus mode"; "first fix the Inkite problem" | A pen line under words becomes a real underline; other marks hang on their word. Nothing is placed by numbers on the page, so nothing can drift | Starter, 3, 7 |
@@ -72,3 +72,17 @@ Studies for the UPSC examination, on one Windows laptop as far as is known. The 
 | E5 | "we will plan with high model but will implement with lower model to save token" | These phases | all |
 | E6 | "Any AI app like Gemini and Claude, in particular, both, and it can change or delete one notes. It should have full function." "which notes? All of them." "any can make notes, can highlight, can add images, can also comment, can also bold, italic, underline. Once an AI app can control the app inside." | AI apps find, read, make, change, format, comment, add pictures, move, tag and delete notes, once switched on. Each change goes into History first and can be undone | 13b |
 | E7 | "Currently not for browser. If browser do not need any extra effort, we can include browser also." "We will build online too, so that Gemini could access also." | An online door through the owner's own address: the Gemini app and Claude on the web and the phone, while the laptop is on. Only someone at the laptop can let an app in | 13b |
+
+## Asked on 1 January 2027
+
+| | Asked | What Aven does | Where |
+| --- | --- | --- | --- |
+| F1 | "Table of Contents: background colour and text colour can be picked; sections as numbers, bullets, or toggles." | A contents list of the note's headings, always up to date: numbers, bullets or folds, a ground and letters in the note's colours | 15 |
+| F2 | "Long notes: larger default text and more room between blocks." | New notes start at 17 px with more room between blocks; both are settings of the note, and old notes keep their look | 15 |
+| F3 | "Inline video: videos attached to notes play in place, speed up to 2×, on desktop drag either edge to resize." | A video file plays in its note, up to 2×; either edge makes it narrower or wider. A video on the web stays a link | 15 |
+| F4 | "The link attached to a heading is not showing as a link when the mouse hovers over it (no hover indication / not behaving like a clickable link)." | A web link shows the hand and where it goes, and a press opens it in the browser, in a heading as anywhere | 15 |
+| F5 | "Heading anchor links: every Large/Medium/Small Heading has its own link; paste it in any note's text; clicking smoothly opens the target note and places that heading at the top of the screen, even in the middle or bottom of the note." | "Copy link to this heading"; pasted, a chip; a press opens the note with that heading at the top | 15 |
+| F6 | "Scrollable tables: the page stays as it is, the table independently scrollable, content as large as wanted without disturbing the page layout." | A table may be wider than the page and scrolls sideways in its own frame; "Fit to the page" brings it back | 15 |
+| F7 | "Letter spacing control." | Letter spacing, a setting of the note and of new notes; Hindi stays joined | 15 |
+| F8 | "Per-cell table fill: fill colour into a single cell, not just a whole row or column." | "Cell colour" for the cell at the caret or the chosen cells | 15 |
+| F9 | "Preserve formatting on paste: copying any notes from any notebook, bold and highlight come through exactly in the destination." | Every look comes through between notes exactly; bold and highlights come in from other apps and the old Aven, and go out to them | 15 |
