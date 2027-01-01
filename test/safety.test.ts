@@ -24,7 +24,7 @@ import { schemaPages } from '../src/main/library/lend';
 import { MIGRATIONS } from '../src/main/library/schema';
 import { tagged, why } from '../src/main/library/trouble';
 import { textDoc } from '../src/shared/doc/types';
-import { mendedLines } from '../src/shared/trouble';
+import { dayName, mendedLines } from '../src/shared/trouble';
 
 let dir: string;
 let t: number;
@@ -230,7 +230,8 @@ describe('a library that is damaged', () => {
     expect(lib.settings().scratchPad).toBe('typed after the copy');
     expect(lib.tasks().map((x) => x.text)).toEqual(['Revise federalism']);
     expect(mendedLines(state.ok ? state.mended! : (null as never))[0]).toBe(
-      '300 notes from the copy of 21 December, 5 newer ones saved from the damaged library, 0 lost.',
+      // The year stands with a day that is not of this one.
+      `300 notes from the copy of ${dayName('2026-12-21')}, 5 newer ones saved from the damaged library, 0 lost.`,
     );
   });
 
