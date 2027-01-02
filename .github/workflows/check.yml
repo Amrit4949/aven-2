@@ -211,7 +211,8 @@ jobs:
   walk:
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[walk]')
     runs-on: windows-latest
-    timeout-minutes: 90
+    # The press of every control alone takes most of an hour there.
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

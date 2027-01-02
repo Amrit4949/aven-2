@@ -9,7 +9,9 @@ let bad = 0;
 for (const part of parts) {
   process.stdout.write(`\n${part}\n`);
   const [name, ...args] = part.split(' ');
-  const run = spawnSync(process.execPath, [`test/app/${name}.mjs`, ...args], { stdio: 'inherit', timeout: 2_400_000 });
+  const run = spawnSync(process.execPath, [`test/app/${name}.mjs`, ...args], { stdio: 'inherit', timeout: 4_500_000 });
+  // Stopped by its time, it says so: it once looked like a part with trouble and no red line.
+  if (run.signal) process.stdout.write(`BAD  ${part}: stopped, it took too long\n`);
   if (run.status !== 0) bad += 1;
 }
 process.stdout.write(bad ? `\n${bad} part(s) with trouble\n` : '\nthe walk is all good\n');
