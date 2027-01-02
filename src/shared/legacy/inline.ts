@@ -389,10 +389,26 @@ export function readInline(source: string, ctx: InlineContext = {}): DocNode[] {
   for (const o of open) (pieces[o.at] as { text: string }).text = o.source;
 
   const out: DocNode[] = [];
+  /* One pass over the pieces: which looks begin and end at each. Going through all looks for every piece took seconds
+     on a long line full of signs. */
+  const begins = new Map<number, number[]>();
+  ranges.forEach((r, k) => {
+    if (r.from >= r.to) return;
+    const at = begins.get(r.from);
+    if (at) at.push(k);
+    else begins.set(r.from, [k]);
+  });
+  let on: number[] = [];
   pieces.forEach((p, at) => {
+    const came = begins.get(at);
+    on = on.filter((k) => at < ranges[k]!.to);
+    // In the order the looks were closed in: of two of a kind the first stands.
+    if (came) on = [...on, ...came].sort((a, b) => a - b);
     const marks: DocMark[] = [];
-    for (const r of ranges)
-      if (at >= r.from && at < r.to && !marks.some((m) => m.type === r.mark.type)) marks.push(r.mark);
+    for (const k of on) {
+      const { mark } = ranges[k]!;
+      if (!marks.some((m) => m.type === mark.type)) marks.push(mark);
+    }
     if (p.kind === 'text') {
       if (!p.text) return;
       push(out, { type: 'text', text: p.text }, marks);

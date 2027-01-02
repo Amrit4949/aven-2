@@ -19,8 +19,8 @@ import { menuByKey } from './menuKey';
 import { say } from './pasteHost';
 import { makeTask } from './SelectionBar';
 
-/** The menu goes by what is pressed: whether it is in a table, and in which cell. The browser tells the editor of the caret it has moved only after
-    this event, so it is moved here; what is chosen stays where the press is on it. */
+/** The menu goes by what is pressed: whether it is in a table, and in which cell. The browser tells the editor of
+    the caret it has moved only after this event, so it is moved here; what is chosen stays where the press is on it. */
 function caretTo(editor: Editor, left: number, top: number): void {
   const pos = editor.view.posAtCoords({ left, top })?.pos;
   if (pos === undefined) return;

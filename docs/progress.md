@@ -73,9 +73,9 @@ On the branch `phase-15`; `main` is untouched (fc805f0). Steps 1 to 5 of 9.
 - Linux here, the code of step 5 (dc9b339): `npm run check`: types, lint, 976 quick tests and 2 skipped (71 files), all app parts green but two lines. `keys.mjs` `Ctrl+0`: its note was one step from 16, which is now the usual; the test goes two steps away and still asks for a change (5b69eb1); green by itself. `old-ink.mjs` 403 of 412: this machine lacks the letters of the old page, as in earlier sessions; with them (`AVEN_OLD_FONTS`) the part is all good, 347 of 351.
 - Pictures of the new things in White, Paper and Dark at 1360 and 683 px were looked at.
 - `realPaste.mjs` now counts the letters with each kind and colour of mark before and after a whole note is pasted; tried here on a made-up folder, all the same.
-- **GitHub, Linux and Windows:** the run of this commit; its result is written below it when it has ended.
+- **GitHub, Linux and Windows:** the run on c85b1c3 was red on Linux in one quick test of this session's: a line of `^^a` repeated to 60,000 signs took 2.2 s, over its limit of 2. The old notes' reader compared every piece of a line with every look in it; it makes one pass now (the same output as before on 600,000 made-up lines, every long line read in under 50 ms here). The run of this commit follows; its result is written below it when it has ended.
 
-**On the owner's real notes:** asked of the owner's session: `realPaste` and `realImport` at dbb652a, and at the end `realPrint` too. The phase asks all thirteen after each session. No result had come when this was written.
+**On the owner's real notes** (run by the owner's session, numbers only), at dbb652a: `realPaste` all good, every line from before as at 3779a7e, and on each of the 9 notes the letters with each mark the same before and after, none BAD; `realImport` all good, the same but for times. The folder of the notes was the same to the byte, and no output held a private word. At c85b1c3 `realPrint` and the rest were asked for; no result had come when this was written.
 
 **Not proven.** A paste into Word, a Google document and the old Aven; what the old Aven really puts on the clipboard (both shapes were made up); Windows' own Hindi keyboard with letter spacing. All are on the owner's list (`docs/week.md`, lines 37 to 44).
 
