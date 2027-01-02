@@ -1,0 +1,12 @@
+copy: 417 times, 44111 ms, 105.8 ms each
+disk: write: 1973 times, 36403 ms, 18.5 ms each
+a second kit: 140 times, 24135 ms, 172.4 ms each
+starting Aven again: 138 times, 2216 ms, 16.1 ms each
+disk: rename: 2351 times, 878 ms, 0.4 ms each
+disk: mkdir: 1048 times, 446 ms, 0.4 ms each
+clearing up: 142 times, 388 ms, 2.7 ms each
+disk: facts: 5275 times, 383 ms, 0.1 ms each
+disk: hash: 1057 times, 239 ms, 0.2 ms each
+disk: list: 820 times, 83 ms, 0.1 ms each
+disk: text: 417 times, 73 ms, 0.2 ms each
+disk: drop: 216 times, 50 ms, 0.2 ms each
