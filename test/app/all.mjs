@@ -114,6 +114,8 @@ await runPart('wideTables');
 await runPart('wideTablesPen');
 /* Videos: taken in, played, served in parts, full screen, the keys, paper. The clipboard, so by itself. */
 await runPart('videos');
+/* Every menu on something in a note, each line pressed and taken back. It takes the keys away, so by itself. */
+await runPart('menus');
 /* Letter spacing: Hindi measured and pictured, paper, new notes, and typing timed in a long note. */
 await runPart('spacing');
 /* Notes of before are pictured as before, whatever new notes are asked to look like. */

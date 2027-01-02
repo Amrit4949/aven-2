@@ -28,9 +28,11 @@ export function RecordingTools({ editor, readOnly }: { editor: Editor; readOnly:
     };
   }, [editor]);
 
+  // The keys go back to the note first: where they were in no field, Ctrl+Z after it would take nothing back.
   const pick = (act: (of: RecordingAsk) => void) => () => {
     const of = menu!;
     setMenu(null);
+    if (!readOnly) editor.view.focus();
     act(of);
   };
   return (
@@ -87,6 +89,7 @@ function Rename({ editor, of, close }: { editor: Editor; of: RecordingAsk; close
     const name = field.current?.value.trim();
     const node = editor.state.doc.nodeAt(of.pos);
     if (name && name !== of.name && node?.type.name === 'recording' && node.attrs.id === of.id) {
+      actions.choose(editor, of.pos);
       const tr = closeHistory(editor.state.tr).setNodeMarkup(of.pos, null, { ...node.attrs, name }, node.marks);
       editor.view.dispatch(tr);
       editor.view.dispatch(closeHistory(editor.state.tr));

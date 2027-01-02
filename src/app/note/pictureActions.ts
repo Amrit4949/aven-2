@@ -28,9 +28,16 @@ export function resize(editor: Editor, pos: number, width: number): void {
   editor.view.dispatch(closeHistory(editor.state.tr));
 }
 
+/** Chosen before it is changed: undo brings the caret back to where it was, and the page with it. */
+export function choose(editor: Editor, pos: number): void {
+  const { doc, tr } = editor.state;
+  editor.view.dispatch(tr.setSelection(NodeSelection.create(doc, pos)));
+}
+
 export function remove(editor: Editor, pos: number): void {
   const node = editor.state.doc.nodeAt(pos);
   if (!node) return;
+  choose(editor, pos);
   editor.view.dispatch(
     closeHistory(editor.state.tr)
       .delete(pos, pos + node.nodeSize)

@@ -217,9 +217,16 @@ export function PictureTools({ editor, readOnly }: { editor: Editor; readOnly: b
     set({ dialog: 'picture' });
   };
   const menuIsOld = useOldDrawing(editor, menu ? menu.pos : null);
+  // The keys go back to the note before a line of a menu acts: else, where they were in no field, Ctrl+Z after it took
+  // nothing back.
+  const keysBack = () => {
+    setMenu(null);
+    setFileMenu(null);
+    if (!readOnly) editor.view.focus();
+  };
   const menuRows =
     menu &&
-    rowsFor(editor, menu.pos, readOnly, { large: large(menu.pos), words: showWords, ask: askHelper }, () => setMenu(null), menuIsOld); // prettier-ignore
+    rowsFor(editor, menu.pos, readOnly, { large: large(menu.pos), words: showWords, ask: askHelper }, keysBack, menuIsOld); // prettier-ignore
   const file = fileMenu?.file;
   const fileRows: MenuRow[] = file
     ? [
@@ -229,7 +236,7 @@ export function PictureTools({ editor, readOnly }: { editor: Editor; readOnly: b
           off: isProgram(file.name),
           why: 'A program is not opened from a note',
           onPick: () => {
-            setFileMenu(null);
+            keysBack();
             void actions.openFile(file.id, file.name);
           },
         },
@@ -237,7 +244,7 @@ export function PictureTools({ editor, readOnly }: { editor: Editor; readOnly: b
           icon: 'bringIn',
           label: 'Save as…',
           onPick: () => {
-            setFileMenu(null);
+            keysBack();
             void actions.saveAs(file.id, file.name);
           },
         },
@@ -282,7 +289,7 @@ export function PictureTools({ editor, readOnly }: { editor: Editor; readOnly: b
                           label: 'Delete',
                           danger: true,
                           onPick: () => {
-                            setFileMenu(null);
+                            keysBack();
                             actions.remove(editor, fileMenu.file.pos);
                           },
                         },
