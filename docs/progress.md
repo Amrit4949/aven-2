@@ -4,9 +4,9 @@ Newest first. One entry per session: what works now, what was decided, what is o
 
 ## Next
 
-1. **Phase 15, session 2: steps 6 and 7** (`docs/phases/15-owners-list.md`), on the branch `phase-15`. Session 1 (steps 1 to 5) is done; session 3 is steps 8 and 9, then one review. Each session starts at the owner's word, and after each the owner's session runs the real tests.
+1. **Phase 15, session 3: steps 8 and 9.** (`docs/phases/15-owners-list.md`), on the branch `phase-15`. Sessions 1 and 2 (steps 1 to 7) are done; then one review. Each session starts at the owner's word, and after each the owner's session runs the real tests.
 2. **The owner's week,** by `docs/week.md`, with the installer of phase 15's review. It begins when the owner likes.
-   - Until then there is the installer of phase 14's review: "Aven-Setup" (version 1.0.0) at the foot of https://github.com/Amrit4949/aven-2/actions/runs/53088519744 (commit `0f445e4`), there **until 6 January 2027, 10:45 in the morning** (India). Sign in to GitHub first.
+   - Steps 1 to 7 can be tried before that: "Aven-Setup" (version 1.0.0) at the foot of https://github.com/Amrit4949/aven-2/actions/runs/53288971329 (commit `6048217`), there **until 7 January 2027, 17:28** (India). Sign in to GitHub first. Once a note holds a contents list, an older installer cannot open that note.
    - What the week finds is mended before anything new is built. The switch, and the name "Aven", happen only at the owner's word.
 
 ## Open points
@@ -64,10 +64,11 @@ On the branch `phase-15`; `main` is untouched. Steps 6 and 7 of 9. Session 1's l
 - Pictures of the heading's button, the Outline and the contents list were looked at in White, Paper and Dark, at 1360 and 683 px.
 - GitHub, the runs that were red. 1247810, Linux: the Outline's check and `answers.mjs`. 0fe5b59 (53280589954): Linux `answers.mjs`; Windows `onlineShut.test.ts` (open points). a450a9f (53285053698): **Linux green**; Windows `driveKilled.test.ts`, its set-up stopped at 10 s. No Windows run of this session had got past the quick tests until then.
 - **The 10 s, and the choice.** `vitest.config.ts` gave tests 30 s on Windows, for that machine's disk, but left set-up steps at 10 s. That step makes two whole Drive copies (34 and 35 writes, the same before and after this session; about 0.1 s each here; the whole file took 57 to 105 s in the Windows runs). Set-up steps have as long as tests on Windows now; on Linux both are as before, so a real slowing still shows. A first answer, running the failed job again, was dropped for this.
+- **The last run, 53288971329 (6048217): Linux, Windows and report green.** On Windows 986 quick tests and 5 skipped, every app part, the installer and the installed app (`closed, it stays on` among them); no line "BAD" and no time-out. The slowest letter in a note of 5,000 words with a contents list was 12 ms, in the spaced note 16 ms. The old notes were pictured as before, to the dot. Its installer is named under "Next".
 
-**On the owner's real notes** (run by the owner's session, numbers only). At 1247810 `realPaste`, `realFacts`, `realSearch`, `realHelper`, `realDrive`, `realImport`, `realPrint` and `realAgent` were all good, the same as at 0b5709b but for times (one count of `realAgent` differed once and not in three more runs: a matter of timing). The notes folder was the same to the byte. `realHeadings` had 4 BAD at 5ba6caa and at 1247810, all on one note: it has the bar of pictures still on the web, which stays at the top, and the heading came to just under it, as it should, while the test measured from the pane's top. No other note, time or version changed. The test measures from the foot of that bar now, and `headingLinks.mjs` holds such a note.
+**On the owner's real notes** (run by the owner's session, numbers only). At 1247810 `realPaste`, `realFacts`, `realSearch`, `realHelper`, `realDrive`, `realImport`, `realPrint` and `realAgent` were all good, the same as at 0b5709b but for times (one count of `realAgent` differed once and not in three more runs: a matter of timing). The notes folder was the same to the byte. At a450a9f, after the mend of the blank window, `realHeadings` (12 of 12 arrived) and `realPaste` were all good again. `realHeadings` had 4 BAD at 5ba6caa and at 1247810, all on one note: it has the bar of pictures still on the web, which stays at the top, and the heading came to just under it, as it should, while the test measured from the pane's top. No other note, time or version changed. The test measures from the foot of that bar now, and `headingLinks.mjs` holds such a note.
 
-**Not proven.** A heading's link and a contents list on the owner's computer and notes: lines 45 to 47 of `docs/week.md`.
+**Not proven.** How the scroll to a heading feels on the owner's screen, their old links to headings, and a contents list on their notes and printer: lines 45 to 47 of `docs/week.md`. A copied contents list in Word or a Google document was not tried.
 
 ## Phase 15, first session: links, copy and paste, a cell's colour, letter spacing, new notes (2 January 2027)
 
