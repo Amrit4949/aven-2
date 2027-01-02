@@ -15,7 +15,7 @@ import type { DocNode } from '../../shared/doc/types';
 import { MAX_FILE, type Taken, type TakeResult } from '../../shared/files';
 import { mended } from '../../shared/paste/broken';
 import { convert } from '../../shared/paste/html';
-import { markdownBlocks, isMarkdown, plainBlocks } from '../../shared/paste/plain';
+import { markdownBlocks, isMarked, plainBlocks } from '../../shared/paste/plain';
 import { letter, wordDone } from '../composing';
 import { stepPastBox } from '../pen/boxes';
 import { readDom } from './readDom';
@@ -366,7 +366,7 @@ function handlePaste(view: EditorView, host: PasteHost, data: DataTransfer, slic
   const past = stepPastBox(view.state);
   if (past) {
     // The editor's own way would put it over the chosen box. What it would take is put after it here.
-    const oneLine = text && !isMarkdown(text) && plainBlocks(text).length < 2;
+    const oneLine = text && !isMarked(text) && plainBlocks(text).length < 2;
     if (own(html)) return (view.dispatch(past.replaceSelection(slice).scrollIntoView()), true);
     if (oneLine && !files.length && (asPlain || !html))
       return (view.dispatch(past.insertText(text).scrollIntoView()), true);
@@ -377,8 +377,11 @@ function handlePaste(view: EditorView, host: PasteHost, data: DataTransfer, slic
     if (!text) return true;
     const blocks = plainBlocks(text);
     if (blocks.length > 1) return insertRead(view, host, blocks, { tidy: 'offer' });
-    // Not left to the editor: it would take the HTML when this came from the menu.
-    return view.pasteText(text);
+    // Not left to the editor: it would take the HTML when this came from the menu, and its own paste would read signs
+    // and addresses as looks. Plain is the words as they stand.
+    const line = blocks[0]?.content?.[0]?.text ?? text.replace(/[\r\n]+/g, '');
+    view.dispatch(view.state.tr.insertText(line).scrollIntoView());
+    return true;
   }
   if (own(html)) {
     if (!inVisibleLine(view.state) || !slice.content.childCount) return false;
@@ -394,7 +397,7 @@ function handlePaste(view: EditorView, host: PasteHost, data: DataTransfer, slic
     return true;
   }
   if (!text) return false;
-  if (isMarkdown(text)) return insertRead(view, host, markdownBlocks(text), { tidy: 'none' });
+  if (isMarked(text)) return insertRead(view, host, markdownBlocks(text), { tidy: 'none' });
   const blocks = plainBlocks(text);
   // One line goes in by the editor's own way, in the look of the words around it.
   return blocks.length > 1 ? insertRead(view, host, blocks, { tidy: 'auto' }) : false;

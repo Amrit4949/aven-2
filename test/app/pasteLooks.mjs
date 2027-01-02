@@ -187,9 +187,11 @@ const targets = [
   ['a hidden answer', { type: 'details', content: [{ type: 'detailsSummary', content: [t('S')] }, { type: 'detailsContent', content: [p(t('A '))] }] }, (k) => k.includes('detailsContent')], // prettier-ignore
   ['bold words', p(t('all of these are bold words', { type: 'bold' })), (k) => k === 'paragraph'],
 ];
-for (const [name, block, is] of targets) {
-  await kit.make(`Target, ${name}`, [block, p(t('end'))]);
-  await kit.open(`Target, ${name}`);
+for (const [n, [name, block, is]] of targets.entries()) {
+  // A title that shares no word with the note: a word the search found would open a hidden answer, and the key
+  // below would then shut it.
+  await kit.make(`Zq ${n}`, [block, p(t('end'))]);
+  await kit.open(`Zq ${n}`);
   await page.keyboard.press('Control+Shift+A');
   const line = (await lines()).find((l) => is(l.kinds));
   // In bold words the caret goes into their middle, so that they are round what is pasted.

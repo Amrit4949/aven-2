@@ -43,6 +43,7 @@ const BLOCK = new Set(
 );
 
 const MAX_DEPTH = 60;
+const HIGHLIGHT_NAMES = ['yellow', 'green', 'blue', 'pink', 'orange'] as const;
 
 const hidden = (el: El): boolean => {
   const s = styleOf(el);
@@ -70,6 +71,8 @@ function marksFor(el: El, outer: DocMark[]): DocMark[] {
   const light = /^(normal|lighter)$/.test(weight) || (Number(weight) > 0 && Number(weight) < 600);
   if ((el.tag === 'b' || el.tag === 'strong') && !light) set('bold');
   if (heavy) set('bold');
+  // What says that its weight is normal is not bold, whatever stands round it.
+  if (light) marks.delete('bold');
   if (el.tag === 'i' || el.tag === 'em' || /^(italic|oblique)/i.test(s['font-style'] ?? '')) set('italic');
   const line = `${s['text-decoration'] ?? ''} ${s['text-decoration-line'] ?? ''}`.toLowerCase();
   const link = el.tag === 'a' ? (el.attrs.href ?? '').trim() : '';
@@ -81,8 +84,12 @@ function marksFor(el: El, outer: DocMark[]): DocMark[] {
   if (el.tag === 'sup' || raised === 'super') set('superscript');
   if (el.tag === 'sub' || raised === 'sub') set('subscript');
   // A ground on a line of words is a highlight. On a whole block it is the look of the page it came from.
-  if (el.tag === 'mark') set('highlight', { color: highlightOf(s.background ?? s['background-color']) ?? 'yellow' });
-  else if (!BLOCK.has(el.tag)) {
+  if (el.tag === 'mark') {
+    // The old Aven, and others of its family, write the colour's name; else the ground says it.
+    const named = HIGHLIGHT_NAMES.find((name) => name === el.attrs['data-hl']);
+    const ground = highlightOf(s.background ?? s['background-color'] ?? el.attrs['data-color']);
+    set('highlight', { color: named ?? ground ?? 'yellow' });
+  } else if (!BLOCK.has(el.tag)) {
     const color = highlightOf(s['mso-highlight'] ?? s['background-color'] ?? s.background);
     if (color) set('highlight', { color });
   }

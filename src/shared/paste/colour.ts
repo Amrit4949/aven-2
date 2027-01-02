@@ -75,12 +75,17 @@ function hsl([r, g, b]: Rgb): { h: number; s: number; l: number } {
   return { h: h * 60, s, l };
 }
 
-/** The highlight for a coloured ground, or null for white, black, greys and nothing. */
+/** A pale ground with less colour than this is the paper of the page it came from, cream or sepia, which a browser
+    writes on every run of words it copies. */
+const PAPER_CHROMA = 0.12;
+
+/** The highlight for a coloured ground, or null for white, black, greys, paper and nothing. */
 export function highlightOf(value: string | undefined): 'yellow' | 'green' | 'blue' | 'pink' | 'orange' | null {
   const rgb = value ? rgbOf(value) : null;
   if (!rgb) return null;
   const { h, s, l } = hsl(rgb);
   if (s < 0.3 || l < 0.25 || l > 0.965) return null;
+  if (l > 0.88 && (Math.max(...rgb) - Math.min(...rgb)) / 255 < PAPER_CHROMA) return null;
   if (h < 18 || h >= 275) return 'pink';
   if (h < 40) return 'orange';
   if (h < 68) return 'yellow';

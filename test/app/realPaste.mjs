@@ -1,8 +1,9 @@
 /* Runs only when REAL_NOTES names a folder shaped like the old Aven's copy in Drive, like `realAnswers.mjs`. It
    brings a copy of it into a scratch library, then in each note: counts the pictures, looks at one large, tries
-   "Tidy up" and takes it back, and copies the whole note and pastes it into an empty one. It prints numbers only:
-   no title, no word, no id, no path and no web address, not even when something goes wrong. It fetches nothing from
-   the web ("Get it" is never pressed). The folder itself is only read. It uses this computer's clipboard. */
+   "Tidy up" and takes it back, and copies the whole note and pastes it into an empty one, counting the letters that
+   wear each kind and colour of mark before and after. It prints numbers and fixed words only: no title, no word of a
+   note, no id, no path and no web address, not even when something goes wrong. It fetches nothing from the web
+   ("Get it" is never pressed). The folder itself is only read. It uses this computer's clipboard. */
 import { cpSync, existsSync, mkdirSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { tsImport } from 'tsx/esm/api';
@@ -96,6 +97,31 @@ try {
     while (blocks.at(-1)?.type === 'paragraph' && !blocks.at(-1).content) blocks.pop();
     return blocks.map((b) => JSON.stringify(bare(b)));
   };
+  // Only words of this list are ever printed: what a note's file holds in their place is counted as "other".
+  const KINDS = ['bold', 'italic', 'underline', 'strike', 'code', 'highlight', 'textStyle', 'superscript', 'subscript', 'link', 'ring', 'ink', 'comment']; // prettier-ignore
+  const COLOURS = ['red', 'blue', 'green', 'yellow', 'ink', 'pink', 'orange', 'purple', 'grey'];
+  /** How many letters wear each look. */
+  const looks = (doc) => {
+    const out = {};
+    const count = (key, n) => (out[key] = (out[key] ?? 0) + n);
+    for (const t of all(doc, 'text'))
+      for (const m of t.marks ?? []) {
+        const kind = KINDS.includes(m.type) ? m.type : 'other';
+        const length = [...t.text].length;
+        const { color, size } = m.attrs ?? {};
+        const colour = color ? ` ${COLOURS.includes(color) ? color : 'other'}` : '';
+        if (kind === 'textStyle') {
+          if (color) count(`letter colour${colour}`, length);
+          if (size) count(`letter size ${Number(size) || 'other'}`, length);
+        } else count(`${kind}${colour}`, length);
+      }
+    return out;
+  };
+  const told = (counts) =>
+    Object.keys(counts)
+      .sort()
+      .map((k) => `${k} ${counts[k]}`)
+      .join(', ') || 'none';
   const make = (title) => page.evaluate((note) => window.aven.call('createNote', [note]).then((n) => n.id), { title });
   const targets = [];
   for (let i = 0; i < notes.length; i += 1) targets.push(await make(`Pasted copy ${i + 1}`));
@@ -213,6 +239,9 @@ try {
       `note ${c}: copied whole in ${copied} ms and pasted: ${same} of ${want.length} blocks exactly as they were (${have.length} came), every letter ${words ? 'there' : 'NOT the same'}`,
     );
     if (!words) wrong('copying and pasting lost or changed letters');
+    const [before, after] = [told(looks(json)), told(looks(got))];
+    say(`  letters with each mark: ${before === after ? `the same (${before})` : `${before} BEFORE; ${after} AFTER`}`);
+    if (before !== after) wrong('a look was lost or added by copying and pasting');
   }
   const gone = run.trouble.filter((line) => line.includes('Failed to load resource')).length;
   say(`pictures asked for in vain ${gone} times; other errors in the window: ${run.trouble.length - gone}`);

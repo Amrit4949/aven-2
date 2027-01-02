@@ -41,8 +41,24 @@ function dataOf(img: HTMLImageElement): string | null {
 
 function dress(root: DocumentFragment | Element, pictures: Map<string, HTMLImageElement>) {
   const all = <T extends Element>(css: string) => [...root.querySelectorAll<T>(css)];
-  for (const el of all('mark'))
-    style(el, `background-color:${token(`--out-hl-${el.getAttribute('data-hl') ?? 'yellow'}`)}`);
+  // Bold goes out as <b> with a weight: the plainest way to say it, and the one every program reads.
+  for (const el of all('strong')) {
+    const b = document.createElement('b');
+    for (const a of el.attributes) b.setAttribute(a.name, a.value);
+    b.append(...el.childNodes);
+    el.replaceWith(b);
+    style(b, 'font-weight:700');
+  }
+  // A highlight is a ground on the words themselves too, for a program that passes over <mark>.
+  for (const el of all('mark')) {
+    const ground = `background-color:${token(`--out-hl-${el.getAttribute('data-hl') ?? 'yellow'}`)}`;
+    style(el, ground);
+    const words = document.createElement('span');
+    words.setAttribute('data-for-others', '');
+    words.setAttribute('style', ground);
+    words.append(...el.childNodes);
+    el.append(words);
+  }
   for (const el of all('u[data-line]'))
     style(el, `text-decoration-color:${token(`--out-pen-${el.getAttribute('data-line')}`)}`);
   for (const el of all('[data-ink]')) style(el, `color:${token(`--out-ink-${el.getAttribute('data-ink')}`)}`);
@@ -162,6 +178,7 @@ export function undress(html: string): string {
   if (!html.includes('data-aven=')) return html;
   const doc = new DOMParser().parseFromString(html, 'text/html');
   unframe(doc.body);
+  for (const el of doc.body.querySelectorAll('[data-for-others]')) el.replaceWith(...el.childNodes);
   for (const el of doc.body.querySelectorAll('[data-was]')) {
     const was = el.getAttribute('data-was') ?? '';
     if (was) el.setAttribute('style', was);

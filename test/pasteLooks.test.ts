@@ -30,6 +30,11 @@ describe('the old Aven’s signs in plain text', () => {
     ['a key term in a point', '- ==**Term**==: meaning', ['Term|bold+highlight(yellow)', ': meaning|']],
     ['two lines', '==one==\n==two==', ['one|highlight(yellow)', 'two|highlight(yellow)']],
     ['Hindi', 'यह ==राज्य== है', ['यह |', 'राज्य|highlight(yellow)', ' है|']],
+    [
+      'struck, slanted and code',
+      '~~gone~~ *one* _two_ `x`',
+      ['gone|strike', ' |', 'one|italic', ' |', 'two|italic', ' |', 'x|code'],
+    ],
     ['in brackets', '(**bold**), "==lit=="', ['(|', 'bold|bold', '), "|', 'lit|highlight(yellow)', '"|']],
   ])('%s', (_name, text, expected) => {
     expect(typed(text)).toEqual(expected);
@@ -44,6 +49,10 @@ describe('the old Aven’s signs in plain text', () => {
     '== a heading of another kind ==',
     '**** four stars ****',
     'half a ==sign',
+    '` 500 crore and ` 200 crore',
+    'GDP* rose, *provisional',
+    'https://example.org/_next_/page',
+    'snake_case_name and my_file_',
     'https://example.org/a?x==1&y==2',
     'plain words, nothing else',
   ])('“%s” stays as typed', (text) => {

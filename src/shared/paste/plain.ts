@@ -1,4 +1,5 @@
-/* Pasted words without a shape of their own: Markdown if it is clearly that, else one paragraph for each line. */
+/* Pasted words without a shape of their own: Markdown if it is clearly that, or holds the signs of a look as the
+   old Aven writes them, else one paragraph for each line. */
 
 import type { DocNode } from '../doc/types';
 import { readBody } from '../legacy/markdown';
@@ -12,6 +13,33 @@ const SIGNS = [
 ];
 /** The line of dashes under the head of a table. With the row above it, nothing else looks so. */
 const TABLE_LINE = /^ {0,3}\|[ \t]*:?-{3,}:?[ \t]*(?:\|[ \t]*:?-{3,}:?[ \t]*)*\|[ \t]*$/m;
+
+/* A sign of a look stands round words: the words begin right after it and end right before it, on one line. Before
+   the first sign stands nothing, a space, a bracket, a quote, a dash or another sign, and after the second no letter
+   or figure: "a==b", "2**3", "…/_next_/…" and a PDF's "` 500" for ₹ are no looks. Only the raised and lowered ones
+   stand against a letter ("x^^2^^"). */
+const BEFORE = `\\s(\\[{"'“‘:—–=*_~\\-`;
+const around = (sign: string, open = sign, glued = false): RegExp => {
+  const s = sign.replace(/[*^]/g, '\\$&');
+  const o = open === sign ? s : open;
+  const first = sign[0]!.replace(/[*^]/g, '\\$&');
+  const before = glued ? '' : `(?<![^${BEFORE.replace(sign[0]!, '')}])`;
+  const after = glued ? '' : `(?![\\p{L}\\p{N}${first}])`;
+  const words = glued ? `[^\\s${first}]{1,60}` : `(?![\\s${first}])[^\n]{0,600}?(?<![\\s\\\\])`;
+  return new RegExp(`${before}${o}${words}${s}${after}`, 'u');
+};
+const LOOKS = [
+  around('**'),
+  around('~~'),
+  around('==', '==(?:\\{(?:green|blue)\\})?'),
+  around('^^', '\\^\\^(?:\\{sub\\})?', true),
+  around('*'),
+  around('_'),
+  around('`'),
+];
+
+/** Whether the words carry a look in the old Aven's way, also a single line with a single one. */
+export const hasOldSigns = (text: string): boolean => LOOKS.some((look) => look.test(text));
 
 export function isMarkdown(text: string): boolean {
   if (TABLE_LINE.test(text)) return true;
@@ -48,8 +76,22 @@ function asWords(node: DocNode): DocNode | DocNode[] {
   return { ...node, content: node.content.flatMap((n) => asWords(n)) };
 }
 
-export function markdownBlocks(text: string): DocNode[] {
-  return (readBody(text).content as DocNode[]).flatMap((n) => asWords(n));
+/** One line goes in among words, so the spaces at its ends stay. */
+function asTyped(blocks: DocNode[], line: string): DocNode[] {
+  const [only] = blocks;
+  if (blocks.length !== 1 || only?.type !== 'paragraph' || !only.content) return blocks;
+  const space = (found: RegExpExecArray | null): DocNode[] => (found?.[0] ? [{ type: 'text', text: found[0] }] : []);
+  const content = [...space(/^[ \t]+/.exec(line)), ...only.content, ...space(/[ \t]+$/.exec(line))];
+  return [{ ...only, content }];
 }
 
-export const readPlain = (text: string): DocNode[] => (isMarkdown(text) ? markdownBlocks(text) : plainBlocks(text));
+export function markdownBlocks(text: string): DocNode[] {
+  const blocks = (readBody(text).content as DocNode[]).flatMap((n) => asWords(n));
+  const line = text.replace(/[\r\n]+$/, '');
+  return /[\r\n]/.test(line) ? blocks : asTyped(blocks, line);
+}
+
+/** What is to be read as Markdown, by the reader of the old notes. */
+export const isMarked = (text: string): boolean => isMarkdown(text) || hasOldSigns(text);
+
+export const readPlain = (text: string): DocNode[] => (isMarked(text) ? markdownBlocks(text) : plainBlocks(text));

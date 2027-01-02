@@ -50,6 +50,12 @@ export const Ring = Mark.create({
 
 /** Text size and colour. The size is kept against a 16 px page, so the note's own text size scales it. */
 export const NoteTextStyle = TextStyle.extend({
+  /* TipTap takes a span for this mark only if it has a style. A colour or a size of ours is said by data-ink and
+     data-size, and the styles added for other programs are taken off before our own HTML is read back: without
+     these rules a letter colour was lost in every copy. */
+  parseHTML() {
+    return [...(this.parent?.() ?? []), { tag: 'span[data-ink]' }, { tag: 'span[data-size]' }];
+  },
   addAttributes() {
     return {
       ...this.parent?.(),

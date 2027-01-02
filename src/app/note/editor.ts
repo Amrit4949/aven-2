@@ -44,6 +44,9 @@ const extensions = [
 const options: UseEditorOptions = {
   extensions,
   immediatelyRender: true,
+  // Of TipTap's own reading of pasted words only the web address is kept: the others turned "== b and c ==" into a
+  // highlight and lost its signs. Markdown and the old Aven's signs are read in plugins/paste.ts.
+  enablePasteRules: ['link'],
   shouldRerenderOnTransaction: false,
   editorProps: {
     attributes: { class: 'note', spellcheck: 'false', role: 'textbox', 'aria-multiline': 'true', 'aria-label': 'Note' },
