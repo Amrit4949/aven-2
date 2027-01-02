@@ -140,7 +140,6 @@ export class Base {
     }
   }
 
-  /** Marks something as "still to be copied to the Drive folder". */
   /** A link in the Drive copy names a heading by its words: when a note's headings change, the files of the notes
       that link to it are written again. No row of those notes changes. */
   protected tellHeadings(id: string, was: string, now: string): void {
@@ -152,6 +151,7 @@ export class Base {
     if (from.length && said(was) !== said(now)) for (const note of from) this.changed('note', note.id);
   }
 
+  /** Marks something as "still to be copied to the Drive folder". */
   protected changed(kind: 'note' | 'places' | 'tasks' | 'settings', id = ''): void {
     this.run('INSERT OR REPLACE INTO outbox VALUES (?, ?, ?)', kind, id, this.now());
   }
