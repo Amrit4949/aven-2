@@ -6,7 +6,7 @@ import { ask } from '../state/ask';
 import { library } from '../state/library';
 import { written } from '../state/savers';
 import { shown } from '../state/shown';
-import { writingOf } from '../state/writing';
+import { writingOf, writingPage } from '../state/writing';
 
 export const say: PasteHost['say'] = (text, action) =>
   useApp.getState().set({ toast: { text, ...(action ? { action } : {}) } });
@@ -19,7 +19,8 @@ export const pasteHost: PasteHost = {
   note: () => shown.note,
   append: async (noteId, notebookId, blocks) => {
     if (!(await written(noteId))) throw new Error('Words of that note wait to be saved');
-    await library.appendBlocks(noteId, notebookId, blocks);
+    // The look is for a note that was never written and is made here; one that is there keeps its own.
+    await library.appendBlocks(noteId, notebookId, blocks, writingPage());
     // Also where the window only keeps it, out of sight: it lets go of it then.
     if (useApp.getState().spot.noteId === noteId || shown.note?.id === noteId) useApp.getState().reopen();
     void useApp.getState().refresh();

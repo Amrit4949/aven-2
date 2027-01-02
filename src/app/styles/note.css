@@ -693,3 +693,47 @@
   height: 0;
   pointer-events: none;
 }
+
+/* Room between blocks, a setting of the note: "More" sets the blocks further apart, and leaves the lines as they
+   are. It stands last, to go over the usual room above. */
+.page[data-room='more'] .note :is(p, ul, ol, blockquote, [data-type='details']) {
+  margin-bottom: 1.2em;
+}
+.page[data-room='more'] .note :is(aside, pre) {
+  margin-bottom: 1.4em;
+}
+.page[data-room='more'] .note .table-box {
+  margin-bottom: 1.5em;
+}
+.page[data-room='more'] .note hr {
+  margin: 2em 0;
+}
+.page[data-room='more'] .note :is(h1, h2) {
+  margin-top: 1.6em;
+  margin-bottom: 0.6em;
+}
+.page[data-room='more'] .note h3 {
+  margin-top: 1.4em;
+  margin-bottom: 0.5em;
+}
+.page[data-room='more'] .note li {
+  margin: 0.5em 0;
+}
+.page[data-room='more'] .note :is(li > p, li > div > p) {
+  margin: 0;
+}
+.page[data-room='more'] .note :is(li > ul, li > ol) {
+  margin: 0.5em 0 0;
+}
+.page[data-room='more'] .note :is(td, th) p {
+  margin-bottom: 0.7em;
+}
+.page[data-room='more'] .note .pic {
+  margin: 0.6em 0;
+}
+.page[data-room='more'] .note :is(blockquote, aside, td, th) > :last-child {
+  margin-bottom: 0;
+}
+.page[data-room='more'] .note > :first-child {
+  margin-top: 0;
+}

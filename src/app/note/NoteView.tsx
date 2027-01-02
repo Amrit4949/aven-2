@@ -91,6 +91,8 @@ export function NoteView({ editor }: { editor: Editor }) {
       const by = e.key === '=' || e.key === '+' ? 1 : e.key === '-' ? -1 : e.key === '0' ? 0 : null;
       if (by === null) return;
       e.preventDefault();
+      // A note that says no size is at its own usual one: Ctrl+0 leaves it so.
+      if (!by && note.page.size === undefined) return;
       change({ page: { ...note.page, size: by ? nextNoteSize(note.page.size ?? 16, by) : usualSize() } });
     };
     window.addEventListener('keydown', keys);
@@ -141,6 +143,7 @@ export function NoteView({ editor }: { editor: Editor }) {
           data-paper={page.paper ?? 'blank'}
           data-font={page.font ?? 'sans'}
           data-spaced={spacing ? '' : undefined}
+          data-room={page.room === 'more' ? 'more' : undefined}
           style={
             {
               '--note-size': `${page.size ?? 16}px`,

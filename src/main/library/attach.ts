@@ -4,7 +4,7 @@
 import type { DocNode, NoteDoc } from '../../shared/doc/types';
 import type { Row } from './base';
 import { Comments } from './comments';
-import type { FileInfo, NewFile, NewNote } from './notes';
+import type { FileInfo, NewFile, NewNote, PageLook } from './notes';
 
 export interface FileFacts {
   id: string;
@@ -117,10 +117,10 @@ export class Attach extends Comments {
 
   /** Blocks put at the end of a note that was left before they were ready, so that they are not lost. A new
       note that was never written is made. */
-  appendBlocks(noteId: string, notebookId: string, blocks: DocNode[]): void {
+  appendBlocks(noteId: string, notebookId: string, blocks: DocNode[], page?: PageLook): void {
     this.tx(() => {
       if (!this.one('SELECT 1 FROM notes WHERE id = ?', noteId)) {
-        this.createNote({ id: noteId, notebookId, doc: { type: 'doc', content: blocks } });
+        this.createNote({ id: noteId, notebookId, doc: { type: 'doc', content: blocks }, page });
         return;
       }
       const note = this.readNote(noteId);

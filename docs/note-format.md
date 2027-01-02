@@ -49,5 +49,5 @@ The strokes of a `drawing` are `{ tool, size, color, pts }` as on a picture: `pt
 ## Rules
 
 - `readFacts(doc)` is the only place that reads words out of a note. A new kind must be added there.
-- The page look (`width`, `paper`, `font`, `size`, `spacing`) is beside the document in `notes.page`, not in it. `spacing` is the letter spacing in hundredths of an em: 2, 4, 6 or 8; a note without it has the usual.
+- The page look (`width`, `paper`, `font`, `size`, `spacing`, `room`) is beside the document in `notes.page`, not in it. A note without `size` is drawn at 16 px. `spacing` is the letter spacing in hundredths of an em: 2, 4, 6 or 8; a note without it has the usual. `room` is `more` (blocks set further apart) or not there (as usual). A new note has `size` written into it, 17 unless another usual size is chosen, and `room` `more` unless "Usual" is.
 - Old readers must survive new kinds: before a new kind is used, the version that can read it is released.

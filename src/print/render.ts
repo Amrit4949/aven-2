@@ -323,13 +323,16 @@ export class Paper {
       section.style.setProperty('--note-spacing', `${note.spacing / 100}em`);
       keepHindi(dom);
     }
+    if (note.room) section.dataset.room = '';
     const moved = this.answersOf(dom);
-    // An answer that goes to the end takes the note's spacing with it.
-    if (note.spacing)
-      for (const item of moved) {
+    // An answer that goes to the end takes the note's spacing and room with it.
+    for (const item of moved) {
+      if (note.spacing) {
         item.dataset.spaced = '';
         item.style.setProperty('--note-spacing', `${note.spacing / 100}em`);
       }
+      if (note.room) item.dataset.room = '';
+    }
     section.append(dom);
     const said = comments(note, [dom], true, 0);
     if (said) section.append(said);

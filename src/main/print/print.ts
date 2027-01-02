@@ -41,14 +41,15 @@ const breathe = () =>
     setImmediate(done);
   });
 
-/** What of a note's look goes onto paper: its letters, and the room between them. */
-const lookOf = (page: string): Pick<PrintNote, 'font' | 'spacing'> => {
+/** What of a note's look goes onto paper: its letters, and the room between them and between its blocks. */
+const lookOf = (page: string): Pick<PrintNote, 'font' | 'spacing' | 'room'> => {
   try {
     const look = JSON.parse(page) as PageLook;
     const { font } = look;
-    return { font: font === 'serif' || font === 'mono' ? font : 'sans', spacing: spacingOf(look) };
+    const room = look.room === 'more';
+    return { font: font === 'serif' || font === 'mono' ? font : 'sans', spacing: spacingOf(look), room };
   } catch {
-    return { font: 'sans', spacing: 0 };
+    return { font: 'sans', spacing: 0, room: false };
   }
 };
 

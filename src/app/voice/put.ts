@@ -15,6 +15,7 @@ import { useApp } from '../state/app';
 import { library } from '../state/library';
 import { written } from '../state/savers';
 import { noSuchNote } from '../state/trouble';
+import { writingPage } from '../state/writing';
 
 /** Where the recording is to stand: at the caret, after chosen words, after a chosen block. */
 export function caretPlace(editor: Editor): number {
@@ -102,7 +103,7 @@ export async function putRecording(rec: KeptRecording, was: RecordAt | null): Pr
     });
     if (!stored || !holdsFile(stored.doc, rec.fileId)) {
       const chip = { type: 'recording', attrs: { id: rec.fileId, name: rec.name } };
-      await library.appendBlocks(rec.noteId, rec.notebookId, [{ type: 'paragraph', content: [chip] }]);
+      await library.appendBlocks(rec.noteId, rec.notebookId, [{ type: 'paragraph', content: [chip] }], writingPage());
     }
     // In the trash the note stands read-only in the window: it is read anew.
     if (open.id === rec.noteId) useApp.getState().reopen();

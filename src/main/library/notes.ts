@@ -26,6 +26,8 @@ export interface PageLook {
   size?: number;
   /** Letter spacing in hundredths of an em; not there: the usual (shared/doc/look.ts). */
   spacing?: number;
+  /** Blocks set further apart; not there: as usual. The lines themselves are the same. */
+  room?: 'more';
 }
 export interface NoteHead {
   id: string;

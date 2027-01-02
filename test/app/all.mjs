@@ -106,6 +106,8 @@ await runPart('pasteLooks');
 await runPart('cells');
 /* Letter spacing: Hindi measured and pictured, paper, new notes, and typing timed in a long note. */
 await runPart('spacing');
+/* Notes of before are pictured as before, whatever new notes are asked to look like. */
+await runPart('oldLooks');
 /* The clipboard, and Hindi composed while pictures come in. */
 await runPart('pasteWords');
 /* Presses every tool that went into More, at two widths. */

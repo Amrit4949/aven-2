@@ -46,6 +46,8 @@ export interface PrintNote {
   font: 'sans' | 'serif' | 'mono';
   /** Letter spacing in hundredths of an em; 0: the usual. */
   spacing: number;
+  /** More room between blocks. */
+  room: boolean;
   doc: NoteDoc;
   comments: PrintComment[];
   /** What the notes it links to are called today, by their id. */

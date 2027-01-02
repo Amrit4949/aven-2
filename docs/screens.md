@@ -44,7 +44,9 @@ A list made by a search ("Show all in the list", or a saved search) marks the fo
 | Page | title, then the note |
 | Foot | tags, add tag, how many words ("132 of 1,240 words" while some are chosen), whether it is saved |
 
-- **⋯ Actions**: pin, duplicate, find in this note, copy a link, fold all, open all, history, outline, comments, answer tables, hide or show pen marks and clear them (only where there are any), print or save as PDF (`Ctrl+P`), export as Markdown, move to trash. **Appearance**: text size, letter spacing, width, paper, font, of this note.
+- **⋯ Actions**: pin, duplicate, find in this note, copy a link, fold all, open all, history, outline, comments, answer tables, hide or show pen marks and clear them (only where there are any), print or save as PDF (`Ctrl+P`), export as Markdown, move to trash. **Appearance**: text size, letter spacing, room between blocks, width, paper, font, of this note.
+- **Room between blocks** (Appearance): "Usual" or "More". "More" sets paragraphs, lists, headings, tables and pictures further apart; the lines themselves are as they are. Print and PDF follow it.
+- **New notes** start at 17 px with "More" room, unless Settings, Writing says otherwise; both are written into the note. A note made before keeps its look: a note that says no size is drawn at 16 px, and one that says no room has the usual. Notes that come in (files, web pages, the old Aven, AI apps) are not given either.
 - **Letter spacing** (Appearance): "Usual", then wider by 2, 4, 6 or 8 % of the letter size, with − and +. It reaches words, headings, lists, cells, callouts and hidden answers; code keeps its own. Hindi is never spaced, so its letters stay joined. Print and PDF use it. A Hindi word typed with a phonetic keyboard right after English words is spaced only until it is committed.
 - **Outline** (⋯): the headings as a list; a press goes there and opens its folds for this visit.
 - **Date** (Insert): today as words, "22 December 2026".
@@ -184,7 +186,7 @@ In a note, with words chosen: ⋯ in the bar over them, Make a task.
 | Group | What is in it | Phase |
 | --- | --- | --- |
 | Appearance | theme, app text size | starter |
-| Writing | usual size, letter spacing, width, paper, font of new notes; smart lines (also on the pen's bar); tidy text pasted from a PDF; read the words in pictures, with how many are read and how many wait | 5, 6, 9 |
+| Writing | usual size (17 at first), letter spacing, room between blocks ("More" at first), width, paper, font of new notes; smart lines (also on the pen's bar); tidy text pasted from a PDF; read the words in pictures, with how many are read and how many wait | 5, 6, 9 |
 | Library and trash | trash, safety copies, where the library is | 1 |
 | Drive copy | on or off, folder, how it stands, write everything again, bring back, what is not copied | 10 |
 | AI helper | on or off, key, model, language, try it, what Google may do with what is sent | 11 |

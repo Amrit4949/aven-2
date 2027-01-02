@@ -313,6 +313,21 @@ function NoteMenu({ editor, note, change, reload, write, find, close }: Props & 
             />
           </label>
           <div className="row">
+            <span>Room between blocks</span>
+            <Segmented
+              label="Room between blocks"
+              value={page.room === 'more' ? 'more' : 'usual'}
+              options={[
+                { id: 'usual', label: 'Usual' },
+                { id: 'more', label: 'More' },
+              ]}
+              onPick={(room) => {
+                const { room: _, ...rest } = page;
+                change({ page: room === 'more' ? { ...rest, room } : rest });
+              }}
+            />
+          </div>
+          <div className="row">
             <span>Page width</span>
             <Segmented
               label="Page width"
@@ -350,7 +365,7 @@ function NoteMenu({ editor, note, change, reload, write, find, close }: Props & 
               onPick={(font) => change({ page: { ...page, font } })}
             />
           </div>
-          {size !== usualSize() && (
+          {page.size !== undefined && size !== usualSize() && (
             <Button
               kind="quiet"
               label="Back to the usual text size"

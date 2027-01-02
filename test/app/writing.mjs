@@ -113,6 +113,35 @@ await wait(1500);
 
 // ---- Settings, Writing -----------------------------------------------------------------------------------
 const others = () => JSON.stringify(sql('SELECT id, page, rev, updatedAt FROM notes ORDER BY id'));
+/** A note's page as the library holds it, its parts in one order. */
+const pageOf = (where) => {
+  const page = one(`SELECT page FROM notes WHERE ${where}`)?.page;
+  return page && JSON.stringify(Object.entries(JSON.parse(page)).sort());
+};
+const like = (page) => JSON.stringify(Object.entries(page).sort());
+const drawn = (css) =>
+  page.evaluate((css) => {
+    const el = document.querySelector(`.note ${css}`);
+    const { fontSize, marginBottom } = getComputedStyle(el);
+    return `${fontSize} ${marginBottom}`;
+  }, css);
+// With nothing chosen, a new note is made larger and with more room, and says so itself.
+await page.keyboard.press('Control+n');
+await until(async () => (await title()) === '');
+await wait(300);
+await page.keyboard.type('Made before any choice');
+check(
+  'with nothing chosen a new note says 17 px and more room',
+  await until(() => pageOf("text = 'Made before any choice'") === like({ size: 17, room: 'more' })),
+  pageOf("text = 'Made before any choice'"),
+);
+check('and is drawn so', (await drawn('p')) === '17px 20.4px', await drawn('p'));
+await pick('Long chapter');
+check('a note that says neither is drawn as it was', (await drawn('p')) === '16px 11.2px', await drawn('p'));
+await page.locator('.note > p').first().click();
+await page.keyboard.press('Control+0');
+await wait(900);
+check('and Ctrl+0 leaves it so', (await drawn('p')) === '16px 11.2px' && pageOf(`id = '${long}'`) === like({}));
 const before = others();
 await page.keyboard.press('Control+,');
 await page.locator('.set-groups .side-row', { hasText: 'Writing' }).click();
@@ -122,11 +151,12 @@ for (const name of ['Wide', 'Ruled', 'Serif']) await page.getByRole('radio', { n
 await page.locator('[role="switch"][aria-label="Smart lines"]').click();
 await page.keyboard.press('Escape');
 check('the settings change no note that is there', others() === before);
-const usual = { size: 18, width: 'wide', paper: 'ruled', font: 'serif' };
+const chosen = { size: 20, width: 'wide', paper: 'ruled', font: 'serif' };
 check(
   'and are kept',
-  await until(() => one("SELECT value FROM settings WHERE key = 'writing'")?.value === JSON.stringify(usual)),
+  await until(() => one("SELECT value FROM settings WHERE key = 'writing'")?.value === JSON.stringify(chosen)),
 );
+const usual = { ...chosen, room: 'more' };
 const look = () =>
   page.locator('.page').evaluate((el) => ({
     size: el.style.getPropertyValue('--note-size'),
@@ -134,31 +164,54 @@ const look = () =>
     paper: el.dataset.paper,
     font: el.dataset.font,
   }));
-const asSet = JSON.stringify({ size: '18px', width: 'wide', paper: 'ruled', font: 'serif' });
+const asSet = JSON.stringify({ size: '20px', width: 'wide', paper: 'ruled', font: 'serif' });
 await page.keyboard.press('Control+n');
 await until(async () => (await title()) === '');
 check('a new note looks so before a word is typed', await until(async () => JSON.stringify(await look()) === asSet));
 await page.keyboard.type('Made with the usual look');
-const made = () => one("SELECT page FROM notes WHERE text = 'Made with the usual look'")?.page;
-check('and is made with that look', await until(() => made() === JSON.stringify(usual)), made());
+const made = () => pageOf("text = 'Made with the usual look'");
+check('and is made with that look', await until(() => made() === like(usual)), made());
 await page.keyboard.press('Enter');
 await page.keyboard.type('[[A linked new one');
 await page.locator('.link-menu').waitFor();
 await wait(300);
 await page.keyboard.press('Enter');
-const linked = () => one("SELECT page FROM notes WHERE title = 'A linked new one'")?.page;
-check('a note made from “[[” too', await until(() => linked() === JSON.stringify(usual)), linked());
+const linked = () => pageOf("title = 'A linked new one'");
+check('a note made from “[[” too', await until(() => linked() === like(usual)), linked());
 await kit.side('Home').click();
 await page.locator('textarea[aria-label="Quick note"]').fill('Quick words');
 await page.locator('[aria-label="Quick note"] button', { hasText: 'Save' }).click();
-const quick = () => one("SELECT page FROM notes WHERE text = 'Quick words'")?.page;
-check('and a quick note', await until(() => quick() === JSON.stringify(usual)), quick());
+const quick = () => pageOf("text = 'Quick words'");
+check('and a quick note', await until(() => quick() === like(usual)), quick());
 await pick('Long chapter');
 check('an older note keeps its own look', (await look()).size === '16px');
 await page.locator('.note > p').first().click();
 await page.keyboard.press('Control+=');
 await page.keyboard.press('Control+0');
-check('Ctrl+0 goes to the usual size', await until(async () => (await look()).size === '18px'), (await look()).size);
+check('Ctrl+0 goes to the usual size', await until(async () => (await look()).size === '20px'), (await look()).size);
+// "Usual" room asked for new notes: a new note then says nothing of it.
+await page.keyboard.press('Control+,');
+await page.locator('.set-groups .side-row', { hasText: 'Writing' }).click();
+await page.locator('[role="radiogroup"][aria-label="Usual room between blocks"] button', { hasText: 'Usual' }).click();
+await page.keyboard.press('Escape');
+await page.keyboard.press('Control+n');
+await until(async () => (await title()) === '');
+await wait(300);
+await page.keyboard.type('Made with usual room');
+const plain = () => pageOf("text = 'Made with usual room'");
+check('with “Usual” room chosen a new note says none', await until(() => plain() === like(chosen)), plain());
+await page.locator('[aria-label="Note options"]').click();
+await page.getByRole('radio', { name: 'Appearance' }).click();
+await page.locator('[role="radiogroup"][aria-label="Room between blocks"] button', { hasText: 'More' }).click();
+await page.keyboard.press('Escape');
+check('and “More” can be chosen for it', await until(() => plain() === like(usual)), plain());
+await page.locator('[aria-label="Note options"]').click();
+await page.getByRole('radio', { name: 'Appearance' }).click();
+await page.locator('[role="radiogroup"][aria-label="Room between blocks"] button', { hasText: 'Usual' }).click();
+await page.keyboard.press('Escape');
+check('and taken back', await until(() => plain() === like(chosen)), plain());
+await pick('Long chapter');
+await page.locator('.note > p').first().click();
 await page.keyboard.press('Control+Shift+D');
 const smart = () => page.locator('.pen-bar [role="switch"][aria-label="Smart lines"]').getAttribute('aria-checked');
 check('the pen has Smart lines off', await until(async () => (await smart()) === 'false'), await smart());

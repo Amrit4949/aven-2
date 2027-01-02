@@ -63,6 +63,8 @@ function saverFor(note: Note): Saver {
         notebookId: now.notebookId,
         title: `${change.title ?? now.title} (second copy)`,
         doc: change.doc ?? now.doc,
+        // With the look of the note it is a copy of.
+        page: change.page ?? now.page,
       });
       app.set({ toast: { text: 'This note was changed in another place too. Your words are kept in a second copy.' } });
       void app.refresh();

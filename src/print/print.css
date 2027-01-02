@@ -268,3 +268,34 @@
 .paper.black-ink .drawing-ink {
   filter: grayscale(1);
 }
+
+/* A note with more room between its blocks has it on paper too. */
+.paper [data-room] .note :is(p, ul, ol, blockquote, .answer) {
+  margin-bottom: 1.2em;
+}
+.paper [data-room] .note :is(aside, pre, table) {
+  margin-bottom: 1.4em;
+}
+.paper [data-room] .note :is(.h1, .h2) {
+  margin-top: 1.6em;
+  margin-bottom: 0.6em;
+}
+.paper [data-room] .note .h3 {
+  margin-top: 1.4em;
+  margin-bottom: 0.5em;
+}
+.paper [data-room] .note li {
+  margin: 0.5em 0;
+}
+.paper [data-room] .note :is(li > p, li > div > p) {
+  margin: 0;
+}
+.paper [data-room] .note :is(li > ul, li > ol) {
+  margin: 0.5em 0 0;
+}
+.paper [data-room] .note :is(blockquote, aside, td, th) > :last-child {
+  margin-bottom: 0;
+}
+.paper [data-room] .note > :first-child {
+  margin-top: 0;
+}
