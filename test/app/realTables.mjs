@@ -60,15 +60,21 @@ try {
 
   doing = 'reading the notes';
   const tablesIn = (node) => (node.type === 'table' ? 1 : 0) + (node.content ?? []).reduce((n, c) => n + tablesIn(c), 0); // prettier-ignore
-  const notes = ask(profile, 'SELECT id, doc FROM notes WHERE trashedAt IS NULL ORDER BY length(doc) DESC, createdAt')
-    .map(({ id, doc }) => ({ id, tables: tablesIn(JSON.parse(doc)) }));
+  const notes = ask(
+    profile,
+    'SELECT id, doc FROM notes WHERE trashedAt IS NULL ORDER BY length(doc) DESC, createdAt',
+  ).map(({ id, doc }) => ({ id, tables: tablesIn(JSON.parse(doc)) }));
   const withTables = notes.map((note, i) => ({ ...note, n: i + 1 })).filter((note) => note.tables);
   say(`${process.platform}; notes that came and are not in the trash: ${notes.length}, with tables ${withTables.length}, tables ${withTables.reduce((n, x) => n + x.tables, 0)}`); // prettier-ignore
 
   const rows = () => [
-    ...ask(profile, 'SELECT id, title, doc, page, rev, updatedAt, trashedAt, notebookId, pinnedAt FROM notes ORDER BY id'),
+    ...ask(
+      profile,
+      'SELECT id, title, doc, page, rev, updatedAt, trashedAt, notebookId, pinnedAt FROM notes ORDER BY id',
+    ),
   ];
-  const versions = () => ask(profile, 'SELECT noteId, at FROM versions ORDER BY noteId, at').map((v) => JSON.stringify(v));
+  const versions = () =>
+    ask(profile, 'SELECT noteId, at FROM versions ORDER BY noteId, at').map((v) => JSON.stringify(v));
   await page.locator('.side-row', { hasText: /^Notes/ }).first().click(); // prettier-ignore
   const resize = async (width) => {
     await app.evaluate(({ BrowserWindow }, w) => BrowserWindow.getAllWindows()[0].setContentSize(w, 860), width);
@@ -103,10 +109,17 @@ try {
         const xs = edges.filter((x, i) => i === 0 || x - edges[i - 1] > 2);
         return {
           width: Math.round(own.width),
-          columns: xs.slice(1).map((x, i) => Math.round(x - xs[i])).join(' '),
+          columns: xs
+            .slice(1)
+            .map((x, i) => Math.round(x - xs[i]))
+            .join(' '),
         };
       });
-      return { page: document.querySelector('.note').clientWidth, sideways: pane.scrollWidth - pane.clientWidth, tables };
+      return {
+        page: document.querySelector('.note').clientWidth,
+        sideways: pane.scrollWidth - pane.clientWidth,
+        tables,
+      };
     });
 
   // ---- 1. as they are drawn -----------------------------------------------------------------------------------
