@@ -100,6 +100,8 @@ await runPart('links');
 await runPart('webLinks');
 /* Pastes from the clipboard, and times a large picture. */
 await runPart('paste');
+/* Copies every look between notes, out to the clipboard and in from the old Aven. */
+await runPart('pasteLooks');
 /* The clipboard, and Hindi composed while pictures come in. */
 await runPart('pasteWords');
 /* Presses every tool that went into More, at two widths. */
