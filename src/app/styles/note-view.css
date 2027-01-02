@@ -478,8 +478,8 @@ button.chip:hover {
   gap: 10px;
 }
 .link-box {
-  width: 420px;
-  grid-template-columns: 1fr auto auto;
+  width: min(480px, calc(100vw - 16px));
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
   align-items: center;
 }
 .comment-box {

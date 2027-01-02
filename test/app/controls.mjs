@@ -116,6 +116,8 @@ async function setUp(page, web) {
         { type: 'drawing', attrs: { height: 320, paper: 'ruled', ink } },
         { type: 'paragraph' },
       ]);
+      const link = { type: 'link', attrs: { href: 'https://example.org/a-made-up-page' } };
+      await note('A made-up address', [p({ type: 'text', text: 'A made-up address', marks: [link] })]);
       const gone = await note('An old list of books', [p(t('Put in the trash for this walk.'))]);
       await window.aven.call('trash', [[gone.id]]);
       await window.aven.ask('ai.keep', [key]);

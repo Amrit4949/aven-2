@@ -4,6 +4,8 @@ import { getMarkRange, posToDOMRect, type Editor } from '@tiptap/core';
 import { useEffect, useState } from 'react';
 import { flushSync } from 'react-dom';
 import type { Ask } from '../../editor/commands/registry';
+import { openWeb } from '../../editor/plugins/webLinks';
+import { opens } from '../../shared/text/webTip';
 import { Button } from '../ui/controls';
 import { Popover, type Anchor } from '../ui/layers';
 
@@ -77,6 +79,18 @@ export function LinkBox({ editor }: { editor: Editor }) {
           disabled={!href}
           {...(href ? {} : { 'data-tip': 'Type a web address first' })}
         />
+        {at.now && (
+          <Button
+            kind="quiet"
+            label="Open"
+            disabled={!opens(at.now)}
+            {...(opens(at.now) ? {} : { 'data-tip': 'This address cannot be opened' })}
+            onClick={() => {
+              openWeb(at.now);
+              close();
+            }}
+          />
+        )}
         {at.now && <Button kind="quiet" label="Remove" onClick={() => apply(null)} />}
       </form>
     </Popover>

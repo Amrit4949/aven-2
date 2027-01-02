@@ -48,6 +48,15 @@ const insert = async (kit, row) => {
   if (row) await kit.page.locator('.layer [role="menuitem"]', { hasText: row }).first().click();
 };
 
+/** The note with a web address (made in controls.mjs), with the caret in the address. */
+async function webLink(k) {
+  await inNote(k, 'A made-up address');
+  await k.page.evaluate(() => {
+    const { editor } = document.querySelector('.note');
+    editor.view.focus();
+    editor.commands.setTextSelection(4);
+  });
+}
 export const SCREENS = [
   { name: 'home', root: '.home', open: (k) => k.go('Home') },
   { name: 'sidebar', root: '.title-bar, .sidebar', open: (k) => k.wide() },
@@ -130,6 +139,8 @@ export const SCREENS = [
   layer('table-row-menu', async (k) => { await k.note(); await k.page.locator('.note td').first().click(); await k.page.keyboard.press('Shift+F10'); await k.page.locator('.layer [role="menuitem"]', { hasText: 'Row of the table' }).click(); }), // prettier-ignore
   layer('table-column-menu', async (k) => { await k.note(); await k.page.locator('.note td').first().click(); await k.page.keyboard.press('Shift+F10'); await k.page.locator('.layer [role="menuitem"]', { hasText: 'Column of the table' }).click(); }), // prettier-ignore
   layer('words-menu', async (k) => { await k.note(); await k.page.locator('.note p').first().click({ button: 'right' }); }), // prettier-ignore
+  layer('web-link-menu', async (k) => { await webLink(k); await k.page.locator('.note a').first().click({ button: 'right' }); }), // prettier-ignore
+  layer('web-link-box', async (k) => { await webLink(k); await k.page.keyboard.press('Control+Shift+L'); await k.page.locator('.link-box').waitFor(); }), // prettier-ignore
   {
     name: 'trash',
     root: '.note-list, .note-view',

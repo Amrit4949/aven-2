@@ -5,9 +5,11 @@
 import type { Editor } from '@tiptap/core';
 import { useEffect, useRef, useState } from 'react';
 import { pastePlain } from '../../editor/plugins/paste';
+import { addressAt, openWeb, webLinkAt } from '../../editor/plugins/webLinks';
 import type { TableMenuRequest } from '../../editor/plugins/fitTable';
 import { penKey } from '../../editor/pen/penLayer';
 import { couldNot } from '../../shared/trouble';
+import { opens } from '../../shared/text/webTip';
 import { ask } from '../state/ask';
 import { asTrouble } from '../state/trouble';
 import { Menu, type MenuRow } from '../ui/Menu';
@@ -17,7 +19,7 @@ import { say } from './pasteHost';
 import { makeTask } from './SelectionBar';
 
 export function EditMenu({ editor, readOnly }: { editor: Editor; readOnly: boolean }) {
-  const [open, setOpen] = useState<{ at: Anchor; chosen: boolean; byKey: boolean } | null>(null);
+  const [open, setOpen] = useState<{ at: Anchor; chosen: boolean; byKey: boolean; link: string } | null>(null);
   useEffect(() => menuByKey(editor), [editor]);
   useEffect(() => {
     const el = editor.view.dom;
@@ -33,7 +35,10 @@ export function EditMenu({ editor, readOnly }: { editor: Editor; readOnly: boole
         const caret = editor.view.coordsAtPos(editor.state.selection.head);
         [x, y] = [caret.left, caret.bottom];
       }
-      setOpen({ at: pointAnchor(x, y), chosen: !editor.state.selection.empty, byKey });
+      // The link under the pointer, or for the menu key the one the caret stands in.
+      const pressed = byKey ? null : webLinkAt(el, target);
+      const link = pressed ? addressAt(editor.view, pressed) : byKey ? editor.getAttributes('link').href : '';
+      setOpen({ at: pointAnchor(x, y), chosen: !editor.state.selection.empty, byKey, link: String(link ?? '') });
     };
     el.addEventListener('contextmenu', context);
     return () => el.removeEventListener('contextmenu', context);
@@ -90,6 +95,31 @@ export function EditMenu({ editor, readOnly }: { editor: Editor; readOnly: boole
           },
         ]
       : [];
+  // Above the rest, and only on a web address.
+  const web: MenuRow[] = open.link
+    ? [
+        {
+          label: 'Open link',
+          off: !opens(open.link),
+          why: 'This address cannot be opened',
+          onPick: () => {
+            close();
+            openWeb(open.link);
+          },
+        },
+        {
+          label: 'Copy address',
+          onPick: () => {
+            const { link } = open;
+            close();
+            navigator.clipboard.writeText(link).then(
+              () => say('Address copied'),
+              () => say('The address could not be copied'),
+            );
+          },
+        },
+      ]
+    : [];
   const rows: MenuRow[] = [
     {
       label: 'Cut',
@@ -105,7 +135,10 @@ export function EditMenu({ editor, readOnly }: { editor: Editor; readOnly: boole
   return (
     <Popover at={open.at} onClose={close}>
       <div ref={menu}>
-        <Menu label="Words" sections={[{ rows }, { rows: task }, { rows: inTable }].filter((s) => s.rows.length)} />
+        <Menu
+          label="Words"
+          sections={[{ rows: web }, { rows }, { rows: task }, { rows: inTable }].filter((s) => s.rows.length)}
+        />
       </div>
     </Popover>
   );

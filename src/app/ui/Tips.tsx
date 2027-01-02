@@ -4,6 +4,8 @@
 
 import { computePosition, flip, offset, shift } from '@floating-ui/dom';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { webLinkAt } from '../../editor/plugins/webLinks';
+import { webTip } from '../../shared/text/webTip';
 import { Kbd } from './controls';
 
 const WAIT = 450;
@@ -27,7 +29,12 @@ export function Tips() {
       return words.scrollWidth > words.clientWidth;
     };
     const find = (e: Event) => {
-      const el = e.target instanceof Element ? e.target.closest<HTMLElement>('[data-tip], [data-cut]') : null;
+      if (!(e.target instanceof Element)) return null;
+      // A web address in a note says where it goes. Nothing is written into the note for it.
+      const note = e.target.closest('.note');
+      const link = note && webLinkAt(note, e.target);
+      if (link) return link;
+      const el = e.target.closest<HTMLElement>('[data-tip], [data-cut]');
       return el && (el.dataset.tip !== undefined || cut(el)) ? el : null;
     };
     const pointer = (e: Event) => show(find(e));
@@ -53,9 +60,13 @@ export function Tips() {
     }).then(({ x, y }) => Object.assign(el.style, { left: `${x}px`, top: `${y}px`, opacity: '1' }));
   }, [over]);
   if (!over) return null;
+  const words =
+    over instanceof HTMLAnchorElement && over.closest('.note')
+      ? webTip(over.getAttribute('href') ?? '')
+      : (over.dataset.tip ?? over.dataset.cut);
   return (
-    <div className="tip" ref={box} aria-hidden="true" key={over.dataset.tip ?? over.dataset.cut}>
-      {over.dataset.tip ?? over.dataset.cut}
+    <div className="tip" ref={box} aria-hidden="true" key={words}>
+      {words}
       {over.dataset.keys && <Kbd keys={over.dataset.keys} />}
     </div>
   );

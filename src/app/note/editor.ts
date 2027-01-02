@@ -15,6 +15,7 @@ import { HindiKeys } from '../../editor/plugins/hindiKeys';
 import { LinkPicker } from '../../editor/plugins/linkPicker';
 import { NoteLinks } from '../../editor/plugins/noteLinks';
 import { RecordPlace } from '../../editor/plugins/recordAt';
+import { WebLinks } from '../../editor/plugins/webLinks';
 import { noteSchema } from '../../editor/schema';
 import { pasteHost, say } from './pasteHost';
 import { withPictures } from './pictures';
@@ -27,6 +28,7 @@ const extensions = [
   AskedRange,
   RecordPlace,
   NoteLinks,
+  WebLinks,
   LinkPicker,
   Pen.configure({ say }),
   DrawingKeys,

@@ -71,6 +71,16 @@
   text-underline-offset: 3px;
   text-decoration-thickness: 1px;
 }
+/* The hand only where a press opens something. */
+.note a[href^='http:' i],
+.note a[href^='https:' i],
+.note a[href^='mailto:' i] {
+  cursor: pointer;
+}
+.note a .pic,
+.note a .file-chip {
+  cursor: default;
+}
 .note blockquote {
   margin: 0 0 0.7em;
   padding: 0.1em 0 0.1em 1em;
