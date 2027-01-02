@@ -4,7 +4,7 @@ Newest first. One entry per session: what works now, what was decided, what is o
 
 ## Next
 
-1. **Phase 15: the owner's list** (`docs/phases/15-owners-list.md`), asked on 1 January 2027 and built before the week, as the owner chose. Three sessions (steps 1 to 5, then 6 and 7, then 8 and 9), each started at the owner's word, then one review. After each session the owner's session runs the real tests.
+1. **Phase 15, session 2: steps 6 and 7** (`docs/phases/15-owners-list.md`), on the branch `phase-15`. Session 1 (steps 1 to 5) is done; session 3 is steps 8 and 9, then one review. Each session starts at the owner's word, and after each the owner's session runs the real tests.
 2. **The owner's week,** by `docs/week.md`, with the installer of phase 15's review. It begins when the owner likes.
    - Until then there is the installer of phase 14's review: "Aven-Setup" (version 1.0.0) at the foot of https://github.com/Amrit4949/aven-2/actions/runs/53088519744 (commit `0f445e4`), there **until 6 January 2027, 10:45 in the morning** (India). Sign in to GitHub first.
    - What the week finds is mended before anything new is built. The switch, and the name "Aven", happen only at the owner's word.
@@ -32,6 +32,52 @@ Newest first. One entry per session: what works now, what was decided, what is o
 - `driveBackCut.test.ts` (phase 10) comes near its 30 s on GitHub's Windows now and then: each note brought back from Drive waits for the disk once, by design. `lend.test.ts` was the other; it is mended (review of phase 13b, mend 12).
 - An AI app can be talked into something by words in a note or a web page, and Aven cannot see it. It can change notes (each can be taken back, the brake stops it); online it cannot make Aven ask a web address unless the owner allowed it (review of steps 1 to 5; third session of 13b).
 - Comments cannot be put on cells chosen in a table, nor on a picture: no button is shown then, and the key does nothing (phase 05).
+
+## Phase 15, first session: links, copy and paste, a cell's colour, letter spacing, new notes (2 January 2027)
+
+On the branch `phase-15`; `main` is untouched (fc805f0). Steps 1 to 5 of 9.
+
+**Works now.**
+
+- **Web links** (point 4) show the hand and say where they go, and a press opens them in the browser, in a heading as anywhere, also in the trash. The link box has "Open"; a right press has "Open link" and "Copy address". Only http, https and mailto go out, by the rule `window.ts` already had; the window calls no `shell` of its own, and nothing is fetched on hover (`quiet.mjs` green).
+- **Copy and paste** (point 9): between two notes every look comes through, run by run, also a whole note into an empty one. Out of Aven the looks go as plain styles. From the old Aven's signs and from HTML, bold and highlights come.
+- **"Cell colour"** (point 8) for the cell at the caret or the chosen cells, by right press and menu key, one undo.
+- **Letter spacing** (point 7), a setting of the note and of new notes: "Usual", then +2, +4, +6, +8 %.
+- **New notes** (point 2) start at 17 px with "More" room between blocks. A note that says neither looks as it did.
+
+**Where looks were lost, found by tests that were red on `main` (912d1aa for links, 5ec79f9 for paste), and how each was mended.**
+
+1. **Between two notes, by any way of copying: the colour of letters.** Before it reads its own copy Aven takes off the styles it added for other programs; a run with only a colour then had no style left, and the editor did not take it for a colour. It now goes by `data-ink` and `data-size`.
+2. **Plain text into Aven, also by "Paste as plain text": words changed.** The editor's own paste rules read signs: in "a == b and c == d" the middle became a highlight and its equals signs were gone. These rules are off now, but for web addresses. `Ctrl+Shift+V` puts in the words as they stand.
+3. **The old Aven's signs:** `=={green}…==`, `^^…^^` and several lines with only highlights stayed as signs. (The phase text expected the same for a single `**bold**` or `==yellow==`; on `main` those came through, by the rules of point 2.) Words with the old signs (`**` `~~` `==` `^^` `*` `_` and backticks) are now read by the old reader, also one line. A sign counts only where it stands round words, so that "2**3", "a==b", a web address with underscores and a PDF's backtick for ₹ stay as typed.
+4. **HTML from elsewhere:** a highlight written without a style lost its colour (all became yellow); a cream page behind the words made them all highlighted; words inside `<strong>` that say their weight is normal stayed bold. All three mended.
+5. **Out of Aven** nothing was seen to be lost: on the clipboard bold was `<strong>` and a highlight a style on `<mark>`. To be safe for programs that pass over those, bold is now `<b>` with weight 700 and the ground is on a span round the words too.
+6. **Not Aven's to mend:** when only the word of a key term is chosen in a page like the old Aven's, the browser writes it without its highlight. Seen here with Chromium on a made-up page, not with the old Aven. Line 41 of `docs/week.md` asks.
+
+**Letter spacing and Hindi.** The spacing is CSS on every element of the note, in the size of its own letters. Hindi is passed over: a line of Devanagari alone, and an empty line, as a whole; in a mixed line each run of Devanagari with the spaces after it (`plugins/hindiSpacing.ts`). While a word is composed these marks only move; they are made again when it is there. The note is not changed and nothing is marked at usual spacing. Hindi lines are pictured the same to the dot at every step (`spacing.mjs`; a picture of all five: `docs/pictures/letter-spacing.png`). **Cost:** in a spaced note of 5,000 words of Hindi and English the slowest letter was 13 ms (limit 50). **One gap:** a Hindi word composed (a phonetic keyboard) right after English words is spaced until it is committed.
+
+**Old notes.** No schema step, and no row of a note is written by opening it. The same 14 notes (the library of 1.0.0 and one with every kind of block) pictured by a build of `main` and by this one: the same to the dot (run once here). `oldLooks.mjs` holds it from now on: every look asked for new notes, and the notes that were there are pictured as before (at most 1 in 255 off, a soft edge) with every row the same to the byte.
+
+**Decided, where the phase text left room.**
+
+- Notes that come in (files, web pages, the old Aven, AI apps) are given no size and no room: they are as before.
+- The usual text size is 17 where none was chosen, so `Ctrl+0` and the button go to 17. On a note that says no size `Ctrl+0` does nothing, and "Back to the usual text size" is not offered.
+- Print and PDF follow the room between blocks, as they follow letter spacing.
+- A second copy of a note (written in two places) now keeps the look of the note; before it had none.
+- A pale ground with little colour (chroma under 0.12, lightness over 0.88) is the paper of a page, not a highlight.
+
+**Mended on the way.** A colour for several cells did nothing when the last of them had it already (rows and columns too). A right press went by where the caret had been, so a press on a cell from outside a table offered no table rows.
+
+**Checks, with their real results.**
+
+- Linux here, the code of step 5 (dc9b339): `npm run check`: types, lint, 976 quick tests and 2 skipped (71 files), all app parts green but two lines. `keys.mjs` `Ctrl+0`: its note was one step from 16, which is now the usual; the test goes two steps away and still asks for a change (5b69eb1); green by itself. `old-ink.mjs` 403 of 412: this machine lacks the letters of the old page, as in earlier sessions; with them (`AVEN_OLD_FONTS`) the part is all good, 347 of 351.
+- Pictures of the new things in White, Paper and Dark at 1360 and 683 px were looked at.
+- `realPaste.mjs` now counts the letters with each kind and colour of mark before and after a whole note is pasted; tried here on a made-up folder, all the same.
+- **GitHub, Linux and Windows:** the run of this commit; its result is written below it when it has ended.
+
+**On the owner's real notes:** asked of the owner's session: `realPaste` and `realImport` at dbb652a, and at the end `realPrint` too. The phase asks all thirteen after each session. No result had come when this was written.
+
+**Not proven.** A paste into Word, a Google document and the old Aven; what the old Aven really puts on the clipboard (both shapes were made up); Windows' own Hindi keyboard with letter spacing. All are on the owner's list (`docs/week.md`, lines 37 to 44).
 
 ## Review of phase 14 (30 December 2026 to 1 January 2027)
 
