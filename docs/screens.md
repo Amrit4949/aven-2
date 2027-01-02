@@ -127,7 +127,7 @@ A recording and a file are named, a picture on the web that was not got is named
 
 Settings, Import and export ("Bring in files", "Bring in a folder"), or files dropped onto the list. Markdown, text, web pages, exported notes (.enex), pictures, PDF and sound. Nothing is written yet: a box says "38 notes, 112 pictures, into Polity." with the notebook to change, the folders that become notebooks, what was brought in before (a switch brings it again) and what is worth a look. "Bring in"; a bar with "Stop", and it goes on when the box is closed; then what came, with "Open the first".
 
-- A Markdown file's facts at the top ("title", "tags", "created"…) are its title, tags and days; the head Aven's export writes is read back as such. Pictures and files beside it come with it; "[[Title]]" and links to other files of the same run lead to those notes.
+- A Markdown file's facts at the top ("title", "tags", "created"…) are its title, tags and days; the head Aven's export writes is read back as such. Pictures and files beside it come with it; "[[Title]]" and links to other files of the same run lead to those notes. A link to a heading ("Rivers.md#delta", or "#delta" in the same file) leads to that heading, so a contents list comes back as links to its headings, and a video that Aven exported plays in its note again.
 - Text is UTF-8, UTF-16 with its mark, else Windows-1252; lines a PDF broke are mended. A web page is cleaned as a paste is; its scripts and hidden parts do not come.
 - A picture still on the web stays a chip with "Get it", as after a paste. Nothing is fetched.
 - Pictures, PDFs and sound that no note names become notes with the file in them.
