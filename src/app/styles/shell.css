@@ -840,7 +840,8 @@ body,
   position: absolute;
   z-index: 1400;
   left: 50%;
-  bottom: 24px;
+  /* While a recording is being made, above its "Pause" and "Stop" (voice.css), however high they stand. */
+  bottom: calc(anchor(--recorder top, 16px) + 8px);
   translate: -50% 0;
   display: flex;
   align-items: center;

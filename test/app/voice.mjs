@@ -182,6 +182,24 @@ check(
 await page.keyboard.press('Control+1');
 await wait(300);
 check('also on Home', (await page.locator('.voice-strip').count()) === 1);
+// A short message never lies over "Pause" and "Stop", in a small window either.
+for (const width of [683, 1360]) {
+  await kit.app.evaluate(({ BrowserWindow }, w) => BrowserWindow.getAllWindows()[0].setContentSize(w, 760), width);
+  await page.evaluate(() => window.dispatchEvent(new Event('resize')));
+  await page.waitForTimeout(250);
+  await page.evaluate(() => document.querySelector('.toast')?.remove());
+  const clear = await page.evaluate(() => {
+    const strip = document.querySelector('.voice').getBoundingClientRect();
+    // As Toast.tsx draws one.
+    const toast = document.querySelector('.window').appendChild(document.createElement('div'));
+    toast.className = 'toast';
+    toast.innerHTML = '<span>You can bring them in later: Settings, Import and export.</span>';
+    const at = toast.getBoundingClientRect();
+    toast.remove();
+    return { free: at.bottom <= strip.top, seen: at.top >= 0 && at.height > 20, by: Math.round(strip.top - at.bottom) };
+  });
+  check(`at ${width} px a short message stands above the recorder`, clear.free && clear.seen, JSON.stringify(clear));
+}
 await kit.open('Third');
 await stop(page);
 await saved();

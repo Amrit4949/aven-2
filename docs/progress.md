@@ -64,6 +64,7 @@ Newest first. One entry per session: what works now, what was decided, what is o
 9. In a wider table, a link to a heading in a hidden cell brings the cell into sight (`wideTables.mjs`).
 10. A link to a heading line that was emptied is grey. Before, it led to the blank line.
 11. A file asked for as "bytes=-" got a part where the whole was right.
+12. **A short message lay over "Pause" and "Stop"** while a recording was being made, for its six seconds. Older than phase 15; the walk on Windows showed it at 683 px. It stands above the recorder now (`voice.mjs`).
 
 **The points of the owner's session**
 
@@ -82,17 +83,17 @@ Newest first. One entry per session: what works now, what was decided, what is o
 10. **`driveKilled.test.ts` on Windows: measured there.** Of its 96 s, 44 went into writing 1,973 files, 22 ms each, nearly all of it waiting until a file lies on the disk; 32 s into setting up its 140 libraries. So it is the number of writes, and no fault of the copy. **For the owner:** a first copy of 2,000 notes and 1,000 pictures took 85 s on that machine, with no typed letter later than 18 ms. Their own takes seconds, and it is made once.
    - `onlineShut` (ECONNRESET): passed again. Node closes such a connection by itself as soon as it has answered, before the door's two seconds of reading on. An app may see a broken connection in place of "too large"; the request is refused either way. Left open.
    - `installed.mjs`, "closed, it stays on": passed in every run since. Still no cause; it says what showed the window if it comes again.
-11. **Every control:** the last run is under way.
+11. **Every control,** on the installed Aven on Windows (run 53350960263): the press walk of all 77 screens is good, each control reached by the keys and each press seen to do something, the new buttons and menu lines among them; the wishes are good; the look at 77 screens had one red line, which is mend 12. The walk itself was mended in three places: its own wide table lay open behind other screens and took the Tab key; it looked back from the end of the page by chance; and its limit of 40 minutes was too short, and said nothing when it struck.
 12. **Old notes:** see above.
-13. **Real notes:** asked for at the commit of this entry.
-14. **Windows:** the last run is under way.
+13. **Real notes:** all fifteen real tests all good at 9839a3f, run by the owner's session, numbers only: every count as at 791c60b (but one that changes with timing), the notes folder the same to the byte, no output with a private word. After it only mend 12 (where a short message stands) changed the app.
+14. **Windows:** run 53350960263 (9839a3f): the job "windows" is green with its installer, 1014 quick tests and 5 skipped, 3,088 lines of the app tests ok, none red; the slowest letter in the long notes 18 ms; the 199 MB video in its note after 2.2 s. The last run, with mend 12, is under way.
 
 **Public.** All that is new since `main` was searched for names, addresses, paths, keys, other programs and models: none in any file. **The last line of this review's first ten commits names the tool with its model** (up to be90b56), as commits before it do; the later ones do not. They are pushed, and history is not rewritten without the owner's word.
 
 **Checks, with their real results**
 
 - **Here, a clean copy of b9ce20b** (Linux, with the old Aven's Electron, Node 18 and the old page's letters): types, lint, Prettier clean; 1002 quick tests and 2 skipped; 78 app parts, none red.
-- **Here, the code of this review:** 1017 quick tests and 2 skipped; every app part green. Two were red once and led somewhere: `keptFiles` showed mend 1; `driveBackSpeed` had one letter at 61 ms while other tests ran beside it, and was good by itself (35 s).
+- **Here, a clean copy of 9839a3f:** 1017 quick tests and 2 skipped; all 82 app parts green in one go. On the way two were red once: `keptFiles` showed mend 1; `driveBackSpeed` had one letter at 61 ms while other tests ran beside it, and was good by itself (35 s).
 - GitHub, 53343766643 (be90b56): Linux and Windows green; on Windows 1014 quick tests, 5 skipped, 3,048 lines of the app tests ok, none red. Its walk had no red line but was stopped by its own limit of 40 minutes in the middle of the presses; it has longer now.
 - Pictures of the new things in White, Paper and Dark, at 1360 and 683 px, were looked at.
 
