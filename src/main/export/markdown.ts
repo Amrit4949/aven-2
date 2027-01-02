@@ -10,6 +10,7 @@ import type { ExportWhat } from '../../shared/export';
 import { isProgram } from '../../shared/files';
 import { writeMarkdown } from '../../shared/markdown/write';
 import { dayOf } from '../../shared/text/days';
+import { headingsBehind } from '../drive/anchors';
 import { folderName, freeName, nameKey, noteName, roomIn } from '../drive/names';
 import type { ExactNote, Library } from '../library/library';
 import { called, NOT_FINISHED, writeNew } from './newFile';
@@ -256,6 +257,11 @@ class Markdown {
         const to = `${other.rel ? `${other.rel}/` : ''}${other.stem}.md`;
         return path.posix.relative(place.rel || '.', to);
       },
+      own: place.id,
+      heading: headingsBehind((id) => {
+        const other = id === place.id ? exact : this.places.has(id) ? this.job.library.exactNote(id) : null;
+        return other && { exact: other, title: other.note.title.trim() || this.places.get(id)!.stem };
+      }),
       drawing: (svg, n) => {
         const free = freeName(`${place.stem} drawing ${n}`, (_key, name) => names.has(nameKey(`${name}.svg`)));
         names.add(nameKey(`${free}.svg`));

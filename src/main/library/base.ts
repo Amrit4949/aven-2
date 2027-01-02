@@ -1,5 +1,7 @@
 /* The open database and four small helpers. Everything else in this folder builds on it. */
 
+import { headingsOf } from '../../shared/doc/headings';
+import type { NoteDoc } from '../../shared/doc/types';
 import { mkdirSync, renameSync } from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
@@ -139,6 +141,17 @@ export class Base {
   }
 
   /** Marks something as "still to be copied to the Drive folder". */
+  /** A link in the Drive copy names a heading by its words: when a note's headings change, the files of the notes
+      that link to it are written again. No row of those notes changes. */
+  protected tellHeadings(id: string, was: string, now: string): void {
+    const from = this.all<{ id: string }>(
+      "SELECT l.fromId AS id FROM links l JOIN copied c ON c.kind = 'md' AND c.id = l.fromId WHERE l.toId = ?",
+      id,
+    );
+    const said = (doc: string) => JSON.stringify(headingsOf(JSON.parse(doc) as NoteDoc));
+    if (from.length && said(was) !== said(now)) for (const note of from) this.changed('note', note.id);
+  }
+
   protected changed(kind: 'note' | 'places' | 'tasks' | 'settings', id = ''): void {
     this.run('INSERT OR REPLACE INTO outbox VALUES (?, ?, ?)', kind, id, this.now());
   }

@@ -139,6 +139,8 @@ export const SCREENS = [
   layer('table-row-menu', async (k) => { await k.note(); await k.page.locator('.note td').first().click(); await k.page.keyboard.press('Shift+F10'); await k.page.locator('.layer [role="menuitem"]', { hasText: 'Row of the table' }).click(); }), // prettier-ignore
   layer('cell-colour-menu', async (k) => { await k.note(); await k.page.locator('.note td').first().click(); await k.page.keyboard.press('Shift+F10'); await k.page.locator('.layer [role="menuitem"]', { hasText: 'Cell colour' }).click(); }), // prettier-ignore
   layer('table-column-menu', async (k) => { await k.note(); await k.page.locator('.note td').first().click(); await k.page.keyboard.press('Shift+F10'); await k.page.locator('.layer [role="menuitem"]', { hasText: 'Column of the table' }).click(); }), // prettier-ignore
+  layer('heading-menu', async (k) => { await k.note(); await k.page.locator('.note :is(h1,h2,h3)').first().click({ button: 'right' }); }), // prettier-ignore
+  { elsewhere: true, name: 'heading-link', root: '.heading-link', open: async (k) => { await k.note(); const h = k.page.locator('.note :is(h1,h2,h3)').first(); await h.scrollIntoViewIfNeeded(); await h.hover(); await k.page.locator('.heading-link').waitFor(); } }, // prettier-ignore
   layer('words-menu', async (k) => { await k.note(); await k.page.locator('.note p').first().click({ button: 'right' }); }), // prettier-ignore
   layer('web-link-menu', async (k) => { await webLink(k); await k.page.locator('.note a').first().click({ button: 'right' }); }), // prettier-ignore
   layer('web-link-box', async (k) => { await webLink(k); await k.page.keyboard.press('Control+Shift+L'); await k.page.locator('.link-box').waitFor(); }), // prettier-ignore

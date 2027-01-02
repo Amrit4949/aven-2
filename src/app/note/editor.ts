@@ -11,6 +11,7 @@ import { Pen } from '../../editor/pen/penLayer';
 import { DrawingKeys } from '../../editor/plugins/drawingKeys';
 import { Find } from '../../editor/plugins/find';
 import { Folding } from '../../editor/plugins/folding';
+import { HeadingIds } from '../../editor/plugins/headingIds';
 import { HindiKeys } from '../../editor/plugins/hindiKeys';
 import { HindiSpacing } from '../../editor/plugins/hindiSpacing';
 import { LinkPicker } from '../../editor/plugins/linkPicker';
@@ -30,6 +31,7 @@ const extensions = [
   RecordPlace,
   NoteLinks,
   WebLinks,
+  HeadingIds,
   LinkPicker,
   Pen.configure({ say }),
   DrawingKeys,

@@ -28,6 +28,10 @@ export interface MarkdownPlaces {
   file: (id: string) => string | null;
   /** Where another note lies, seen from this one. Null: it has no file. */
   note: (id: string) => string | null;
+  /** The note that is written: a link to one of its own headings is only the words after "#". */
+  own?: string;
+  /** What stands after "#" for a heading a link names (`anchors.ts`). Null: no such heading. */
+  heading?: (noteId: string, anchor: string) => string | null;
   /** Told each drawing of the note as SVG, the first is 1. Answers where that picture will lie. */
   drawing?: (svg: string, n: number) => string;
   head?: Head;
@@ -221,13 +225,11 @@ const NODES: Record<NodeName, NodeWriter> = {
   }),
   recording: chip('Recording'),
   attachment: chip('File'),
-  noteLink: both((n, w, how) =>
-    w.anchor(
-      String(n.attrs?.label ?? n.attrs?.title ?? '') || 'Untitled',
-      w.places.note(String(n.attrs?.id ?? '')),
-      how,
-    ),
-  ),
+  noteLink: both((n, w, how) => {
+    const name = String(n.attrs?.label ?? n.attrs?.title ?? '') || 'Untitled';
+    const to = w.leadsTo(n);
+    return to === null ? w.words(name, how) : w.link(name, to, how);
+  }),
 };
 
 export const levelOf = (n: DocNode) => Math.min(3, Math.max(1, Number(n.attrs?.level) || 1));
@@ -354,7 +356,7 @@ export class Writer {
   protected ownLink(n: DocNode): boolean {
     const id = String(n.attrs?.id ?? '');
     if (n.type === 'recording' || n.type === 'attachment') return this.places.file(id) !== null;
-    if (n.type === 'noteLink') return this.places.note(id) !== null;
+    if (n.type === 'noteLink') return this.leadsTo(n) !== null;
     const notHere = n.type === 'picture' && (!n.attrs?.id || this.places.file(id) === null);
     return notHere && Boolean(addressOf(String(n.attrs?.src ?? '')));
   }
@@ -445,6 +447,16 @@ export class Writer {
     const after = next ? (next.type === 'hardBreak' ? ' ' : (next.text ?? 'x')) : '';
     const beside = { before: (before + lead).slice(-1), after: (tail + after).slice(0, 1) };
     return joined(before + lead, write(words, mark, how, this, beside), how) + tail;
+  }
+
+  /** Where a link to a note leads in the copy: its file, and the heading after "#". Null: nowhere. */
+  leadsTo(n: DocNode): string | null {
+    const id = String(n.attrs?.id ?? '');
+    const file = this.places.note(id);
+    const words = n.attrs?.anchor ? this.places.heading?.(id, String(n.attrs.anchor)) : null;
+    const after = words ? `#${words}` : '';
+    if (file !== null) return placeOf(file) + after;
+    return after && id === this.places.own ? after : null;
   }
 
   words(text: string, how: How): string {

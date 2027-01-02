@@ -11,7 +11,7 @@ import { penKey } from '../../editor/pen/penLayer';
 import { COMMANDS } from '../../editor/commands/registry';
 import type { Note } from '../../main/library/library';
 import { keyName } from '../../shared/text/keyName';
-import { useApp } from '../state/app';
+import { notePane, useApp } from '../state/app';
 import { usualSize } from '../state/writing';
 import { library } from '../state/library';
 import { restoreNotes } from '../state/actions';
@@ -23,6 +23,9 @@ import { DrawingTools } from './DrawingTools';
 import { Comments } from './Comments';
 import { EditMenu } from './EditMenu';
 import { FindBar } from './FindBar';
+import { copyLinkAt } from './headingLink';
+import { HeadingLinkButton } from './HeadingLinkButton';
+import { noRoom } from './toTop';
 import { HelperBox } from './HelperBox';
 import { openHelper } from './helperOpen';
 import { isReady } from '../state/helper';
@@ -50,7 +53,12 @@ export function NoteView({ editor }: { editor: Editor }) {
   const scroll = useRef<HTMLDivElement>(null);
   const id = note?.id;
   useEffect(() => {
-    scroll.current?.scrollTo(0, 0);
+    notePane.scrolled = () => scroll.current?.scrollTop ?? 0;
+  }, []);
+  useEffect(() => {
+    if (!scroll.current) return;
+    noRoom(scroll.current);
+    scroll.current.scrollTo(0, 0);
   }, [id]);
   // After the line above, so that a note opened at a place stays there.
   useArrive(editor, id);
@@ -64,6 +72,7 @@ export function NoteView({ editor }: { editor: Editor }) {
   useEffect(() => setSpaced(editor, spacing > 0), [editor, id, spacing]);
   const dialog = useApp((s) => s.dialog);
   const trashed = note !== null && note.trashedAt !== null;
+  const copyHeading = note && !trashed ? (pos: number) => copyLinkAt(editor, note, pos, write) : undefined;
   useEffect(() => {
     const keys = (e: KeyboardEvent) => {
       if (!note || e.isComposing) return;
@@ -171,15 +180,18 @@ export function NoteView({ editor }: { editor: Editor }) {
           <EditorContent editor={editor} className="note-holder" />
           {note && <LinkedFrom key={note.id} id={note.id} />}
         </div>
+        {/* Room a press on a heading's link may need under the note (toTop.ts). */}
+        <div className="arrive-room" aria-hidden="true" />
       </div>
+      {copyHeading && !drawing && <HeadingLinkButton key={note!.id} editor={editor} copy={copyHeading} />}
       {note && <Footer editor={editor} note={note} reload={reload} write={write} />}
       {note && <Comments key={note.id} editor={editor} noteId={note.id} readOnly={trashed} />}
       {note && dialog === 'comments' && <CommentList editor={editor} noteId={note.id} readOnly={trashed} />}
-      {note && dialog === 'outline' && <Outline editor={editor} />}
+      {note && dialog === 'outline' && <Outline editor={editor} copy={copyHeading} />}
       {note && <PictureTools key={`pictures-${note.id}`} editor={editor} readOnly={trashed} />}
       {note && <RecordingTools key={`recordings-${note.id}`} editor={editor} readOnly={trashed} />}
       {note && <DrawingTools key={`drawings-${note.id}`} editor={editor} readOnly={trashed} />}
-      {note && <EditMenu key={`edit-${note.id}`} editor={editor} readOnly={trashed} />}
+      {note && <EditMenu key={`edit-${note.id}`} editor={editor} readOnly={trashed} copyHeading={copyHeading} />}
       <Lit editor={editor} />
       {!trashed && (
         <>

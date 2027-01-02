@@ -11,6 +11,7 @@ import { isProgram } from '../../shared/files';
 import { writeMarkdown } from '../../shared/markdown/write';
 import type { CopiedRow, ExactNote, Library, OutRow } from '../library/library';
 import { copyName } from '../library/safety';
+import { headingsBehind } from './anchors';
 import { hashOf } from './disk';
 import { idName } from './exact';
 import { ABOUT, aboutText, README_TEXT, whose } from './folder';
@@ -207,17 +208,22 @@ export class Copy extends Put {
     const pictures: string[] = [];
     // Every note stands in the folder of a notebook, one step below the copy's own.
     const from = (row: CopiedRow | null) => (row ? `../${row.path}` : null);
-    const { id, title, createdAt, updatedAt } = exact.note;
+    const { id, createdAt, updatedAt } = exact.note;
     const text = writeMarkdown(JSON.parse(exact.note.doc) as NoteDoc, {
       file: (file) => from(library.copied('file', file)),
       note: (note) => (note === id ? null : from(library.copied('md', note))),
+      own: id,
+      heading: headingsBehind((note) => {
+        const other = note === id ? exact : library.exactNote(note);
+        return other && { exact: other, title: this.titleOf(other) };
+      }),
       drawing: (svg, n) => {
         pictures.push(svg);
         return `../${this.drawing(id, n)}`;
       },
       comments: exact.comments,
       head: {
-        title: title.trim() || noteName(this.named(exact)),
+        title: this.titleOf(exact),
         notebook: this.bookOf(exact),
         tags: exact.tags,
         createdAt,
@@ -228,6 +234,10 @@ export class Copy extends Put {
   }
   private bookOf(exact: ExactNote): string {
     return this.library.notebooks().find((b) => b.id === exact.notebook)?.name ?? 'Inbox';
+  }
+  /** The line a readable file begins with. */
+  private titleOf(exact: ExactNote): string {
+    return exact.note.title.trim() || noteName(this.named(exact));
   }
   private named({ note }: ExactNote) {
     return { title: note.title, firstLine: note.text.split('\n')[0] ?? '', createdAt: note.createdAt };

@@ -85,6 +85,7 @@ export const LIBRARY_CALLS = [
   'appendBlocks',
   'linkChoices',
   'titles',
+  'headingNames',
   'linksTo',
   'comments',
   'saveComment',

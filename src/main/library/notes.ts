@@ -206,6 +206,7 @@ export class Notes extends Places {
         id,
       );
       this.index(id, JSON.parse(doc) as NoteDoc, title);
+      if (doc !== old.doc) this.tellHeadings(id, old.doc, doc);
       return { ok: true, rev: old.rev + 1, updatedAt: t };
     });
   }

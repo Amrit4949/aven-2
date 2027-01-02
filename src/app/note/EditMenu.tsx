@@ -6,6 +6,7 @@ import type { Editor } from '@tiptap/core';
 import { TextSelection } from '@tiptap/pm/state';
 import { useEffect, useRef, useState } from 'react';
 import { pastePlain } from '../../editor/plugins/paste';
+import { wordsOfHeading } from '../../editor/plugins/headings';
 import { addressAt, openWeb, webLinkAt } from '../../editor/plugins/webLinks';
 import type { TableMenuRequest } from '../../editor/plugins/fitTable';
 import { penKey } from '../../editor/pen/penLayer';
@@ -29,8 +30,30 @@ function caretTo(editor: Editor, left: number, top: number): void {
   editor.view.dispatch(tr.setSelection(TextSelection.near(doc.resolve(pos))));
 }
 
-export function EditMenu({ editor, readOnly }: { editor: Editor; readOnly: boolean }) {
-  const [open, setOpen] = useState<{ at: Anchor; chosen: boolean; byKey: boolean; link: string } | null>(null);
+interface Props {
+  editor: Editor;
+  readOnly: boolean;
+  /** "Copy link to this heading"; left out where a note only is read. */
+  copyHeading?: (pos: number) => void;
+}
+
+/** The heading the caret stands in: its place and whether it has words. */
+function headingAtCaret(editor: Editor): { pos: number; words: boolean } | null {
+  const { $from } = editor.state.selection;
+  if ($from.parent.type.name !== 'heading') return null;
+  return { pos: $from.before(), words: Boolean(wordsOfHeading($from.parent)) };
+}
+
+interface Open {
+  at: Anchor;
+  chosen: boolean;
+  byKey: boolean;
+  link: string;
+  heading: ReturnType<typeof headingAtCaret>;
+}
+
+export function EditMenu({ editor, readOnly, copyHeading }: Props) {
+  const [open, setOpen] = useState<Open | null>(null);
   useEffect(() => menuByKey(editor), [editor]);
   useEffect(() => {
     const el = editor.view.dom;
@@ -50,7 +73,13 @@ export function EditMenu({ editor, readOnly }: { editor: Editor; readOnly: boole
       // The link under the pointer, or for the menu key the one the caret stands in.
       const pressed = byKey ? null : webLinkAt(el, target);
       const link = pressed ? addressAt(editor.view, pressed) : byKey ? editor.getAttributes('link').href : '';
-      setOpen({ at: pointAnchor(x, y), chosen: !editor.state.selection.empty, byKey, link: String(link ?? '') });
+      setOpen({
+        at: pointAnchor(x, y),
+        chosen: !editor.state.selection.empty,
+        byKey,
+        link: String(link ?? ''),
+        heading: headingAtCaret(editor),
+      });
     };
     el.addEventListener('contextmenu', context);
     return () => el.removeEventListener('contextmenu', context);
@@ -108,6 +137,22 @@ export function EditMenu({ editor, readOnly }: { editor: Editor; readOnly: boole
           },
         ]
       : [];
+  const { heading } = open;
+  const headingRows: MenuRow[] =
+    heading && copyHeading
+      ? [
+          {
+            label: 'Copy link to this heading',
+            icon: 'link',
+            off: !heading.words,
+            why: 'Write words in the heading first',
+            onPick: () => {
+              close();
+              copyHeading(heading.pos);
+            },
+          },
+        ]
+      : [];
   // Above the rest, and only on a web address.
   const web: MenuRow[] = open.link
     ? [
@@ -150,7 +195,9 @@ export function EditMenu({ editor, readOnly }: { editor: Editor; readOnly: boole
       <div ref={menu}>
         <Menu
           label="Words"
-          sections={[{ rows: web }, { rows }, { rows: task }, { rows: inTable }].filter((s) => s.rows.length)}
+          sections={[{ rows: web }, { rows }, { rows: headingRows }, { rows: task }, { rows: inTable }].filter(
+            (s) => s.rows.length,
+          )}
         />
       </div>
     </Popover>

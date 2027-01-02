@@ -52,6 +52,8 @@ export interface PrintNote {
   comments: PrintComment[];
   /** What the notes it links to are called today, by their id. */
   links: Record<string, string>;
+  /** By `headingKey`: the words today of the headings that links name. */
+  headings: Record<string, string>;
 }
 export interface PrintHead {
   /** The name of the whole: of the note, or of the notebook. */

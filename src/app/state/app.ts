@@ -24,6 +24,8 @@ export interface Spot {
   place: Place;
   noteId: string | null;
   draft?: { notebookId: string };
+  /** Only in Back and Forward: how far the note was scrolled where a link to a heading was pressed. */
+  scroll?: number;
 }
 export type Dialog =
   | 'search'
@@ -47,6 +49,8 @@ export interface Arrive {
   id: string;
   find?: string;
   anchor?: string;
+  /** Back to where a link was pressed. */
+  scroll?: number;
 }
 
 export const HOME: Place = { view: 'home' };
@@ -143,6 +147,8 @@ interface App {
   start: () => Promise<void>;
   go: (place: Place, noteId?: string | null) => void;
   openNote: (id: string, then?: Omit<Arrive, 'id'>) => void;
+  /** A press on a link to a heading: its note opens with the heading at the top, and Back comes back here. */
+  openHeading: (id: string, anchor: string) => void;
   newNote: () => void;
   back: () => void;
   forward: () => void;
@@ -168,6 +174,8 @@ interface App {
   ) => void;
 }
 
+/** How far the open note is scrolled. The note's view says it. */
+export const notePane: { scrolled: () => number } = { scrolled: () => 0 };
 /** Saves every word that is waiting. Answers whether nothing is left to save. */
 export const openNoteSaver: { flush: () => Promise<boolean> } = { flush: flushAll };
 /** Other places that hold words which are not saved yet. Each is asked when the window closes. */
@@ -234,8 +242,13 @@ export const useApp = create<App>((set, get) => {
     void (Object.keys(list).length ? get().refresh() : get().freshen(spot.noteId ?? undefined));
   };
   const step = (from: 'past' | 'next', to: 'past' | 'next') => {
-    const spot = get()[from].at(-1);
-    if (spot) show(spot, { [from]: get()[from].slice(0, -1), [to]: [...get()[to], get().spot] });
+    const popped = get()[from].at(-1);
+    if (!popped) return;
+    const { scroll, ...spot } = popped;
+    // A step back to where a link to a heading was pressed, and on again, keeps both places.
+    const here = scroll === undefined ? get().spot : { ...get().spot, scroll: notePane.scrolled() };
+    const arrive = scroll !== undefined && spot.noteId ? { id: spot.noteId, scroll } : null;
+    show(spot, { [from]: get()[from].slice(0, -1), [to]: [...get()[to], here], arrive });
   };
   const visit = (spot: Spot) => {
     if (JSON.stringify(spot) !== JSON.stringify(get().spot))
@@ -320,6 +333,14 @@ export const useApp = create<App>((set, get) => {
       visit({ place: place.view === 'notes' && !inTrash(place) ? place : ALL, noteId: id });
       // The note may be the open one already; then nothing was gone to, and the dialog is still there.
       set({ dialog: null, ...(then ? { arrive: { id, ...then } } : {}) });
+    },
+    openHeading: (id, anchor) => {
+      const { spot, past } = get();
+      // In the note that is open only the place in it changes.
+      const place = spot.place.view === 'notes' && !inTrash(spot.place) ? spot.place : ALL;
+      const to = id === spot.noteId ? spot : { place, noteId: id };
+      show(to, { past: [...past, { ...spot, scroll: notePane.scrolled() }].slice(-100), next: [] });
+      set({ arrive: { id, anchor } });
     },
     newNote: () => {
       const { place } = get().spot;

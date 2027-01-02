@@ -98,6 +98,8 @@ await runPart('find');
 await runPart('links');
 /* Presses web addresses in every kind of place, with the browser stood in for; copies one. */
 await runPart('webLinks');
+/* A link to each heading: copied, pasted and pressed, and the note brought to it. It uses the clipboard. */
+await runPart('headingLinks');
 /* Pastes from the clipboard, and times a large picture. */
 await runPart('paste');
 /* Copies every look between notes, out to the clipboard and in from the old Aven. */

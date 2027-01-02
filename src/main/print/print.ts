@@ -4,6 +4,7 @@
 
 import path from 'node:path';
 import type { News } from '../../shared/api';
+import { headingKey, headingLinksIn } from '../../shared/doc/headings';
 import { spacingOf } from '../../shared/doc/look';
 import { readFacts } from '../../shared/doc/read';
 import type { NoteDoc } from '../../shared/doc/types';
@@ -60,6 +61,8 @@ export function printNote(library: Library, id: string): PrintNote | null {
   const { note, comments } = exact;
   const doc = JSON.parse(note.doc) as NoteDoc;
   const name = note.title.trim() || (note.text.split('\n')[0] ?? '').trim().slice(0, 120) || 'Untitled';
+  const heads = headingLinksIn(doc);
+  const words = library.headingNames(heads);
   return {
     title: note.title,
     name,
@@ -67,6 +70,9 @@ export function printNote(library: Library, id: string): PrintNote | null {
     doc,
     comments: comments.map((c) => ({ id: c.id, quote: c.quote, text: c.text, done: c.doneAt !== null })),
     links: Object.fromEntries(library.titles(readFacts(doc).noteLinks).map((l) => [l.id, l.name])),
+    headings: Object.fromEntries(
+      heads.flatMap(([to, anchor], i) => (words[i] ? [[headingKey(to, anchor), words[i]]] : [])),
+    ),
   };
 }
 

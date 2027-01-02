@@ -4,36 +4,20 @@
 import type { Editor } from '@tiptap/core';
 import { TextSelection } from '@tiptap/pm/state';
 import { showHere } from '../../editor/plugins/folding';
+import { headingsIn, type PlacedHeading } from '../../editor/plugins/headings';
 import { useApp } from '../state/app';
 import { IconButton } from '../ui/controls';
 import { useLayer } from '../ui/layers';
 import { useDialog } from '../ui/useDialog';
 import { intoSight } from './intoSight';
 
-interface Line {
-  pos: number;
-  size: number;
-  level: number;
-  text: string;
-}
-
-function headings(editor: Editor): Line[] {
-  const out: Line[] = [];
-  editor.state.doc.descendants((node, pos) => {
-    if (node.type.name === 'heading' && node.textContent.trim())
-      out.push({ pos, size: node.nodeSize, level: node.attrs.level as number, text: node.textContent });
-    return !node.isTextblock;
-  });
-  return out;
-}
-
-export function Outline({ editor }: { editor: Editor }) {
+export function Outline({ editor, copy }: { editor: Editor; copy?: (pos: number) => void }) {
   const set = useApp((s) => s.set);
   const close = () => set({ dialog: null });
   useLayer(close);
   const box = useDialog();
-  const lines = headings(editor);
-  const go = ({ pos, size }: Line) => {
+  const lines = headingsIn(editor.state.doc).filter((h) => h.words);
+  const go = ({ pos, size }: PlacedHeading) => {
     close();
     requestAnimationFrame(() => {
       // The part under the heading is what was meant, so its own fold opens too.
@@ -68,8 +52,19 @@ export function Outline({ editor }: { editor: Editor }) {
                   data-first={i === 0 ? '' : undefined}
                   onClick={() => go(l)}
                 >
-                  <span className="menu-label">{l.text}</span>
+                  <span className="menu-label">{l.words}</span>
                 </button>
+                {copy && (
+                  <IconButton
+                    icon="link"
+                    small
+                    label="Copy link to this heading"
+                    onClick={() => {
+                      close();
+                      copy(l.pos);
+                    }}
+                  />
+                )}
               </li>
             ))}
           </ul>

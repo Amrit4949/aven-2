@@ -3,8 +3,6 @@
 import type { Editor } from '@tiptap/core';
 import { useState } from 'react';
 import type { Note, PageLook } from '../../main/library/library';
-import { readFacts } from '../../shared/doc/read';
-import type { NoteDoc } from '../../shared/doc/types';
 import { NOTE_SIZES, nextSpacing, spacingOf, spacingWords } from '../../shared/doc/look';
 import { ALL, inNotebook, useApp } from '../state/app';
 import { duplicateNote, moveNotes, pinNotes, restoreNotes } from '../state/actions';
@@ -17,6 +15,7 @@ import { Icon } from '../ui/Icon';
 import { Popover, useMenu } from '../ui/layers';
 import { useWindowSize } from '../ui/useWindowSize';
 import { copyLink } from './copyLink';
+import { linkName } from './headingLink';
 import { chosenRange, openHelper } from './helperOpen';
 import { useReady } from '../state/helper';
 import { printNote } from '../print/open';
@@ -267,8 +266,7 @@ function NoteMenu({ editor, note, change, reload, write, find, close }: Props & 
                         label: 'Copy a link',
                         onPick: () => {
                           close();
-                          const name =
-                            note.title.trim() || readFacts(editor.getJSON() as NoteDoc).firstLine.trim() || 'Untitled';
+                          const name = linkName(editor, note);
                           void write().then(() => copyLink(note.id, name));
                         },
                       },

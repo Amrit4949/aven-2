@@ -202,6 +202,18 @@
   scrollbar-width: thin;
   scrollbar-color: var(--border-strong) transparent;
 }
+/* "Copy link to this heading", at the end of a heading line while the pointer is over it. */
+.heading-link {
+  position: absolute;
+  z-index: 3;
+  border-radius: var(--r-sm);
+  background: var(--panel);
+  color: var(--text-2);
+}
+.heading-link .icon-btn {
+  width: 24px;
+  height: 24px;
+}
 /* The find bar stays at the top right while the page scrolls under it, and takes no room. */
 .find-place {
   position: sticky;
@@ -565,6 +577,15 @@ button.chip:hover {
 .dialog.outline {
   width: min(440px, calc(100vw - 32px));
 }
+.outline-list li {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.outline-list li .menu-row {
+  flex: 1;
+  min-width: 0;
+}
 .outline-list {
   margin: 0;
   padding: 4px 12px 12px;
@@ -615,6 +636,8 @@ button.chip:hover {
   .note-top,
   .toolbar,
   .find-place,
+  .heading-link,
+  .arrive-room,
   .linked-from,
   .note-foot {
     display: none !important;

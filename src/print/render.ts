@@ -9,6 +9,7 @@ import { percentsOf } from '../editor/plugins/fitTable';
 import { inkColour } from '../editor/plugins/drawingView';
 import { siteOf } from '../editor/plugins/pictureView';
 import { answerTables } from '../editor/commands/answers';
+import { headingKey, linkSays } from '../shared/doc/headings';
 import type { DocNode } from '../shared/doc/types';
 import { devanagariRuns } from '../shared/text/devanagari';
 import { heightOf, paperPath, PAPERS, STEP, strokesOf, UNIT, WIDE } from '../shared/ink/box';
@@ -160,8 +161,9 @@ function serializer(note: PrintNote, help: PaperHelp): DOMSerializer {
       recording: named('Recording'),
       attachment: named('File'),
       noteLink: (node) => {
-        const { id, title, label } = node.attrs as { id: string | null; title: string | null; label: string | null };
-        const words = label ?? (id ? note.links[id] : undefined) ?? title ?? 'Untitled';
+        const { id, anchor, label } = node.attrs as { id: string | null; anchor: string | null; label: string | null };
+        const head = id && anchor ? note.headings[headingKey(id, anchor)] : undefined;
+        const words = label ?? (linkSays(node.attrs, id ? note.links[id] : undefined, head) || 'Untitled');
         return ['span', { 'data-chip': 'noteLink' }, String(words)];
       },
       // The title of a note is the first level of the page's outline, its headings are under it.
