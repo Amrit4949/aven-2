@@ -182,13 +182,13 @@ export function NoteView({ editor }: { editor: Editor }) {
             onChange={(e) => change({ title: e.target.value.replace(/\n/g, ' ') })}
             onKeyDown={(e) => intoPage(e, editor)}
           />
+          {copyHeading && !drawing && <HeadingLinkButton key={note!.id} editor={editor} copy={copyHeading} />}
           <EditorContent editor={editor} className="note-holder" />
           {note && <LinkedFrom key={note.id} id={note.id} />}
         </div>
         {/* Room a press on a heading's link may need under the note (toTop.ts). */}
         <div className="arrive-room" aria-hidden="true" />
       </div>
-      {copyHeading && !drawing && <HeadingLinkButton key={note!.id} editor={editor} copy={copyHeading} />}
       {note && <Footer editor={editor} note={note} reload={reload} write={write} />}
       {note && <Comments key={note.id} editor={editor} noteId={note.id} readOnly={trashed} />}
       {note && dialog === 'comments' && <CommentList editor={editor} noteId={note.id} readOnly={trashed} />}

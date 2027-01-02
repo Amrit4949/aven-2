@@ -339,4 +339,16 @@ for (const name of ['Middle of it', 'End of it']) {
   check('(the bar is there)', (await page.locator('.note-scroll > .web-bar').count()) === 1);
 }
 
+// ---- leaving the note with the button under the pointer -----------------------------------------------------
+// It once broke the whole window: the button must not lie in the editor's own element.
+await kit.open('Long study of rivers');
+for (const name of ['Home', 'Tasks', 'Notes']) {
+  await page.locator('.note h1', { hasText: 'Opening' }).hover();
+  await until(async () => (await button.count()) === 1);
+  await page.locator('.side-row', { hasText: new RegExp(`^${name}`) }).first().click(); // prettier-ignore
+  await wait(500);
+  check(`from a heading’s button to ${name}: the window stands`, (await page.locator('.sidebar').count()) === 1);
+  await kit.open('Long study of rivers');
+}
+
 await kit.end();

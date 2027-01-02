@@ -202,7 +202,12 @@
   scrollbar-width: thin;
   scrollbar-color: var(--border-strong) transparent;
 }
-/* "Copy link to this heading", at the end of a heading line while the pointer is over it. */
+/* "Copy link to this heading", at the end of a heading line while the pointer is over it. It is placed from an empty
+   line above the note, which takes no room. */
+.heading-link-from {
+  position: relative;
+  height: 0;
+}
 .heading-link {
   position: absolute;
   z-index: 3;
