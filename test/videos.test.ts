@@ -24,7 +24,7 @@ import { writeMarkdown } from '../src/shared/markdown/write';
 import { videoName } from '../src/shared/files';
 import { makeKit, p, t } from './fixtures/agentKit';
 import { all, bring } from './fixtures/backKit';
-import { filesIn, Kit as DriveKit } from './fixtures/copyKit';
+import { filesIn, Kit as DriveKit, shakyDisk } from './fixtures/copyKit';
 
 const dir = mkdtempSync(path.join(tmpdir(), 'aven-videos-'));
 const large = path.join(dir, 'large.bin');
@@ -201,7 +201,18 @@ describe('the Drive copy', () => {
     here.lib.createNote({ title: 'A class', doc: doc(p('one', { type: 'video', attrs: { id: file.id, name: 'Class.mp4', width: 60 } })) }); // prettier-ignore
     here.lib.setVideoFacts(file.id, { seconds: 125, width: 640, height: 360 });
     await here.start();
-    await here.copy();
+    // It may be 200 MB: written once, and looked at by no later round, also when its note changes.
+    const touched: string[] = [];
+    const disk = shakyDisk((call, [name]) => void (String(name).includes(file.id) && touched.push(call)));
+    await here.copy({ disk });
+    expect(touched.filter((call) => call === 'write')).toHaveLength(1);
+    touched.length = 0;
+    const [note] = here.lib.list({}).notes;
+    here.lib.saveNote(note!.id, { title: 'A class of today' }, note!.rev);
+    expect((await here.copy({ disk })).wrote).toBeGreaterThan(0);
+    here.restart();
+    await here.copy({ disk });
+    expect(touched).toEqual([]);
     const held = [...filesIn(here.root).keys()];
     expect(held.some((name) => name.endsWith(`${file.id}.mp4`))).toBe(true);
     const report = await bring(other, here.parent);

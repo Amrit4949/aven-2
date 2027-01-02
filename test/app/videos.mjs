@@ -484,6 +484,47 @@ check('and the window keeps answering meanwhile', slowest < 500, `${slowest} ms`
 await kit.saved();
 check('(it is in the note, with the words typed)', all(blocks(big), 'video').length === 1 && JSON.stringify(blocks(big)).includes('Words before. a')); // prettier-ignore
 
+// ---- full screen for Aven's own window, and a page that calls itself a video ---------------------------------------
+const elsewhere = await app.evaluate(async ({ BrowserWindow }) => {
+  const other = new BrowserWindow({ width: 300, height: 200, show: true });
+  await other.loadURL('aven://read-page/');
+  // A page that may not is given no answer at all.
+  const how = await other.webContents.executeJavaScript(
+    "Promise.race([document.documentElement.requestFullscreen().then(() => 'allowed', () => 'refused'), new Promise((done) => setTimeout(done, 1500, 'refused'))]).then((how) => `${how}, ${Boolean(document.fullscreenElement)}`)",
+    true,
+  );
+  const sees = other.isFullScreen();
+  other.destroy();
+  return `${how}, ${sees}`;
+});
+check('another page of Aven gets no full screen', elsewhere === 'refused, false, false', elsewhere);
+const page_ = '<!doctype html><script>parent.ran = document.title = "ran"</script><p>a page</p>';
+const posing = await page.evaluate(
+  (words) => window.aven.ask('file.add', [new TextEncoder().encode(words), 'Film.mp4']).then((f) => f.id),
+  page_,
+);
+const given = await page.evaluate(async (id) => {
+  const answers = [];
+  for (const range of [null, 'bytes=0-', 'bytes=0-9']) {
+    const a = await fetch(`aven://app/file/${id}`, range ? { headers: { range } } : {});
+    answers.push([a.status, a.headers.get('content-type'), a.headers.get('x-content-type-options'), (a.headers.get('content-security-policy') ?? '').split(';')[0]].join(' ')); // prettier-ignore
+  }
+  return answers;
+}, posing);
+check('a page named .mp4 is given as a video, never guessed at, and may run nothing', given.every((a) => /^20[06] video\/mp4 nosniff sandbox$/.test(a)), given.join(' | ')); // prettier-ignore
+const opened = await app.evaluate(async ({ BrowserWindow }, id) => {
+  const other = new BrowserWindow({ width: 300, height: 200, show: false });
+  other.loadURL(`aven://app/file/${id}`).catch(() => undefined);
+  await new Promise((done) => setTimeout(done, 1000));
+  // Where nothing may run, not even this is answered.
+  const asked = other.webContents.executeJavaScript('document.title + document.querySelectorAll("p").length');
+  const said = await Promise.race([asked.catch(() => 'nothing'), new Promise((done) => setTimeout(done, 1000, 'nothing'))]); // prettier-ignore
+  const title = other.getTitle();
+  other.destroy();
+  return `${said} ${title}`;
+}, posing);
+check('and opened as a page it is none', opened.startsWith('nothing') && !opened.includes('ran'), opened);
+
 clean(files);
 clean(out);
 await kit.end();
