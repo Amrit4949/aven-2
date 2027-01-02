@@ -163,6 +163,8 @@ await runPart('filesBig');
 /* Uses the clipboard, drags and zooms with the pointer, and starts Aven again. */
 await runPart('figures');
 await runPart('keptFiles');
+/* Files that take their time to come, while one types, chooses and goes elsewhere. */
+await runPart('insertSlow');
 /* Chooses words and presses keys in notes it makes, and closes Aven while a comment is typed. */
 await runPart('comments');
 /* AI apps: changes to the open note while words and Hindi are typed into it, so by itself; and 200 notes made. */

@@ -8,7 +8,7 @@ import { useEditorState } from '@tiptap/react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Ask } from '../../editor/commands/registry';
 import type { FileAsk } from '../../editor/plugins/fileView';
-import { insertTaken } from '../../editor/plugins/paste';
+import { insertAsked } from '../../editor/plugins/paste';
 import { chosenPicture, type PictureAsk } from '../../editor/plugins/pictureView';
 import { isProgram } from '../../shared/files';
 import { couldNot } from '../../shared/trouble';
@@ -158,10 +158,12 @@ export function PictureTools({ editor, readOnly }: { editor: Editor; readOnly: b
     const insert = (e: Event) => {
       const what = (e as CustomEvent<Ask>).detail;
       if (what !== 'picture' && what !== 'file' && what !== 'video') return;
-      ask('file.pick', what).then(
-        (taken) => insertTaken(editor, taken, say),
-        (err: unknown) => say(couldNot(asTrouble(err).why)),
-      );
+      const asking = () =>
+        ask('file.pick', what).catch((err: unknown) => {
+          say(couldNot(asTrouble(err).why));
+          return null;
+        });
+      insertAsked(editor, asking, say);
     };
     const context = (e: MouseEvent) => {
       const at = (e.target as Element).closest?.('.pic');

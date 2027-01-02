@@ -208,6 +208,8 @@ function later(
   range: { from: number; to: number },
   boxes: Waiting['boxes'],
   work: () => Promise<DocNode[]>,
+  /** Called where nothing came of it. */
+  nothing?: () => void,
 ): number {
   const note = host.note();
   const id = (number += 1);
@@ -230,7 +232,7 @@ function later(
       const nodes = blocks.length ? nodesOf(view, blocks) : null;
       const done = view.state.tr.setMeta(pasteKey, { done: id } satisfies Ask);
       view.dispatch(done);
-      if (!nodes) return;
+      if (!nodes) return nothing?.();
       // Words chosen when it was pasted are replaced, unless they were changed meanwhile.
       const same = view.state.doc.slice(held.from, held.to).eq(was);
       const at = same ? { from: held.from, to: held.to } : { from: held.from, to: held.from };
@@ -518,26 +520,46 @@ export function dropAtEnd(editor: Editor, files: File[]): void {
   insertFiles(view, host, files, { from: view.state.selection.from, to: view.state.selection.to });
 }
 
-/** Files the person chose in a dialog, put at the caret. */
-export function insertTaken(editor: Editor, taken: TakeResult, say: PasteHost['say']): void {
-  if (taken.tooLarge.length) say(tooLargeWords(taken.tooLarge));
-  else if (taken.failed.length) say(`Could not be added: ${taken.failed.join(', ')}`);
-  if (taken.files.some((f) => f.video)) {
-    // Whether a video plays takes a moment to know: its place is held, as for a file that is being written.
-    const host = hostOf(editor);
-    const { from, to } = editor.state.selection;
-    editor.view.focus();
-    later(editor.view, host, { from, to }, [{ width: 160, height: 24 }], async () =>
-      paragraphs(await nodesFor(host, taken.files)),
-    );
+/** Asks for files and puts them where the caret stood when they were asked for. To copy a large one takes a while, and
+    meanwhile one types on, chooses other words or goes to another note: its place is held from the start, and what is
+    under the caret by then has nothing to do with it. */
+export function insertAsked(editor: Editor, asking: () => Promise<TakeResult | null>, say: PasteHost['say']): void {
+  const host = hostOf(editor);
+  const { view } = editor;
+  const note = host.note();
+  const { doc, selection } = view.state;
+  const asked = async (): Promise<DocNode[]> => {
+    const taken = await asking();
+    if (!taken) return [];
+    sayMissing(taken, say);
+    return paragraphs(await nodesFor(host, taken.files));
+  };
+  if (stepPastBox(view.state)) {
+    // After a chosen drawing box there may be no line yet to hold a place in.
+    void asked().then(async (blocks) => {
+      if (!blocks.length) return;
+      if (note && host.note()?.id !== note.id) return host.append(note.id, note.notebookId, blocks);
+      const nodes = nodesOf(view, blocks);
+      if (!nodes) return;
+      view.focus();
+      put(view, nodes, false);
+      view.dispatch(closeHistory(view.state.tr));
+    });
     return;
   }
-  const nodes = nodesOf(editor.view, paragraphs(taken.files.map((f) => nodeFor(f, false))));
-  if (!nodes?.length) return;
-  editor.view.focus();
-  put(editor.view, nodes, false);
-  editor.view.dispatch(closeHistory(editor.state.tr));
+  const { from, to } = selection;
+  view.focus();
+  // No file was chosen: the words that were chosen are chosen again, unless something was done since.
+  const back = () => {
+    if (view.state.doc === doc) view.dispatch(view.state.tr.setSelection(selection));
+  };
+  later(view, host, { from, to }, [{ width: 160, height: 24 }], asked, back);
 }
+
+const sayMissing = (taken: TakeResult, say: PasteHost['say']) => {
+  if (taken.tooLarge.length) say(tooLargeWords(taken.tooLarge));
+  else if (taken.failed.length) say(`Could not be added: ${taken.failed.join(', ')}`);
+};
 
 const hostOf = (editor: Editor): PasteHost =>
   (editor.extensionManager.extensions.find((e) => e.name === 'pasting')!.options as { host: PasteHost }).host;

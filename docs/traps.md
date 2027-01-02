@@ -221,3 +221,4 @@ Each of these cost time once. Read the part that belongs to your phase.
 - A stand-in of tests read when a file is loaded (`const DEV = process.env…`) is read before anything can decide that it does not count. Read it where it is used.
 - A menu of the mouse may open while the keys are in no field at all. A line of it that changes the note gives them back first (`editor.view.focus()`), or Ctrl+Z goes nowhere. What it changes is chosen first: undo goes back to where the caret was, and takes the page there. `menus.mjs` presses every line.
 - An id made from words is good only as long as nothing changes those words unseen: see `withHeadingIds`.
+- What was asked of the disk or a dialog comes back to another moment: other words are typed, other words are chosen, another note is open. Hold the place first (`later`, `insertAsked`), never put it "at the caret" when it comes. A file once wrote over words chosen in a note that was opened meanwhile.
