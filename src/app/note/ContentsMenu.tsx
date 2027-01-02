@@ -32,10 +32,10 @@ export function ContentsMenu({ editor, go }: { editor: Editor; go: (bid: string)
     el.addEventListener('contents-menu', show);
     return () => el.removeEventListener('contents-menu', show);
   }, [editor]);
-  // Asked for with the keys, the first row takes them, also in a list of colours.
+  // Asked for with the keys, its first row takes them (menuKey.ts); in a list of colours that follows, here.
   const menu = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (open?.byKey) menu.current?.querySelector<HTMLElement>('[role^="menuitem"]:not(:disabled)')?.focus();
+    if (open?.byKey && page !== 'all') menu.current?.querySelector<HTMLElement>('[role^="menuitem"]')?.focus();
   }, [open, page]);
   const node = open && editor.state.doc.nodeAt(open.pos);
   if (!open || node?.type.name !== 'contents') return null;

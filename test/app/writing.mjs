@@ -61,7 +61,7 @@ const words = () => page.locator('.word-count').textContent();
 await pick('Long chapter');
 const calm = snapshot();
 await option('Outline');
-const lines = page.locator('.outline-list button');
+const lines = page.locator('.outline-list button.menu-row');
 check(
   'the outline lists the headings in order',
   (await lines.allTextContents()).join('|') === 'Parliament|Lok Sabha|राज्य सभा|President',

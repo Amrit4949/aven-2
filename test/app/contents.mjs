@@ -172,6 +172,9 @@ check(
   offered[0] === '1  Rivers' && offered.includes('Bullets') && offered.includes('Delete contents list'),
   offered.join('|'),
 );
+// The keys come to the menu a moment after it is there.
+const held = () => page.evaluate(() => document.activeElement?.textContent ?? '');
+check('the first line has the keys', await until(async () => (await held()) === '1  Rivers'), await held());
 await page.keyboard.press('ArrowDown');
 await page.keyboard.press('Enter');
 check('and a line chosen so goes there', await atTop('The Ganga'), String(await below('The Ganga')));

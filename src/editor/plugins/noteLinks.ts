@@ -6,8 +6,7 @@ import { Extension, type Editor } from '@tiptap/core';
 import type { Node as PMNode } from '@tiptap/pm/model';
 import { Plugin, PluginKey } from '@tiptap/pm/state';
 import { Decoration, DecorationSet, type NodeView } from '@tiptap/pm/view';
-import { headingKey, headingLinksIn, isHeadingLink, linkSays } from '../../shared/doc/headings';
-import type { DocNode } from '../../shared/doc/types';
+import { headingKey, isHeadingLink, linkSays } from '../../shared/doc/headings';
 
 /** What is known of a linked note; null when it is not in the library. */
 export type NowNamed = { name: string; trashed: boolean } | null;
@@ -54,8 +53,18 @@ export function linkedIds(doc: PMNode): string[] {
   return [...ids];
 }
 
-/** The links of this note that were made to a heading, as pairs of note and anchor. */
-export const headingLinks = (doc: PMNode): [string, string][] => headingLinksIn(doc.toJSON() as DocNode);
+/** The links of this note that were made to a heading, as pairs of note and anchor. Asked at every key, so the
+    note is walked as it stands. */
+export function headingLinks(doc: PMNode): [string, string][] {
+  const out = new Map<string, [string, string]>();
+  doc.descendants((node) => {
+    const { id, anchor } = node.attrs as { id?: string | null; anchor?: string };
+    if (node.type.name === 'noteLink' && id && isHeadingLink(node.attrs))
+      out.set(headingKey(id, anchor!), [id, anchor!]);
+    return true;
+  });
+  return [...out.values()];
+}
 
 function draw(doc: PMNode, names: Names['names'], headings: Names['headings']): Names {
   const list: Decoration[] = [];
