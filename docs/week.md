@@ -100,7 +100,13 @@ Use notes made for trying where you can. Lines 38 to 41 can be tried only on you
 - [ ] 50. **A video.** Drop a video from your phone into a note (or Insert, "Video"). Does it play, with sound? Is the speed of 2× clear enough to listen to? Jump with the line; full screen and Esc; drag each edge. A ".mov" may come as a file in place of a player: note whether it did.
 - [ ] 51. **A large video.** Put one near 200 MB in. How long did it take, and could you go on typing? One over 200 MB: does Aven say so with its size?
 
-**Contents lists, videos and older installers.** Once a note holds a contents list or a video, an Aven 2 from before this cannot open that note. Do not install an older "Aven-Setup" over this one.
+**Older installers: do not install an older "Aven-Setup" over this one.** Your notes would stay as they are in the library, but an Aven 2 from before this does not know the new things:
+
+- A note with **a video or a contents list** does not open there, and it does not say so clearly. The page stays empty, or it goes on showing the note you had open before, also with "All changes saved" under it. **What you type there is not kept.** The note itself is not harmed: this Aven opens it again.
+- A note with **a wider table** opens there, with the table fitted to the page. If you change anything in that note there, the table stays fitted to the page; here you can make it wider again. No word, colour or pen mark is lost.
+- **A cell's colour, letter spacing, more room, larger letters and links to headings** are kept, also when you change the note there. Spacing and room are only not shown.
+
+If it happened all the same: install the newest "Aven-Setup" again, and look at the notes you typed in meanwhile.
 
 ## The switch (only when you say so)
 

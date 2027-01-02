@@ -100,6 +100,8 @@ await runPart('links');
 await runPart('webLinks');
 /* A link to each heading: copied, pasted and pressed, and the note brought to it. It uses the clipboard. */
 await runPart('headingLinks');
+/* What becomes of such a link when its heading is typed in, split, cut, copied, dragged. The clipboard. */
+await runPart('headingCases');
 /* The contents list: inserted, pressed, copied, printed and drawn over, and typing timed with it. The clipboard. */
 await runPart('contents');
 /* Pastes from the clipboard, and times a large picture. */

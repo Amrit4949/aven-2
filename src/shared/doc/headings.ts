@@ -34,10 +34,11 @@ export function headingsOf(doc: DocNode): Heading[] {
 
 const plain = (s: string) => s.normalize('NFC').toLowerCase().replace(/\s+/g, ' ').trim();
 
-/** The heading a link names: by its id, or by its words. */
+/** The heading a link names: by its id, or by its words. An empty heading line, as one is left where the words were
+    cut or dragged away, is none. */
 export function findHeading<T extends { bid: string; words: string }>(all: T[], anchor: string): T | undefined {
   const words = plain(anchor);
-  return all.find((h) => h.bid === anchor) ?? all.find((h) => plain(h.words) === words);
+  return all.find((h) => h.words && h.bid === anchor) ?? all.find((h) => h.words && plain(h.words) === words);
 }
 
 /** Between the name of the note and the words of the heading, in a link made to a heading. */

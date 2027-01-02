@@ -62,6 +62,8 @@ describe('links to a heading', () => {
     expect(isHeadingLink({ anchor: 'Part', title: 'Note', label: null })).toBe(false);
     expect(isHeadingLink({ anchor: 'x', title: 'Note › Part', label: 'mine' })).toBe(false);
     expect(findHeading(headingsOf(doc(h(2, 'k', t('A '), t('part')))), 'k')?.words).toBe('A part');
+    // An empty heading line, left where the words were cut away, is no heading to go to.
+    expect(findHeading(headingsOf(doc(h(2, 'k'), h(2, 'l', t('Other')))), 'k')).toBeUndefined();
   });
 
   it('stand in Markdown as the other note’s file with "#" and the heading’s words of today', () => {

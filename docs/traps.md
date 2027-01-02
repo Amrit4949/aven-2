@@ -219,3 +219,5 @@ Each of these cost time once. Read the part that belongs to your phase.
 - `timingSafeEqual` throws where the bytes are not as many. Two texts of as many letters may differ in bytes: six Hindi figures against six others.
 - An answer of 401 after the work is done makes an app renew its token and do the work again.
 - A stand-in of tests read when a file is loaded (`const DEV = process.env…`) is read before anything can decide that it does not count. Read it where it is used.
+- A menu of the mouse may open while the keys are in no field at all. A line of it that changes the note gives them back first (`editor.view.focus()`), or Ctrl+Z goes nowhere. What it changes is chosen first: undo goes back to where the caret was, and takes the page there. `menus.mjs` presses every line.
+- An id made from words is good only as long as nothing changes those words unseen: see `withHeadingIds`.

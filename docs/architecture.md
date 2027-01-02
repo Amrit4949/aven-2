@@ -50,7 +50,7 @@ The window shows and edits. It has no Node, no network and no file access; a str
 | `src/main/print/` | `print.ts` the door: preview, PDF and paper, progress and stop; `page.ts` the hidden window |
 | `src/shared/import/` | Files coming in: `types.ts` the kinds and what both sides are told, `text.ts` bytes as words, `markdown.ts` a Markdown file, `plainText.ts` a text file, `html.ts` a page of HTML and the text of an exported note, `xml.ts` XML in pieces, `enex.ts` exported notes (.enex), `fits.ts` blocks held against the schema. See "Coming in" |
 | `src/read-page/` | The hidden page that reads them (`aven://read-page/`, built into `dist/read-page`): DOMParser, the cleaning of a paste, Readability for web pages |
-| `src/main/import/` | `door.ts` the door, `walk.ts` what was chosen as a list of files and what a note may name, `bring.ts` one run (looked at or brought in), `resolve.ts` what a note names, `enexFile.ts` a file of exported notes read in pieces, `page.ts` the hidden window |
+| `src/main/import/` | `door.ts` the door, `walk.ts` what was chosen as a list of files and what a note may name, `bring.ts` one run (looked at or brought in), `resolve.ts` what a note names, `headings.ts` which heading "file.md#words" means, `enexFile.ts` a file of exported notes read in pieces, `page.ts` the hidden window |
 | `src/app/files-in/` | The dialog of files coming in |
 | `src/main/export/` | `export.ts` the door; `markdown.ts` notes as Markdown with their files; `everything.ts` the Drive copy's writer run on a snapshot of the database; `newFile.ts` a new file beside those there, never over one, and where nothing is written |
 | `src/old-page/` | That hidden page (`aven://old-page/`, built into `dist/old-page`): `sheet.css` the old app's three layouts, `sheet.ts` a note laid out in them, `main.ts` finds the words under the strokes and draws the page |
@@ -105,6 +105,8 @@ Rules that keep this safe:
 - After a save the window reads again only the first 200 rows of its list (`freshen`); places, counts and a long list are read when something else changes (`refresh`).
 - A new note, a move or an Undo never puts a note into a removed notebook: it goes to the Inbox.
 - `openDoc(editor, doc)` is the only way to put a note into the editor. It starts a new undo history and returns a function that reads the note; that function throws once another note is open.
+- A note with a kind of thing this Aven does not know (a newer one made it) is never shown without it: `nodeOf` answers null, and the window says so (`UNKNOWN`).
+- A heading without an id is known by one made from its words and its place among its like (`withIds`). Whatever changes a note past the editor first writes those down (`withHeadingIds`, as `fresh` does for AI apps): else a link could lead to another heading that says the same.
 - A new note is only written when something is typed (`Spot.draft`).
 
 ## Recipes
