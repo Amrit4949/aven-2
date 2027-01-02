@@ -213,14 +213,17 @@ export async function unreached(page, roots) {
     }
   }
   // Tab stops in the note, where it sets the line further in. What stands behind it is reached from the other end.
+  // From a mark of the walk's own at the very end: without it the browser goes on from wherever the keys were last.
   await page.evaluate(() => {
-    document.activeElement?.blur();
-    getSelection()?.removeAllRanges();
+    const end = document.body.appendChild(document.createElement('button'));
+    end.id = 'end-of-walk';
+    end.focus();
   });
   for (let n = 0; n < 12 && all.some((c) => !c.off && !c.inNote && !seen.has(c.i)); n += 1) {
     await page.keyboard.press('Shift+Tab');
     await note();
   }
+  await page.evaluate(() => document.getElementById('end-of-walk')?.remove());
   // In the note itself Ctrl+Shift+Enter ticks a to-do (keys.mjs), and a picture or a recording is chosen with the arrows
   // and has its menu by the menu key (writing.mjs).
   return all.filter((c) => !c.off && !c.inNote && !seen.has(c.i)).map((c) => c.name || c.tag);
