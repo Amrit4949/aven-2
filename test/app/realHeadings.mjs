@@ -1,7 +1,8 @@
 /* Runs only when REAL_NOTES names a folder shaped like the old Aven's copy in Drive, like `realPaste.mjs`. It brings a
    copy of it into a scratch library; then of every heading of every note it copies the link (through the Outline),
    pastes it into a scratch note and presses it. Each must open the note it belongs to, with the heading at the top of
-   the note's pane (within 4 px), and no row of any other note, and no version of one, may change. It prints numbers
+   what is seen of the note (within 4 px): the pane's top, or the foot of a bar that stays there, as the one over a note
+   with pictures still on the web. No row of any other note, and no version of one, may change. It prints numbers
    and fixed words only: no title, no word of a note or heading, no id, no path and no address, not even when
    something goes wrong. The folder itself is only read. It uses this computer's clipboard. */
 import { cpSync, existsSync, mkdirSync, readdirSync, statSync } from 'node:fs';
@@ -92,6 +93,7 @@ try {
   let pressed = 0;
   let there = 0;
   let slowest = 0;
+  let barred = 0;
   let n = 0;
   for (const id of ids) {
     n += 1;
@@ -131,9 +133,9 @@ try {
         page.evaluate((anchor) => {
           const pane = document.querySelector('.note-scroll');
           const h = document.querySelector(`.note [data-bid="${CSS.escape(anchor)}"]`);
-          return h && h.getClientRects().length
-            ? h.getBoundingClientRect().top - pane.getBoundingClientRect().top
-            : null;
+          const bar = pane.querySelector(':scope > .web-bar');
+          const edge = bar ? bar.getBoundingClientRect().bottom : pane.getBoundingClientRect().top;
+          return h && h.getClientRects().length ? h.getBoundingClientRect().top - edge : null;
         }, link.anchor);
       const opened = () => page.locator(`.list-row.is-open[data-note="${id}"]`).count();
       const arrived = await until(async () => {
@@ -149,10 +151,13 @@ try {
         slowest = Math.max(slowest, took);
       } else wrong(`a link of note ${n} did not bring its heading to the top`);
     }
+    const bar = named > 0 && (await page.evaluate(() => Boolean(document.querySelector('.note-scroll > .web-bar'))));
+    if (bar) barred += 1;
     if (all) say(`note ${n}: headings ${all}, with words ${named}, arrived ${here}`);
   }
   await wait(2000);
   say(`headings ${headings}, without words ${without}, links pressed ${pressed}, arrived at the top ${there}; the slowest arrival ${slowest} ms`); // prettier-ignore
+  say(`notes with headings under a bar that stays at the top: ${barred}`);
   if (there !== pressed) wrong('a link did not arrive');
   if (others() !== before) wrong('copying or pressing changed a note or its versions');
   else say('copying, pasting elsewhere and pressing changed no other note, no time and no version');

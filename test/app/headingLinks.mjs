@@ -35,12 +35,15 @@ const rows = () => JSON.stringify(sql('SELECT id, title, doc, rev, updatedAt, pa
 const versions = () => one('SELECT count(*) AS n FROM versions').n;
 const doc = (id) => one('SELECT doc FROM notes WHERE id = ?', id).doc;
 const title = () => kit.title();
-/** How far the top of the heading stands below the top of the note's pane; null while it is not there. */
+/** How far the top of the heading stands below what is seen of the note: the pane's top, or the foot of a bar that
+    stays there. Null while it is not there. */
 const below = (text) =>
   page.evaluate((text) => {
     const pane = document.querySelector('.note-scroll');
     const h = [...document.querySelectorAll('.note :is(h1,h2,h3)')].find((e) => e.textContent === text);
-    return h && h.getClientRects().length ? h.getBoundingClientRect().top - pane.getBoundingClientRect().top : null;
+    const bar = pane.querySelector(':scope > .web-bar');
+    const edge = bar ? bar.getBoundingClientRect().bottom : pane.getBoundingClientRect().top;
+    return h && h.getClientRects().length ? h.getBoundingClientRect().top - edge : null;
   }, text);
 const atTop = async (text) => {
   const there = await until(async () => {
@@ -78,8 +81,8 @@ async function pasteInReading() {
   await kit.paste();
   await kit.saved();
 }
-const copyByKey = async (text) => {
-  await kit.open('Long study of rivers');
+const copyByKey = async (text, note = 'Long study of rivers') => {
+  await kit.open(note);
   await caretIn(text);
   await page.keyboard.press('Shift+F10');
   await copyRow.click();
@@ -313,5 +316,27 @@ const printed = page.locator('.paper [data-chip="noteLink"]', { hasText: 'Long s
 check('a link says “Note › Heading” on paper too', await until(async () => (await printed.count()) > 0));
 await page.keyboard.press('Escape');
 check('and printing wrote no note', rows() === before);
+
+// ---- a note with a bar that stays over it -----------------------------------------------------------------
+// Two pictures still on the web: the line with "Get all" stays at the top, and the heading comes under it. Nothing
+// is fetched for them.
+const far = (name) => ({ type: 'picture', attrs: { id: null, src: `https://example.org/${name}.png` } });
+await kit.make('Pictures from the web', [
+  { type: 'paragraph', content: [far('a'), far('b')] },
+  ...words('Before', 40),
+  h(2, 'Middle of it'),
+  ...words('Between', 30),
+  h(3, 'End of it'),
+  p('The last line.'),
+]);
+for (const name of ['Middle of it', 'End of it']) {
+  await kit.clear();
+  await copyByKey(name, 'Pictures from the web');
+  await pasteInReading();
+  await page.locator('.note [data-chip="noteLink"]', { hasText: name }).click();
+  await until(async () => (await title()) === 'Pictures from the web');
+  check(`under a bar that stays, “${name}” comes to just below it`, await atTop(name), String(await below(name)));
+  check('(the bar is there)', (await page.locator('.note-scroll > .web-bar').count()) === 1);
+}
 
 await kit.end();
