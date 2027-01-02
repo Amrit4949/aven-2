@@ -4,6 +4,7 @@
 
 import path from 'node:path';
 import type { News } from '../../shared/api';
+import { spacingOf } from '../../shared/doc/look';
 import { readFacts } from '../../shared/doc/read';
 import type { NoteDoc } from '../../shared/doc/types';
 import {
@@ -40,12 +41,14 @@ const breathe = () =>
     setImmediate(done);
   });
 
-const fontOf = (page: string): PrintNote['font'] => {
+/** What of a note's look goes onto paper: its letters, and the room between them. */
+const lookOf = (page: string): Pick<PrintNote, 'font' | 'spacing'> => {
   try {
-    const font = (JSON.parse(page) as PageLook).font;
-    return font === 'serif' || font === 'mono' ? font : 'sans';
+    const look = JSON.parse(page) as PageLook;
+    const { font } = look;
+    return { font: font === 'serif' || font === 'mono' ? font : 'sans', spacing: spacingOf(look) };
   } catch {
-    return 'sans';
+    return { font: 'sans', spacing: 0 };
   }
 };
 
@@ -59,7 +62,7 @@ export function printNote(library: Library, id: string): PrintNote | null {
   return {
     title: note.title,
     name,
-    font: fontOf(note.page),
+    ...lookOf(note.page),
     doc,
     comments: comments.map((c) => ({ id: c.id, quote: c.quote, text: c.text, done: c.doneAt !== null })),
     links: Object.fromEntries(library.titles(readFacts(doc).noteLinks).map((l) => [l.id, l.name])),

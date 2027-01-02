@@ -104,6 +104,8 @@ await runPart('paste');
 await runPart('pasteLooks');
 /* Colours one cell and chosen cells: drags with the pointer. */
 await runPart('cells');
+/* Letter spacing: Hindi measured and pictured, paper, new notes, and typing timed in a long note. */
+await runPart('spacing');
 /* The clipboard, and Hindi composed while pictures come in. */
 await runPart('pasteWords');
 /* Presses every tool that went into More, at two widths. */

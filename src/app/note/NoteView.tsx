@@ -2,7 +2,9 @@
 
 import type { Editor } from '@tiptap/core';
 import { TextSelection } from '@tiptap/pm/state';
+import { setSpaced } from '../../editor/plugins/hindiSpacing';
 import { dropAtEnd } from '../../editor/plugins/paste';
+import { spacingOf } from '../../shared/doc/look';
 import { EditorContent, useEditorState } from '@tiptap/react';
 import { useEffect, useRef, useState } from 'react';
 import { penKey } from '../../editor/pen/penLayer';
@@ -57,6 +59,9 @@ export function NoteView({ editor }: { editor: Editor }) {
   // The find bar belongs to the note it was opened in.
   const [finding, setFinding] = useState<{ id: string; replace: boolean } | null>(null);
   const page = note?.page ?? {};
+  // After the note is in the editor: in a note with letter spacing its Hindi is marked, to be left as it is.
+  const spacing = spacingOf(page);
+  useEffect(() => setSpaced(editor, spacing > 0), [editor, id, spacing]);
   const dialog = useApp((s) => s.dialog);
   const trashed = note !== null && note.trashedAt !== null;
   useEffect(() => {
@@ -135,7 +140,13 @@ export function NoteView({ editor }: { editor: Editor }) {
           data-width={page.width ?? 'standard'}
           data-paper={page.paper ?? 'blank'}
           data-font={page.font ?? 'sans'}
-          style={{ '--note-size': `${page.size ?? 16}px` } as React.CSSProperties}
+          data-spaced={spacing ? '' : undefined}
+          style={
+            {
+              '--note-size': `${page.size ?? 16}px`,
+              '--note-spacing': `${spacing / 100}em`,
+            } as React.CSSProperties
+          }
           onMouseDown={(e) => toEnd(e, editor)}
           onDragOver={(e) => e.dataTransfer.types.includes('Files') && e.preventDefault()}
           onDrop={(e) => {

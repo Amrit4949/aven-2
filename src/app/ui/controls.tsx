@@ -130,12 +130,15 @@ export function Stepper({
   value,
   label,
   unit = '',
+  show,
   onStep,
   can = () => true,
 }: {
   value: number;
   label: string;
   unit?: string;
+  /** Words in place of the number. */
+  show?: string;
   onStep?: (by: 1 | -1) => void;
   can?: (by: 1 | -1) => boolean;
 }) {
@@ -149,7 +152,7 @@ export function Stepper({
         onClick={() => onStep?.(-1)}
       />
       <output className="tnum">
-        {value}
+        {show ?? value}
         {unit}
       </output>
       <IconButton

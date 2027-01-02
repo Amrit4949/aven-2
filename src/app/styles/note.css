@@ -13,6 +13,15 @@
 .note > :first-child {
   margin-top: 0;
 }
+/* Letter spacing, a setting of the note: every element takes it in the size of its own letters. Hindi keeps its
+   letters joined (plugins/hindiSpacing.ts marks it), and code, chips and captions keep theirs. */
+.page[data-spaced] .note * {
+  letter-spacing: var(--note-spacing);
+}
+.page[data-spaced] .note :is(pre, code, [data-chip], .pic, .file-chip, .rec, .drawing, .hindi),
+.page[data-spaced] .note :is(pre, code, [data-chip], .pic, .file-chip, .rec, .drawing, .hindi) * {
+  letter-spacing: normal;
+}
 .note p {
   margin: 0 0 0.7em;
 }

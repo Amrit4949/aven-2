@@ -1,6 +1,6 @@
 /* Settings, Writing: the look of new notes, and what the pen does by itself. Notes there already keep theirs. */
 
-import { NOTE_SIZES } from '../../shared/doc/look';
+import { NOTE_SIZES, nextSpacing, spacingOf, spacingWords } from '../../shared/doc/look';
 import type { PageLook } from '../../main/library/library';
 import { useApp } from '../state/app';
 import { writingOf } from '../state/writing';
@@ -12,6 +12,7 @@ export function WritingGroup() {
   const { settings, setSetting, look, setLook } = useApp();
   const writing = writingOf(settings);
   const size = writing.size ?? 16;
+  const spacing = spacingOf(writing);
   const change = (part: PageLook & { tidy?: boolean }) => setSetting('writing', { ...writing, ...part });
   const after = (by: 1 | -1) => (by > 0 ? NOTE_SIZES.find((s) => s > size) : NOTE_SIZES.findLast((s) => s < size));
   const step = (by: 1 | -1) => {
@@ -23,6 +24,15 @@ export function WritingGroup() {
       <h3>New notes</h3>
       <SettingRow name="Usual text size" note="Notes there already keep the size they have.">
         <Stepper value={size} label="Usual text size" onStep={step} can={(by) => after(by) !== undefined} />
+      </SettingRow>
+      <SettingRow name="Usual letter spacing" note="Notes there already keep theirs. Hindi is never spaced.">
+        <Stepper
+          value={spacing}
+          show={spacingWords(spacing)}
+          label="Usual letter spacing"
+          onStep={(by) => change({ spacing: nextSpacing(spacing, by) })}
+          can={(by) => nextSpacing(spacing, by) !== spacing}
+        />
       </SettingRow>
       <SettingRow name="Page width">
         <Segmented

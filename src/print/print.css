@@ -26,6 +26,14 @@
 .paper .paper-note {
   font-family: var(--font-note, var(--font-ui));
 }
+/* The note's letter spacing, as on screen: every element in the size of its own letters; Hindi and code keep theirs. */
+.paper [data-spaced] .note * {
+  letter-spacing: var(--note-spacing);
+}
+.paper [data-spaced] .note :is(pre, code, [data-chip], .pic, .print-chip, .drawing, .hindi),
+.paper [data-spaced] .note :is(pre, code, [data-chip], .pic, .print-chip, .drawing, .hindi) * {
+  letter-spacing: normal;
+}
 
 .paper .paper-title {
   margin: 0 0 0.7em;

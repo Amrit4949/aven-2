@@ -5,7 +5,7 @@ import { useState } from 'react';
 import type { Note, PageLook } from '../../main/library/library';
 import { readFacts } from '../../shared/doc/read';
 import type { NoteDoc } from '../../shared/doc/types';
-import { NOTE_SIZES } from '../../shared/doc/look';
+import { NOTE_SIZES, nextSpacing, spacingOf, spacingWords } from '../../shared/doc/look';
 import { ALL, inNotebook, useApp } from '../state/app';
 import { duplicateNote, moveNotes, pinNotes, restoreNotes } from '../state/actions';
 import { moveToTrash } from '../state/trash';
@@ -121,6 +121,7 @@ function NoteMenu({ editor, note, change, reload, write, find, close }: Props & 
   const { notebooks, set } = useApp();
   const page = note.page;
   const size = page.size ?? 16;
+  const spacing = spacingOf(page);
   const act =
     (run: () => Promise<unknown> | void): (() => void) =>
     () => {
@@ -299,6 +300,16 @@ function NoteMenu({ editor, note, change, reload, write, find, close }: Props & 
               label="Text size"
               onStep={(by) => change({ page: { ...page, size: nextNoteSize(size, by) } })}
               can={(by) => nextNoteSize(size, by) !== size}
+            />
+          </label>
+          <label className="row">
+            <span>Letter spacing</span>
+            <Stepper
+              value={spacing}
+              show={spacingWords(spacing)}
+              label="Letter spacing"
+              onStep={(by) => change({ page: { ...page, spacing: nextSpacing(spacing, by) } })}
+              can={(by) => nextSpacing(spacing, by) !== spacing}
             />
           </label>
           <div className="row">

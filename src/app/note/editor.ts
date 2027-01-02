@@ -12,6 +12,7 @@ import { DrawingKeys } from '../../editor/plugins/drawingKeys';
 import { Find } from '../../editor/plugins/find';
 import { Folding } from '../../editor/plugins/folding';
 import { HindiKeys } from '../../editor/plugins/hindiKeys';
+import { HindiSpacing } from '../../editor/plugins/hindiSpacing';
 import { LinkPicker } from '../../editor/plugins/linkPicker';
 import { NoteLinks } from '../../editor/plugins/noteLinks';
 import { RecordPlace } from '../../editor/plugins/recordAt';
@@ -33,6 +34,7 @@ const extensions = [
   Pen.configure({ say }),
   DrawingKeys,
   HindiKeys,
+  HindiSpacing,
   Wrap,
   Keys,
   Paste.configure({ host: pasteHost }),

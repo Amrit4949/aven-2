@@ -9,8 +9,9 @@ export const writingOf = (settings: Record<string, unknown>): PageLook & { tidy?
 
 /** The look a new note is made with. */
 export const writingPage = (): PageLook => {
-  const { tidy: _, ...page } = writingOf(useApp.getState().settings);
-  return page;
+  const { tidy: _, spacing, ...page } = writingOf(useApp.getState().settings);
+  // The usual spacing is said by saying nothing.
+  return spacing ? { ...page, spacing } : page;
 };
 /** The size that "usual" means: the one new notes are made with. */
 export const usualSize = (): number => writingOf(useApp.getState().settings).size ?? 16;

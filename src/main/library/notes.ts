@@ -24,6 +24,8 @@ export interface PageLook {
   paper?: 'blank' | 'ruled' | 'grid';
   font?: 'sans' | 'serif' | 'mono';
   size?: number;
+  /** Letter spacing in hundredths of an em; not there: the usual (shared/doc/look.ts). */
+  spacing?: number;
 }
 export interface NoteHead {
   id: string;

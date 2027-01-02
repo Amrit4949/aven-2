@@ -10,6 +10,7 @@ import { inkColour } from '../editor/plugins/drawingView';
 import { siteOf } from '../editor/plugins/pictureView';
 import { answerTables } from '../editor/commands/answers';
 import type { DocNode } from '../shared/doc/types';
+import { devanagariRuns } from '../shared/text/devanagari';
 import { heightOf, paperPath, PAPERS, STEP, strokesOf, UNIT, WIDE } from '../shared/ink/box';
 import { pathElements, pathsOf, type Stroke } from '../shared/ink/draw';
 import { TALLEST_MM, type PrintHead, type PrintNote, type PrintOptions } from '../shared/print';
@@ -216,6 +217,23 @@ function body(note: PrintNote, help: PaperHelp): HTMLElement {
   return dom;
 }
 
+/** Marks the Hindi of a spaced note, which keeps the usual spacing so that its letters stay joined (print.css). */
+function keepHindi(dom: HTMLElement): void {
+  const texts: Text[] = [];
+  const walk = document.createTreeWalker(dom, NodeFilter.SHOW_TEXT);
+  while (walk.nextNode()) texts.push(walk.currentNode as Text);
+  for (const text of texts) {
+    // From the end, so that the places of the runs before stay as they are.
+    for (const { from, to } of devanagariRuns(text.data).reverse()) {
+      const span = el('span', 'hindi');
+      const run = text.splitText(from);
+      run.splitText(to - from);
+      run.replaceWith(span);
+      span.append(run);
+    }
+  }
+}
+
 /** The rows of header cells at the top of a table go into its head, which is set again on each page. */
 function heads(dom: HTMLElement): void {
   for (const table of dom.querySelectorAll('table')) {
@@ -300,7 +318,18 @@ export class Paper {
     if (note.title.trim()) section.append(el('h1', 'paper-title', note.title.trim()));
     const dom = body(note, this.help);
     heads(dom);
+    if (note.spacing) {
+      section.dataset.spaced = '';
+      section.style.setProperty('--note-spacing', `${note.spacing / 100}em`);
+      keepHindi(dom);
+    }
     const moved = this.answersOf(dom);
+    // An answer that goes to the end takes the note's spacing with it.
+    if (note.spacing)
+      for (const item of moved) {
+        item.dataset.spaced = '';
+        item.style.setProperty('--note-spacing', `${note.spacing / 100}em`);
+      }
     section.append(dom);
     const said = comments(note, [dom], true, 0);
     if (said) section.append(said);

@@ -44,6 +44,8 @@ export interface PrintNote {
   /** What the list in front and the answers at the end call it. */
   name: string;
   font: 'sans' | 'serif' | 'mono';
+  /** Letter spacing in hundredths of an em; 0: the usual. */
+  spacing: number;
   doc: NoteDoc;
   comments: PrintComment[];
   /** What the notes it links to are called today, by their id. */
