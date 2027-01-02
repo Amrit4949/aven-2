@@ -148,4 +148,39 @@ await page.keyboard.press('Control+z');
 await wait(80);
 const unnamed = await now();
 check('one Ctrl+Z gives the old name back, and the page stays', unnamed.doc === first.doc && Math.abs(unnamed.at - first.at) <= 2, String(unnamed.at - first.at)); // prettier-ignore
+
+// ---- the note is left while something of it is open, under the pointer or playing ----------------------------------
+// The editor's element is moved as the note goes: nothing that stands in it or beside it may break the window.
+const hover = (css) => () => page.locator(`.note ${css}`).first().hover();
+const states = [
+  ['Table', 'the grips of a table', hover('td >> nth=4')],
+  ['Wider table', 'the grips of a wider table, scrolled', async () => {
+    await page.evaluate(() => (document.querySelector('.note .table-frame').scrollLeft = 200));
+    await hover('td >> nth=3')();
+  }],
+  ['Contents options', 'a contents list', hover('.contents-go')],
+  ['Contents options', 'the button of a heading', hover('h1')],
+  ['Video', 'a video', hover('.video')],
+  ['Picture', 'the bar over a picture', () => page.locator('.note .pic img').click()],
+  ['Drawing', 'the bar over a drawing', () => page.locator('.note .drawing').click({ position: { x: 20, y: 20 } })],
+  ['Picture', 'a menu', () => open('.pic img', [])],
+  ['Table', 'the pen', () => page.getByRole('button', { name: 'Draw', exact: true }).click()],
+]; // prettier-ignore
+for (const [note, name, get] of states) {
+  const stood = [];
+  for (const place of ['Home', 'Tasks', 'Notes']) {
+    await kit.open(note);
+    await get();
+    await wait(80);
+    // By the keys of the machine's own pointer nothing would be left under it: so a press that moves nothing.
+    await page.locator('.side-row', { hasText: new RegExp(`^${place}`) }).first().dispatchEvent('click'); // prettier-ignore
+    await wait(150);
+    stood.push((await page.locator('.sidebar').count()) === 1);
+  }
+  await kit.open(note);
+  const back = (await page.locator('.note p').count()) > 30;
+  check(`left with ${name}: the window stands, and the note is there again`, stood.every(Boolean) && back, JSON.stringify([stood, back])); // prettier-ignore
+  const drawing = page.getByRole('button', { name: 'Done', exact: true });
+  if (await drawing.count()) await drawing.click();
+}
 await kit.end();
