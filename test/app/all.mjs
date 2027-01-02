@@ -197,6 +197,7 @@ if (process.env.REAL_NOTES)
     'realAgent',
     'realFacts',
     'realHeadings',
+    'realTables',
   ])
     // prettier-ignore
     await runPart(part);
