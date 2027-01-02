@@ -2,8 +2,19 @@
 
 import type { EditorView } from '@tiptap/pm/view';
 import type { Node as PMNode } from '@tiptap/pm/model';
+import { closeHistory } from '@tiptap/pm/history';
 import { TextSelection } from '@tiptap/pm/state';
-import { addColumn, addRow, isInTable, moveTableColumn, moveTableRow, selectedRect, TableMap } from '@tiptap/pm/tables';
+import {
+  addColumn,
+  addRow,
+  cellAround,
+  CellSelection,
+  isInTable,
+  moveTableColumn,
+  moveTableRow,
+  selectedRect,
+  TableMap,
+} from '@tiptap/pm/tables';
 import { percentsOf, setColumnWidths } from '../plugins/fitTable';
 
 export type Side = 'above' | 'below' | 'left' | 'right';
@@ -82,6 +93,26 @@ export function move(view: EditorView, to: 'up' | 'down' | 'left' | 'right'): bo
   return row
     ? moveTableRow({ from, to: next })(view.state, view.dispatch)
     : moveTableColumn({ from, to: next })(view.state, view.dispatch);
+}
+
+/** A colour for all the chosen cells, or for the one the caret is in; null takes it away. One step of undo.
+    (The ready-made command does nothing at all where the last cell chosen has the colour already.) */
+export function fillCells(view: EditorView, fill: string | null): boolean {
+  const { state } = view;
+  if (!isInTable(state)) return false;
+  const tr = closeHistory(state.tr);
+  const set = (node: PMNode, pos: number) => {
+    if (node.attrs.fill !== fill) tr.setNodeMarkup(pos, null, { ...node.attrs, fill });
+  };
+  if (state.selection instanceof CellSelection) state.selection.forEachCell(set);
+  else {
+    const cell = cellAround(state.selection.$head);
+    if (cell) set(cell.nodeAfter!, cell.pos);
+  }
+  if (!tr.docChanged) return false;
+  view.dispatch(tr);
+  view.dispatch(closeHistory(view.state.tr));
+  return true;
 }
 
 /** Every column the same width. */

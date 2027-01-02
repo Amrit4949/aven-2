@@ -1,8 +1,9 @@
 /* The right-press menu of the words: Cut, Copy, Paste, Paste as plain text. Electron shows none of its own.
-   Pictures and file chips have menus of their own. In a table it leads to the menus of the row and the column, which
-   the grips open for the mouse: so the menu key reaches all they offer. */
+   Pictures and file chips have menus of their own. In a table it leads to "Cell colour" and to the menus of the row
+   and the column, which the grips open for the mouse: so the menu key reaches all they offer. */
 
 import type { Editor } from '@tiptap/core';
+import { TextSelection } from '@tiptap/pm/state';
 import { useEffect, useRef, useState } from 'react';
 import { pastePlain } from '../../editor/plugins/paste';
 import { addressAt, openWeb, webLinkAt } from '../../editor/plugins/webLinks';
@@ -18,6 +19,16 @@ import { menuByKey } from './menuKey';
 import { say } from './pasteHost';
 import { makeTask } from './SelectionBar';
 
+/** The menu goes by what is pressed: whether it is in a table, and in which cell. The browser tells the editor of the caret it has moved only after
+    this event, so it is moved here; what is chosen stays where the press is on it. */
+function caretTo(editor: Editor, left: number, top: number): void {
+  const pos = editor.view.posAtCoords({ left, top })?.pos;
+  if (pos === undefined) return;
+  const { selection, doc, tr } = editor.state;
+  if (selection.ranges.some((r) => pos >= r.$from.pos && pos <= r.$to.pos)) return;
+  editor.view.dispatch(tr.setSelection(TextSelection.near(doc.resolve(pos))));
+}
+
 export function EditMenu({ editor, readOnly }: { editor: Editor; readOnly: boolean }) {
   const [open, setOpen] = useState<{ at: Anchor; chosen: boolean; byKey: boolean; link: string } | null>(null);
   useEffect(() => menuByKey(editor), [editor]);
@@ -28,6 +39,7 @@ export function EditMenu({ editor, readOnly }: { editor: Editor; readOnly: boole
       if (e.defaultPrevented || penKey.getState(editor.state)?.on || target.closest('.pic, .file-chip, .drawing'))
         return;
       e.preventDefault();
+      if (e.button === 2) caretTo(editor, e.clientX, e.clientY);
       // The menu key has no pointer: the menu stands at the caret.
       let { clientX: x, clientY: y } = e;
       const byKey = e.button !== 2;
@@ -66,7 +78,7 @@ export function EditMenu({ editor, readOnly }: { editor: Editor; readOnly: boole
   };
   const trashed = 'A note in the trash is only read';
   const nothing = 'Choose some words first';
-  const table = (kind: 'row' | 'column') => () => {
+  const table = (kind: TableMenuRequest['kind']) => () => {
     setOpen(null);
     editor.view.focus();
     const at = editor.view.coordsAtPos(editor.state.selection.head);
@@ -76,6 +88,7 @@ export function EditMenu({ editor, readOnly }: { editor: Editor; readOnly: boole
   const inTable: MenuRow[] =
     !readOnly && editor.isActive('table')
       ? [
+          { label: 'Cell colour', icon: 'fill', sub: true, onPick: table('cell') },
           { label: 'Row of the table', icon: 'rowBelow', sub: true, onPick: table('row') },
           { label: 'Column of the table', icon: 'colRight', sub: true, onPick: table('column') },
         ]

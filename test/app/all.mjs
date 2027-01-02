@@ -102,6 +102,8 @@ await runPart('webLinks');
 await runPart('paste');
 /* Copies every look between notes, out to the clipboard and in from the old Aven. */
 await runPart('pasteLooks');
+/* Colours one cell and chosen cells: drags with the pointer. */
+await runPart('cells');
 /* The clipboard, and Hindi composed while pictures come in. */
 await runPart('pasteWords');
 /* Presses every tool that went into More, at two widths. */

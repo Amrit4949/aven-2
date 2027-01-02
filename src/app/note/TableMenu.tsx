@@ -1,4 +1,5 @@
-/* What a table's grips open: everything one can do with a row or a column. */
+/* What a table's grips open: everything one can do with a row or a column. And the colours for the chosen cells, which
+   the right press and the menu key lead to. */
 
 import type { Editor } from '@tiptap/core';
 import { useEffect, useRef, useState } from 'react';
@@ -25,7 +26,7 @@ export function TableMenu({ editor }: { editor: Editor }) {
     const el = editor.view.dom;
     const show = (e: Event) => {
       const { detail } = e as CustomEvent<TableMenuRequest>;
-      setColours(false);
+      setColours(detail.kind === 'cell');
       setAt({ ...detail, anchor: pointAnchor(detail.x, detail.y) });
     };
     el.addEventListener('table-menu', show);
@@ -52,13 +53,11 @@ export function TableMenu({ editor }: { editor: Editor }) {
     },
   });
   const { view, commands } = editor;
-  const fill = (c: string | null) => {
-    commands.setCellAttribute('fill', c);
-  };
+  const fill = (c: string | null) => table.fillCells(view, c);
   const sections = colours
     ? [
         {
-          title: 'Colour',
+          title: at.kind === 'cell' ? 'Cell colour' : 'Colour',
           rows: [
             ...CELL_COLOURS.map((c) =>
               row(NAMES[c] as string, undefined, () => fill(c), { swatch: `var(--fill-${c})` }),
@@ -121,7 +120,7 @@ export function TableMenu({ editor }: { editor: Editor }) {
   return (
     <Popover at={at.anchor} onClose={close}>
       <div ref={menu}>
-        <Menu label={at.kind === 'column' ? 'Column' : 'Row'} sections={sections} />
+        <Menu label={{ row: 'Row', column: 'Column', cell: 'Cell colour' }[at.kind]} sections={sections} />
       </div>
     </Popover>
   );

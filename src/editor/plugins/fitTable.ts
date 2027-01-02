@@ -69,7 +69,8 @@ export function setColumnWidths(
 }
 
 export interface TableMenuRequest {
-  kind: 'row' | 'column' | 'table';
+  /** The menu of a row or a column, as the grips open it, or only the colours, for the chosen cells. */
+  kind: 'row' | 'column' | 'cell';
   x: number;
   y: number;
   /** Asked for with the keys: the first row takes them, and they go back to the words. */

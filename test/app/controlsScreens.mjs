@@ -137,6 +137,7 @@ export const SCREENS = [
   { name: 'picture-large', root: '.big-picture', open: async (k) => { await inNote(k, 'Rainfall and the budget'); await k.page.locator('.note .pic img').dblclick(); await k.page.locator('.big-picture').waitFor(); } }, // prettier-ignore
   { name: 'web-pictures', root: '.note-view', open: (k) => inNote(k, 'Rainfall and the budget') },
   layer('table-row-menu', async (k) => { await k.note(); await k.page.locator('.note td').first().click(); await k.page.keyboard.press('Shift+F10'); await k.page.locator('.layer [role="menuitem"]', { hasText: 'Row of the table' }).click(); }), // prettier-ignore
+  layer('cell-colour-menu', async (k) => { await k.note(); await k.page.locator('.note td').first().click(); await k.page.keyboard.press('Shift+F10'); await k.page.locator('.layer [role="menuitem"]', { hasText: 'Cell colour' }).click(); }), // prettier-ignore
   layer('table-column-menu', async (k) => { await k.note(); await k.page.locator('.note td').first().click(); await k.page.keyboard.press('Shift+F10'); await k.page.locator('.layer [role="menuitem"]', { hasText: 'Column of the table' }).click(); }), // prettier-ignore
   layer('words-menu', async (k) => { await k.note(); await k.page.locator('.note p').first().click({ button: 'right' }); }), // prettier-ignore
   layer('web-link-menu', async (k) => { await webLink(k); await k.page.locator('.note a').first().click({ button: 'right' }); }), // prettier-ignore
