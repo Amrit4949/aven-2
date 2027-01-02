@@ -25,6 +25,7 @@ import { doorRun } from './doorRun.mjs';
 import { ask } from './library.mjs';
 import { powershell, screenTo } from './screen.mjs';
 import { notFound, slide, SLIDES } from './slideKit.mjs';
+import { listenToWindow, windowSaid } from './windowSays.mjs';
 
 const stop = (why) => {
   process.stdout.write(`BAD  ${why}\n`);
@@ -365,8 +366,11 @@ process.env.FAKE_TAILSCALE = fake;
   check('“Start with Windows” is not set by itself', startsWith() === '(none)', startsWith());
   await ask_('agent.startWithWindows', true);
   check('chosen, Windows starts it hidden', await until(() => startsWith().includes('--hidden'), 10_000), startsWith());
+  // Once, on GitHub, the window was seen again after this close and nothing said why: now it is listened to.
+  await listenToWindow(app);
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].close());
-  check('closed, it stays on', await until(() => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.isVisible() === false), 10_000)); // prettier-ignore
+  const stayed = await until(() => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.isVisible() === false), 10_000); // prettier-ignore
+  check('closed, it stays on', stayed, stayed ? '' : await windowSaid(app));
 }
 delete process.env.AVEN_TAILSCALE;
 
