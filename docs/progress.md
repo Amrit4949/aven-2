@@ -6,7 +6,7 @@ Newest first. One entry per session: what works now, what was decided, what is o
 
 1. **Phase 15: its review (sessions 1 to 3).** All nine steps are built on the branch `phase-15`; `main` is untouched.
 2. **The owner's week,** by `docs/week.md`, with the installer of phase 15's review. It begins when the owner likes.
-   - Phase 15 can be tried before that: its installer is named here once its run on GitHub is green. Once a note holds a contents list or a video, an older installer cannot open that note.
+   - Phase 15 can be tried before that: "Aven-Setup" (version 1.0.0) at the foot of https://github.com/Amrit4949/aven-2/actions/runs/53324785427 (commit `791c60b`), there **until 7 January 2027, 22:45** (India). Sign in to GitHub first. Once a note holds a contents list or a video, an older installer cannot open that note.
    - What the week finds is mended before anything new is built. The switch, and the name "Aven", happen only at the owner's word.
 
 ## Open points
@@ -68,6 +68,7 @@ On the branch `phase-15`; `main` is untouched. Steps 8 and 9 of 9.
 
 - Linux here, on 32c6f0f (step 9): `npm run check`: types, lint, 1002 quick tests and 2 skipped (75 files), every app part, and **three lines red**. `videos.mjs` (2, and a time-out): the test pressed a row of the video's menu before the menu had taken the keys, which it does two frames after it opens; part of that was the test's haste (it waits now) and part the fault above. `old-ink.mjs` 403 of 412: the old page's letters are not on this machine; with them (`AVEN_OLD_FONTS`) the part is all good.
 - GitHub's Linux, 32c6f0f (53316538484): red in `videos.mjs`, the fault above. Before it, d1c8a42 was red on lint: a picture script of the session had slipped into that commit; it is out again (656dbea).
+- **The last run, 53324785427 (791c60b): Linux, Windows and report green.** On Windows 999 quick tests and 5 skipped, every app part, the installer and the installed app (`closed, it stays on` among them); no line "BAD", no time-out, no crash. There the slowest letter beside the wide table was 16 ms, and the 199 MB video was in the note after 2.0 s, the slowest letter typed meanwhile 10 ms. The old notes were pictured as before.
 - A letter typed in a spaced note of about 4,000 words with Hindi, a contents list and a wide table: the slowest 21 ms (limit 50).
 - **A video of 199 MB** (real bytes on disk, Linux here): in the note after 0.9 to 1.0 s, and the window went on answering: the slowest letter typed meanwhile 13 to 16 ms.
 - `oldLooks.mjs`: the old notes pictured the same to the dot, every row the same to the byte.
@@ -76,7 +77,7 @@ On the branch `phase-15`; `main` is untouched. Steps 8 and 9 of 9.
 - `wishesMore.mjs` (the walk of a release, not part of `npm run check`) had failed since session 1: at the larger size its "End" stopped at the first line. It puts the caret at the paragraph's end now, and is green.
 - `realTables.mjs` is new: it measures every table of the real notes (also on a build of before, its first part), then widens, fits back and undoes. Tried here on a made-up folder.
 
-**On the owner's real notes** (run by the owner's session, numbers only). At 1778173, `realTables`: on a build of 14b40fa and of this one, every table's and column's width the same line for line (3 notes with 39 tables, at 1360 and 683 px), the page scrolling sideways by 0. All 39 made wider (5 by the menu, 34 by a drag), fitted back and undone: every note as it was, the others the same to the byte. It ended "1 BAD" for 5 pictures the folder does not hold, on both builds; it counts those apart now. At 32c6f0f `realTables`, `realDrive`, `realPaste`, `realPrint`, `realSearch`, `realFacts`, `realAgent`, `realHeadings`, `realInk`, `realImport` and `realHelper` were all good, as their last runs but for times. The notes folder was the same to the byte, and no output held a private word.
+**On the owner's real notes** (run by the owner's session, numbers only). At 1778173, `realTables`: on a build of 14b40fa and of this one, every table's and column's width the same line for line (3 notes with 39 tables, at 1360 and 683 px), the page scrolling sideways by 0. All 39 made wider (5 by the menu, 34 by a drag), fitted back and undone: every note as it was, the others the same to the byte. It ended "1 BAD" for 5 pictures the folder does not hold, on both builds; it counts those apart now. **At 791c60b, the code of the last run: all fifteen real tests all good,** as their last runs but for times (`realFacts`, `realDrive`, `realSearch`, `realAgent`, `realPaste`, `realInk`, `realHelper`, `realImport`, `realPrint`, `realHeadings`, `realTables`, `realTasks`, `realPictures`, `realVoice`, `realAnswers`). `realTables` says "pictures asked for in vain 5 times; other errors in the window: 0". The notes folder was the same to the byte, and no output held a private word.
 
 **Not proven.** A touchpad's sideways swipe and a real finger on a wide table; full screen on the owner's screen; an iPhone's `.mov`; videos with sound from a phone; how long a 200 MB video takes on the owner's disk; paper from their printer. Lines 48 to 51 of `docs/week.md`.
 
