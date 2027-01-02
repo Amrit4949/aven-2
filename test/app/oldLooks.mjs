@@ -3,8 +3,9 @@
    every way, a new note is made and another note's look changed, and the pictures are taken again. Every row of the
    notes that were there is the same to the byte.
 
-   With AVEN_LOOKS=<folder> the pictures are written there, so that two builds of Aven can be compared (the builder
-   did so between `main` and this phase). By itself: pictures want the window to itself. */
+   Where a picture differs, both and a third with the differing dots in red are written to look/oldLooks, which a run on
+   GitHub keeps. With AVEN_LOOKS=<folder> all pictures are written there, so that two builds of Aven can be compared
+   (the builder did so between `main` and this phase). By itself: pictures want the window to itself. */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -17,7 +18,8 @@ const made = new DatabaseSync(path.join(profile, 'Library', 'library.db'));
 made.exec(readFileSync('test/fixtures/library-1.0.0.sql', 'utf8'));
 made.close();
 /* Drawn without the graphics card and without reusing parts of an earlier drawing: else the soft edge of a round
-   corner comes out a step or three apart from one drawing to the next, and "no difference" could not be asked. */
+   thing (a list's bullet, a table's corner) comes out a step or three in 255 apart from one drawing to the next, with
+   every word where it was, and "no difference" could not be asked. */
 const plain = ['--disable-gpu', '--disable-partial-raster', '--disable-skia-runtime-opts'];
 const { app, page, trouble } = await startApp(profile, { args: plain });
 let bad = 0;
@@ -78,7 +80,8 @@ const pictures = async () => {
   }
   return got;
 };
-/** How two pictures differ: how many dots are not the same, the furthest apart any is (in 255), and where. */
+/** How two pictures differ: how many dots are not the same, the furthest apart any is (in 255), where, and the first
+    picture made pale with those dots in red. */
 const apart = (a, b) =>
   page.evaluate(
     async ([a, b]) => {
@@ -94,20 +97,33 @@ const apart = (a, b) =>
         };
       };
       const [x, y] = [await draw(a), await draw(b)];
-      if (x.size !== y.size) return { dots: -1, most: 255, box: `${x.size} and ${y.size}` };
+      if (x.size !== y.size) return { dots: -1, most: 255, box: `${x.size} and ${y.size}`, marked: '' };
       const wide = Number(x.size.split(' ')[0]);
       let dots = 0;
       let most = 0;
       const box = [Infinity, Infinity, 0, 0];
-      for (let i = 0; i < x.data.length; i += 1) {
-        const by = Math.abs(x.data[i] - y.data[i]);
+      const marked = new Uint8ClampedArray(x.data.length);
+      for (let i = 0; i < x.data.length; i += 4) {
+        const by = Math.max(...[0, 1, 2, 3].map((c) => Math.abs(x.data[i + c] - y.data[i + c])));
+        if (by) marked.set([255, 0, 0, 255], i);
+        else {
+          marked.set(
+            x.data.slice(i, i + 3).map((v) => 192 + v / 4),
+            i,
+          );
+          marked[i + 3] = 255;
+        }
         if (!by) continue;
         dots += 1;
         most = Math.max(most, by);
-        const [across, down] = [Math.floor(i / 4) % wide, Math.floor(i / 4 / wide)];
+        const [across, down] = [(i / 4) % wide, Math.floor(i / 4 / wide)];
         box.splice(0, 4, Math.min(box[0], across), Math.min(box[1], down), Math.max(box[2], across), Math.max(box[3], down)); // prettier-ignore
       }
-      return { dots, most, box: dots ? box.join(' ') : '' };
+      if (!dots) return { dots, most, box: '', marked: '' };
+      const canvas = new OffscreenCanvas(wide, marked.length / 4 / wide);
+      canvas.getContext('2d').putImageData(new ImageData(marked, wide), 0, 0);
+      const png = new Uint8Array(await (await canvas.convertToBlob({ type: 'image/png' })).arrayBuffer());
+      return { dots, most, box: box.join(' '), marked: btoa(Array.from(png, (b) => String.fromCharCode(b)).join('')) };
     },
     [a.toString('base64'), b.toString('base64')],
   );
@@ -135,11 +151,15 @@ if (await has('Usual room between blocks')) {
 } else await page.keyboard.press('Escape');
 const second = await pictures();
 const differ = [];
-for (const id of notes) {
+for (const [i, id] of notes.entries()) {
   const found = await apart(first.get(id).picture, second.get(id).picture);
   if (!found.dots) continue;
-  differ.push(`${titles.get(id)} (${found.dots} dots, ${found.most} in 255 at most, within ${found.box})`);
-  if (out) writeFileSync(path.join(out, `${id}-after.png`), second.get(id).picture);
+  differ.push(`note ${i}, ${titles.get(id)} (${found.dots} dots, ${found.most} in 255 at most, within ${found.box})`);
+  const kept = path.resolve('look', 'oldLooks');
+  mkdirSync(kept, { recursive: true });
+  writeFileSync(path.join(kept, `note-${i}-before.png`), first.get(id).picture);
+  writeFileSync(path.join(kept, `note-${i}-after.png`), second.get(id).picture);
+  writeFileSync(path.join(kept, `note-${i}-difference.png`), Buffer.from(found.marked, 'base64'));
 }
 check('every note that was there is pictured as before, to the dot', differ.length === 0, differ.join('; '));
 check(

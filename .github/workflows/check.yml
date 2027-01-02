@@ -110,6 +110,16 @@ jobs:
           AVEN_SMALL_DISK="$RUNNER_TEMP/small" scripts/app-test.sh node test/app/disk.mjs
           AVEN_SMALL_DISK="$RUNNER_TEMP/small" scripts/app-test.sh node test/app/oldDisk.mjs
           AVEN_SMALL_DISK="$RUNNER_TEMP/small" scripts/app-test.sh node test/app/voiceDisk.mjs
+      # A test that fails may leave pictures of made-up notes in look/: kept for a day, so that they can be seen. Its
+      # name does not begin with "look", which the report below would put on the branch of the Windows results.
+      - name: Pictures of what failed
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: linux-failed
+          path: look/
+          retention-days: 1
+          if-no-files-found: ignore
 
   windows:
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[windows]')
