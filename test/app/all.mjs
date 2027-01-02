@@ -120,6 +120,8 @@ await runPart('menus');
 await runPart('spacing');
 /* Notes of before are pictured as before, whatever new notes are asked to look like. */
 await runPart('oldLooks');
+/* Opens, prints, exports and copies notes of every kind, and holds each row against what it was. */
+await runPart('looking');
 /* The clipboard, and Hindi composed while pictures come in. */
 await runPart('pasteWords');
 /* Presses every tool that went into More, at two widths. */
