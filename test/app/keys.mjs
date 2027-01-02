@@ -319,6 +319,8 @@ for (const { label, keys } of rows('Open note')) {
     continue;
   }
   if (label.startsWith('Usual')) {
+    // Two steps: one step from 16 px is the usual size itself.
+    await page.keyboard.press('Control+=');
     await page.keyboard.press('Control+=');
     await wait();
   }

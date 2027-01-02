@@ -79,6 +79,19 @@ What an app reads goes to its company (Claude to Anthropic, Gemini to Google). T
 - [ ] 35. If an app cannot sign in, note the site under "Waiting to be let in" and the time, or the app's words. Switch "Only read" on for one app and ask it to change Trial. "Disconnect" it and ask it to read.
 - [ ] 36. Use the other app after two hours: still let in? Close Aven's window: is its sign by the clock, and does the app still answer? "Quit", start Aven: it says it is online again. "Go offline" and ask again. **Never let an app in from a link somebody sends you.**
 
+## New from your list of 1 January (about 20 minutes)
+
+Use notes made for trying where you can. Lines 38 to 41 can be tried only on your computer.
+
+- [ ] 37. **Links.** In a note, put a web link on a heading (choose words, the link button, paste an address). Rest the pointer on it: do you see the hand and where it goes? Press it: does your browser open? Right press: "Open link", "Copy address".
+- [ ] 38. **Into Word.** Copy a few lines with bold, two colours of highlight, a coloured word and a table from Aven; paste into Word. Is bold bold, is each highlight there in its colour?
+- [ ] 39. **Into a Google document.** The same paste into a document at docs.google.com.
+- [ ] 40. **Into the old Aven.** The same paste into a note made for trying in the old Aven. Do bold and highlights come?
+- [ ] 41. **From the old Aven.** In the old Aven choose a few lines with bold, highlights and a key term, copy, and paste into a note in Aven 2. Do bold and each highlight come? Do you see `**` or `==` anywhere? Then copy **only the one word of a key term**, and then the word with its colon: which of the two keeps its highlight? (A browser may leave the highlight out when only the word is chosen. Aven cannot see it then.)
+- [ ] 42. **A cell's colour.** Right press in one cell of a table, "Cell colour". Then choose several cells by dragging and colour them together.
+- [ ] 43. **Letter spacing.** In a note with English and Hindi: ⋯, Appearance, "Letter spacing", + a few times. Is the Hindi still joined? Type some Hindi, with your usual keyboard, just after English words: is it joined once the word is done?
+- [ ] 44. **New notes.** Make a new note: are the letters a little larger and the blocks further apart? Open an old note: does it look as it did? (Settings, Writing says how new notes are made.)
+
 ## The switch (only when you say so)
 
 Do this when the week went well. It is two steps: one last bring-in, then compare.
