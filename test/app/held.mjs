@@ -130,6 +130,32 @@ await page.locator('.trouble-bar [aria-label="Close"]').click();
 await open('Made just now');
 check('it opens when it can be read again', (await page.locator('.note-title').inputValue()) === 'Made just now');
 
+// ---- a note of a newer Aven ------------------------------------------------------------------
+// It holds a kind of block that this one does not know. Shown without it, it would be saved without it.
+const newer = {
+  type: 'doc',
+  content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Before it.' }] }, { type: 'kindOfLater' }],
+};
+await page.evaluate((doc) => window.aven.call('createNote', [{ title: 'From a newer Aven', doc }]), newer);
+const rowOf = (title) => JSON.stringify(ask(`SELECT doc, rev, updatedAt FROM notes WHERE title = '${title}'`));
+const asItWas = rowOf('From a newer Aven');
+await page.keyboard.press('Control+k');
+await page.locator('.palette input').fill('From a newer Aven');
+await page.locator('.palette-row', { hasText: 'From a newer Aven' }).first().click();
+check(
+  'a note of a newer Aven is not opened, and it is said why',
+  await until(async () => (await barText()).includes('holds something that this Aven does not know')),
+  await barText(),
+);
+// The note that was open stays, with its saver: what is typed there is kept there.
+await page.locator('.note p').last().click();
+await page.keyboard.type(' Typed after that.');
+check('what is typed then goes into the note that is shown', await until(() => rowOf('Made just now').includes('Typed after that.'))); // prettier-ignore
+check('and the newer note is as it was', rowOf('From a newer Aven') === asItWas);
+await page.locator('.trouble-bar [aria-label="Close"]').click();
+await open(NOTE);
+await open('Made just now');
+
 // ---- closing while several notes are not saved, and the person does not wait -------------------
 const TITLES = [NOTE, 'Essay openings', 'Made just now'];
 const held = new DatabaseSync(file);

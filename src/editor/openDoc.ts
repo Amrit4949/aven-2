@@ -1,4 +1,5 @@
 import type { Editor } from '@tiptap/core';
+import { Node as PMNode } from '@tiptap/pm/model';
 import { EditorState, Selection } from '@tiptap/pm/state';
 import type { DocNode, NoteDoc } from '../shared/doc/types';
 import { shortId, WITH_ID } from '../shared/doc/ids';
@@ -43,6 +44,16 @@ export function withHeadingIds(doc: NoteDoc): NoteDoc {
   return visit(doc as DocNode, withIds(doc) as DocNode) as NoteDoc;
 }
 
+/** The note as the editor holds it. Null: it has something in it that this Aven does not know, as a newer one made it.
+    Such a note is not shown at all: shown without that, it would be saved without it. */
+export function nodeOf(editor: Editor, doc: NoteDoc): PMNode | null {
+  try {
+    return editor.state.schema.nodeFromJSON(withIds(doc));
+  } catch {
+    return null;
+  }
+}
+
 const openNow = new WeakMap<Editor, symbol>();
 
 /** Shows another note in the same editor.
@@ -51,9 +62,9 @@ const openNow = new WeakMap<Editor, symbol>();
       letter is being composed redraws the line and types that letter twice.
    It answers with the way to read this note's words. Once another note is open that
    way is closed: it throws, so one note's words can never be saved as another's. */
-export function openDoc(editor: Editor, doc: NoteDoc): () => NoteDoc {
+export function openDoc(editor: Editor, doc: NoteDoc | PMNode): () => NoteDoc {
   const { schema, plugins } = editor.state;
-  const node = schema.nodeFromJSON(withIds(doc));
+  const node = doc instanceof PMNode ? doc : schema.nodeFromJSON(withIds(doc));
   // The caret begins in words. A note that begins with a drawing box would else open with that box chosen, unseen.
   const selection = Selection.findFrom(node.resolve(0), 1, true) ?? undefined;
   editor.view.updateState(EditorState.create({ schema, doc: node, plugins, ...(selection ? { selection } : {}) }));

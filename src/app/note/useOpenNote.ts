@@ -8,7 +8,7 @@
 import type { Editor } from '@tiptap/core';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Note, PageLook } from '../../main/library/library';
-import { openDoc } from '../../editor/openDoc';
+import { nodeOf, openDoc } from '../../editor/openDoc';
 import { emptyDoc } from '../../shared/doc/types';
 import { onAgentTitle } from '../state/agent';
 import { useApp } from '../state/app';
@@ -20,7 +20,7 @@ import { Saver } from '../state/saver';
 import { holder, noted } from '../state/savers';
 import { asTrouble, noSuchNote } from '../state/trouble';
 import { writingPage } from '../state/writing';
-import { PLAIN } from '../../shared/trouble';
+import { PLAIN, UNKNOWN } from '../../shared/trouble';
 
 /** A new note is only written to the library when the first word is typed, so no empty notes are left behind. */
 const blank = (id: string, notebookId: string): Note => ({
@@ -120,12 +120,18 @@ export function useOpenNote(editor: Editor) {
           next.trashedAt === null &&
           editor.isEditable;
         open.ticked = false;
-        if (!kept) {
+        const node = kept ? null : nodeOf(editor, next.doc);
+        if (!kept && !node) {
+          // The note before stays in the editor, with its saver: what is typed in it is kept.
+          useApp.getState().set({ news: UNKNOWN });
+          return;
+        }
+        if (node) {
           void open.saver?.flush();
           open.saver = null;
           // A note in the trash is only read. Set before it is put in, so that no part of it is made writable.
           editor.setEditable(next.trashedAt === null, false);
-          const readDoc = openDoc(editor, next.doc);
+          const readDoc = openDoc(editor, node);
           open.id = next.id;
           loadFolds(editor, next.id);
           // A note that still holds unsaved words goes on with the saver that holds them. A note in the

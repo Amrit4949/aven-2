@@ -75,3 +75,7 @@ export function mendedLines(r: Recovered): string[] {
   else lines.push('The damaged file is kept beside the library.');
   return lines;
 }
+
+/** Said in place of a note that holds a kind of thing which only a newer Aven knows. */
+export const UNKNOWN =
+  'This note holds something that this Aven does not know. A newer Aven can open it. Nothing in it was changed.';

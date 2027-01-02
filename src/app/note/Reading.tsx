@@ -2,10 +2,11 @@
    with none of the keys, the pen or the saving of the first, and it cannot be written in. */
 
 import { EditorContent, useEditor, type Editor, type UseEditorOptions } from '@tiptap/react';
-import { useEffect } from 'react';
-import { openDoc } from '../../editor/openDoc';
+import { useEffect, useMemo } from 'react';
+import { nodeOf, openDoc } from '../../editor/openDoc';
 import { noteSchema } from '../../editor/schema';
 import type { NoteDoc } from '../../shared/doc/types';
+import { UNKNOWN } from '../../shared/trouble';
 import { withPictures } from './pictures';
 
 const options: UseEditorOptions = {
@@ -18,13 +19,14 @@ const options: UseEditorOptions = {
 
 export function Reading({ doc, title }: { doc: NoteDoc; title: string }) {
   const editor = useEditor(options) as Editor;
+  const node = useMemo(() => nodeOf(editor, doc), [editor, doc]);
   useEffect(() => {
-    openDoc(editor, doc);
-  }, [editor, doc]);
+    if (node) openDoc(editor, node);
+  }, [editor, node]);
   return (
     <div className="reading" tabIndex={0} role="document" aria-label={title || 'Untitled'}>
       <h3>{title || 'Untitled'}</h3>
-      <EditorContent editor={editor} className="note-holder" />
+      {node ? <EditorContent editor={editor} className="note-holder" /> : <p>{UNKNOWN}</p>}
     </div>
   );
 }
