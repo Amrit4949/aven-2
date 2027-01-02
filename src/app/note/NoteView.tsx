@@ -6,7 +6,8 @@ import { setSpaced } from '../../editor/plugins/hindiSpacing';
 import { dropAtEnd } from '../../editor/plugins/paste';
 import { spacingOf } from '../../shared/doc/look';
 import { EditorContent, useEditorState } from '@tiptap/react';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { onContentsLine } from '../../editor/plugins/contentsView';
 import { penKey } from '../../editor/pen/penLayer';
 import { COMMANDS } from '../../editor/commands/registry';
 import type { Note } from '../../main/library/library';
@@ -21,6 +22,7 @@ import { Popover, useMenu } from '../ui/layers';
 import { CommentList } from './CommentList';
 import { DrawingTools } from './DrawingTools';
 import { Comments } from './Comments';
+import { ContentsMenu } from './ContentsMenu';
 import { EditMenu } from './EditMenu';
 import { FindBar } from './FindBar';
 import { copyLinkAt } from './headingLink';
@@ -73,6 +75,9 @@ export function NoteView({ editor }: { editor: Editor }) {
   const dialog = useApp((s) => s.dialog);
   const trashed = note !== null && note.trashedAt !== null;
   const copyHeading = note && !trashed ? (pos: number) => copyLinkAt(editor, note, pos, write) : undefined;
+  // A line of a contents list goes to its heading as a link to it does, and Back comes back.
+  const goToHeading = useCallback((bid: string) => id && useApp.getState().openHeading(id, bid), [id]);
+  useEffect(() => onContentsLine(editor, goToHeading), [editor, goToHeading]);
   useEffect(() => {
     const keys = (e: KeyboardEvent) => {
       if (!note || e.isComposing) return;
@@ -192,6 +197,7 @@ export function NoteView({ editor }: { editor: Editor }) {
       {note && <RecordingTools key={`recordings-${note.id}`} editor={editor} readOnly={trashed} />}
       {note && <DrawingTools key={`drawings-${note.id}`} editor={editor} readOnly={trashed} />}
       {note && <EditMenu key={`edit-${note.id}`} editor={editor} readOnly={trashed} copyHeading={copyHeading} />}
+      {note && <ContentsMenu key={`contents-${note.id}`} editor={editor} go={goToHeading} />}
       <Lit editor={editor} />
       {!trashed && (
         <>

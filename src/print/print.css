@@ -30,8 +30,8 @@
 .paper [data-spaced] .note * {
   letter-spacing: var(--note-spacing);
 }
-.paper [data-spaced] .note :is(pre, code, [data-chip], .pic, .print-chip, .drawing, .hindi),
-.paper [data-spaced] .note :is(pre, code, [data-chip], .pic, .print-chip, .drawing, .hindi) * {
+.paper [data-spaced] .note :is(pre, code, [data-chip], .pic, .print-chip, .drawing, .contents, .hindi),
+.paper [data-spaced] .note :is(pre, code, [data-chip], .pic, .print-chip, .drawing, .contents, .hindi) * {
   letter-spacing: normal;
 }
 
@@ -273,7 +273,7 @@
 .paper [data-room] .note :is(p, ul, ol, blockquote, .answer) {
   margin-bottom: 1.2em;
 }
-.paper [data-room] .note :is(aside, pre, table) {
+.paper [data-room] .note :is(aside, pre, table, .contents) {
   margin-bottom: 1.4em;
 }
 .paper [data-room] .note :is(.h1, .h2) {

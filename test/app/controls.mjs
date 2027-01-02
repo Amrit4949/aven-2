@@ -118,6 +118,14 @@ async function setUp(page, web) {
       ]);
       const link = { type: 'link', attrs: { href: 'https://example.org/a-made-up-page' } };
       await note('A made-up address', [p({ type: 'text', text: 'A made-up address', marks: [link] })]);
+      const h = (level, text) => ({ type: 'heading', attrs: { level }, content: [t(text)] });
+      await note('A list of contents', [
+        { type: 'contents', attrs: { look: 'folds' } },
+        h(1, 'Rivers'),
+        p(t('The rivers.')),
+        h(2, 'The Ganga'),
+        p(t('The longest.')),
+      ]);
       const gone = await note('An old list of books', [p(t('Put in the trash for this walk.'))]);
       await window.aven.call('trash', [[gone.id]]);
       await window.aven.ask('ai.keep', [key]);

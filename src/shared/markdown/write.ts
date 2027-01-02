@@ -6,8 +6,11 @@
      - inside a table with merged cells and in the visible line of a hidden answer a reader knows only HTML, so
        each kind can be written in both ways */
 
+import { topHeadings } from '../doc/contents';
+import type { Heading } from '../doc/headings';
 import type { DocMark, DocNode, MarkName, NodeName, NoteDoc } from '../doc/types';
 import { drawingSvg } from '../ink/svg';
+import { writeContents } from './contents';
 import { addressOf, endsWithLetter, html, lineStart, markdown, placeOf, startsWithLetter } from './words';
 
 export interface Remark {
@@ -146,7 +149,10 @@ const cell = (name: string): NodeWriter => ({
 const quoted = (text: string) => indented(text, '> ', '> ');
 
 const NODES: Record<NodeName, NodeWriter> = {
-  doc: both((n, w, how) => w.blocks(n.content, how)),
+  doc: both((n, w, how) => {
+    w.headings = topHeadings(n);
+    return w.blocks(n.content, how);
+  }),
   text: {
     md: (n, w) => markdown(n.text ?? '', w.inLink).replace(/\r\n?|\n/g, BREAK.md),
     html: (n) => html(n.text ?? '').replace(/\r\n?|\n/g, BREAK.html),
@@ -207,6 +213,7 @@ const NODES: Record<NodeName, NodeWriter> = {
   tableHeader: cell('th'),
   tableCell: cell('td'),
   horizontalRule: both((_n, _w, how) => (how === 'md' ? '***' : '<hr>')),
+  contents: both(writeContents),
   drawing: both((n, w, how) => {
     const place = w.drawing(n);
     return how === 'md' ? `![Drawing](${angled(place)})` : `<img src="${html(place)}" alt="Drawing">`;
@@ -237,7 +244,7 @@ const kindOf = (n: DocNode) => ['tip', 'warning', 'question'].find((k) => k === 
 export const angled = (place: string) => (/[\s()\\]|[^\u0020-\u007e]/.test(place) ? `<${place}>` : place);
 const plainOf = (n: DocNode): string => n.text ?? (n.content ?? []).map(plainOf).join('');
 const longest = (text: string) => Math.max(0, ...(text.match(/`+/g) ?? []).map((run) => run.length));
-const isList = (n: DocNode) => n.type.endsWith('List');
+const isList = (n: DocNode) => n.type.endsWith('List') || n.type === 'contents';
 /** A list that may stand right under a line of words. Any other would be read as more words of it. */
 const FOLLOWS = /^(-|1\.) \S/;
 /** What stands between two blocks. Two lists in a row would be read as one. */
@@ -300,6 +307,8 @@ export class Writer {
   private readonly remarks = new Map<string, number>();
   private readonly signed = new Set<string>();
 
+  /** The headings at the top of the note being written, for its contents lists. */
+  headings: Heading[] = [];
   /** Between the brackets of a link, or in a cell of a table of Markdown. */
   inLink = false;
   private inCell = false;

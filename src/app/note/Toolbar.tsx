@@ -48,6 +48,7 @@ const INSERT: CommandId[] = [
   'todo',
   'codeBlock',
   'divider',
+  'contents',
   'link',
   'date',
 ];

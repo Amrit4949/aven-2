@@ -10,6 +10,7 @@ import { closeHistory } from '@tiptap/pm/history';
 import { TextSelection } from '@tiptap/pm/state';
 import type { IconName } from '../../app/ui/icons';
 import { insertBox, placeForBox, stepPastBox } from '../pen/boxes';
+import { CONTENTS } from './contents';
 import { penKey } from '../pen/penLayer';
 import { allShown, answersIn } from '../plugins/hiddenAnswer';
 import { answerTables } from './answers';
@@ -59,6 +60,7 @@ export type CommandId =
   | 'recording'
   | 'tidy'
   | 'drawing'
+  | 'contents'
   | 'hideMarks'
   | 'clearMarks'
   | 'draw';
@@ -303,6 +305,7 @@ export const COMMANDS: Record<CommandId, Command> = Object.fromEntries(
           e.commands.insertTable({ rows: 3, cols: 3, withHeaderRow: true });
         },
       },
+      CONTENTS,
       {
         id: 'date',
         label: 'Date',

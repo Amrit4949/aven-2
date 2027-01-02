@@ -23,6 +23,7 @@ const heldWhole = (block: DocNode): string | null => {
   const found: string[] = [];
   const visit = (n: DocNode) => {
     if (n.type === 'drawing') found.push('a drawing');
+    if (n.type === 'contents') found.push('a contents list');
     if (n.type === 'recording') found.push('a recording');
     if (n.marks?.some((m) => m.type === 'ink') || (n.type === 'picture' && Array.isArray(n.attrs?.ink) && n.attrs.ink.length)) found.push('pen marks'); // prettier-ignore
     n.content?.forEach(visit);

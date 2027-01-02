@@ -39,6 +39,7 @@ export type NodeName =
   | 'tableCell'
   | 'horizontalRule'
   | 'drawing'
+  | 'contents'
   | 'text'
   | 'hardBreak'
   | 'picture'

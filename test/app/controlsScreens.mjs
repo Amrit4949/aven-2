@@ -48,6 +48,21 @@ const insert = async (kit, row) => {
   if (row) await kit.page.locator('.layer [role="menuitem"]', { hasText: row }).first().click();
 };
 
+/** The note with a contents list (made in controls.mjs), with the list chosen. */
+async function contents(k) {
+  await inNote(k, 'A list of contents');
+  await k.page.evaluate(() => {
+    const { editor } = document.querySelector('.note');
+    editor.view.focus();
+    editor.commands.setNodeSelection(0);
+  });
+}
+const contentsMenu = (row) => async (k) => {
+  await contents(k);
+  await k.page.locator('.note .contents-more').click();
+  if (row) await k.page.locator('.layer [role^="menuitem"]', { hasText: row }).click();
+};
+
 /** The note with a web address (made in controls.mjs), with the caret in the address. */
 async function webLink(k) {
   await inNote(k, 'A made-up address');
@@ -141,6 +156,11 @@ export const SCREENS = [
   layer('table-column-menu', async (k) => { await k.note(); await k.page.locator('.note td').first().click(); await k.page.keyboard.press('Shift+F10'); await k.page.locator('.layer [role="menuitem"]', { hasText: 'Column of the table' }).click(); }), // prettier-ignore
   layer('heading-menu', async (k) => { await k.note(); await k.page.locator('.note :is(h1,h2,h3)').first().click({ button: 'right' }); }), // prettier-ignore
   { elsewhere: true, name: 'heading-link', root: '.heading-link', open: async (k) => { await k.note(); const h = k.page.locator('.note :is(h1,h2,h3)').first(); await h.scrollIntoViewIfNeeded(); await h.hover(); await k.page.locator('.heading-link').waitFor(); } }, // prettier-ignore
+  { elsewhere: true, name: 'contents', root: '.note .contents', open: contents },
+  layer('contents-menu', contentsMenu()),
+  layer('contents-colours', contentsMenu('Ground colour')),
+  layer('contents-letters', contentsMenu('Letter colour')),
+  layer('contents-keys', async (k) => { await contents(k); await k.page.keyboard.press('Shift+F10'); }), // prettier-ignore
   layer('words-menu', async (k) => { await k.note(); await k.page.locator('.note p').first().click({ button: 'right' }); }), // prettier-ignore
   layer('web-link-menu', async (k) => { await webLink(k); await k.page.locator('.note a').first().click({ button: 'right' }); }), // prettier-ignore
   layer('web-link-box', async (k) => { await webLink(k); await k.page.keyboard.press('Control+Shift+L'); await k.page.locator('.link-box').waitFor(); }), // prettier-ignore

@@ -91,6 +91,11 @@ Use notes made for trying where you can. Lines 38 to 41 can be tried only on you
 - [ ] 42. **A cell's colour.** Right press in one cell of a table, "Cell colour". Then choose several cells by dragging and colour them together.
 - [ ] 43. **Letter spacing.** In a note with English and Hindi: ⋯, Appearance, "Letter spacing", + a few times. Is the Hindi still joined? Type some Hindi, with your usual keyboard, just after English words: is it joined once the word is done?
 - [ ] 44. **New notes.** Make a new note: are the letters a little larger and the blocks further apart? Open an old note: does it look as it did? (Settings, Writing says how new notes are made.)
+- [ ] 45. **A link to a heading.** In a long note, rest the pointer on a heading: press the small link button at its end (or right press the heading, "Copy link to this heading"). Paste it into another note: do you see "Note › Heading"? Press it: does the note open with that heading at the top, also for the last heading of a note? Does "Back" (top left) bring you where you pressed?
+- [ ] 46. **Your old links.** A link the old Aven made to a heading: press it. Does the note open at that heading?
+- [ ] 47. **Contents.** In a long note of yours, Insert, "Contents". Press a line. Try its ⋯: numbers, bullets, folds, a colour. Print it or "Save as PDF": is the list there?
+
+**A contents list and older installers.** Once a note holds a contents list, an Aven 2 from before this cannot open that note. Do not install an older "Aven-Setup" over this one.
 
 ## The switch (only when you say so)
 

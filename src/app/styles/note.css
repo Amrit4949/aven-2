@@ -18,8 +18,8 @@
 .page[data-spaced] .note * {
   letter-spacing: var(--note-spacing);
 }
-.page[data-spaced] .note :is(pre, code, [data-chip], .pic, .file-chip, .rec, .drawing, .hindi),
-.page[data-spaced] .note :is(pre, code, [data-chip], .pic, .file-chip, .rec, .drawing, .hindi) * {
+.page[data-spaced] .note :is(pre, code, [data-chip], .pic, .file-chip, .rec, .drawing, .contents, .hindi),
+.page[data-spaced] .note :is(pre, code, [data-chip], .pic, .file-chip, .rec, .drawing, .contents, .hindi) * {
   letter-spacing: normal;
 }
 .note p {
@@ -254,6 +254,104 @@
   margin-left: 0.4em;
   font-size: 0.8em;
   color: var(--text-2);
+}
+
+/* A contents list: the headings of the note, set in by what they stand under. Its ground and letters are the note's
+   own colour names (data-fill, data-ink, below and above). */
+.note .contents {
+  position: relative;
+  margin: 0 0 0.9em;
+  padding: 0.6em 2.4em 0.6em 0.8em;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  line-height: 1.5;
+  white-space: normal;
+  cursor: default;
+}
+.note .contents[data-fill] {
+  border-color: transparent;
+}
+.note .contents.ProseMirror-selectednode,
+.note .contents.is-chosen {
+  outline: 2px solid var(--select);
+  outline-offset: 2px;
+}
+.note .contents-line {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5em;
+  padding: 0.1em 0 0.1em calc(var(--depth) * 1.6em);
+}
+.note .contents-mark {
+  flex: none;
+  min-width: 1.4em;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+.note .contents[data-look='bullets'] .contents-mark {
+  min-width: 0.5em;
+}
+.note .contents[data-ink] .contents-mark {
+  color: inherit;
+}
+.note .contents-go {
+  min-width: 0;
+  padding: 0;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  overflow-wrap: anywhere;
+}
+.note button.contents-go:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.note .contents-fold {
+  flex: none;
+  align-self: center;
+  width: 1.4em;
+  height: 1.4em;
+  border-radius: var(--r-xs);
+  display: grid;
+  place-items: center;
+}
+.note .contents-fold:hover {
+  background: var(--hover);
+}
+.note .contents-fold::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-right: 1.75px solid currentcolor;
+  border-bottom: 1.75px solid currentcolor;
+  transform: rotate(-45deg);
+}
+.note .contents-fold.is-open::before {
+  transform: rotate(45deg);
+}
+.note .contents-empty {
+  margin: 0;
+  color: var(--text-3);
+}
+.note .contents-more {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 28px;
+  height: 24px;
+  border-radius: var(--r-sm);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-2);
+  opacity: 0;
+}
+.note .contents-more:hover {
+  background: var(--hover);
+}
+.note .contents:hover .contents-more,
+.note .contents.ProseMirror-selectednode .contents-more,
+.note .contents-more:focus-visible {
+  opacity: 1;
 }
 
 /* folding: the arrow is drawn in the heading's own left margin, so nothing is added to the text */
@@ -699,7 +797,7 @@
 .page[data-room='more'] .note :is(p, ul, ol, blockquote, [data-type='details']) {
   margin-bottom: 1.2em;
 }
-.page[data-room='more'] .note :is(aside, pre) {
+.page[data-room='more'] .note :is(aside, pre, .contents) {
   margin-bottom: 1.4em;
 }
 .page[data-room='more'] .note .table-box {

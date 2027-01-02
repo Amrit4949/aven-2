@@ -20,6 +20,7 @@ export function refsOf(node: DocNode, into: Pick<Refs, 'files' | 'comments'> & {
 function never(node: DocNode): string | null {
   const a = node.attrs ?? {};
   if (node.type === 'drawing') return 'a drawing';
+  if (node.type === 'contents') return 'a contents list';
   if (node.type === 'recording') return 'a recording';
   if (node.marks?.some((m) => m.type === 'ink')) return 'pen marks on words';
   if (node.type === 'picture' && Array.isArray(a.ink) && a.ink.length) return 'pen marks on a picture';

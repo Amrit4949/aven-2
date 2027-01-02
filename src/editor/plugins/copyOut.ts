@@ -8,6 +8,9 @@
 import { Extension } from '@tiptap/core';
 import { DOMSerializer, type Fragment, type Node as PMNode, type Schema, type Slice } from '@tiptap/pm/model';
 import { Plugin } from '@tiptap/pm/state';
+import { contentsLines, topHeadings } from '../../shared/doc/contents';
+import type { Heading } from '../../shared/doc/headings';
+import type { DocNode } from '../../shared/doc/types';
 import { boxPng, type BoxLook } from './drawingPicture';
 
 const MOST_PICTURES = 10;
@@ -39,7 +42,20 @@ function dataOf(img: HTMLImageElement): string | null {
   }
 }
 
-function dress(root: DocumentFragment | Element, pictures: Map<string, HTMLImageElement>) {
+/** A contents list for another program: its lines as they are on the screen, on its ground. */
+function dressContents(el: Element, headings: Heading[]) {
+  const numbered = (el.getAttribute('data-look') ?? 'numbers') === 'numbers';
+  const fill = el.getAttribute('data-fill');
+  if (fill) style(el, `background-color:${token(`--out-fill-${fill}`)};padding:4px 12px`);
+  for (const line of contentsLines(headings, Number(el.getAttribute('data-depth') ?? 3))) {
+    const row = document.createElement('div');
+    row.style.marginLeft = `${line.depth * 24}px`;
+    row.textContent = `${numbered ? line.number : '•'} ${line.words}`;
+    el.appendChild(row);
+  }
+}
+
+function dress(root: DocumentFragment | Element, pictures: Map<string, HTMLImageElement>, headings: () => Heading[]) {
   const all = <T extends Element>(css: string) => [...root.querySelectorAll<T>(css)];
   // Bold goes out as <b> with a weight: the plainest way to say it, and the one every program reads.
   for (const el of all('strong')) {
@@ -87,6 +103,7 @@ function dress(root: DocumentFragment | Element, pictures: Map<string, HTMLImage
   for (const el of all('pre')) style(el, 'font-family:Consolas,monospace');
   for (const el of all('span[data-chip="attachment"], span[data-chip="recording"]'))
     el.textContent = el.getAttribute('data-name') ?? '';
+  for (const el of all('nav[data-contents]')) dressContents(el, headings());
   for (const el of all('div[data-drawing]')) {
     // Other programs get the box as a picture; Aven reads its strokes again.
     const img = document.createElement('img');
@@ -138,7 +155,7 @@ const shown = (dom: Element): Map<string, HTMLImageElement> =>
     }),
   );
 
-export function copySerializer(schema: Schema, editorDom: () => Element): DOMSerializer {
+export function copySerializer(schema: Schema, editorDom: () => Element, headings: () => Heading[]): DOMSerializer {
   const base = DOMSerializer.fromSchema(schema);
   const serializer = Object.create(base) as DOMSerializer;
   serializer.serializeFragment = (fragment: Fragment, options, target) => {
@@ -152,7 +169,7 @@ export function copySerializer(schema: Schema, editorDom: () => Element): DOMSer
         out.appendChild(span);
       }
       for (const child of out.children) child.setAttribute('data-aven', '1');
-      dress(out, shown(editorDom()));
+      dress(out, shown(editorDom()), headings);
     }
     return out;
   };
@@ -186,7 +203,8 @@ export function undress(html: string): string {
     el.removeAttribute('data-was');
   }
   // Pictures inside are only for others: the note knows its picture by its id.
-  for (const el of doc.body.querySelectorAll('span[data-picture], div[data-drawing]')) el.replaceChildren();
+  for (const el of doc.body.querySelectorAll('span[data-picture], div[data-drawing], nav[data-contents]'))
+    el.replaceChildren();
   return doc.body.innerHTML;
 }
 
@@ -249,7 +267,11 @@ export const CopyOut = Extension.create({
     return [
       new Plugin({
         props: {
-          clipboardSerializer: copySerializer(editor.schema, () => editor.view.dom),
+          clipboardSerializer: copySerializer(
+            editor.schema,
+            () => editor.view.dom,
+            () => topHeadings(editor.getJSON() as DocNode),
+          ),
           transformPastedHTML: undress,
         },
       }),

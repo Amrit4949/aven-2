@@ -17,7 +17,8 @@ export interface Readable {
 }
 
 const KEPT = ['bold', 'italic', 'strike', 'highlight', 'superscript', 'subscript', 'code'];
-const GONE = ['drawing', 'recording', 'attachment'];
+// A contents list too: the headings it shows are sent where they stand.
+const GONE = ['drawing', 'recording', 'attachment', 'contents'];
 /** Stands where something was that is seen apart from the words: what is on its two sides must not become one. */
 const APART: DocNode = { type: 'apart' };
 

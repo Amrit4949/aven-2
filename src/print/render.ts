@@ -9,7 +9,8 @@ import { percentsOf } from '../editor/plugins/fitTable';
 import { inkColour } from '../editor/plugins/drawingView';
 import { siteOf } from '../editor/plugins/pictureView';
 import { answerTables } from '../editor/commands/answers';
-import { headingKey, linkSays } from '../shared/doc/headings';
+import { contentsLines, topHeadings } from '../shared/doc/contents';
+import { headingKey, linkSays, type Heading } from '../shared/doc/headings';
 import type { DocNode } from '../shared/doc/types';
 import { devanagariRuns } from '../shared/text/devanagari';
 import { heightOf, paperPath, PAPERS, STEP, strokesOf, UNIT, WIDE } from '../shared/ink/box';
@@ -110,6 +111,23 @@ function drawing(node: PMNode): HTMLElement {
   return dom;
 }
 
+/** A contents list, as on screen with every line open. */
+function contents(node: PMNode, headings: Heading[]): HTMLElement {
+  const { look, depth, fill, ink } = node.attrs as { look: string; depth: number; fill: string; ink: string };
+  const dom = el('nav', 'contents');
+  dom.dataset.look = look;
+  if (fill) dom.dataset.fill = fill;
+  if (ink) dom.dataset.ink = ink;
+  for (const line of contentsLines(headings, depth)) {
+    const row = el('div', 'contents-line');
+    row.style.setProperty('--depth', String(line.depth));
+    const mark = look === 'numbers' ? line.number : look === 'bullets' ? '•' : '';
+    row.append(el('span', 'contents-mark', mark), el('span', 'contents-go', line.words));
+    dom.append(row);
+  }
+  return dom;
+}
+
 /** A recording or a file: paper cannot hold it, so it is named. */
 const named = (kind: string) => (node: PMNode) => {
   const dom = el('span', 'print-chip');
@@ -158,6 +176,7 @@ function serializer(note: PrintNote, help: PaperHelp): DOMSerializer {
       ...base.nodes,
       picture: (node) => picture(node, help),
       drawing,
+      contents: (node) => contents(node, topHeadings(note.doc)),
       recording: named('Recording'),
       attachment: named('File'),
       noteLink: (node) => {

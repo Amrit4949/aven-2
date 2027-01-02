@@ -3,7 +3,9 @@ import { Heading } from '@tiptap/extension-heading';
 import { TableCell, TableHeader } from '@tiptap/extension-table';
 import { NEW_HEIGHT, PAPERS } from '../../shared/ink/box';
 
-export const CELL_COLOURS = ['grey', 'red', 'orange', 'yellow', 'green', 'blue', 'purple'] as const;
+import { CELL_COLOURS } from './colours';
+
+export { CELL_COLOURS };
 
 const cellColour = {
   fill: {

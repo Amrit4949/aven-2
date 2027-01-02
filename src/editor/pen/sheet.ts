@@ -46,6 +46,12 @@ function onBlank(view: EditorView, pen: PenState, points: Point[]): boolean {
   return !near && !(pen.smart && meaningOf(lookOf(pen).tool, points, words, em));
 }
 
+const onContents = (view: EditorView, { x, y }: Point) =>
+  [...view.dom.querySelectorAll('.contents')].some((el) => {
+    const at = el.getBoundingClientRect();
+    return x >= at.left && x <= at.right && y >= at.top && y <= at.bottom;
+  });
+
 export function penSheet(view: EditorView, say: Say) {
   const sheet = document.createElement('div');
   sheet.className = 'pen-layer';
@@ -121,7 +127,8 @@ export function penSheet(view: EditorView, say: Say) {
       return;
     }
     const picture = pictureAt(view, points[0]!.x, points[0]!.y);
-    if (!picture && onBlank(view, s, points)) return newBox(view, lookOf(s), points);
+    // Over a contents list a stroke belongs to the nearest word outside it, as over a divider: never a box.
+    if (!picture && !onContents(view, points[0]!) && onBlank(view, s, points)) return newBox(view, lookOf(s), points);
     const tr = addStroke(view, s, points, picture);
     if (tr) view.dispatch(tr);
     else newBox(view, lookOf(s), points);

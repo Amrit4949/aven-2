@@ -22,6 +22,7 @@ import {
   Picture,
   Recording,
 } from './nodes';
+import { Contents } from '../plugins/contentsView';
 import { NoteTable } from '../plugins/fitTable';
 import { HiddenAnswer } from '../plugins/hiddenAnswer';
 import { Ink } from '../pen/inkMark';
@@ -73,6 +74,7 @@ export function noteSchema(): Extensions {
     Callout,
     Picture,
     Drawing,
+    Contents,
     Recording,
     Attachment,
     NoteLink,

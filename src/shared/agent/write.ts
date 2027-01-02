@@ -68,6 +68,7 @@ const nodes = (length: Length): Partial<Record<string, NodeWriter>> => ({
   // The reader takes this line with the same reader as all words, so it is written as Markdown.
   detailsSummary: both((n, w) => `<summary>${w.inline(n.content, 'md')}</summary>`),
   drawing: both(() => '[A drawing]'),
+  contents: both(() => '[A contents list]'),
   picture,
   attachment: both((n, w, how: How) => `<span data-file="${html(String(n.attrs?.id ?? ''))}">${w.words(String(n.attrs?.name ?? ''), how)}</span>`), // prettier-ignore
   recording: both((n, w, how: How) => {

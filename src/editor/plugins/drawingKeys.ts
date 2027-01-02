@@ -1,4 +1,5 @@
-/* Words come first beside a drawing box: no key that writes or rubs out ever takes a box by the way.
+/* Words come first beside a box (a drawing box or a contents list): no key that writes or rubs out ever takes a box
+   by the way.
      - Backspace at the start of the line after a box, Delete at the end of the line before it: the box is
        chosen, so it is seen; the words stay. Pressed again, the chosen box goes, and one undo brings it back.
      - With a box chosen, a letter or a Hindi word goes into a line after it, never over it (a paste too:
@@ -7,7 +8,7 @@
 import { Extension } from '@tiptap/core';
 import { NodeSelection, Plugin, type EditorState } from '@tiptap/pm/state';
 import { Decoration, DecorationSet, type EditorView } from '@tiptap/pm/view';
-import { stepPastBox } from '../pen/boxes';
+import { isBox, stepPastBox } from '../pen/boxes';
 
 function besideBox(view: EditorView, back: boolean): boolean {
   const { state } = view;
@@ -17,7 +18,7 @@ function besideBox(view: EditorView, back: boolean): boolean {
   const edge = back ? $from.before() : $from.after();
   const $edge = state.doc.resolve(edge);
   const box = back ? $edge.nodeBefore : $edge.nodeAfter;
-  if (box?.type.name !== 'drawing') return false;
+  if (!box || !isBox(box)) return false;
   const { tr } = state;
   const index = $from.index($from.depth - 1);
   // An empty line is taken away, as anywhere.
@@ -28,8 +29,7 @@ function besideBox(view: EditorView, back: boolean): boolean {
   return true;
 }
 
-const chosen = (state: EditorState) =>
-  state.selection instanceof NodeSelection && state.selection.node.type.name === 'drawing';
+const chosen = (state: EditorState) => state.selection instanceof NodeSelection && isBox(state.selection.node);
 
 /** A box that lies inside chosen words is marked, so that it is not written over unseen. */
 function insideChosen(state: EditorState): DecorationSet | null {
@@ -37,7 +37,7 @@ function insideChosen(state: EditorState): DecorationSet | null {
   if (empty || state.selection instanceof NodeSelection) return null;
   const marked: Decoration[] = [];
   state.doc.nodesBetween(from, to, (node, pos) => {
-    if (node.type.name === 'drawing' && pos >= from && pos + node.nodeSize <= to)
+    if (isBox(node) && pos >= from && pos + node.nodeSize <= to)
       marked.push(Decoration.node(pos, pos + node.nodeSize, { class: 'is-chosen' }));
     return !node.isTextblock;
   });
@@ -73,7 +73,7 @@ export const DrawingKeys = Extension.create({
           // One press chooses a box, also one that was chosen already while the keys were elsewhere: the editor's
           // own way would let it go then.
           handleClickOn(view, _pos, node, nodePos, _event, direct) {
-            if (!direct || node.type.name !== 'drawing' || !view.editable) return false;
+            if (!direct || !isBox(node) || !view.editable) return false;
             view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, nodePos)));
             view.focus();
             return true;

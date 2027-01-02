@@ -59,7 +59,11 @@ export function EditMenu({ editor, readOnly, copyHeading }: Props) {
     const el = editor.view.dom;
     const context = (e: MouseEvent) => {
       const target = e.target as Element;
-      if (e.defaultPrevented || penKey.getState(editor.state)?.on || target.closest('.pic, .file-chip, .drawing'))
+      if (
+        e.defaultPrevented ||
+        penKey.getState(editor.state)?.on ||
+        target.closest('.pic, .file-chip, .drawing, .contents')
+      )
         return;
       e.preventDefault();
       if (e.button === 2) caretTo(editor, e.clientX, e.clientY);

@@ -83,6 +83,7 @@ export function randomNote(
       () => ({ type: 'heading', attrs: { level: 1 + rnd(3) }, content: inline() }),
       () => ({ type: 'codeBlock', attrs: { language: pick([null, 'ts']) }, content: [{ type: 'text', text: `${say()}\n\n${say()}` }] }),
       () => ({ type: 'horizontalRule' }),
+      () => ({ type: 'contents', attrs: { look: pick(['numbers', 'bullets', 'folds']), depth: pick([1, 2, 3]), fill: pick([null, 'green']), ink: pick([null, 'blue']) } }),
       () => ({ type: 'drawing', attrs: { height: 360, paper: pick(['blank', 'ruled', 'grid']), ink: [{ tool: 'pen', size: 2, color: 'red', pts: packPoints([{ x: 10, y: 10, p: 0.5 }, { x: 500, y: 200, p: 0.6 }], 10) }] } }),
     ]; // prettier-ignore
     const item = (type: string): DocNode => ({

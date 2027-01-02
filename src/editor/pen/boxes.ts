@@ -137,11 +137,14 @@ export function placeForBox(state: EditorState): number {
   return Math.min(pos, doc.content.size);
 }
 
+/** A block that is taken as a whole, and that no key writes over: a drawing box or a contents list. */
+export const isBox = (node: PMNode): boolean => node.type.name === 'drawing' || node.type.name === 'contents';
+
 /** With a box chosen, what comes next goes after it, never over it: the change that puts the caret there,
     or null if no box is chosen. */
 export function stepPastBox(state: EditorState): Transaction | null {
   const node = (state.selection as { node?: PMNode }).node;
-  if (node?.type.name !== 'drawing') return null;
+  if (!node || !isBox(node)) return null;
   const after = state.selection.to;
   const next = state.doc.nodeAt(after);
   const tr = state.tr;

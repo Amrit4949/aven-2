@@ -73,6 +73,8 @@ export function readFacts(doc: DocNode): NoteFacts {
       has.add('drawing');
       return;
     }
+    // A contents list holds no words of its own: its lines are the headings', which are counted where they stand.
+    if (n.type === 'contents') return;
     if (n.type === 'table') has.add('table');
     if (n.type === 'taskItem') {
       has.add('todo');

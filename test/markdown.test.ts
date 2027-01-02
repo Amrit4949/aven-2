@@ -30,15 +30,28 @@ const t = (text: string, ...marks: (DocMark | DocMark['type'])[]): DocNode => ({
 });
 const write = (...content: DocNode[]) => writeMarkdown({ type: 'doc', content }, places);
 
+/** The words a contents list shows: those of the headings at the top of the note, down to its depth. */
+function listed(doc: DocNode, depth: number): string {
+  const of = (n: DocNode): string => {
+    if (n.type === 'picture') return '';
+    return words(n, doc);
+  };
+  return (doc.content ?? [])
+    .filter((n) => n.type === 'heading' && Number(n.attrs?.level) <= depth)
+    .map((n) => (n.content ?? []).map(of).join(''))
+    .join(' ');
+}
+
 /** The words of a note as the app shows them. Written here once more, so that it knows nothing of the writer. */
-function words(n: DocNode): string {
+function words(n: DocNode, doc: DocNode = n): string {
   const a = n.attrs ?? {};
+  if (n.type === 'contents') return ` ${listed(doc, Number(a.depth ?? 3))} `;
   if (n.type === 'text') return n.text ?? '';
   if (n.type === 'picture') return a.caption || a.src === null || (a.id && a.id !== 'gone') ? ` ${String(a.caption)} ` : ' picture on the web '; // prettier-ignore
   if (n.type === 'attachment' || n.type === 'recording') return ` ${String(a.name)} `;
   if (n.type === 'noteLink') return ` ${String(a.label ?? a.title)} `;
   if (n.type === 'drawing') return ' Drawing ';
-  return `${n.type === 'callout' ? String(a.kind) : ''} ${(n.content ?? []).map(words).join('')} `;
+  return `${n.type === 'callout' ? String(a.kind) : ''} ${(n.content ?? []).map((c) => words(c, doc)).join('')} `;
 }
 const read = (md: string) => letters(shown(tree(md)));
 

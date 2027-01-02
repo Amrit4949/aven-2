@@ -1,4 +1,4 @@
-/* The menu key (or Shift+F10) on a chosen picture, drawing, file or recording: its own menu, as a right press on it
+/* The menu key (or Shift+F10) on a chosen picture, drawing, contents list, file or recording: its own menu, as a right press on it
    gives, with the keys in it. Without this the words menu came, and size, caption and the rest were for the mouse
    only. */
 
@@ -11,6 +11,7 @@ const PRESS: Record<string, string> = {
   drawing: '.drawing',
   attachment: '.file-chip button',
   recording: '.rec-more',
+  contents: '.contents',
 };
 
 /** Listens before every other handler of the menu key. Answers how to stop listening. */
@@ -29,10 +30,12 @@ export function menuByKey(editor: Editor): () => void {
     e.stopImmediatePropagation();
     const box = on.getBoundingClientRect();
     const at = { clientX: box.left + box.width / 2, clientY: box.top + box.height / 2 };
-    if (selection.node.type.name === 'recording') {
+    // A recording's player and a contents list offer more to the keys than to a right press.
+    const { name } = selection.node.type;
+    if (name === 'recording' || name === 'contents')
       on.dispatchEvent(new CustomEvent('pressed-by-key', { bubbles: true }));
-      on.click();
-    } else on.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, button: 2, ...at }));
+    if (name === 'recording') on.click();
+    else on.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, button: 2, ...at }));
     keysIntoMenu(editor);
   };
   window.addEventListener('contextmenu', context, true);
