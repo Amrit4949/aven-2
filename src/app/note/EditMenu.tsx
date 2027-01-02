@@ -63,7 +63,7 @@ export function EditMenu({ editor, readOnly, copyHeading }: Props) {
       if (
         e.defaultPrevented ||
         penKey.getState(editor.state)?.on ||
-        target.closest('.pic, .file-chip, .drawing, .contents')
+        target.closest('.pic, .file-chip, .drawing, .contents, .video')
       )
         return;
       e.preventDefault();

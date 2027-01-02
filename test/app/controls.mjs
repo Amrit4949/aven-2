@@ -126,6 +126,35 @@ async function setUp(page, web) {
         h(2, 'The Ganga'),
         p(t('The longest.')),
       ]);
+      // A video made here from a drawn canvas, and beside it a file that only says it is one.
+      const drawn = document.createElement('canvas');
+      [drawn.width, drawn.height] = [320, 180];
+      const pen = drawn.getContext('2d');
+      const draw = () => {
+        pen.fillStyle = '#2b5f8a';
+        pen.fillRect(0, 0, 320, 180);
+      };
+      draw();
+      const recorder = new MediaRecorder(drawn.captureStream(10), { mimeType: 'video/webm' });
+      const parts = [];
+      recorder.ondataavailable = (e) => parts.push(e.data);
+      const ended = new Promise((done) => (recorder.onstop = done));
+      const timer = setInterval(draw, 100);
+      recorder.start(200);
+      await new Promise((done) => setTimeout(done, 1500));
+      recorder.stop();
+      await ended;
+      clearInterval(timer);
+      const add = async (data, name) =>
+        (await window.aven.ask('file.add', [new Uint8Array(await new Blob(data).arrayBuffer()), name])).id;
+      const video = (id, name) => ({ type: 'video', attrs: { id, name, width: 80 } });
+      await note('A class to watch', [
+        p(video(await add(parts, 'Class.webm'), 'Class.webm')),
+        p(video(await add(['words'], 'Not a video.mp4'), 'Not a video.mp4')),
+      ]);
+      const cell = (words) => ({ type: 'tableCell', content: [p(t(words))] });
+      const row = { type: 'tableRow', content: ['one', 'two', 'three'].map(cell) };
+      await note('A wide table', [{ type: 'table', attrs: { width: 250, wide: true }, content: [row, row] }]);
       const gone = await note('An old list of books', [p(t('Put in the trash for this walk.'))]);
       await window.aven.call('trash', [[gone.id]]);
       await window.aven.ask('ai.keep', [key]);

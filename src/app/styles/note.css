@@ -18,8 +18,8 @@
 .page[data-spaced] .note * {
   letter-spacing: var(--note-spacing);
 }
-.page[data-spaced] .note :is(pre, code, [data-chip], .pic, .file-chip, .rec, .drawing, .contents, .hindi),
-.page[data-spaced] .note :is(pre, code, [data-chip], .pic, .file-chip, .rec, .drawing, .contents, .hindi) * {
+.page[data-spaced] .note :is(pre, code, [data-chip], .pic, .file-chip, .rec, .video, .drawing, .contents, .hindi),
+.page[data-spaced] .note :is(pre, code, [data-chip], .pic, .file-chip, .rec, .video, .drawing, .contents, .hindi) * {
   letter-spacing: normal;
 }
 .note p {

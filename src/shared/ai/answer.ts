@@ -16,7 +16,7 @@ function asWords(n: DocNode): DocNode[] {
       ? [n.attrs?.caption, n.attrs?.src].filter(Boolean).join(' ')
       : n.type === 'noteLink'
         ? String(n.attrs?.label ?? n.attrs?.title ?? '')
-        : n.type === 'recording' || n.type === 'attachment'
+        : n.type === 'recording' || n.type === 'video' || n.type === 'attachment'
           ? String(n.attrs?.name ?? '')
           : null;
   if (words === null) return [n.content ? { ...n, content: n.content.flatMap(asWords) } : n];

@@ -1,6 +1,8 @@
 /* What pasting and dropping need of the app: the library, the settings and the toast. */
 
 import type { PasteHost } from '../../editor/plugins/paste';
+import { probeVideo } from '../../editor/plugins/videoFacts';
+import { fileUrl } from '../../shared/files';
 import { useApp } from '../state/app';
 import { ask } from '../state/ask';
 import { library } from '../state/library';
@@ -14,6 +16,11 @@ export const say: PasteHost['say'] = (text, action) =>
 export const pasteHost: PasteHost = {
   addBytes: (bytes, name) => ask('file.add', bytes, name),
   takeFiles: (files) => window.aven.takeFiles(files),
+  playsVideo: async (id) => {
+    const facts = await probeVideo(fileUrl(id));
+    if (facts) await library.setVideoFacts(id, facts);
+    return facts !== null;
+  },
   tidyOn: () => writingOf(useApp.getState().settings).tidy ?? true,
   say,
   note: () => shown.note,

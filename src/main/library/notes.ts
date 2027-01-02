@@ -376,7 +376,10 @@ export class Notes extends Places {
       );
       if (!n || n.title.trim() || this.one('SELECT 1 FROM note_tags WHERE noteId = ?', id)) return false;
       const facts = readFacts(JSON.parse(n.doc) as NoteDoc);
-      if (facts.text.trim() || facts.has.some((h) => ['picture', 'drawing', 'recording', 'file', 'link'].includes(h)))
+      if (
+        facts.text.trim() ||
+        facts.has.some((h) => ['picture', 'drawing', 'recording', 'video', 'file', 'link'].includes(h))
+      )
         return false;
       this.trash([id]);
       return true;

@@ -8,11 +8,20 @@ import { createHash, randomUUID } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 import { copyFile, mkdir, open, readdir, readFile, rename, rm, rmdir, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { isProgram, MAX_FILE, type Taken, type TakeResult, type WebPicture } from '../../shared/files';
+import {
+  isProgram,
+  MAX_FILE,
+  sizeName,
+  VIDEO_ENDINGS,
+  videoName,
+  type Taken,
+  type TakeResult,
+  type WebPicture,
+} from '../../shared/files';
 import type { Library } from '../library/library';
 import type { NewFile } from '../library/notes';
 import { safeName, within } from './names';
-import { imageOf, mimeByName, type ImageFacts } from './sniff';
+import { imageOf, mimeByName, videoMime, type ImageFacts } from './sniff';
 import { getPicture } from './web';
 
 /** What the start of a file is read to, to know whether it is a picture. */
@@ -67,15 +76,16 @@ export class Files {
       picture: row.mime.startsWith('image/'),
       width: row.width,
       height: row.height,
+      ...(info.kind === 'document' && videoName(info.name ?? '') ? { video: true } : {}),
     };
   }
 
-  private infoOf(name: string, picture: ImageFacts | null, asFile = false): NewFile {
+  private infoOf(name: string, head: Uint8Array, picture: ImageFacts | null, asFile = false): NewFile {
     const image = asFile ? null : picture;
     return {
       kind: image ? 'picture' : 'document',
       name,
-      mime: image?.mime ?? picture?.mime ?? mimeByName(name),
+      mime: image?.mime ?? picture?.mime ?? videoMime(name, head) ?? mimeByName(name),
       ...(picture?.width ? { width: picture.width } : {}),
       ...(picture?.height ? { height: picture.height } : {}),
     };
@@ -101,7 +111,7 @@ export class Files {
   async add(bytes: Uint8Array, name: string, from?: string): Promise<Taken> {
     if (bytes.length > MAX_FILE) throw new Error('[other] too large');
     const picture = imageOf(bytes);
-    const info = { ...this.infoOf(name, picture), ...(from ? { data: { from } } : {}) };
+    const info = { ...this.infoOf(name, bytes, picture), ...(from ? { data: { from } } : {}) };
     const id = createHash('sha256').update(bytes).digest('hex').slice(0, 32);
     const target = this.target(id, info.mime);
     const there = await stat(target).catch(() => null);
@@ -127,10 +137,11 @@ export class Files {
   }
 
   /** One file of the computer, copied into the library in parts. */
-  private async takeOne(from: string, asFile: boolean, brought: boolean): Promise<Taken | 'large'> {
+  /** A number: the file is too large, and this many bytes. */
+  private async takeOne(from: string, asFile: boolean, brought: boolean): Promise<Taken | number> {
     const facts = await stat(from);
     if (!facts.isFile()) throw new Error('Not a file');
-    if (facts.size > MAX_FILE) return 'large';
+    if (facts.size > MAX_FILE) return facts.size;
     const name = path.basename(from);
     const part = await this.newPart();
     try {
@@ -144,15 +155,15 @@ export class Files {
           hash.update(bytes);
           if (size < HEAD) heads.push(bytes);
           size += bytes.length;
-          if (size > MAX_FILE) return 'large';
+          if (size > MAX_FILE) return size;
           await handle.writeFile(bytes);
         }
         await handle.sync();
       } finally {
         await handle.close();
       }
-      const picture = imageOf(Buffer.concat(heads));
-      const info = this.infoOf(name, picture, asFile);
+      const head = Buffer.concat(heads);
+      const info = this.infoOf(name, head, imageOf(head), asFile);
       const id = hash.digest('hex').slice(0, 32);
       const target = this.target(id, info.mime);
       const there = await stat(target).catch(() => null);
@@ -174,7 +185,7 @@ export class Files {
     for (const from of paths) {
       try {
         const taken = await this.takeOne(from, asFile, brought);
-        if (taken === 'large') out.tooLarge.push(path.basename(from));
+        if (typeof taken === 'number') out.tooLarge.push(`${path.basename(from)} (${sizeName(taken)})`);
         else out.files.push(taken);
       } catch {
         out.failed.push(path.basename(from));
@@ -183,12 +194,13 @@ export class Files {
     return out;
   }
 
-  async pick(kind: 'picture' | 'file'): Promise<TakeResult> {
-    const ask = {
-      title: kind === 'picture' ? 'Choose pictures' : 'Choose files',
-      properties: ['openFile' as const, 'multiSelections' as const],
-      ...(kind === 'picture' ? { filters: [{ name: 'Pictures', extensions: PICTURES }] } : {}),
-    };
+  async pick(kind: 'picture' | 'file' | 'video'): Promise<TakeResult> {
+    const only = {
+      picture: { title: 'Choose pictures', filters: [{ name: 'Pictures', extensions: PICTURES }] },
+      video: { title: 'Choose videos', filters: [{ name: 'Videos', extensions: VIDEO_ENDINGS }] },
+      file: { title: 'Choose files' },
+    }[kind];
+    const ask = { ...only, properties: ['openFile' as const, 'multiSelections' as const] };
     const win = this.win();
     const { canceled, filePaths } = await (win ? dialog.showOpenDialog(win, ask) : dialog.showOpenDialog(ask));
     return canceled ? { files: [], tooLarge: [], failed: [] } : this.take(filePaths, kind === 'file');

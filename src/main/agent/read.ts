@@ -25,6 +25,7 @@ const heldWhole = (block: DocNode): string | null => {
     if (n.type === 'drawing') found.push('a drawing');
     if (n.type === 'contents') found.push('a contents list');
     if (n.type === 'recording') found.push('a recording');
+    if (n.type === 'video') found.push('a video');
     if (n.marks?.some((m) => m.type === 'ink') || (n.type === 'picture' && Array.isArray(n.attrs?.ink) && n.attrs.ink.length)) found.push('pen marks'); // prettier-ignore
     n.content?.forEach(visit);
   };
@@ -292,7 +293,8 @@ export function readActions(deps: Deps): Action[] {
 }
 
 function recordingsIn(node: DocNode): string[] {
-  const own = node.type === 'recording' && node.attrs?.id ? [String(node.attrs.id)] : [];
+  const timed = node.type === 'recording' || node.type === 'video';
+  const own = timed && node.attrs?.id ? [String(node.attrs.id)] : [];
   return [...own, ...(node.content ?? []).flatMap(recordingsIn)];
 }
 function noteLinksIn(node: DocNode): string[] {

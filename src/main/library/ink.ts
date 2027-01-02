@@ -179,7 +179,9 @@ export class OldInk extends Lists {
       const id = files.get(String(n.attrs?.id ?? ''));
       return {
         ...n,
-        ...(id && ['picture', 'recording', 'attachment'].includes(n.type) ? { attrs: { ...n.attrs, id } } : {}),
+        ...(id && ['picture', 'recording', 'video', 'attachment'].includes(n.type)
+          ? { attrs: { ...n.attrs, id } }
+          : {}),
         ...(n.content ? { content: n.content.map(visit) } : {}),
       };
     };

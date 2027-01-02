@@ -91,7 +91,7 @@ export class Library extends AiLog {
       does the time of the note. */
   placeFile(oldId: string, newId: string): number {
     const visit = (n: DocNode): DocNode => {
-      const own = n.attrs?.id === oldId && ['picture', 'recording', 'attachment'].includes(n.type);
+      const own = n.attrs?.id === oldId && ['picture', 'recording', 'video', 'attachment'].includes(n.type);
       return {
         ...n,
         ...(own ? { attrs: { ...n.attrs, id: newId } } : {}),

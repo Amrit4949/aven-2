@@ -9,7 +9,7 @@ import { writeBlock } from './write';
 
 /** What the block itself holds, which its Markdown may name again. */
 export function refsOf(node: DocNode, into: Pick<Refs, 'files' | 'comments'> & { notes: Set<string> }): typeof into {
-  if (['picture', 'recording', 'attachment'].includes(node.type) && node.attrs?.id) into.files.add(String(node.attrs.id)); // prettier-ignore
+  if (['picture', 'recording', 'video', 'attachment'].includes(node.type) && node.attrs?.id) into.files.add(String(node.attrs.id)); // prettier-ignore
   if (node.type === 'noteLink' && node.attrs?.id) into.notes.add(String(node.attrs.id));
   for (const m of node.marks ?? []) if (m.type === 'comment') into.comments.add(String(m.attrs?.id));
   node.content?.forEach((n) => refsOf(n, into));
@@ -22,6 +22,7 @@ function never(node: DocNode): string | null {
   if (node.type === 'drawing') return 'a drawing';
   if (node.type === 'contents') return 'a contents list';
   if (node.type === 'recording') return 'a recording';
+  if (node.type === 'video') return 'a video';
   if (node.marks?.some((m) => m.type === 'ink')) return 'pen marks on words';
   if (node.type === 'picture' && Array.isArray(a.ink) && a.ink.length) return 'pen marks on a picture';
   if (node.type === 'table' && a.width) return 'the width of a table';

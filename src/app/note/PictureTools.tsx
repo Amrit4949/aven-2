@@ -157,7 +157,7 @@ export function PictureTools({ editor, readOnly }: { editor: Editor; readOnly: b
     };
     const insert = (e: Event) => {
       const what = (e as CustomEvent<Ask>).detail;
-      if (what !== 'picture' && what !== 'file') return;
+      if (what !== 'picture' && what !== 'file' && what !== 'video') return;
       ask('file.pick', what).then(
         (taken) => insertTaken(editor, taken, say),
         (err: unknown) => say(couldNot(asTrouble(err).why)),

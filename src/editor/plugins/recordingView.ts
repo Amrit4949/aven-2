@@ -6,6 +6,7 @@ import type { Node as PMNode } from '@tiptap/pm/model';
 import { fileUrl } from '../../shared/files';
 import { timeName } from '../../shared/text/timeName';
 import { letter } from '../composing';
+import { donePlaying, nowPlaying } from './oneAtATime';
 
 export interface RecordingSource {
   /** Null: the file is not in the library. */
@@ -25,7 +26,6 @@ export interface RecordingAsk {
 }
 
 const SPEEDS = [1, 1.25, 1.5, 2];
-let playing: HTMLAudioElement | null = null;
 /** How often a file did not play. The player keeps what an address once gave, also "not found": a file that is back
     is asked for under another address. */
 const failed = new Map<string, number>();
@@ -122,6 +122,7 @@ export function recordingView(source: RecordingSource) {
         });
       });
       for (const e of ['timeupdate', 'play', 'pause', 'ended', 'seeked']) sound.addEventListener(e, draw);
+      sound.addEventListener('play', () => nowPlaying(sound));
       const again = failed.get(shown);
       sound.src = fileUrl(shown) + (again ? `?${again}` : '');
       return known;
@@ -132,8 +133,7 @@ export function recordingView(source: RecordingSource) {
       void ready()
         .then(async () => {
           if (gone || !audio) return;
-          if (playing && playing !== audio) playing.pause();
-          playing = audio;
+          nowPlaying(audio);
           audio.playbackRate = SPEEDS[rate]!;
           await audio.play();
         })
@@ -176,7 +176,7 @@ export function recordingView(source: RecordingSource) {
       audio?.pause();
       audio?.removeAttribute('src');
       audio?.load();
-      if (playing === audio) playing = null;
+      if (audio) donePlaying(audio);
       audio = null;
       known = null;
     };

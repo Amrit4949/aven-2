@@ -44,6 +44,7 @@ The strokes of a `drawing` are `{ tool, size, color, pts }` as on a picture: `pt
 | --- | --- |
 | `picture` | `id` (file), `width` in percent, `px`, `caption`, `ink`; `src` the web address of a picture from the web: alone until it is got (a chip), and kept beside `id` afterwards |
 | `recording`, `attachment` | `id` (file), `name`. A recording is shown as a player, an attachment as a chip |
+| `video` | `id` (file), `name`, `width` in per cent (null: its own size, never wider than the page). It plays where it stands. Its length and picture size stand in the file's row (`seconds`, `width`, `height`), written once by the window as it was taken in; its first picture is drawn from the file, and not kept |
 | `noteLink` | `id` of the note, `title` as it was, `anchor` (the `bid` of a heading; from the old app, its words), `label` |
 | `hardBreak` | |
 

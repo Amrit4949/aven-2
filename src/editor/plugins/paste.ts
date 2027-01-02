@@ -12,7 +12,7 @@ import { Fragment, Node as PMNode, Slice } from '@tiptap/pm/model';
 import { Plugin, PluginKey, TextSelection, type EditorState, type Transaction } from '@tiptap/pm/state';
 import { Decoration, DecorationSet, type EditorView } from '@tiptap/pm/view';
 import type { DocNode } from '../../shared/doc/types';
-import { MAX_FILE, type Taken, type TakeResult } from '../../shared/files';
+import { MAX_FILE, sizeName, type Taken, type TakeResult } from '../../shared/files';
 import { mended } from '../../shared/paste/broken';
 import { convert } from '../../shared/paste/html';
 import { markdownBlocks, isMarked, plainBlocks } from '../../shared/paste/plain';
@@ -23,6 +23,8 @@ import { readDom } from './readDom';
 export interface PasteHost {
   addBytes: (bytes: Uint8Array, name: string) => Promise<Taken>;
   takeFiles: (files: File[]) => Promise<TakeResult & { without: number[] }>;
+  /** Whether the window plays this file as a video; what it says of itself is then kept. */
+  playsVideo: (id: string) => Promise<boolean>;
   /** Whether text from a PDF is tidied by itself (Settings, Writing). */
   tidyOn: () => boolean;
   say: (text: string, action?: { label: string; run: () => void }) => void;
@@ -258,10 +260,17 @@ const paragraphs = (nodes: DocNode[]): DocNode[] =>
     ? [{ type: 'paragraph', content: nodes.flatMap((n, i) => (i ? [{ type: 'text', text: ' ' }, n] : [n])) }]
     : [];
 
-const nodeFor = (f: Taken): DocNode =>
+const nodeFor = (f: Taken, plays: boolean): DocNode =>
   f.picture
     ? { type: 'picture', attrs: { id: f.id, caption: '' } }
-    : { type: 'attachment', attrs: { id: f.id, name: f.name } };
+    : { type: plays ? 'video' : 'attachment', attrs: { id: f.id, name: f.name } };
+/** A video the window cannot play comes as a file, as any other. */
+const nodesFor = async (host: PasteHost, files: Taken[]): Promise<DocNode[]> => {
+  const out: DocNode[] = [];
+  for (const f of files) out.push(nodeFor(f, Boolean(f.video) && (await host.playsVideo(f.id).catch(() => false))));
+  return out;
+};
+const tooLargeWords = (names: string[]) => `Larger than 200 MB, so not added: ${names.join(', ')}`;
 
 /** Files of the clipboard or of a drop, kept and put at `range`. */
 function insertFiles(view: EditorView, host: PasteHost, files: File[], range: { from: number; to: number }) {
@@ -274,16 +283,16 @@ function insertFiles(view: EditorView, host: PasteHost, files: File[], range: { 
     const all = [...taken.files];
     for (const i of taken.without) {
       const file = files[i]!;
-      if (file.size > MAX_FILE) tooLarge.push(file.name);
+      if (file.size > MAX_FILE) tooLarge.push(`${file.name} (${sizeName(file.size)})`);
       else
         await host
           .addBytes(new Uint8Array(await file.arrayBuffer()), file.name || 'picture.png')
           .then((t) => all.push(t))
           .catch(() => failed.push(file.name));
     }
-    if (tooLarge.length) host.say(`Larger than 200 MB, so not added: ${tooLarge.join(', ')}`);
+    if (tooLarge.length) host.say(tooLargeWords(tooLarge));
     else if (failed.length) host.say(`Could not be added: ${failed.join(', ')}`);
-    return paragraphs(all.map(nodeFor));
+    return paragraphs(await nodesFor(host, all));
   });
   const images = files.filter((f) => f.type.startsWith('image/'));
   void Promise.all(images.slice(0, 20).map((f) => boxOf(view, f))).then((boxes) => {
@@ -501,9 +510,7 @@ export const Paste = Extension.create<{ host: PasteHost | null }>({
 
 /** Files dropped beside the words, on the empty page: they go to the end of the note. */
 export function dropAtEnd(editor: Editor, files: File[]): void {
-  const { host } = editor.extensionManager.extensions.find((e) => e.name === 'pasting')!.options as {
-    host: PasteHost;
-  };
+  const host = hostOf(editor);
   const { view } = editor;
   if (!view.editable || !files.length) return;
   view.dispatch(view.state.tr.setSelection(TextSelection.atEnd(view.state.doc)));
@@ -513,11 +520,24 @@ export function dropAtEnd(editor: Editor, files: File[]): void {
 
 /** Files the person chose in a dialog, put at the caret. */
 export function insertTaken(editor: Editor, taken: TakeResult, say: PasteHost['say']): void {
-  if (taken.tooLarge.length) say(`Larger than 200 MB, so not added: ${taken.tooLarge.join(', ')}`);
+  if (taken.tooLarge.length) say(tooLargeWords(taken.tooLarge));
   else if (taken.failed.length) say(`Could not be added: ${taken.failed.join(', ')}`);
-  const nodes = nodesOf(editor.view, paragraphs(taken.files.map(nodeFor)));
+  if (taken.files.some((f) => f.video)) {
+    // Whether a video plays takes a moment to know: its place is held, as for a file that is being written.
+    const host = hostOf(editor);
+    const { from, to } = editor.state.selection;
+    editor.view.focus();
+    later(editor.view, host, { from, to }, [{ width: 160, height: 24 }], async () =>
+      paragraphs(await nodesFor(host, taken.files)),
+    );
+    return;
+  }
+  const nodes = nodesOf(editor.view, paragraphs(taken.files.map((f) => nodeFor(f, false))));
   if (!nodes?.length) return;
   editor.view.focus();
   put(editor.view, nodes, false);
   editor.view.dispatch(closeHistory(editor.state.tr));
 }
+
+const hostOf = (editor: Editor): PasteHost =>
+  (editor.extensionManager.extensions.find((e) => e.name === 'pasting')!.options as { host: PasteHost }).host;

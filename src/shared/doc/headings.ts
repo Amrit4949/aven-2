@@ -8,7 +8,7 @@ export function headingWords(node: DocNode): string {
     if (n.type === 'text') return n.text ?? '';
     if (n.type === 'hardBreak') return ' ';
     if (n.type === 'noteLink') return String(n.attrs?.label ?? n.attrs?.title ?? '');
-    if (n.type === 'recording' || n.type === 'attachment') return String(n.attrs?.name ?? '');
+    if (n.type === 'recording' || n.type === 'video' || n.type === 'attachment') return String(n.attrs?.name ?? '');
     return (n.content ?? []).map(of).join('');
   };
   return of(node).replace(/\s+/g, ' ').trim();

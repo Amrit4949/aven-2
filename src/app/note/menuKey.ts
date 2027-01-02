@@ -1,4 +1,4 @@
-/* The menu key (or Shift+F10) on a chosen picture, drawing, contents list, file or recording: its own menu, as a right press on it
+/* The menu key (or Shift+F10) on a chosen picture, drawing, contents list, file, recording or video: its own menu, as a right press on it
    gives, with the keys in it. Without this the words menu came, and size, caption and the rest were for the mouse
    only. */
 
@@ -11,6 +11,7 @@ const PRESS: Record<string, string> = {
   drawing: '.drawing',
   attachment: '.file-chip button',
   recording: '.rec-more',
+  video: '.video',
   contents: '.contents',
 };
 

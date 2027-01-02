@@ -5,7 +5,7 @@
    Keys: never Ctrl+Alt. On Indian keyboards that is AltGr, which types ₹ and Hindi signs. */
 
 import { recordingNow } from '../plugins/recordAt';
-import { Extension, type Editor } from '@tiptap/core';
+import type { Editor } from '@tiptap/core';
 import { closeHistory } from '@tiptap/pm/history';
 import { TextSelection } from '@tiptap/pm/state';
 import type { IconName } from '../../app/ui/icons';
@@ -56,6 +56,7 @@ export type CommandId =
   | 'comment'
   | 'date'
   | 'picture'
+  | 'video'
   | 'file'
   | 'recording'
   | 'tidy'
@@ -324,6 +325,13 @@ export const COMMANDS: Record<CommandId, Command> = Object.fromEntries(
         run: (e) => ask(e, 'picture'),
       },
       {
+        id: 'video',
+        label: 'Video',
+        icon: 'video',
+        can: (e) => e.isEditable,
+        run: (e) => ask(e, 'video'),
+      },
+      {
         id: 'file',
         label: 'File',
         icon: 'file',
@@ -495,22 +503,3 @@ for (const id of [
     run(e);
   };
 }
-
-/** The editor's keys, made from the list above. Tab is left to the lists and tables themselves. */
-export const Keys = Extension.create({
-  name: 'keys',
-  priority: 1000,
-  addKeyboardShortcuts() {
-    const own = Object.values(COMMANDS).filter((c) => c.keys?.startsWith('Ctrl+'));
-    return Object.fromEntries(
-      own.map((c) => [
-        (c.keys as string).replace('Ctrl+', 'Mod-').replace('Shift+', 'Shift-'),
-        () => {
-          if (!c.can(this.editor)) return true;
-          c.run(this.editor);
-          return true;
-        },
-      ]),
-    );
-  },
-});

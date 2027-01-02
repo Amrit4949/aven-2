@@ -80,6 +80,7 @@ export const LIBRARY_CALLS = [
   'saveSetting',
   'addFile',
   'filesInfo',
+  'setVideoFacts',
   'drawingOf',
   'putPictures',
   'appendBlocks',
@@ -177,7 +178,7 @@ export interface AppApi {
   /** Keeps a picture or file that the window has as bytes: a screenshot, a picture in pasted text. */
   'file.add': (bytes: Uint8Array, name: string) => Promise<Taken>;
   /** Asks for files and keeps them; `picture` offers pictures only. */
-  'file.pick': (kind: 'picture' | 'file') => Promise<TakeResult>;
+  'file.pick': (kind: 'picture' | 'file' | 'video') => Promise<TakeResult>;
   /** Opens a copy of a file with the program the computer has for it. */
   'file.open': (id: string, name: string) => Promise<void>;
   /** Asks where, and writes a copy there. False: nothing was written. */

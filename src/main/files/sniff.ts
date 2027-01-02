@@ -88,5 +88,16 @@ const BY_NAME: Record<string, string> = {
   zip: 'application/zip',
 };
 
+/** The kind of a file that may be a video, by its name and first bytes; null for any other. A "webm" may hold sound
+    alone: it is a video only where a track of pictures is named in it. */
+export function videoMime(name: string, head: Uint8Array): string | null {
+  const ext = /\.([^.]*)$/.exec(name)?.[1]?.toLowerCase();
+  if (ext === 'mp4') return 'video/mp4';
+  if (ext === 'mov') return 'video/quicktime';
+  if (ext !== 'webm') return null;
+  const words = Buffer.from(head.subarray(0, 65536)).toString('latin1');
+  return /V_(VP8|VP9|AV1|MPEG)/.test(words) ? 'video/webm' : null;
+}
+
 export const mimeByName = (name: string): string =>
   BY_NAME[/\.([^.]*)$/.exec(name)?.[1]?.toLowerCase() ?? ''] ?? 'application/octet-stream';

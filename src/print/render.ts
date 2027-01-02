@@ -7,6 +7,8 @@ import { DOMSerializer, Node as PMNode, type DOMOutputSpec, type Mark as PMMark,
 import { noteSchema } from '../editor/schema';
 import { percentsOf } from '../editor/plugins/fitTable';
 import { inkColour } from '../editor/plugins/drawingView';
+import { firstPicture } from '../editor/plugins/videoFacts';
+import { timeName } from '../shared/text/timeName';
 import { siteOf } from '../editor/plugins/pictureView';
 import { answerTables } from '../editor/commands/answers';
 import { contentsLines, topHeadings } from '../shared/doc/contents';
@@ -128,6 +130,16 @@ function contents(node: PMNode, headings: Heading[]): HTMLElement {
   return dom;
 }
 
+/** A video: its first picture, which `ready` draws from the file, with its name and length under it. */
+function video(node: PMNode): HTMLElement {
+  const { id, width } = node.attrs as { id: string | null; width: number | null };
+  const dom = el('span', 'print-video');
+  dom.dataset.video = String(id ?? '');
+  if (width) dom.style.width = `${width}%`;
+  dom.append(el('span', 'print-video-says', `Video: ${String(node.attrs.name ?? '') || 'Video'}`));
+  return dom;
+}
+
 /** A recording or a file: paper cannot hold it, so it is named. */
 const named = (kind: string) => (node: PMNode) => {
   const dom = el('span', 'print-chip');
@@ -178,6 +190,7 @@ function serializer(note: PrintNote, help: PaperHelp): DOMSerializer {
       drawing,
       contents: (node) => contents(node, topHeadings(note.doc)),
       recording: named('Recording'),
+      video,
       attachment: named('File'),
       noteLink: (node) => {
         const { id, anchor, label } = node.attrs as { id: string | null; anchor: string | null; label: string | null };
@@ -418,10 +431,17 @@ export class Paper {
         ]),
       ),
     );
+    // One after another: each file is opened to be drawn.
+    for (const box of this.el.querySelectorAll<HTMLElement>('.print-video')) {
+      const first = box.dataset.video ? await firstPicture(this.help.fileUrl(box.dataset.video)) : null;
+      if (!first) continue;
+      box.prepend(first.picture);
+      box.querySelector('.print-video-says')!.append(`, ${timeName(first.seconds)}`);
+    }
     await document.fonts.ready;
     const tallest = (TALLEST_MM / 25.4) * 96;
-    for (const shape of this.el.querySelectorAll<HTMLElement>('.pic-frame img, .drawing-ink')) {
-      const box = shape.closest<HTMLElement>('.pic, .drawing')!;
+    for (const shape of this.el.querySelectorAll<HTMLElement>('.pic-frame img, .drawing-ink, .print-video canvas')) {
+      const box = shape.closest<HTMLElement>('.pic, .drawing, .print-video')!;
       const height = shape.getBoundingClientRect().height;
       // The rect and the width are both as seen, also in a preview that is shown smaller.
       if (height > tallest * scaleOf(box)) box.style.width = `${(box.offsetWidth * tallest * scaleOf(box)) / height}px`;

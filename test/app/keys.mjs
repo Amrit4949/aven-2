@@ -10,14 +10,37 @@ const profile = scratch();
 fill(profile);
 // Insert, Recording listens: to Chromium's own made-up sound, never to a microphone.
 const { app, page, trouble } = await startApp(profile, { args: ['--use-fake-device-for-media-stream'] });
-// Insert, Picture and File ask for a file: the dialog answers with one of these.
-const chosen = [path.join(profile, 'one.png'), path.join(profile, 'notes.pdf')];
+// Insert, Picture, Video and File ask for a file: the dialog answers with one of these.
+const chosen = [path.join(profile, 'one.png'), path.join(profile, 'notes.pdf'), path.join(profile, 'clip.webm')];
+// A video made here from a drawn canvas.
+const clip = await page.evaluate(async () => {
+  const canvas = document.createElement('canvas');
+  [canvas.width, canvas.height] = [320, 180];
+  const g = canvas.getContext('2d');
+  const draw = () => {
+    g.fillStyle = '#2b5f8a';
+    g.fillRect(0, 0, 320, 180);
+  };
+  draw();
+  const recorder = new MediaRecorder(canvas.captureStream(10), { mimeType: 'video/webm' });
+  const parts = [];
+  recorder.ondataavailable = (e) => parts.push(e.data);
+  const ended = new Promise((done) => (recorder.onstop = done));
+  const timer = setInterval(draw, 100);
+  recorder.start(200);
+  await new Promise((done) => setTimeout(done, 1000));
+  recorder.stop();
+  await ended;
+  clearInterval(timer);
+  return [...new Uint8Array(await new Blob(parts).arrayBuffer())];
+});
+writeFileSync(chosen[2], Buffer.from(clip));
 writeFileSync(chosen[0], pngOf(40, 40));
 writeFileSync(chosen[1], '%PDF-1.4 made up');
 await app.evaluate(({ dialog }, files) => {
   dialog.showOpenDialog = async (win, options) => {
-    const picture = (options ?? win).title === 'Choose pictures';
-    return { canceled: false, filePaths: [files[picture ? 0 : 1]] };
+    const kind = ['Choose pictures', 'Choose files', 'Choose videos'].indexOf((options ?? win).title);
+    return { canceled: false, filePaths: [files[Math.max(0, kind)]] };
   };
 }, chosen);
 let bad = 0;
@@ -261,6 +284,8 @@ for (const [button, menu] of [
       await until(
         async () => (await page.locator(name === 'File' ? '.note .file-chip' : '.note .pic img').count()) > 0,
       );
+    // Its place is held while the window tries whether it plays.
+    if (name === 'Video') await until(async () => (await page.locator('.note .video').count()) > 0);
     if (name === 'Recording') {
       // Nothing is in the note while it runs. Stop puts it in, in one step.
       const strip = page.locator('.voice-strip');

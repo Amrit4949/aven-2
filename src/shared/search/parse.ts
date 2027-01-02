@@ -1,7 +1,7 @@
 /* What a person types in the search box, read into parts. It never throws: anything
    it does not understand is simply searched for as words, and named in `unknown`.
      word   "exact phrase"   -word   tag:polity   in:"Science & Tech"
-     is:pinned   has:picture|todo|open-todo|table|recording|drawing|link|comment
+     is:pinned   has:picture|todo|open-todo|table|recording|video|drawing|link|comment
      hl:green   updated:week   created:2026-12   source:example.org */
 
 import { withoutJoiners } from '../text/joiners';
@@ -31,6 +31,7 @@ export const HAS = [
   'open-todo',
   'table',
   'recording',
+  'video',
   'drawing',
   'link',
   'comment',

@@ -125,6 +125,21 @@ const chip = (name: string, attrs: string[]) =>
 export const Recording = chip('recording', ['id', 'name']);
 export const Attachment = chip('attachment', ['id', 'name']);
 
+/** A video that plays where it stands. `width` is its share of the page in per cent; null: its own size, and never
+    wider than the page. */
+export const Video = chip('video', ['id', 'name']).extend({
+  addAttributes() {
+    return {
+      ...this.parent?.(),
+      width: {
+        default: null,
+        parseHTML: (el: HTMLElement) => Number(el.getAttribute('data-width')) || null,
+        renderHTML: (a: Record<string, unknown>) => (a.width ? { 'data-width': String(a.width) } : {}),
+      },
+    };
+  },
+});
+
 /** A link to another note. It holds that note's id, so renaming the note never breaks it. */
 export const NoteLink = chip('noteLink', ['id', 'title', 'anchor', 'label']).extend({
   renderHTML: ({ HTMLAttributes, node }) => [

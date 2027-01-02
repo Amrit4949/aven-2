@@ -2,7 +2,7 @@
 
 import { useEditor, type Editor, type UseEditorOptions } from '@tiptap/react';
 import { Answers } from '../../editor/commands/answers';
-import { Keys } from '../../editor/commands/registry';
+import { Keys } from '../../editor/commands/keys';
 import { Wrap } from '../../editor/commands/wrap';
 import { AskedRange } from '../../editor/plugins/askedRange';
 import { CopyOut, plainText } from '../../editor/plugins/copyOut';
@@ -16,6 +16,7 @@ import { HindiKeys } from '../../editor/plugins/hindiKeys';
 import { HindiSpacing } from '../../editor/plugins/hindiSpacing';
 import { LinkPicker } from '../../editor/plugins/linkPicker';
 import { NoteLinks } from '../../editor/plugins/noteLinks';
+import { VideoKeys } from '../../editor/plugins/videoView';
 import { RecordPlace } from '../../editor/plugins/recordAt';
 import { WebLinks } from '../../editor/plugins/webLinks';
 import { noteSchema } from '../../editor/schema';
@@ -35,6 +36,7 @@ const extensions = [
   LinkPicker,
   Pen.configure({ say }),
   DrawingKeys,
+  VideoKeys,
   HindiKeys,
   HindiSpacing,
   Wrap,

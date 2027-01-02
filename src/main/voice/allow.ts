@@ -6,11 +6,11 @@ import type { Session, WebContents } from 'electron';
 export function guardMicrophone(
   session: Session,
   listening: (from: WebContents | null) => boolean,
-  /** What else the window may do, as before. */
-  other: (permission: string) => boolean,
+  /** What else may be done, and by which page. */
+  other: (permission: string, from: WebContents | null) => boolean,
 ): void {
   session.setPermissionRequestHandler((from, permission, answer, details) => {
-    if (permission !== 'media') return answer(other(permission));
+    if (permission !== 'media') return answer(other(permission, from));
     const types = (details as { mediaTypes?: string[] }).mediaTypes ?? [];
     answer(listening(from) && types.length === 1 && types[0] === 'audio');
   });

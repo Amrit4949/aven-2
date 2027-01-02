@@ -68,7 +68,8 @@ function asWords(node: DocNode): DocNode | DocNode[] {
     const inner = `${String(title ?? '')}${anchor ? `#${String(anchor)}` : ''}${label ? `|${String(label)}` : ''}`;
     return { type: 'text', text: `[[${inner}]]` };
   }
-  if (node.type === 'recording' || node.type === 'attachment' || (node.type === 'picture' && node.attrs?.id)) {
+  const named = node.type === 'recording' || node.type === 'video' || node.type === 'attachment';
+  if (named || (node.type === 'picture' && node.attrs?.id)) {
     const name = String(node.attrs?.name ?? node.attrs?.caption ?? '');
     return name ? { type: 'text', text: name } : [];
   }

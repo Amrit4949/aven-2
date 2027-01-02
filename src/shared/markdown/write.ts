@@ -125,9 +125,10 @@ const wrap =
   (name: string, more: (n: DocNode) => string = () => '') =>
   (n: DocNode, w: Writer): string =>
     `<${name}${more(n)}>${w.blocks(n.content, 'html')}</${name}>`;
-const chip = (fallback: string): NodeWriter =>
+/** A recording or a file is a link with its name; `before` says what it is where the name may not. */
+const chip = (fallback: string, before = ''): NodeWriter =>
   both((n, w, how) => {
-    const name = String(n.attrs?.name ?? '') || fallback;
+    const name = `${before}${String(n.attrs?.name ?? '') || fallback}`;
     return w.anchor(name, w.places.file(String(n.attrs?.id ?? '')), how);
   });
 const listOf = (first: (item: DocNode, i: number, list: DocNode) => string) => (n: DocNode, w: Writer) =>
@@ -231,6 +232,7 @@ const NODES: Record<NodeName, NodeWriter> = {
     return `![${markdown(caption).replace(/\s+/g, ' ')}](${angled(placeOf(place))}${marks})`;
   }),
   recording: chip('Recording'),
+  video: chip('file', 'Video: '),
   attachment: chip('File'),
   noteLink: both((n, w, how) => {
     const name = String(n.attrs?.label ?? n.attrs?.title ?? '') || 'Untitled';
@@ -364,7 +366,7 @@ export class Writer {
   /** Whether it is written as a link of its own. */
   protected ownLink(n: DocNode): boolean {
     const id = String(n.attrs?.id ?? '');
-    if (n.type === 'recording' || n.type === 'attachment') return this.places.file(id) !== null;
+    if (n.type === 'recording' || n.type === 'video' || n.type === 'attachment') return this.places.file(id) !== null;
     if (n.type === 'noteLink') return this.leadsTo(n) !== null;
     const notHere = n.type === 'picture' && (!n.attrs?.id || this.places.file(id) === null);
     return notHere && Boolean(addressOf(String(n.attrs?.src ?? '')));

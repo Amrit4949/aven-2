@@ -1,0 +1,171 @@
+/* A video in a note: its picture, the bar of its player under it, and a handle at each edge. */
+.video {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  /* Its own size where none was chosen; never wider than the page, and wide enough for its bar. */
+  width: min(100%, max(var(--own, 100%), 360px));
+  max-width: 100%;
+  margin: 0.25em 0;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-md);
+  background: var(--panel);
+  vertical-align: top;
+  line-height: 1.5;
+  container-type: inline-size;
+}
+.video.ProseMirror-selectednode {
+  outline: 2px solid var(--select);
+}
+.video-view {
+  display: block;
+  overflow: hidden;
+  border-radius: var(--r-md) var(--r-md) 0 0;
+  background: var(--film);
+  line-height: 0;
+}
+.video-view video {
+  display: block;
+  width: 100%;
+  max-height: 70vh;
+  object-fit: contain;
+  cursor: pointer;
+}
+.video-bar,
+.video-trouble {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 6px;
+  font-size: 14px;
+}
+.video button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  font: inherit;
+  color: var(--text);
+  cursor: pointer;
+}
+.video button[hidden] {
+  display: none;
+}
+.video button:hover {
+  background: var(--hover);
+}
+.video input[type='range'] {
+  /* Grey: red is rare. */
+  accent-color: var(--text-2);
+  min-width: 0;
+}
+.video-line {
+  flex: 1;
+}
+.video-volume {
+  flex: none;
+  width: 72px;
+}
+.video-time {
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.video-speed {
+  font-variant-numeric: tabular-nums;
+}
+.video-trouble {
+  display: none;
+  justify-content: space-between;
+  color: var(--text-2);
+}
+.video.is-broken .video-bar,
+.video.is-broken .video-view {
+  display: none;
+}
+.video.is-broken .video-trouble {
+  display: flex;
+}
+.video-edge {
+  position: absolute;
+  top: 0;
+  bottom: 40px;
+  width: 10px;
+  cursor: ew-resize;
+  touch-action: none;
+}
+.video-edge::after {
+  content: '';
+  position: absolute;
+  top: calc(50% - 20px);
+  width: 4px;
+  height: 40px;
+  border-radius: var(--r-xs);
+  background: var(--select);
+  opacity: 0;
+  transition: opacity var(--fast);
+}
+.video-edge-left {
+  left: 0;
+}
+.video-edge-left::after {
+  left: 2px;
+}
+.video-edge-right {
+  right: 0;
+}
+.video-edge-right::after {
+  right: 2px;
+}
+.video:hover .video-edge::after,
+.video.ProseMirror-selectednode .video-edge::after {
+  opacity: 1;
+}
+/* An older text, a safety copy or a note in the trash is only read. */
+.reading .video-edge,
+.note[contenteditable='false'] .video-edge {
+  display: none;
+}
+@container (width < 440px) {
+  .video-volume {
+    display: none;
+  }
+}
+@container (width < 320px) {
+  .video-time {
+    display: none;
+  }
+}
+
+/* Full screen: the picture takes the room, the bar stands under it. */
+.video:fullscreen {
+  width: 100%;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  justify-content: center;
+  background: var(--film);
+}
+.video:fullscreen .video-view {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-height: 0;
+  border-radius: 0;
+}
+.video:fullscreen .video-view video {
+  height: 100%;
+  max-height: none;
+}
+.video:fullscreen .video-bar {
+  background: var(--panel);
+}
+.video:fullscreen .video-edge {
+  display: none;
+}

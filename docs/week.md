@@ -95,7 +95,12 @@ Use notes made for trying where you can. Lines 38 to 41 can be tried only on you
 - [ ] 46. **Your old links.** A link the old Aven made to a heading: press it. Does the note open at that heading?
 - [ ] 47. **Contents.** In a long note of yours, Insert, "Contents". Press a line. Try its ⋯: numbers, bullets, folds, a colour. Print it or "Save as PDF": is the list there?
 
-**A contents list and older installers.** Once a note holds a contents list, an Aven 2 from before this cannot open that note. Do not install an older "Aven-Setup" over this one.
+- [ ] 48. **Your old tables.** Open a few notes with tables. Do they look as they did?
+- [ ] 49. **A wider table.** In a table with many columns (a copy of a note, or one made for trying): right press, "Column of the table", "Let it be wider than the page". Move it with two fingers sideways on the touchpad, or with Shift and the wheel: does only the table move, and does the wheel alone move the page? Type in the last column; find a word of it with Ctrl+F. Drag its right edge. Mark a word in it with the pen, and scroll. Print it. Then "Fit to the page".
+- [ ] 50. **A video.** Drop a video from your phone into a note (or Insert, "Video"). Does it play, with sound? Is the speed of 2× clear enough to listen to? Jump with the line; full screen and Esc; drag each edge. A ".mov" may come as a file in place of a player: note whether it did.
+- [ ] 51. **A large video.** Put one near 200 MB in. How long did it take, and could you go on typing? One over 200 MB: does Aven say so with its size?
+
+**Contents lists, videos and older installers.** Once a note holds a contents list or a video, an Aven 2 from before this cannot open that note. Do not install an older "Aven-Setup" over this one.
 
 ## The switch (only when you say so)
 

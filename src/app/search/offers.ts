@@ -22,6 +22,7 @@ const HOLDS: Record<(typeof HAS)[number], string> = {
   'open-todo': 'To-dos not ticked',
   table: 'Tables',
   recording: 'Recordings',
+  video: 'Videos',
   drawing: 'Drawings and pen marks',
   link: 'Links',
   comment: 'Comments',

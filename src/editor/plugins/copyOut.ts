@@ -103,6 +103,7 @@ function dress(root: DocumentFragment | Element, pictures: Map<string, HTMLImage
   for (const el of all('pre')) style(el, 'font-family:Consolas,monospace');
   for (const el of all('span[data-chip="attachment"], span[data-chip="recording"]'))
     el.textContent = el.getAttribute('data-name') ?? '';
+  for (const el of all('span[data-chip="video"]')) el.textContent = `Video: ${el.getAttribute('data-name') ?? ''}`;
   for (const el of all('nav[data-contents]')) dressContents(el, headings());
   for (const el of all('div[data-drawing]')) {
     // Other programs get the box as a picture; Aven reads its strokes again.
@@ -219,6 +220,7 @@ export function plainText(slice: Slice): string {
       else if (c.type.name === 'picture') out += String(c.attrs.caption ?? '');
       else if (c.type.name === 'noteLink') out += String(c.attrs.label ?? c.attrs.title ?? '');
       else if (c.type.name === 'attachment' || c.type.name === 'recording') out += String(c.attrs.name ?? '');
+      else if (c.type.name === 'video') out += `Video: ${String(c.attrs.name ?? '')}`;
       else out += inline(c.content);
     });
     return out;

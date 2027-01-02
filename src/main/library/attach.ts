@@ -85,6 +85,27 @@ export class Attach extends Comments {
       .map(({ seconds, ...row }) => (seconds === null ? row : { ...row, seconds })) as unknown as FileFacts[];
   }
 
+  /** What a video says of itself, as the window read it from the file: kept beside the file, once, and never written
+      over. AI apps are told the length from it. */
+  setVideoFacts(id: string, facts: { seconds: number; width: number; height: number }): void {
+    const sound = (n: unknown, most: number) => typeof n === 'number' && Number.isFinite(n) && n >= 0 && n <= most;
+    const { seconds, width, height } = facts ?? {};
+    if (!/^[0-9a-f]{32}$/.test(id) || !sound(seconds, 1e7) || !sound(width, 1e5) || !sound(height, 1e5)) return;
+    this.tx(() => {
+      const done = this.run(
+        'UPDATE files SET seconds = ?, width = ?, height = ? WHERE id = ? AND seconds IS NULL',
+        seconds,
+        Math.round(width),
+        Math.round(height),
+        id,
+      );
+      if (!done.changes) return;
+      for (const { noteId } of this.all<{ noteId: string }>('SELECT noteId FROM note_files WHERE fileId = ?', id))
+        this.changed('note', noteId);
+      this.changed('places');
+    });
+  }
+
   /** The strokes an old drawing was made of, kept beside its picture; null for any other file. */
   drawingOf(id: string): { strokes?: unknown; width?: unknown; height?: unknown } | null {
     const row = this.one<{ data: string | null }>('SELECT data FROM files WHERE id = ?', id);

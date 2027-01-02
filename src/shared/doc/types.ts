@@ -44,6 +44,7 @@ export type NodeName =
   | 'hardBreak'
   | 'picture'
   | 'recording'
+  | 'video'
   | 'attachment'
   | 'noteLink';
 

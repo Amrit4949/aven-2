@@ -5,7 +5,8 @@ import { fileView } from '../../editor/plugins/fileView';
 import { drawingView } from '../../editor/plugins/drawingView';
 import { pictureView } from '../../editor/plugins/pictureView';
 import { recordingView } from '../../editor/plugins/recordingView';
-import { Attachment, Drawing, Picture, Recording } from '../../editor/schema/nodes';
+import { videoView } from '../../editor/plugins/videoView';
+import { Attachment, Drawing, Picture, Recording, Video } from '../../editor/schema/nodes';
 import { fileUrl } from '../../shared/files';
 import { library } from '../state/library';
 import { watchWeb, webState } from '../state/webPictures';
@@ -54,6 +55,11 @@ const recordings = {
   icon: (name: 'play' | 'pause' | 'more') => icon(name)(),
 };
 
+const videos = {
+  there: recordings.there,
+  icon: (name: 'play' | 'pause' | 'sound' | 'soundOff' | 'expand') => icon(name)(),
+};
+
 export const withPictures = (schema: Extensions): Extensions =>
   schema.map((e) => {
     if (e.name === 'picture')
@@ -63,5 +69,6 @@ export const withPictures = (schema: Extensions): Extensions =>
     if (e.name === 'drawing') return Drawing.extend({ addNodeView: () => drawingView });
     if (e.name === 'attachment') return Attachment.extend({ addNodeView: () => fileView(files, icon('file')) });
     if (e.name === 'recording') return Recording.extend({ addNodeView: () => recordingView(recordings) });
+    if (e.name === 'video') return Video.extend({ addNodeView: () => videoView(videos) });
     return e;
   });

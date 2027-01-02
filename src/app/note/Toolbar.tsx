@@ -39,6 +39,7 @@ const SHOWN: CommandId[] = [
 const BLOCKS: CommandId[] = ['text', 'heading1', 'heading2', 'heading3', 'quote', 'callout', 'codeBlock'];
 const INSERT: CommandId[] = [
   'picture',
+  'video',
   'file',
   'recording',
   'table',

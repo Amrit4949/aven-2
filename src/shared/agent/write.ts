@@ -75,6 +75,11 @@ const nodes = (length: Length): Partial<Record<string, NodeWriter>> => ({
     const long = length(String(n.attrs?.id ?? ''));
     return `<span data-recording="${html(String(n.attrs?.id ?? ''))}"${attr('data-length', long)}>${w.words(String(n.attrs?.name ?? 'Recording'), how)}</span>`;
   }),
+  // Said, so that an app knows a video stands there; it cannot write one (read.ts).
+  video: both((n, w, how: How) => {
+    const long = length(String(n.attrs?.id ?? ''));
+    return `<span data-video="a video"${attr('data-length', long)}>${w.words(String(n.attrs?.name ?? 'Video'), how)}</span>`;
+  }),
   noteLink: both((n: DocNode, w, how: How) => {
     const a = n.attrs ?? {};
     const name = String(a.label ?? a.title ?? '') || 'Untitled';

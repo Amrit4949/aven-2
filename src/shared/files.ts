@@ -8,7 +8,11 @@ export const WEB_TIME = 15_000;
 /** A web picture under this many px high or wide is a button or a counting pixel: "Get all" leaves it. */
 export const SMALL = 32;
 
-/** The address a picture or recording of the library is shown from. */
+/** The endings of the files a note can play, where the window can play what is in them. */
+export const VIDEO_ENDINGS = ['mp4', 'webm', 'mov'];
+export const videoName = (name: string) => VIDEO_ENDINGS.includes(/\.([^.]*)$/.exec(name)?.[1]?.toLowerCase() ?? '');
+
+/** The address a picture, recording or video of the library is shown from. */
 export const fileUrl = (id: string) => `aven://app/file/${id}`;
 
 /** A file that can run a program. Such a file is never opened from a note: it can only be saved. */
@@ -82,6 +86,8 @@ export interface Taken {
   picture: boolean;
   width: number | null;
   height: number | null;
+  /** By its name it may be a video: the window tries whether it can play it. */
+  video?: boolean;
 }
 /** What came of taking several files: those kept, and the names of those that were not, with why. */
 export interface TakeResult {

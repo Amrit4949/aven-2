@@ -11,6 +11,7 @@ import './styles/home.css';
 import './styles/tasks.css';
 import './styles/safety.css';
 import './styles/voice.css';
+import './styles/video.css';
 import './styles/bring.css';
 import './styles/helper.css';
 import './styles/print-dialog.css';

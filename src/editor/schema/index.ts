@@ -21,6 +21,7 @@ import {
   NoteTableHeader,
   Picture,
   Recording,
+  Video,
 } from './nodes';
 import { Contents } from '../plugins/contentsView';
 import { NoteTable } from '../plugins/fitTable';
@@ -76,6 +77,7 @@ export function noteSchema(): Extensions {
     Drawing,
     Contents,
     Recording,
+    Video,
     Attachment,
     NoteLink,
     UniqueID.configure({ types: WITH_ID, attributeName: 'bid', generateID: shortId }),

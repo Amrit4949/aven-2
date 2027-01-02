@@ -70,6 +70,8 @@ function ownTags(refs: Refs): OwnTag {
         start(tags, ops, name, { type: 'textStyle', attrs: { size, color } }, all);
         return end;
       }
+      if (has(attrs, 'data-video'))
+        throw new Unreadable('A video cannot be added or written here. Change the words beside it in place.');
       for (const [data, type] of [
         ['data-file', 'attachment'],
         ['data-recording', 'recording'],
@@ -177,7 +179,7 @@ const outsideCode = (md: string): string =>
 /** Each place of the blocks that names a file or a comment, held against what may be named. */
 function held(node: DocNode, refs: Refs): void {
   const id = node.attrs?.id;
-  if (['picture', 'recording', 'attachment'].includes(node.type) && id && !refs.files.has(String(id)))
+  if (['picture', 'recording', 'video', 'attachment'].includes(node.type) && id && !refs.files.has(String(id)))
     throw new Unreadable('That picture or file is not in this note. To add a picture, use add_picture.');
   for (const m of node.marks ?? [])
     if (m.type === 'comment' && !refs.comments.has(String(m.attrs?.id)))

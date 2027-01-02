@@ -47,8 +47,8 @@ export function readFacts(doc: DocNode): NoteFacts {
       }
       return n.attrs?.caption ? ` ${String(n.attrs.caption)} ` : ' ';
     }
-    if (n.type === 'recording' || n.type === 'attachment') {
-      has.add(n.type === 'recording' ? 'recording' : 'file');
+    if (n.type === 'recording' || n.type === 'video' || n.type === 'attachment') {
+      has.add(n.type === 'attachment' ? 'file' : n.type);
       if (id) files.add(id);
       return ` ${String(n.attrs?.name ?? '')} `;
     }
@@ -121,12 +121,12 @@ export function cutsPenWork(was: string, now: DocNode): boolean {
 }
 
 const recordingsIn = (node: DocNode): string[] => [
-  ...(node.type === 'recording' && node.attrs?.id ? [String(node.attrs.id)] : []),
+  ...((node.type === 'recording' || node.type === 'video') && node.attrs?.id ? [String(node.attrs.id)] : []),
   ...(node.content ?? []).flatMap(recordingsIn),
 ];
-/** A recording is taken out: the text with it goes into the history, so that it can be had again. */
+/** A recording or a video is taken out: the text with it goes into the history, so that it can be had again. */
 export function cutsRecording(was: string, now: DocNode): boolean {
-  if (!was.includes('"recording"')) return false;
+  if (!was.includes('"recording"') && !was.includes('"video"')) return false;
   const after = new Set(recordingsIn(now));
   return recordingsIn(JSON.parse(was) as DocNode).some((id) => !after.has(id));
 }

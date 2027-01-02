@@ -165,10 +165,13 @@ function serve(): void {
       return words === undefined ? new Response('Not found', { status: 404 }) : new Response(words);
     }
     if (name.startsWith('/file/')) {
-      // a picture or recording of the library: aven://app/file/<id>
+      // a picture, recording or video of the library: aven://app/file/<id>
       const info = keeper.current?.fileOf(name.slice(6));
       if (!info) return new Response('Not found', { status: 404 });
-      if (info.mime.startsWith('audio/')) return serveInParts(info.path, info.mime, request.headers.get('range'));
+      const range = request.headers.get('range');
+      // A player asks for parts, also of a file that was kept as one of no known kind before.
+      const played = /^(audio|video)\//.test(info.mime) || (range && info.mime === 'application/octet-stream');
+      if (played) return serveInParts(info.path, info.mime, range);
       const got = await net.fetch(pathToFileURL(info.path).href, { headers: request.headers });
       const headers = new Headers(got.headers);
       headers.set('Content-Security-Policy', FILE_CSP);
@@ -362,7 +365,13 @@ else {
     // A computer that is put to sleep all the same: the window stops the recording and keeps it.
     powerMonitor.on('suspend', () => tell({ about: 'voice', what: 'suspend' }));
     const listening = (from: WebContents | null) => voice.listening && from !== null && from === win?.webContents;
-    guardMicrophone(session.defaultSession, listening, (what) => what === 'clipboard-sanitized-write');
+    // Besides: to write the clipboard, and the full screen of a video, each for Aven's window alone.
+    guardMicrophone(
+      session.defaultSession,
+      listening,
+      (what, from) =>
+        what === 'clipboard-sanitized-write' || (what === 'fullscreen' && from !== null && from === win?.webContents),
+    );
     const about = new About({
       library: () => keeper.use(),
       folder: keeper.folder,

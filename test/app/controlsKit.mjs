@@ -179,7 +179,8 @@ export function print({ i, name }) {
   const sizes = [...document.querySelectorAll('.note-list, .sidebar')].map((e) => Math.round(e.offsetWidth));
   const scrolled = [...document.querySelectorAll('.set-scroll, .note-scroll, .dialog-body')].map((e) => e.scrollTop);
   const fields = [...document.querySelectorAll('input, textarea')].map((e) => `${e.value}${e.checked}`);
-  const look = `${document.documentElement.dataset.theme} ${sizes} ${scrolled} ${fields} ${getSelection()}`;
+  const full = document.fullscreenElement?.className ?? '';
+  const look = `${document.documentElement.dataset.theme} ${sizes} ${scrolled} ${fields} ${getSelection()} ${full}`;
   return { page: `${html}|${look}`, keys: `${at?.tagName}.${at?.getAttribute('aria-label') ?? at?.className}`, own };
 }
 

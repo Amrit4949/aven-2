@@ -30,8 +30,8 @@
 .paper [data-spaced] .note * {
   letter-spacing: var(--note-spacing);
 }
-.paper [data-spaced] .note :is(pre, code, [data-chip], .pic, .print-chip, .drawing, .contents, .hindi),
-.paper [data-spaced] .note :is(pre, code, [data-chip], .pic, .print-chip, .drawing, .contents, .hindi) * {
+.paper [data-spaced] .note :is(pre, code, [data-chip], .pic, .print-chip, .print-video, .drawing, .contents, .hindi),
+.paper [data-spaced] .note :is(pre, code, [data-chip], .pic, .print-chip, .print-video, .drawing, .contents, .hindi) * {
   letter-spacing: normal;
 }
 
@@ -190,6 +190,25 @@
   padding: 0 0.35em;
   box-decoration-break: clone;
 }
+/* A video on paper: its first picture, with its name and length under it. */
+.paper .print-video {
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: top;
+  break-inside: avoid;
+}
+.paper .print-video canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--border-strong);
+}
+.paper .print-video-says {
+  display: block;
+  font-size: 0.85em;
+  color: var(--text-2);
+}
+
 .paper .comment-no {
   color: var(--text-2);
 }

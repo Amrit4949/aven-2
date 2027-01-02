@@ -54,6 +54,8 @@
   --scrim: rgb(0 0 0 / 0.32);
   /* At the edge of a table's frame, where more of it lies. */
   --shade: rgb(16 16 16 / 0.12);
+  /* Round a video's picture, in every theme. */
+  --film: #000000;
   --hl-yellow: #ffe98f;
   --hl-green: #bfeec8;
   --hl-blue: #c9e0ff;

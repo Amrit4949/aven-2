@@ -8,7 +8,8 @@ export const letters = (s: string) => (s.normalize('NFC').match(/[\p{L}\p{M}\p{N
 export function visible(n: DocNode): string {
   if (n.type === 'text') return n.text ?? '';
   if (n.type === 'picture') return ` ${String(n.attrs?.caption ?? '')} `;
-  if (n.type === 'attachment' || n.type === 'recording') return ` ${String(n.attrs?.name ?? '')} `;
+  if (n.type === 'attachment' || n.type === 'recording' || n.type === 'video')
+    return ` ${String(n.attrs?.name ?? '')} `;
   if (n.type === 'noteLink')
     return ` ${String(n.attrs?.title ?? '')}${n.attrs?.anchor ? `#${n.attrs.anchor}` : ''}${n.attrs?.label ? `|${n.attrs.label}` : ''} `;
   return (
