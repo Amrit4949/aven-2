@@ -4,6 +4,11 @@ import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { Readable } from 'node:stream';
 
+/** A file of the library opened as a page, not shown in one, could run what is written in it (an SVG may hold a
+    script): nothing in it runs, asks for anything, or counts as Aven's own page. Every file of the library is given
+    with this rule, whole or in parts. */
+export const FILE_CSP = "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:";
+
 export async function serveInParts(file: string, mime: string, range: string | null): Promise<Response> {
   const size = (await stat(file).catch(() => null))?.size;
   if (size === undefined) return new Response('Not found', { status: 404 });
@@ -22,6 +27,7 @@ export async function serveInParts(file: string, mime: string, range: string | n
     'Content-Length': String(size ? to - from + 1 : 0),
     'Accept-Ranges': 'bytes',
     'X-Content-Type-Options': 'nosniff',
+    'Content-Security-Policy': FILE_CSP,
   };
   if (asked) headers['Content-Range'] = `bytes ${from}-${to}/${size}`;
   const body = size ? (Readable.toWeb(createReadStream(file, { start: from, end: to })) as ReadableStream) : null;

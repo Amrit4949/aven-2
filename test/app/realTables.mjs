@@ -267,7 +267,10 @@ try {
     }
     say(`tables made wider, fitted back and undone: ${made}`);
   }
-  if (run.trouble.length) wrong(`errors in the window: ${run.trouble.length}`);
+  // A picture a note names and the folder does not hold is asked for and not found: those are counted apart.
+  const gone = run.trouble.filter((line) => line.includes('Failed to load resource')).length;
+  say(`pictures asked for in vain ${gone} times; other errors in the window: ${run.trouble.length - gone}`);
+  if (run.trouble.length > gone) bad += 1;
 } catch (e) {
   // The words of an error may name a file or a note.
   bad += 1;

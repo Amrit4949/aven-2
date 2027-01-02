@@ -37,6 +37,8 @@ describe('a video is given to the player in parts', () => {
     expect(answer.status).toBe(206);
     expect(answer.headers.get('content-range')).toBe(`bytes ${GB}-${GB + 9}/${2 * GB}`);
     expect(answer.headers.get('content-length')).toBe('10');
+    // The rule every file of the library is given with: nothing in it runs.
+    expect(answer.headers.get('content-security-policy')).toMatch(/^sandbox; default-src 'none'/);
     expect(await answer.text()).toBe('the middle');
     expect(performance.now() - began).toBeLessThan(1000);
   });

@@ -35,7 +35,7 @@ import { Clipping } from './import/clip';
 import { Importing } from './import/door';
 import { givenFiles } from './import/given';
 import { JOBS, openReadingPage } from './import/page';
-import { serveInParts } from './files/serve';
+import { FILE_CSP, serveInParts } from './files/serve';
 import { Keeper } from './keeper/keeper';
 import { why } from './library/trouble';
 import { computer } from './ocr/computer';
@@ -77,9 +77,6 @@ protocol.registerSchemesAsPrivileged([
   { scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true } },
 ]);
 
-/** A picture opened as a page, not shown in one, could run what is written in it (an SVG may hold a script): nothing in
-    a file of the library runs, asks for anything, or counts as Aven's own page. */
-const FILE_CSP = "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:";
 /** An empty page at an address of its own, on which `shrink.ts` draws one picture. */
 const LOOK = '<!doctype html><title>picture</title>';
 const LOOK_CSP = "default-src 'none'; img-src 'self'";

@@ -207,8 +207,9 @@ check('and pauses', await until(async () => (await state()).paused));
 const bytes = readFileSync(lecture);
 const part = await page.evaluate(async (id) => {
   const a = await fetch(`aven://app/file/${id}`, { headers: { Range: 'bytes=1000-1999' } });
-  return { status: a.status, range: a.headers.get('content-range'), type: a.headers.get('content-type'), bytes: [...new Uint8Array(await a.arrayBuffer())] }; // prettier-ignore
+  return { status: a.status, range: a.headers.get('content-range'), type: a.headers.get('content-type'), rule: a.headers.get('content-security-policy'), bytes: [...new Uint8Array(await a.arrayBuffer())] }; // prettier-ignore
 }, node().attrs.id);
+check('and under the rule of every file of the library', String(part.rule).startsWith('sandbox;'), String(part.rule));
 check('a part asked for is answered with 206 and those bytes', part.status === 206 && part.range === `bytes 1000-1999/${bytes.length}` && part.type === 'video/webm' && Buffer.from(part.bytes).equals(bytes.subarray(1000, 2000)), `${part.status} ${part.range} ${part.type}`); // prettier-ignore
 const jump = await page.evaluate(async () => {
   const v = document.querySelector('.note .video video');
@@ -338,8 +339,13 @@ check('the keys press them', (await state()).rate === 1.25, String((await state(
 await page.keyboard.press('Escape');
 check('Esc gives the keys back to the note, the video chosen', (await focused()).includes('ProseMirror') && (await chosen()) === 'video', await focused()); // prettier-ignore
 const menu = page.locator('[role="menu"][aria-label="Video"]');
-await page.keyboard.press('Shift+F10');
-await menu.waitFor();
+/** The menu by the menu key, once it has taken the keys: it does so a moment after it stands. */
+const menuByKeys = async () => {
+  await page.keyboard.press('Shift+F10');
+  await menu.waitFor();
+  await until(() => page.evaluate(() => document.activeElement?.closest('[role="menu"]') !== null));
+};
+await menuByKeys();
 const offered = await menu.locator('.menu-label').allTextContents();
 check('the menu key offers all of it', ['Play', 'Back 10 seconds', 'Forward 10 seconds', 'Full screen', '75 % of the page', 'Its own size', 'Open a copy', 'Save as…', 'Delete'].every((w) => offered.includes(w)), offered.join()); // prettier-ignore
 await menu.locator('button', { hasText: '75 % of the page' }).focus();
@@ -349,8 +355,27 @@ check('and a width chosen there is kept, in one step', widthNow() === 75, String
 await page.keyboard.press('Control+z');
 await kit.saved();
 check('(undone)', JSON.stringify(blocks(two)) === docBefore);
+// A row pressed in the very moment the menu stands, before it has taken the keys: they still go back to the note.
 await chooseFirst();
+await page.evaluate(() => {
+  const seen = new MutationObserver(() => {
+    const row = [...document.querySelectorAll('[role="menu"][aria-label="Video"] button')].find((b) =>
+      b.textContent.includes('25 % of'),
+    );
+    if (!row) return;
+    seen.disconnect();
+    row.click();
+  });
+  seen.observe(document.body, { childList: true, subtree: true });
+});
 await page.keyboard.press('Shift+F10');
+await until(() => widthNow() === 25);
+await kit.saved();
+await page.keyboard.press('Control+z');
+await kit.saved();
+check('a width chosen at once is taken back by Ctrl+Z all the same', widthNow() === 50, String(widthNow()));
+await chooseFirst();
+await menuByKeys();
 await menu.locator('button', { hasText: 'Play' }).first().focus();
 await page.keyboard.press('Enter');
 check('Play in the menu plays', await until(async () => !(await state()).paused));

@@ -4,13 +4,15 @@ Newest first. One entry per session: what works now, what was decided, what is o
 
 ## Next
 
-1. **Phase 15, session 3: steps 8 and 9.** (`docs/phases/15-owners-list.md`), on the branch `phase-15`. Sessions 1 and 2 (steps 1 to 7) are done; then one review. Each session starts at the owner's word, and after each the owner's session runs the real tests.
+1. **Phase 15: its review (sessions 1 to 3).** All nine steps are built on the branch `phase-15`; `main` is untouched.
 2. **The owner's week,** by `docs/week.md`, with the installer of phase 15's review. It begins when the owner likes.
-   - Steps 1 to 7 can be tried before that: "Aven-Setup" (version 1.0.0) at the foot of https://github.com/Amrit4949/aven-2/actions/runs/53288971329 (commit `6048217`), there **until 7 January 2027, 17:28** (India). Sign in to GitHub first. Once a note holds a contents list, an older installer cannot open that note.
+   - Phase 15 can be tried before that: its installer is named here once its run on GitHub is green. Once a note holds a contents list or a video, an older installer cannot open that note.
    - What the week finds is mended before anything new is built. The switch, and the name "Aven", happen only at the owner's word.
 
 ## Open points
 
+- **The menu of a recording, and of a picture or a file, may change a note without the keys going back to it** (seen in the code of the recording's menu, not tried; older than phase 15). Where one was not in the note when the menu was opened, Ctrl+Z may then take nothing back until one presses in the note. The change is still in the undo history. The video's menu had this and was mended (session 3).
+- **A pen mark drawn above the first row, or below the last, of an ordinary table is not seen:** a table clips what reaches out of it, to round its corners. The mark is kept in the note. This is as before phase 15, and old tables were to stay as they are; a table that was made wider does not clip (session 3).
 - **`onlineShut.test.ts`, "takes no more than 1 MB…", failed once on GitHub's Windows** with "read ECONNRESET" after 0.9 s (phase 15, second session, run 53280589954). The online door is as phase 13b left it. The likely cause, not proven: a sender told "too big" while still sending says "Connection: close", Node then closes at once whatever the door means to read on, and Windows resets the connection. The request is refused either way; no note is touched. 40 runs on Linux gave no reset, and in the Windows run of a450a9f all 30 tests of the file passed. If it comes again, find whether the door or the test's client resets the connection.
 
 - `npm ci` reports 13 weaknesses (3 low, 6 moderate, 4 high). All are in tools that build; nothing of them is in the installed app. Each needs a new major version somewhere (see phase 14).
@@ -35,6 +37,48 @@ Newest first. One entry per session: what works now, what was decided, what is o
 - `driveBackCut.test.ts` (phase 10) comes near its 30 s on GitHub's Windows now and then: each note brought back from Drive waits for the disk once, by design. `lend.test.ts` was the other; it is mended (review of phase 13b, mend 12).
 - An AI app can be talked into something by words in a note or a web page, and Aven cannot see it. It can change notes (each can be taken back, the brake stops it); online it cannot make Aven ask a web address unless the owner allowed it (review of steps 1 to 5; third session of 13b).
 - Comments cannot be put on cells chosen in a table, nor on a picture: no button is shown then, and the key does nothing (phase 05).
+
+## Phase 15, third session: wider tables, videos (2 January 2027)
+
+On the branch `phase-15`; `main` is untouched. Steps 8 and 9 of 9.
+
+**Works now.**
+
+- **A table may be wider than the page** (point 6): by "Let it be wider than the page" or by dragging its right edge past the page; at most five pages wide. It scrolls in its own frame and the page never scrolls sideways, also at 683 px. The wheel alone moves the page; `Shift`+wheel and a sideways swipe move the frame. The caret, Find and a search bring the cell into sight; the grips and "+" stay on the part in sight. "Fit to the page" brings it back. One drag or command is one undo. Print and PDF fit it to the paper.
+- **A video file plays in its note** (point 3): by drop, paste or Insert, "Video"; mp4, webm, mov where the window plays it. Play, a line to jump on, time, speed to 2×, sound, full screen, either edge to resize; one thing plays at a time. Playing writes nothing. Over 200 MB it is refused with its size.
+
+**Decided, where the plan left room.**
+
+- `wide` is not in a note at all unless its table was made wider: a table never widened is saved as before. A width above 100 without `wide` is held to the page.
+- "Let it be wider than the page" is greyed where every column has room for its words already; dragging the edge still widens. A drag that ends less than 2 % past the page is the whole page. Deleting a column of a wider table makes it narrower.
+- The plan asks for a soft shade where more of a table lies; `docs/design.md` says nothing is shaded. The plan was followed: a narrow shade, in the frame only.
+- A wider table does not clip pen marks, and gets room above, below and to the left for those that reach out; its corners are rounded on the corner cells.
+- **A video's length and picture size** are kept in the file's row (`files.seconds`, `width`, `height`), written once by the window as it takes the file in (`setVideoFacts`). **Its first picture is not kept:** the player, and print, draw it from the file each time.
+- A video is stored like any document (`.bin` on disk, its own ending in the Drive copy and exports): the names files lie under are unchanged, so nothing kept before moves.
+- A webm of sound alone, and a file the window cannot play, stay file chips. Old file chips of videos stay chips.
+- A video taken out of a note leaves the text with it in the history, as a recording does. `has:video` finds notes with one.
+- The player is reached by keys with the video chosen (arrows): Enter or Tab goes in, Esc comes out; the menu key offers all it does, and its width. Below 440 px the line for how loud is not shown, below 320 px the time.
+- Full screen is allowed to Aven's own window only.
+- A file given in parts (recordings, videos) is under the same content policy as one given whole (`serve.ts`), on the owner's session's word.
+- The editor's keys moved from `registry.ts` to `keys.ts` (the file was over 500 lines).
+
+**Mended on the way: a width chosen from the video's menu could not be taken back.** The menu changed the note without giving the keys back to it. Where the row was pressed before the menu had taken the keys, they were left on nothing, and Ctrl+Z did nothing. GitHub's Linux showed it (32c6f0f); reproduced here by pressing the row in the moment the menu stood. The menu gives the keys back before it acts now, as the table's does; `videos.mjs` holds it.
+
+**Checks, with their real results.**
+
+- Linux here, on 32c6f0f (step 9): `npm run check`: types, lint, 1002 quick tests and 2 skipped (75 files), every app part, and **three lines red**. `videos.mjs` (2, and a time-out): the test pressed a row of the video's menu before the menu had taken the keys, which it does two frames after it opens; part of that was the test's haste (it waits now) and part the fault above. `old-ink.mjs` 403 of 412: the old page's letters are not on this machine; with them (`AVEN_OLD_FONTS`) the part is all good.
+- GitHub's Linux, 32c6f0f (53316538484): red in `videos.mjs`, the fault above. Before it, d1c8a42 was red on lint: a picture script of the session had slipped into that commit; it is out again (656dbea).
+- A letter typed in a spaced note of about 4,000 words with Hindi, a contents list and a wide table: the slowest 21 ms (limit 50).
+- **A video of 199 MB** (real bytes on disk, Linux here): in the note after 0.9 to 1.0 s, and the window went on answering: the slowest letter typed meanwhile 13 to 16 ms.
+- `oldLooks.mjs`: the old notes pictured the same to the dot, every row the same to the byte.
+- Pictures of the wide table and the player in White, Paper and Dark, at 1360 and 683 px, were looked at; full screen at 1360.
+- `controls.mjs press` for the player, its menu and the wide table's menu: every control reached and pressed. The whole walk was not run.
+- `wishesMore.mjs` (the walk of a release, not part of `npm run check`) had failed since session 1: at the larger size its "End" stopped at the first line. It puts the caret at the paragraph's end now, and is green.
+- `realTables.mjs` is new: it measures every table of the real notes (also on a build of before, its first part), then widens, fits back and undoes. Tried here on a made-up folder.
+
+**On the owner's real notes** (run by the owner's session, numbers only). At 1778173, `realTables`: on a build of 14b40fa and of this one, every table's and column's width the same line for line (3 notes with 39 tables, at 1360 and 683 px), the page scrolling sideways by 0. All 39 made wider (5 by the menu, 34 by a drag), fitted back and undone: every note as it was, the others the same to the byte. It ended "1 BAD" for 5 pictures the folder does not hold, on both builds; it counts those apart now. At 32c6f0f `realTables`, `realDrive`, `realPaste`, `realPrint`, `realSearch`, `realFacts`, `realAgent`, `realHeadings`, `realInk`, `realImport` and `realHelper` were all good, as their last runs but for times. The notes folder was the same to the byte, and no output held a private word.
+
+**Not proven.** A touchpad's sideways swipe and a real finger on a wide table; full screen on the owner's screen; an iPhone's `.mov`; videos with sound from a phone; how long a 200 MB video takes on the owner's disk; paper from their printer. Lines 48 to 51 of `docs/week.md`.
 
 ## Phase 15, second session: links to headings, a contents list (2 January 2027)
 

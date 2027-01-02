@@ -25,8 +25,11 @@ export function VideoTools({ editor, readOnly }: { editor: Editor; readOnly: boo
   }, [editor]);
   if (!menu) return null;
   const { player, pos } = menu;
+  // The keys go back to the note before anything is done, as the table's menu does it: else, where the row was pressed
+  // before the menu had taken the keys, they were left on nothing, and Ctrl+Z took nothing back.
   const pick = (run: () => void) => () => {
     setMenu(null);
+    editor.view.focus();
     run();
   };
   /** One step of undo, and only where the video still stands where it was pressed. */
