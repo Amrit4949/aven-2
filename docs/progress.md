@@ -11,9 +11,9 @@ Newest first. One entry per session: what works now, what was decided, what is o
 
 ## Open points
 
-- **The menu of a recording, and of a picture or a file, may change a note without the keys going back to it** (seen in the code of the recording's menu, not tried; older than phase 15). Where one was not in the note when the menu was opened, Ctrl+Z may then take nothing back until one presses in the note. The change is still in the undo history. The video's menu had this and was mended (session 3).
+- **"Bring in again" and a link to one of two headings that say the same.** A link made in Aven 2 to a heading of a note that was never changed here goes by the heading's words and its place among its like. If such a heading is put in above it, or taken out, in the old Aven, and the note is brought in again, the link may lead to the other one (read in the code, review of phase 15). It ends with the switch; a note once changed in Aven 2 is safe.
 - **A pen mark drawn above the first row, or below the last, of an ordinary table is not seen:** a table clips what reaches out of it, to round its corners. The mark is kept in the note. This is as before phase 15, and old tables were to stay as they are; a table that was made wider does not clip (session 3).
-- **`onlineShut.test.ts`, "takes no more than 1 MB…", failed once on GitHub's Windows** with "read ECONNRESET" after 0.9 s (phase 15, second session, run 53280589954). The online door is as phase 13b left it. The likely cause, not proven: a sender told "too big" while still sending says "Connection: close", Node then closes at once whatever the door means to read on, and Windows resets the connection. The request is refused either way; no note is touched. 40 runs on Linux gave no reset, and in the Windows run of a450a9f all 30 tests of the file passed. If it comes again, find whether the door or the test's client resets the connection.
+- **`onlineShut.test.ts`, "takes no more than 1 MB…", failed once on GitHub's Windows** with "read ECONNRESET" after 0.9 s (phase 15, second session, run 53280589954). The online door is as phase 13b left it. The likely cause, not proven: a sender told "too big" while still sending says "Connection: close", Node then closes at once whatever the door means to read on, and Windows resets the connection. The request is refused either way; no note is touched. 40 runs on Linux gave no reset, and in the Windows run of a450a9f all 30 tests of the file passed. The review of phase 15 read the door: Node closes such a connection by itself once it has answered, so the door's two seconds of reading on never come. Mending that means keeping the connection open for a stranger a little longer: weigh it if it comes again.
 
 - `npm ci` reports 13 weaknesses (3 low, 6 moderate, 4 high). All are in tools that build; nothing of them is in the installed app. Each needs a new major version somewhere (see phase 14).
 - **`installed.mjs`, "closed, it stays on", failed once on GitHub's Windows, cause not found** (phase 15, first session: see its entry). The check now says what showed the window, if it comes again.
@@ -37,6 +37,66 @@ Newest first. One entry per session: what works now, what was decided, what is o
 - `driveBackCut.test.ts` (phase 10) comes near its 30 s on GitHub's Windows now and then: each note brought back from Drive waits for the disk once, by design. `lend.test.ts` was the other; it is mended (review of phase 13b, mend 12).
 - An AI app can be talked into something by words in a note or a web page, and Aven cannot see it. It can change notes (each can be taken back, the brake stops it); online it cannot make Aven ask a web address unless the owner allowed it (review of steps 1 to 5; third session of 13b).
 - Comments cannot be put on cells chosen in a table, nor on a picture: no button is shown then, and the key does nothing (phase 05).
+
+## Review of phase 15 (2 and 3 January 2027)
+
+**Phase 15 holds, after the mends below,** but for what only the owner's computer can show (lines 37 to 51 of `docs/week.md`). `main` is untouched (fc805f0). Nothing was run on the owner's computer but the real tests, by the owner's session.
+
+**Would I bring phase 15 into `main` now? Yes.** No old note is changed by it, each mend has a test, and there is no change of the library's shape: what the week still finds is mended after it just as well. The owner decides. One thing belongs to that yes: no older "Aven-Setup" after it (point 1).
+
+**The owner's rule: nothing that was there is changed.**
+
+- **Looking writes no row.** Opened, scrolled, folded, found in, searched, a link pressed and copied, printed, exported as Markdown and as everything, copied to Drive: every row of notes, versions, files and comments is the same to the byte (`looking.mjs`, new). Bringing back and an AI app's reading were held by tests already.
+- **Ids of headings** are written only with a change the owner (or an AI app they let in) makes in that note. Opening gives them on the screen only.
+- **The new looks** reach new notes only. Notes that come in, or that an AI app makes, get none.
+- **Old notes look as they did:** the same 18 pictures of 14 notes by a build of `main` and by this one, the same to the dot. `oldLooks.mjs` pictured only the top of each note and lacked a pen mark in a cell, a recording, a drawing and a file chip of a video: it has them now, and goes to the end of each note.
+
+**Mended, the worst first.** Each has a test that was red before.
+
+1. **A file could go into the wrong note and over words there.** Insert, "File", "Picture" or "Video": while the file was copied in, no place was held. Whoever went to another note meanwhile and chose words there had the file put into that note, in place of those words; whoever typed on had the words torn apart by it. Ctrl+Z took it back while one stayed in that note. Older than phase 15, but 200 MB make it likely. The place is held from the moment one asks (`insertSlow.mjs`).
+2. **A link could lead to another heading that says the same,** where an AI app changed a note that was never opened in Aven 2 (the notes from the old Aven). Their headings have no ids kept; they are known by their words and order. An app that took one of two "Powers" out made links to the first lead to the second. Its change writes the headings' ids down now (`agent.test.ts`).
+3. **Brought in again from Markdown, links to headings were lost,** and a contents list, or a link in the same note, got words that were never there ("Delta (a file that is not there: #delta)"). Each leads to its heading again. A video that Aven exported comes back as a video (`headingsBack.test.ts`).
+4. **Menus that left the keys on nothing** (the open point): true for a picture's widths, where Ctrl+Z then did nothing. And Ctrl+Z after "Delete" of a recording or a file took the page to where the caret was before. `menus.mjs`, new, presses every line of every menu in a note (pictures, recordings, files, videos, drawings, contents lists, tables, cells, links) with the keys in no field: each is taken back by one Ctrl+Z, and the page stays.
+5. **A line of a menu acted on a place, not on a thing:** had an AI app put words in above meanwhile, "Delete" could take something else. It does nothing then.
+6. **Pale highlights from elsewhere were lost** (green, blue, pink): the rule "a pale ground is paper" held for every colour. Only cream and sepia are paper now. Aven's own five always came through: between notes they go by name (`paste.test.ts`).
+7. **The window could write over the size of a picture** by `setVideoFacts`. It writes for a document only, those three numbers, once.
+8. **A note of a newer Aven** (see point 1 below) is refused with a clear word now, and what is typed meanwhile is kept (`held.mjs`).
+9. In a wider table, a link to a heading in a hidden cell brings the cell into sight (`wideTables.mjs`).
+10. A link to a heading line that was emptied is grey. Before, it led to the blank line.
+11. A file asked for as "bytes=-" got a part where the whole was right.
+
+**The points of the owner's session**
+
+1. **An older Aven 2 and these notes,** tried with a build of `main`. **A video or a contents list: no clear refusal.** The page stays empty, or goes on showing the note before, "All changes saved" under it, and what is typed there is not kept. The note itself is not harmed. That version cannot be mended any more; `docs/week.md` says it plainly. **A wider table** opens, fitted to the page; changed there, it stays so (its colours, marks and words are kept). **A cell's colour, letter spacing, room and links to headings** are kept, also when the note is changed there.
+2. **Links to headings** (`headingCases.mjs`, new). None ever led to a wrong heading but by mend 2.
+   - **Keep the link:** its words changed; another level; Enter before, in or after it; quoted; the same words as a heading above it; copied and pasted above; cut and pasted, also twice; its rename undone; the note duplicated (the link stays with the first note; the copy's headings are new ones); the note brought back from Drive; out to Markdown and in again (mend 3); an AI app changing its words or putting blocks round it.
+   - **Turn grey:** made text and then a heading again; made a list; joined to the line above and parted again; dragged with the mouse into another line; taken out.
+   - **Left open:** see the open points ("Bring in again").
+3. **What lies where the editor's library moves things.** Only the pen's sheet: a plain element that is moved along with the note. No other part of React's lies there, and no React stands inside the note. Left from Home, Tasks and the list with each of these open, under the pointer or on: the window stands (`menus.mjs`).
+4. Menus: mends 4 and 5.
+5. **Videos, safety.** Every shape of `Range` gets a right answer or 416; a file cut short or gone while it plays ends the player's reading and nothing else, with no file left open (`videos.test.ts`). A page named ".mp4" is given as a video under `sandbox` and `nosniff`, and runs nothing. Another page of Aven gets no full screen. 200 MB is asked at every way in; from a drop, a paste or a dialog a file goes by its path, in parts, and only one without a path (out of another window) is held in memory. An AI app that writes over a video is refused; taken out, it comes back by "Undo".
+6. **Videos and the copies.** 199 MB into the Drive copy: written once (0.6 s here), and not looked at again by a later round, a new name of its note or a new start; memory 7 MB more. Other notes of that round wait while it is written. "Quit" does not wait: half a file goes at the next start. Aven writes no copy of its own before sleep, as before; what waited is written after waking. Brought back: the same to the byte, with length and size. Markdown has the file beside it. Aven writes no ".enex": it only reads them, and a video in one comes as a file.
+7. **Wide tables** hold, with mend 9; colours and pen marks are kept through "wider", "Fit to the page", undo and paper. **The soft shade** is quiet in White, Paper and Dark: it stays, and `docs/design.md` has the exception.
+8. **AI apps and every new kind** (`agentNew.test.ts`, new): written over, each is refused with its name, kept by a change in place, and back by "Undo". A heading keeps its id, a note its spacing and room.
+9. **Paste:** nothing of a pasted page is fetched and no raw style kept (`quiet.mjs`, the schema); mend 6.
+10. **`driveKilled.test.ts` on Windows: measured there.** Of its 96 s, 44 went into writing 1,973 files, 22 ms each, nearly all of it waiting until a file lies on the disk; 32 s into setting up its 140 libraries. So it is the number of writes, and no fault of the copy. **For the owner:** a first copy of 2,000 notes and 1,000 pictures took 85 s on that machine, with no typed letter later than 18 ms. Their own takes seconds, and it is made once.
+   - `onlineShut` (ECONNRESET): passed again. Node closes such a connection by itself as soon as it has answered, before the door's two seconds of reading on. An app may see a broken connection in place of "too large"; the request is refused either way. Left open.
+   - `installed.mjs`, "closed, it stays on": passed in every run since. Still no cause; it says what showed the window if it comes again.
+11. **Every control:** the last run is under way.
+12. **Old notes:** see above.
+13. **Real notes:** asked for at the commit of this entry.
+14. **Windows:** the last run is under way.
+
+**Public.** All that is new since `main` was searched for names, addresses, paths, keys, other programs and models: none in any file. **The last line of this review's first ten commits names the tool with its model** (up to be90b56), as commits before it do; the later ones do not. They are pushed, and history is not rewritten without the owner's word.
+
+**Checks, with their real results**
+
+- **Here, a clean copy of b9ce20b** (Linux, with the old Aven's Electron, Node 18 and the old page's letters): types, lint, Prettier clean; 1002 quick tests and 2 skipped; 78 app parts, none red.
+- **Here, the code of this review:** 1017 quick tests and 2 skipped; every app part green. Two were red once and led somewhere: `keptFiles` showed mend 1; `driveBackSpeed` had one letter at 61 ms while other tests ran beside it, and was good by itself (35 s).
+- GitHub, 53343766643 (be90b56): Linux and Windows green; on Windows 1014 quick tests, 5 skipped, 3,048 lines of the app tests ok, none red. Its walk had no red line but was stopped by its own limit of 40 minutes in the middle of the presses; it has longer now.
+- Pictures of the new things in White, Paper and Dark, at 1360 and 683 px, were looked at.
+
+**Not proven:** a paste into Word, a Google document and the old Aven; a touchpad's sideways swipe and a real pen in a wide table; an iPhone's ".mov" and sound from a phone; 200 MB on the owner's own disk; their printer. The owner has tried nothing of phase 15 yet.
 
 ## Phase 15, third session: wider tables, videos (2 January 2027)
 
