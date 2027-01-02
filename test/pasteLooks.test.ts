@@ -59,6 +59,15 @@ describe('the old Aven’s signs in plain text', () => {
     expect(typed(text)).toEqual([`${text}|`]);
   });
 
+  it('looks for them on a line of 60,000 signs in little time', () => {
+    for (const piece of ['*a ', '**a ', ' _a', ' `a', ' ==a', ' ~~a', '^^a', '\\']) {
+      const line = piece.repeat(Math.ceil(60_000 / piece.length));
+      const began = performance.now();
+      readPlain(line);
+      expect(performance.now() - began, piece).toBeLessThan(2000);
+    }
+  });
+
   it('reads lines with signs as the old notes were read: a single line break stays', () => {
     const blocks = readPlain('**one**\ntwo');
     expect(runs(check(blocks))).toEqual(['one|bold', 'two|']);

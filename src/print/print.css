@@ -285,13 +285,13 @@
   margin-bottom: 0.5em;
 }
 .paper [data-room] .note li {
-  margin: 0.5em 0;
+  margin: 0.4em 0;
 }
 .paper [data-room] .note :is(li > p, li > div > p) {
   margin: 0;
 }
 .paper [data-room] .note :is(li > ul, li > ol) {
-  margin: 0.5em 0 0;
+  margin: 0.4em 0 0;
 }
 .paper [data-room] .note :is(blockquote, aside, td, th) > :last-child {
   margin-bottom: 0;

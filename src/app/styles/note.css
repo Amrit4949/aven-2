@@ -717,13 +717,13 @@
   margin-bottom: 0.5em;
 }
 .page[data-room='more'] .note li {
-  margin: 0.5em 0;
+  margin: 0.4em 0;
 }
 .page[data-room='more'] .note :is(li > p, li > div > p) {
   margin: 0;
 }
 .page[data-room='more'] .note :is(li > ul, li > ol) {
-  margin: 0.5em 0 0;
+  margin: 0.4em 0 0;
 }
 .page[data-room='more'] .note :is(td, th) p {
   margin-bottom: 0.7em;
