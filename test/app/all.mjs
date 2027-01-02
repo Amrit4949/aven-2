@@ -190,6 +190,7 @@ if (process.env.REAL_NOTES)
     'realImport',
     'realAgent',
     'realFacts',
+    'realHeadings',
   ])
     // prettier-ignore
     await runPart(part);
