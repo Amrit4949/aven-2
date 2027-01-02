@@ -34,6 +34,37 @@ Newest first. One entry per session: what works now, what was decided, what is o
 - An AI app can be talked into something by words in a note or a web page, and Aven cannot see it. It can change notes (each can be taken back, the brake stops it); online it cannot make Aven ask a web address unless the owner allowed it (review of steps 1 to 5; third session of 13b).
 - Comments cannot be put on cells chosen in a table, nor on a picture: no button is shown then, and the key does nothing (phase 05).
 
+## Phase 15, second session: links to headings, a contents list (2 January 2027)
+
+On the branch `phase-15`; `main` is untouched. Steps 6 and 7 of 9. Session 1's last commit (d96ccbc, `oldLooks.mjs`) was merged in, cleanly.
+
+**Works now.**
+
+- **A link to every heading** (point 5). "Copy link to this heading" by right press and menu key, on each row of the Outline, and on a small button at a heading's end under the pointer. Pasted, "Note › Heading", with both as they are today; a press brings the heading just under the bars by a short scroll (at once with "less motion"), opening folds for the visit and making room under the note, on the screen only. Back returns to where the press was made. Gone, the link is grey.
+- **Contents** (point 1), by Insert: numbers, bullets or folds; down to Large, Medium or Small; a ground and letters by colour name; each change one undo.
+
+**Decided, where the plan left room.**
+
+- A link made to a heading is known by " › " in its words; a link of before that names a heading shows only the note, as it did.
+- A heading cut and pasted keeps its id, so links still find it (pasted blocks else get new ids). Copied, it is a new heading.
+- A note whose headings change marks the notes that link to it for the Drive copy, so that their files name the new words. No row of theirs changes.
+- In the trash a contents list still leads to its headings; "Copy link to this heading" is not offered there, as "Copy a link" is not.
+- A contents list in the look "folds" starts closed.
+- A list's lines keep usual letter spacing, so that Hindi stays joined.
+- To other programs a copied list goes as its lines; in Markdown it is a list of links to the headings.
+
+**Checks, with their real results.**
+
+- Linux here, step 7 (1247810): `npm run check`: types, lint, 989 quick tests and 2 skipped (73 files), all app parts green but two lines. In `contents.mjs` a line chosen by the keys did not arrive: the list's menu took the keys twice, and an arrow pressed between the two was undone. It takes them once now, and the test waits until the first line has them. In `writing.mjs` the Outline's check read the new link buttons too; it reads the lines now. Both parts green after the mends (dd42181), `contents.mjs` three times, and `headingLinks.mjs` too.
+- A letter typed in a spaced note of 5,000 words with a contents list, in words and in a heading: the slowest 26 ms (limit 50).
+- `oldLooks.mjs`, as session 1 left it: the old notes pictured the same to the dot, every row the same to the byte.
+- Pictures of the heading's button, the Outline and the contents list were looked at in White, Paper and Dark, at 1360 and 683 px.
+- GitHub: the run for dd42181 (Linux, Windows and installer) had not ended when this was written.
+
+**On the owner's real notes.** The owner's session was sent the commits and the names of the tests to run, `realHeadings` among them (tried here on a made-up folder: all good). Its numbers had not come when this was written.
+
+**Not proven.** A heading's link and a contents list on the owner's computer and notes: lines 45 to 47 of `docs/week.md`.
+
 ## Phase 15, first session: links, copy and paste, a cell's colour, letter spacing, new notes (2 January 2027)
 
 On the branch `phase-15`; `main` is untouched (fc805f0). Steps 1 to 5 of 9.
