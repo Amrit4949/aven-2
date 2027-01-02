@@ -19,8 +19,15 @@ import { say } from './pasteHost';
 
 const failed = (e: unknown) => say(couldNot(asTrouble(e).why));
 
-export function resize(editor: Editor, pos: number, width: number): void {
-  const node = editor.state.doc.nodeAt(pos);
+/** What stands at `pos`, if it is still the picture, file, recording or video with that id. An AI app may have put words
+    in above it since its menu was opened: then something else stands there, and nothing is done. */
+function still(editor: Editor, pos: number, id: string | null): PMNode | null {
+  const node = pos <= editor.state.doc.content.size ? editor.state.doc.nodeAt(pos) : null;
+  return node && !node.isText && node.isInline && (node.attrs.id ?? null) === id ? node : null;
+}
+
+export function resize(editor: Editor, pos: number, width: number, id: string | null): void {
+  const node = still(editor, pos, id);
   if (!node) return;
   const tr = closeHistory(editor.state.tr).setNodeMarkup(pos, null, { ...node.attrs, width, px: null }, node.marks);
   tr.setSelection(NodeSelection.create(tr.doc, pos));
@@ -34,8 +41,8 @@ export function choose(editor: Editor, pos: number): void {
   editor.view.dispatch(tr.setSelection(NodeSelection.create(doc, pos)));
 }
 
-export function remove(editor: Editor, pos: number): void {
-  const node = editor.state.doc.nodeAt(pos);
+export function remove(editor: Editor, pos: number, id: string | null): void {
+  const node = still(editor, pos, id);
   if (!node) return;
   choose(editor, pos);
   editor.view.dispatch(

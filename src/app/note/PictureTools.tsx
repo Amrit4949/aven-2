@@ -74,7 +74,7 @@ function rowsFor(
     icon: 'trash',
     label: 'Delete',
     danger: true,
-    onPick: run(() => actions.remove(editor, pos)),
+    onPick: run(() => actions.remove(editor, pos, id ?? null)),
   };
   if (!id) {
     const get: MenuRow = { icon: 'globe', label: 'Get it', onPick: run(() => getPicture(editor, src)) };
@@ -82,7 +82,7 @@ function rowsFor(
   }
   const sizes = readOnly
     ? []
-    : WIDTHS.map((w) => ({ width: w, on: width === w, pick: run(() => actions.resize(editor, pos, w)) }));
+    : WIDTHS.map((w) => ({ width: w, on: width === w, pick: run(() => actions.resize(editor, pos, w, id)) }));
   const rows: MenuRow[] = [
     { icon: 'expand', label: 'Look at it large', onPick: run(show.large) },
     ...(readOnly
@@ -292,7 +292,7 @@ export function PictureTools({ editor, readOnly }: { editor: Editor; readOnly: b
                           danger: true,
                           onPick: () => {
                             keysBack();
-                            actions.remove(editor, fileMenu.file.pos);
+                            actions.remove(editor, fileMenu.file.pos, fileMenu.file.id);
                           },
                         },
                       ],

@@ -71,7 +71,7 @@ export function VideoTools({ editor, readOnly }: { editor: Editor; readOnly: boo
   ];
   const gone: MenuRow[] = readOnly
     ? []
-    : [{ icon: 'trash', label: 'Delete', danger: true, onPick: pick(() => actions.remove(editor, pos)) }];
+    : [{ icon: 'trash', label: 'Delete', danger: true, onPick: pick(() => actions.remove(editor, pos, menu.id)) }];
   return (
     <Popover at={pointAnchor(menu.at!.x, menu.at!.y)} onClose={() => setMenu(null)}>
       <Menu

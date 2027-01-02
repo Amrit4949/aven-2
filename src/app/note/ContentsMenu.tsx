@@ -44,9 +44,12 @@ export function ContentsMenu({ editor, go }: { editor: Editor; go: (bid: string)
     if (open.byKey) editor.view.focus();
   };
   const attrs = node.attrs as { look: string; depth: number; fill: string | null; ink: string | null };
+  /** Whether the list still stands where its menu was opened: an AI app may have put words in above it. */
+  const still = () => open.pos < editor.state.doc.content.size && editor.state.doc.nodeAt(open.pos) === node;
   const set = (part: Partial<typeof attrs>) => {
     close();
     editor.view.focus();
+    if (!still()) return;
     const tr = closeHistory(editor.state.tr).setNodeMarkup(open.pos, null, { ...node.attrs, ...part });
     editor.view.dispatch(tr);
   };
@@ -100,7 +103,8 @@ export function ContentsMenu({ editor, go }: { editor: Editor; go: (bid: string)
               onPick: () => {
                 close();
                 editor.view.focus();
-                editor.view.dispatch(closeHistory(editor.state.tr).delete(open.pos, open.pos + node.nodeSize));
+                if (still())
+                  editor.view.dispatch(closeHistory(editor.state.tr).delete(open.pos, open.pos + node.nodeSize));
               },
             },
           ],

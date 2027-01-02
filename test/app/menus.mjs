@@ -131,6 +131,34 @@ for (const [note, menu, css, ...into] of asked) {
   check(`${note}: the menu “${where}”, ${all.length} lines, ${changed} of them change the note and go back`, faults.length === 0, `\n       ${faults.join('\n       ')}`); // prettier-ignore
 }
 
+// ---- an AI app puts words in above while a menu is open ------------------------------------------------------------
+// The thing stands further down then. What is pressed may change that thing or nothing, never what came to its place.
+for (const [note, css, label] of [
+  ['Picture', '.pic img', 'Delete'],
+  ['Picture', '.pic img', '50 % wide'],
+  ['Recording', '.rec-more', 'Delete'],
+  ['File', '.file-chip button', 'Delete'],
+  ['Video', '.video', 'Delete'],
+  ['Contents options', '.contents', 'Delete contents list'],
+  ['Contents options', '.contents', 'Bullets'],
+]) {
+  await kit.open(note);
+  await page.evaluate((css) => document.querySelector(`.note ${css}`).scrollIntoView({ block: 'center' }), css);
+  await open(css, []);
+  const shifted = await page.evaluate(() => {
+    const { editor } = document.querySelector('.note');
+    editor.view.dispatch(editor.state.tr.insertText('Put in by an app. ', 1));
+    return JSON.stringify(editor.getJSON());
+  });
+  // A menu whose thing is not there any more may have closed by itself.
+  await line(label)
+    .click({ timeout: 700 })
+    .catch(() => page.keyboard.press('Escape'));
+  await wait(60);
+  check(`“${label}” of a ${note.toLowerCase()} menu, its thing moved meanwhile: nothing else is touched`, (await now()).doc === shifted); // prettier-ignore
+  await page.evaluate(() => document.querySelector('.note').editor.commands.undo());
+}
+
 // A new name for a recording, with the caret far from it.
 await kit.open('Recording');
 await kit.caret(2);

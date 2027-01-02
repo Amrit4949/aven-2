@@ -64,7 +64,7 @@ export function RecordingTools({ editor, readOnly }: { editor: Editor; readOnly:
                           icon: 'trash' as const,
                           label: 'Delete',
                           danger: true,
-                          onPick: pick((of) => actions.remove(editor, of.pos)),
+                          onPick: pick((of) => actions.remove(editor, of.pos, of.id)),
                         },
                       ],
                     },
