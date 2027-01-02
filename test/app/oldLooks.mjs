@@ -16,7 +16,10 @@ mkdirSync(path.join(profile, 'Library'), { recursive: true });
 const made = new DatabaseSync(path.join(profile, 'Library', 'library.db'));
 made.exec(readFileSync('test/fixtures/library-1.0.0.sql', 'utf8'));
 made.close();
-const { app, page, trouble } = await startApp(profile);
+/* Drawn without the graphics card and without reusing parts of an earlier drawing: else the soft edge of a round
+   corner comes out a step or three apart from one drawing to the next, and "no difference" could not be asked. */
+const plain = ['--disable-gpu', '--disable-partial-raster', '--disable-skia-runtime-opts'];
+const { app, page, trouble } = await startApp(profile, { args: plain });
 let bad = 0;
 const check = (name, ok, more = '') => {
   if (!ok) bad += 1;
@@ -75,7 +78,7 @@ const pictures = async () => {
   }
   return got;
 };
-/** How two pictures differ: the dots that are more than a soft edge's rounding (2 in 255) apart, and the most apart. */
+/** How two pictures differ: how many dots are not the same, the furthest apart any is (in 255), and where. */
 const apart = (a, b) =>
   page.evaluate(
     async ([a, b]) => {
@@ -91,15 +94,20 @@ const apart = (a, b) =>
         };
       };
       const [x, y] = [await draw(a), await draw(b)];
-      if (x.size !== y.size) return { dots: -1, most: 255 };
+      if (x.size !== y.size) return { dots: -1, most: 255, box: `${x.size} and ${y.size}` };
+      const wide = Number(x.size.split(' ')[0]);
       let dots = 0;
       let most = 0;
+      const box = [Infinity, Infinity, 0, 0];
       for (let i = 0; i < x.data.length; i += 1) {
         const by = Math.abs(x.data[i] - y.data[i]);
+        if (!by) continue;
+        dots += 1;
         most = Math.max(most, by);
-        if (by > 2) dots += 1;
+        const [across, down] = [Math.floor(i / 4) % wide, Math.floor(i / 4 / wide)];
+        box.splice(0, 4, Math.min(box[0], across), Math.min(box[1], down), Math.max(box[2], across), Math.max(box[3], down)); // prettier-ignore
       }
-      return { dots, most };
+      return { dots, most, box: dots ? box.join(' ') : '' };
     },
     [a.toString('base64'), b.toString('base64')],
   );
@@ -127,19 +135,13 @@ if (await has('Usual room between blocks')) {
 } else await page.keyboard.press('Escape');
 const second = await pictures();
 const differ = [];
-let most = 0;
 for (const id of notes) {
   const found = await apart(first.get(id).picture, second.get(id).picture);
-  most = Math.max(most, found.most);
-  if (found.dots) differ.push(id);
+  if (!found.dots) continue;
+  differ.push(`${titles.get(id)} (${found.dots} dots, ${found.most} in 255 at most, within ${found.box})`);
+  if (out) writeFileSync(path.join(out, `${id}-after.png`), second.get(id).picture);
 }
-if (out) for (const id of differ) writeFileSync(path.join(out, `${id}-after.png`), second.get(id).picture);
-process.stdout.write(`     the furthest that any dot of any picture is from before: ${most} in 255\n`);
-check(
-  'every note that was there is pictured as before',
-  differ.length === 0,
-  `${differ.length} differ: ${differ.map((id) => titles.get(id)).join(', ')}`,
-);
+check('every note that was there is pictured as before, to the dot', differ.length === 0, differ.join('; '));
 check(
   'and is drawn in the same letters',
   notes.every((id) => first.get(id).look === second.get(id).look),
