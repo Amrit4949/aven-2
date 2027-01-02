@@ -6,6 +6,7 @@ import { useEffect } from 'react';
 import { findKey, type FindAsk } from '../../editor/plugins/find';
 import { showHere } from '../../editor/plugins/folding';
 import { headingsIn } from '../../editor/plugins/headings';
+import { intoFrame } from '../../editor/plugins/wideTable';
 import { findHeading } from '../../shared/doc/headings';
 import { parseQuery } from '../../shared/search/parse';
 import { useApp } from '../state/app';
@@ -21,6 +22,8 @@ export function goToHeading(editor: Editor, at: number): void {
   showHere(editor.view, at + node.nodeSize);
   // Found again by its id each time: words put in above it move it.
   const bid = String(node.attrs.bid ?? '');
+  // In a table wider than the page its cell may be out of the frame's sight.
+  intoFrame(editor.view.nodeDOM(at) as Element | null);
   const now = () => (bid ? (headingsIn(editor.state.doc).find((h) => h.bid === bid)?.pos ?? null) : at);
   toTop(pane, () => {
     const pos = now();

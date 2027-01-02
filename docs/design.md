@@ -4,7 +4,7 @@ Calm: a quiet place to study, not a machine to operate. The values are in `src/a
 
 ## Rules
 
-1. **Surfaces.** The window is `--ground`. What one works in is `--panel`. Things that float (menus, tips, the bar over chosen words, dialogs) are `--raised` with a shadow. Nothing else has a shadow. Nothing is see-through, blurred or shaded from one colour into another.
+1. **Surfaces.** The window is `--ground`. What one works in is `--panel`. Things that float (menus, tips, the bar over chosen words, dialogs) are `--raised` with a shadow. Nothing else has a shadow. Nothing is see-through, blurred or shaded from one colour into another, but for one thing: at the edge of a table wider than the page, where more of it lies, a narrow shade (`--shade`, 16 px) says so. Without it a table cut at the edge of a column looks whole.
 2. **Red is rare.** Only the mark, New note, and words that destroy (`--danger`). Blue (`--select`) means focus, chosen, on. Everything else is grey. A screen with more than one red thing on it is wrong.
 3. **One family of icons.** `src/app/ui/icons.ts`: 24 grid, one line of 1.75, round ends, drawn by us, inside 3 to 21. Sizes 18 in bars and the sidebar, 16 in menus and lists, 14 beside small words.
 4. **Show what is used every minute; keep the rest one press away.** A bar never wraps to two rows: what does not fit goes into More. What destroys stands last, in red, with a word, never as a lone icon.
@@ -43,7 +43,7 @@ The owner showed another app as an example of ease. What we take is ease: few th
 
 1. Is the thing one came for the clearest thing on it?
 2. Is anything there that is not needed this minute?
-3. More than one red thing? A shadow on something that does not float?
+3. More than one red thing? A shadow on something that does not float (a wider table's edge apart)?
 4. Do edges line up? Are the gaps from the list above?
 5. Does every icon have a name in its tip, and do they look like one family?
 6. White, Paper, Dark: any word hard to read?

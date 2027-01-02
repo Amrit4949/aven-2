@@ -195,6 +195,61 @@ await page.locator('.palette-row', { hasText: 'A wide study' }).first().click();
 await until(async () => (await kit.title()) === 'A wide study');
 await wait(500);
 check('arriving from a search brings the cell into sight', await seen(`Cell3x${COLS} `));
+
+// ---- a heading in a cell, its looks and marks --------------------------------------------------------------------
+{
+  const words = (text, ...marks) => ({ type: 'text', text, ...(marks.length ? { marks } : {}) });
+  const block = (...content) => ({ type: 'paragraph', content });
+  const ink = { type: 'ink', attrs: { id: 'i1', color: 'red', strokes: [{ tool: 'pen', size: 3, pts: 'AAAA' }] } };
+  const cells = Array.from({ length: 8 }, (_, i) => ({
+    type: 'tableCell',
+    attrs: { colwidth: [200], ...(i % 2 ? { fill: 'green' } : {}) },
+    content:
+      i === 6
+        ? [{ type: 'heading', attrs: { level: 2, bid: 'farheading' }, content: [words('Far heading')] }]
+        : [block(words(`a cell of many words ${i}, which want their room `), words('marked', ink))],
+  }));
+  const table = { type: 'table', attrs: { wide: true, width: 260 }, content: [{ type: 'tableRow', content: cells }] };
+  const far = await kit.make('Heading in a cell', [block(words('Above.')), table, block(words('Below.'))]);
+  const title = 'Heading in a cell › Far heading';
+  await kit.make('Leads there', [block({ type: 'noteLink', attrs: { id: far, title, anchor: 'farheading' } })]);
+  await kit.open('Leads there');
+  await page.locator('.note [data-chip="noteLink"]').click();
+  await until(async () => (await kit.title()) === 'Heading in a cell');
+  await wait(900);
+  const inSight = () =>
+    page.evaluate(() => {
+      const h = document.querySelector('.note td h2').getBoundingClientRect();
+      const frame = document.querySelector('.note .table-frame').getBoundingClientRect();
+      return h.left >= frame.left && h.left + 60 < frame.right;
+    });
+  check('a link to a heading in a hidden cell brings the cell into sight', await until(inSight));
+  /** Each cell's colour and what stands in it, with its pen marks. */
+  const looks = () =>
+    JSON.stringify(
+      kit.doc(far)[1].content[0].content.map((c) => [
+        c.attrs.fill ?? null,
+        c.content.map((b) => b.content.map((w) => [w.text, (w.marks ?? []).map((m) => [m.type, m.attrs.color, m.attrs.strokes])])), // prettier-ignore
+      ]),
+    );
+  const column = async (line) => {
+    await page.evaluate(() => (document.querySelector('.note .table-frame').scrollLeft = 0));
+    await page.locator('.note td').first().click({ button: 'right' });
+    await page.locator('.menu-label', { hasText: 'Column of the table' }).click();
+    await page.locator('.menu-label', { hasText: line }).click();
+    await kit.saved();
+  };
+  const was = looks();
+  const kept = [];
+  for (const line of ['Fit to the page', 'Let it be wider than the page']) {
+    await column(line);
+    kept.push(looks() === was);
+  }
+  for (const _ of kept) await page.keyboard.press('Control+z');
+  await kit.saved();
+  check('“wider”, “Fit to the page” and undo keep the cells’ colours and pen marks', kept.every(Boolean) && looks() === was && kit.doc(far)[1].attrs.width === 260, JSON.stringify(kept)); // prettier-ignore
+}
+await kit.open('A wide study');
 await page.keyboard.press('Escape');
 
 // ---- the grips and "+", at any scroll -------------------------------------------------------------------------
