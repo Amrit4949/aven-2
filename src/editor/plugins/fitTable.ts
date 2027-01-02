@@ -1,10 +1,11 @@
-/* A table that always fits the page.
+/* A table fits the page, unless its owner made it wider (wideTable.ts).
 
    Column widths are kept as weights and drawn as percentages of the table, and the
    table's own width as a percentage of the page. So the words wrap inside their cells
    and the table never runs off the page, whatever the window size, the page width or
    the text size. Dragging a border gives width to one column and takes it from its
-   neighbour; dragging the right edge narrows the table.
+   neighbour; dragging the right edge narrows the table, and dragging it past the page's
+   edge makes it wider than the page.
 
    The "+" buttons and grips live beside the table, outside the editable text, so the
    caret, the search and a copy never see them. */
@@ -13,8 +14,10 @@ import { Table } from '@tiptap/extension-table';
 import type { Node as PMNode } from '@tiptap/pm/model';
 import type { EditorView, NodeView, ViewMutationRecord } from '@tiptap/pm/view';
 import { CellSelection, TableMap } from '@tiptap/pm/tables';
-import type { Transaction } from '@tiptap/pm/state';
+import { closeHistory } from '@tiptap/pm/history';
+import { TextSelection, type Transaction } from '@tiptap/pm/state';
 import { insertAt } from '../commands/table';
+import { caretInFrame, isWide, MOST_SHARE, TableFrame } from './wideTable';
 
 const MIN = 48;
 const NEAR = 6;
@@ -44,16 +47,28 @@ export function percentsOf(table: PMNode): number[] {
   return all.map((w) => (w / total) * 100);
 }
 
-/** Writes the column weights into the cells and the table's share of the page, as one step for undo. */
+/** The share of the page a table of these px takes: null for the whole page; above 100 for a wider one. */
+export function shareOf(total: number, page: number): number | null {
+  const share = (total / page) * 100;
+  // A little past the edge, by a hand that is not quite still, is the whole page.
+  if (share >= 99.5 && share < 102) return null;
+  return Math.round(Math.min(share, MOST_SHARE) * 10) / 10;
+}
+
+/** Writes the column weights into the cells and the table's share of the page, as one step for undo. `wide`: whether
+    it may be wider than the page; left out, that stays as it is. */
 export function setColumnWidths(
   tr: Transaction,
   tablePos: number,
   widths: number[],
   share: number | null,
+  wide?: boolean,
 ): Transaction {
   const table = tr.doc.nodeAt(tablePos);
   if (!table) return tr;
-  if (share !== table.attrs.width) tr.setNodeMarkup(tablePos, null, { ...table.attrs, width: share });
+  const now = wide ?? table.attrs.wide === true;
+  if (share !== table.attrs.width || now !== (table.attrs.wide === true))
+    tr.setNodeMarkup(tablePos, null, { ...table.attrs, width: share, wide: now || undefined });
   const map = TableMap.get(table);
   for (const pos of new Set(map.map)) {
     const cell = table.nodeAt(pos) as PMNode;
@@ -81,6 +96,7 @@ export class FitTableView implements NodeView {
   dom: HTMLElement;
   contentDOM: HTMLElement;
   private table: HTMLTableElement;
+  private frame: TableFrame;
   private cols: HTMLElement;
   private tools: HTMLElement;
   private line: HTMLElement;
@@ -110,7 +126,10 @@ export class FitTableView implements NodeView {
       return e;
     };
     this.dom = el('div', 'table-box');
-    this.table = this.dom.appendChild(el('table', ''));
+    this.table = el('table', '');
+    this.frame = new TableFrame(this.dom, this.table, () => this.onLeave());
+    this.dom.appendChild(this.frame.el);
+    this.dom.addEventListener('press-past', (e) => this.pressPast((e as CustomEvent<MouseEvent>).detail));
     this.cols = this.table.appendChild(document.createElement('colgroup'));
     this.contentDOM = this.table.appendChild(document.createElement('tbody'));
     this.tools = this.dom.appendChild(el('div', 'table-tools'));
@@ -137,6 +156,16 @@ export class FitTableView implements NodeView {
     return this.getPos() ?? 0;
   }
 
+  /** The words that lie under a press on the frame's margin get the caret. */
+  private pressPast({ clientX: left, clientY: top }: MouseEvent): void {
+    this.dom.style.visibility = 'hidden';
+    const pos = this.view.posAtCoords({ left, top })?.pos;
+    this.dom.style.visibility = '';
+    if (pos === undefined) return;
+    this.view.focus();
+    this.view.dispatch(this.view.state.tr.setSelection(TextSelection.near(this.view.state.doc.resolve(pos))));
+  }
+
   /** Draws the saved widths, or the ones being dragged. */
   private draw(widths?: number[], page = 0): void {
     const total = widths?.reduce((a, b) => a + b, 0) ?? 0;
@@ -147,11 +176,15 @@ export class FitTableView implements NodeView {
     percents.forEach((p, i) => {
       (this.cols.children[i] as HTMLElement).style.width = `${p.toFixed(3)}%`;
     });
+    const wide = widths ? share !== null && share > 100 : isWide(this.node);
+    const least = `${percents.length * MIN * 1.5}px`;
     // In a very narrow pane a narrow table may use the whole pane, so its words stay readable.
-    this.table.style.width =
-      share === null || share >= 99.5
+    this.table.style.width = wide
+      ? `max(${share!.toFixed(2)}%, ${least})`
+      : share === null || share >= 99.5
         ? '100%'
-        : `max(${share.toFixed(2)}%, min(100%, ${percents.length * MIN * 1.5}px))`;
+        : `max(${share.toFixed(2)}%, min(100%, ${least}))`;
+    this.frame.set(wide);
   }
 
   /** The left edge of every column and the right edge of the last, from the page itself. */
@@ -184,22 +217,28 @@ export class FitTableView implements NodeView {
     const y = (n: number) => `${n - home.top}px`;
     const top = ys[0] as number;
     const bottom = ys[ys.length - 1] as number;
-    const left = xs[0] as number;
+    // Of a table scrolled in its frame, what is in sight: the grips and "+" stand there, wherever it is scrolled to.
+    const wide = this.dom.classList.contains('wide');
+    const seen = wide ? this.frame.el.getBoundingClientRect() : null;
+    const from = seen ? Math.max(xs[0] as number, seen.left) : (xs[0] as number);
+    const to = seen ? seen.right : Infinity;
     const edgeX = xs[at.edgeCol] as number;
     const edgeY = ys[at.edgeRow] as number;
+    const inSight = !seen || (edgeX >= seen.left - 1 && edgeX <= seen.right + 1);
     Object.assign(this.line.style, { left: x(edgeX), top: y(top), height: `${bottom - top}px` });
     this.line.classList.toggle(
       'on',
-      at.edgeCol > 0 && Math.abs(e.clientX - edgeX) <= NEAR && e.clientY >= top && e.clientY <= bottom,
+      inSight && at.edgeCol > 0 && Math.abs(e.clientX - edgeX) <= NEAR && e.clientY >= top && e.clientY <= bottom,
     );
     Object.assign(this.plusCol.style, { left: x(edgeX), top: y(top) });
-    this.plusCol.classList.toggle('on', Math.abs(e.clientX - edgeX) <= 14 && e.clientY < top + 18);
-    Object.assign(this.plusRow.style, { left: x(left), top: y(edgeY) });
-    this.plusRow.classList.toggle('on', Math.abs(e.clientY - edgeY) <= 10 && e.clientX < left + 18);
-    const midX = ((xs[at.col] as number) + (xs[at.col + 1] as number)) / 2;
+    this.plusCol.classList.toggle('on', inSight && Math.abs(e.clientX - edgeX) <= 14 && e.clientY < top + 18);
+    Object.assign(this.plusRow.style, { left: x(from), top: y(edgeY) });
+    this.plusRow.classList.toggle('on', Math.abs(e.clientY - edgeY) <= 10 && e.clientX < from + 18);
+    // The middle of the part of the column that is in sight.
+    const midX = (Math.max(xs[at.col] as number, from) + Math.min(xs[at.col + 1] as number, to)) / 2;
     const midY = ((ys[at.row] as number) + (ys[at.row + 1] as number)) / 2;
     Object.assign(this.gripCol.style, { left: x(midX), top: y(top) });
-    Object.assign(this.gripRow.style, { left: x(left), top: y(midY) });
+    Object.assign(this.gripRow.style, { left: x(from), top: y(midY) });
     this.gripCol.classList.toggle('on', !this.plusCol.classList.contains('on'));
     this.gripRow.classList.toggle('on', !this.plusRow.classList.contains('on'));
   };
@@ -231,7 +270,7 @@ export class FitTableView implements NodeView {
     const beside = d.widths[d.index + 1];
     if (beside === undefined) {
       const others = d.widths.reduce((a, b) => a + b, 0) - own;
-      next[d.index] = Math.max(MIN, Math.min(own + by, page - others));
+      next[d.index] = Math.max(MIN, Math.min(own + by, (page * MOST_SHARE) / 100 - others));
     } else {
       const moved = Math.max(MIN - own, Math.min(by, beside - MIN));
       next[d.index] = own + moved;
@@ -239,9 +278,13 @@ export class FitTableView implements NodeView {
     }
     d.now = next;
     this.draw(next, page);
-    const box = this.table.getBoundingClientRect();
     const home = this.dom.getBoundingClientRect();
-    this.line.style.left = `${box.left - home.left + next.slice(0, d.index + 1).reduce((a, b) => a + b, 0)}px`;
+    const upTo = next.slice(0, d.index + 1).reduce((a, b) => a + b, 0);
+    // The edge that is dragged stays in sight while the table grows past the page.
+    const edge = this.table.getBoundingClientRect().left + upTo;
+    const seen = this.frame.el.getBoundingClientRect();
+    if (beside === undefined && edge > seen.right - NEAR) this.frame.el.scrollLeft += edge - seen.right + NEAR;
+    this.line.style.left = `${this.table.getBoundingClientRect().left - home.left + upTo}px`;
   };
 
   private stop(): void {
@@ -257,10 +300,15 @@ export class FitTableView implements NodeView {
     const changed = d.now.some((w, i) => Math.round(w) !== Math.round(d.widths[i] as number));
     this.stop();
     if (!changed) return;
-    const share = (d.now.reduce((a, b) => a + b, 0) / this.dom.clientWidth) * 100;
-    this.view.dispatch(
-      setColumnWidths(this.view.state.tr, this.pos, d.now, share >= 99.5 ? null : Math.round(share * 10) / 10),
+    const share = shareOf(
+      d.now.reduce((a, b) => a + b, 0),
+      this.dom.clientWidth,
     );
+    const tr = setColumnWidths(closeHistory(this.view.state.tr), this.pos, d.now, share, (share ?? 0) > 100);
+    this.view.dispatch(tr);
+    this.view.dispatch(closeHistory(this.view.state.tr));
+    // Where nothing came of it, the drawing goes back to what is kept.
+    if (!tr.docChanged) this.draw();
   };
 
   private onKey = (e: KeyboardEvent): void => {
@@ -303,7 +351,8 @@ export class FitTableView implements NodeView {
   }
 
   stopEvent(e: Event): boolean {
-    return this.tools.contains(e.target as Node);
+    // The frame is pressed on its scroll bar: the editor must not take that for a press on words.
+    return this.tools.contains(e.target as Node) || e.target === this.frame.el;
   }
 
   ignoreMutation(m: ViewMutationRecord): boolean {
@@ -312,6 +361,7 @@ export class FitTableView implements NodeView {
 
   destroy(): void {
     window.removeEventListener('keydown', this.onKey, true);
+    this.frame.destroy();
   }
 }
 
@@ -325,7 +375,17 @@ export const NoteTable = Table.extend({
         parseHTML: (el) => Number(el.getAttribute('data-width')) || null,
         renderHTML: (a) => (a.width ? { 'data-width': a.width } : {}),
       },
+      /** Made wider than the page: `width` may then be above 100. Not there at all in a table that never was, so
+          nothing is written into the notes of before. */
+      wide: {
+        default: undefined,
+        parseHTML: (el) => (el.hasAttribute('data-wide') ? true : undefined),
+        renderHTML: (a) => (a.wide ? { 'data-wide': '' } : {}),
+      },
     };
+  },
+  addProseMirrorPlugins() {
+    return [...(this.parent?.() ?? []), caretInFrame()];
   },
   renderHTML: ({ HTMLAttributes }) => ['table', HTMLAttributes, ['tbody', 0]],
   addNodeView() {

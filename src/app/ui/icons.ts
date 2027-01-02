@@ -111,6 +111,9 @@ export const ICONS = {
   split: `${box(3.5, 6, 17, 12)}M12 6v12`,
   evenCols: `${box(3.5, 5, 17, 14)}M9.2 5v14M14.8 5v14`,
   fitCols: `${box(3.5, 5, 17, 14)}M8 5v14M11 12h6.5M15.7 10.2l1.8 1.8-1.8 1.8`,
+  /** A table let out past the edge of the page, and brought back between its edges. */
+  widerTable: 'M13.5 4.5v15M4 12h16.5M17.5 9l3 3-3 3M4 8.5v7',
+  fitPage: 'M4 5v14M20 5v14M7 12h4M9 9.8l2.2 2.2L9 14.2M17 12h-4M15 9.8L12.8 12l2.2 2.2',
   fill: 'M5 12l7-7 6.5 6.5-6 6a1.5 1.5 0 0 1-2 0zM5 12h13M19.5 15.5c1 1.5 1.3 2.2 1.3 2.9a1.3 1.3 0 0 1-2.6 0c0-.7.3-1.4 1.3-2.9z',
 } as const;
 

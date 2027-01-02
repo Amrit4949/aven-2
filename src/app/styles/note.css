@@ -459,10 +459,58 @@
   display: none;
 }
 
-/* tables always fit the page */
+/* tables fit the page, unless their owner made them wider */
 .table-box {
   position: relative;
   margin: 0 0 1em;
+}
+/* A wider table scrolls sideways in its frame: the page stays as it is (wideTable.ts). */
+.table-box.wide {
+  /* The frame's margins, which make room for pen marks, must not reach out of the box. */
+  display: flow-root;
+}
+.table-box.wide > .table-frame {
+  overflow-x: auto;
+  overflow-y: hidden;
+  /* A sideways swipe that reaches the end stays here. */
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+/* A table clips what reaches out of it, to round its corners; a wider one leaves pen marks whole, and rounds the
+   corner cells instead. */
+.note .table-box.wide table {
+  overflow: visible;
+}
+.note .table-box.wide tr:first-child > :first-child {
+  border-top-left-radius: var(--r-md);
+}
+.note .table-box.wide tr:first-child > :last-child {
+  border-top-right-radius: var(--r-md);
+}
+.note .table-box.wide tr:last-child > :first-child {
+  border-bottom-left-radius: var(--r-md);
+}
+.note .table-box.wide tr:last-child > :last-child {
+  border-bottom-right-radius: var(--r-md);
+}
+.table-box.more-left::before,
+.table-box.more-right::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  z-index: 1;
+  width: 16px;
+  height: var(--table-height);
+  pointer-events: none;
+}
+.table-box.more-left::before {
+  left: 0;
+  background: linear-gradient(to right, var(--shade), transparent);
+}
+.table-box.more-right::after {
+  right: 0;
+  background: linear-gradient(to left, var(--shade), transparent);
 }
 .note table {
   border-collapse: separate;
@@ -533,6 +581,9 @@
   inset: 0;
   pointer-events: none;
   user-select: none;
+  /* A grip or a line left far out in a scrolled table must never widen the page. */
+  overflow: clip;
+  overflow-clip-margin: 24px;
 }
 .table-line {
   position: absolute;

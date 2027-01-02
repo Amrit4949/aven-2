@@ -3,25 +3,37 @@
 import type { EditorView } from '@tiptap/pm/view';
 import type { Node as PMNode } from '@tiptap/pm/model';
 import { closeHistory } from '@tiptap/pm/history';
-import { TextSelection } from '@tiptap/pm/state';
+import { TextSelection, type Transaction } from '@tiptap/pm/state';
 import {
   addColumn,
   addRow,
   cellAround,
   CellSelection,
+  deleteColumn,
   isInTable,
   moveTableColumn,
   moveTableRow,
   selectedRect,
   TableMap,
 } from '@tiptap/pm/tables';
-import { percentsOf, setColumnWidths } from '../plugins/fitTable';
+import { percentsOf, setColumnWidths, shareOf } from '../plugins/fitTable';
+import { isWide, MOST_SHARE } from '../plugins/wideTable';
 
 export type Side = 'above' | 'below' | 'left' | 'right';
 const MIN = 48;
+/** A column made as wide as its words want is this wide at the most, in ems of the note. */
+const WIDEST_EM = 40;
 
 const tableDom = (view: EditorView, tablePos: number) =>
   (view.nodeDOM(tablePos) as HTMLElement).querySelector('table') as HTMLTableElement;
+/** The width of the page the table stands in, whatever the table itself is. */
+const pageOf = (table: HTMLTableElement) => (table.closest('.table-box') as HTMLElement).clientWidth;
+
+/** One drag or one command is one step of undo. */
+function asStep(view: EditorView, tr: Transaction): void {
+  view.dispatch(closeHistory(tr));
+  view.dispatch(closeHistory(view.state.tr));
+}
 
 /** The new column's width comes out of the wide columns; a narrow one is left alone, so its words do not break. */
 export function makeRoom(widths: number[], at: number): number[] {
@@ -44,7 +56,14 @@ export function insertAt(view: EditorView, tablePos: number, what: 'row' | 'colu
   const rect = { map, table, tableStart: tablePos + 1, left: 0, top: 0, right: map.width, bottom: map.height };
   let { tr } = view.state;
   if (what === 'row') tr = addRow(tr, rect, edge);
-  else {
+  else if (isWide(table)) {
+    // Of a table that is wider than the page, a new column makes it wider: the others keep their widths.
+    const real = tableDom(view, tablePos);
+    const widths = percentsOf(table).map((p) => (p / 100) * real.offsetWidth);
+    widths.splice(edge, 0, real.offsetWidth / widths.length);
+    const total = widths.reduce((a, b) => a + b, 0);
+    tr = setColumnWidths(addColumn(tr, rect, edge), tablePos, widths, shareOf(total, pageOf(real)), true);
+  } else {
     const width = tableDom(view, tablePos).clientWidth;
     const even = percentsOf(table).every((p, _i, a) => Math.abs(p - (a[0] as number)) < 0.5);
     tr = addColumn(tr, rect, edge);
@@ -130,12 +149,10 @@ export function sameWidths(view: EditorView): boolean {
   return true;
 }
 
-/** Each column as wide as its words need: short ones hug their words, long ones share the rest of the page. */
-export function fitToWords(view: EditorView): boolean {
-  if (!isInTable(view.state)) return false;
-  const { map, tableStart } = selectedRect(view.state);
-  const real = tableDom(view, tableStart - 1);
-  const page = (real.parentElement as HTMLElement).clientWidth;
+/** How wide each column would be to hold its words on one line, `most` px at the most. */
+function wants(view: EditorView, tablePos: number, most = Infinity): number[] {
+  const map = TableMap.get(view.state.doc.nodeAt(tablePos) as PMNode);
+  const real = tableDom(view, tablePos);
   const copy = real.cloneNode(true) as HTMLTableElement;
   copy.querySelector('colgroup')?.remove();
   copy.style.cssText =
@@ -148,11 +165,20 @@ export function fitToWords(view: EditorView): boolean {
         const col = map.colCount(
           map.map.filter((p, i) => Math.floor(i / map.width) === r && map.map.indexOf(p) === i)[c] ?? 0,
         );
-        want[col] = Math.max(want[col] as number, Math.ceil(cell.getBoundingClientRect().width) + 2);
+        want[col] = Math.max(want[col] as number, Math.min(most, Math.ceil(cell.getBoundingClientRect().width) + 2));
       }
     }),
   );
   copy.remove();
+  return want;
+}
+
+/** Each column as wide as its words need: short ones hug their words, long ones share the rest of the page. */
+export function fitToWords(view: EditorView): boolean {
+  if (!isInTable(view.state)) return false;
+  const { tableStart } = selectedRect(view.state);
+  const page = pageOf(tableDom(view, tableStart - 1));
+  const want = wants(view, tableStart - 1);
   const total = want.reduce((a, b) => a + b, 0);
   let widths = want;
   if (total > page) {
@@ -165,7 +191,61 @@ export function fitToWords(view: EditorView): boolean {
   }
   const share = (widths.reduce((a, b) => a + b, 0) / page) * 100;
   view.dispatch(
-    setColumnWidths(view.state.tr, tableStart - 1, widths, share > 97 ? null : Math.round(share * 10) / 10),
+    setColumnWidths(view.state.tr, tableStart - 1, widths, share > 97 ? null : Math.round(share * 10) / 10, false),
   );
   return true;
+}
+
+/** What "Let it be wider than the page" would make of the table the caret is in: its columns and its share of the
+    page. Null where there is no table, or its words have room on the page as it is. */
+export function widerFor(view: EditorView): { pos: number; widths: number[]; share: number } | null {
+  if (!isInTable(view.state)) return null;
+  const pos = selectedRect(view.state).tableStart - 1;
+  const real = tableDom(view, pos);
+  const page = pageOf(real);
+  let widths = wants(view, pos, WIDEST_EM * parseFloat(getComputedStyle(real).fontSize));
+  const total = widths.reduce((a, b) => a + b, 0);
+  const share = shareOf(total, page);
+  if (share === null || share <= 100) return null;
+  const most = (page * MOST_SHARE) / 100;
+  if (total > most) widths = widths.map((w) => (w * most) / total);
+  return { pos, widths, share };
+}
+
+/** Each column as wide as its words want, and the table as wide as they come to. */
+export function widen(view: EditorView): boolean {
+  const to = widerFor(view);
+  if (!to) return false;
+  asStep(view, setColumnWidths(view.state.tr, to.pos, to.widths, to.share, true));
+  return true;
+}
+
+/** A wider table goes back to the page; its columns keep their shares of it. */
+export function fitPage(view: EditorView): boolean {
+  if (!isInTable(view.state)) return false;
+  const { table, tableStart } = selectedRect(view.state);
+  if (!isWide(table)) return false;
+  const attrs = { ...table.attrs, width: null, wide: undefined };
+  asStep(view, view.state.tr.setNodeMarkup(tableStart - 1, null, attrs));
+  return true;
+}
+
+/** Takes the chosen columns out. A wider table gets narrower by what they took, and the rest keep their widths. */
+export function deleteColumns(view: EditorView): boolean {
+  if (!isInTable(view.state)) return false;
+  const { table, tableStart, left, right } = selectedRect(view.state);
+  return deleteColumn(view.state, (tr) => {
+    if (isWide(table)) {
+      const gone = percentsOf(table)
+        .slice(left, right)
+        .reduce((a, b) => a + b, 0);
+      const share = Math.round((table.attrs.width as number) * (1 - gone / 100) * 10) / 10;
+      const now = tr.doc.nodeAt(tableStart - 1) as PMNode;
+      tr.setNodeMarkup(tableStart - 1, null, {
+        ...now.attrs,
+        ...(share > 100 ? { width: share } : { width: null, wide: undefined }),
+      });
+    }
+    view.dispatch(tr);
+  });
 }

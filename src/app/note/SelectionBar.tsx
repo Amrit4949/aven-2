@@ -50,7 +50,10 @@ function Bar({ editor, from, to }: { editor: Editor; from: number; to: number })
   const tools = useTools(editor);
   useLayoutEffect(() => {
     const el = box.current as HTMLDivElement;
-    const at = { getBoundingClientRect: () => posToDOMRect(editor.view, from, to), contextElement: editor.view.dom };
+    // The element the words stand in, not the whole note: the bar then follows a wide table's frame as it scrolls.
+    const near = editor.view.domAtPos(from).node;
+    const contextElement = near instanceof Element ? near : (near.parentElement ?? editor.view.dom);
+    const at = { getBoundingClientRect: () => posToDOMRect(editor.view, from, to), contextElement };
     return autoUpdate(at, el, () => {
       void computePosition(at, el, {
         placement: 'top',

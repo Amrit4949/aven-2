@@ -12,6 +12,7 @@ import { addToBox, boxAt, eraseInBox, grabAt, insertBox, newBox } from './boxes'
 import { addStroke, eraseAt, hits, penKey, pictureAt, type PenState, type Say } from './penLayer';
 import { palm, penSeen, straight, watchPen } from './pointers';
 import { wordBoxes } from './words';
+import { frameAt } from '../plugins/wideTable';
 
 /** A stroke that begins farther than this many ems from every word gets a box of its own. */
 const FAR = 3;
@@ -64,7 +65,8 @@ export function penSheet(view: EditorView, say: Say) {
   view.dom.parentElement!.appendChild(sheet);
   const stopWatching = watchPen();
   let now: Stroke | null = null;
-  let scroll: { id: number; y: number } | null = null;
+  /** A finger that scrolls: the page up and down, and the frame of a wide table it began on, sideways. */
+  let scroll: { id: number; x: number; y: number; frame: HTMLElement | null } | null = null;
   let shift = false;
   const pen = () => penKey.getState(view.state)!;
   const shown = () => (now ? (shift ? straight(now.points) : now.points) : []);
@@ -139,7 +141,7 @@ export function penSheet(view: EditorView, say: Say) {
     if (e.pointerType === 'touch' && penSeen()) {
       // A finger scrolls; a palm does nothing.
       if (!palm() && !now && !scroll) {
-        scroll = { id: e.pointerId, y: e.clientY };
+        scroll = { id: e.pointerId, x: e.clientX, y: e.clientY, frame: frameAt(view, e.clientX, e.clientY) };
         capture(e.pointerId);
       }
       return;
@@ -177,7 +179,8 @@ export function penSheet(view: EditorView, say: Say) {
       // A pen that has come meanwhile: the finger was the palm, and the page stands still.
       if (palm()) return void (scroll = null);
       view.dom.closest('.note-scroll')?.scrollBy(0, scroll.y - e.clientY);
-      scroll.y = e.clientY;
+      scroll.frame?.scrollBy(scroll.x - e.clientX, 0);
+      [scroll.x, scroll.y] = [e.clientX, e.clientY];
       return;
     }
     if (!now) {
@@ -204,6 +207,16 @@ export function penSheet(view: EditorView, say: Say) {
     if (stroke.rub || !points.length || e.type === 'pointercancel') return;
     finish(stroke, points);
   };
+  /** The sheet lies over the frames of wide tables: a sideways swipe, or Shift and the wheel, is theirs still. */
+  const wheel = (e: WheelEvent) => {
+    const by = e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX;
+    if (!by || (!e.shiftKey && Math.abs(e.deltaY) > Math.abs(by))) return;
+    const frame = frameAt(view, e.clientX, e.clientY);
+    if (!frame) return;
+    e.preventDefault();
+    frame.scrollLeft += by;
+  };
+  sheet.addEventListener('wheel', wheel, { passive: false });
   sheet.addEventListener('pointerdown', down);
   sheet.addEventListener('pointermove', move);
   sheet.addEventListener('pointerup', up);

@@ -52,6 +52,8 @@
   --select-tint: color-mix(in srgb, var(--select) 12%, transparent);
   --selection: color-mix(in srgb, var(--select) 22%, transparent);
   --scrim: rgb(0 0 0 / 0.32);
+  /* At the edge of a table's frame, where more of it lies. */
+  --shade: rgb(16 16 16 / 0.12);
   --hl-yellow: #ffe98f;
   --hl-green: #bfeec8;
   --hl-blue: #c9e0ff;
@@ -173,6 +175,7 @@
   --select-tint: color-mix(in srgb, var(--select) 18%, transparent);
   --selection: color-mix(in srgb, var(--select) 32%, transparent);
   --scrim: rgb(0 0 0 / 0.55);
+  --shade: rgb(0 0 0 / 0.5);
   --hl-yellow: #6b5a16;
   --hl-green: #23552f;
   --hl-blue: #274a78;

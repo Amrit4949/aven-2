@@ -91,7 +91,11 @@ await kit.choose('outside');
 await press('Control+b');
 check('D8', 'Ctrl+B makes chosen words bold', await has('bold', 'outside'));
 await page.locator('.note p').first().click();
-await press('End');
+// The end of the paragraph, not of its first line on the screen: at the usual size of a new note it takes two.
+await page.evaluate(() => {
+  const { editor } = document.querySelector('.note');
+  editor.commands.setTextSelection(editor.state.doc.firstChild.nodeSize - 1);
+});
 await press('Control+b');
 check('D8', 'and Bold is lit before the first letter is typed', (await page.locator('.toolbar [aria-label="Bold"]').getAttribute('aria-pressed')) === 'true'); // prettier-ignore
 await type(' bold now');

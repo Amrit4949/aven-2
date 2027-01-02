@@ -5,6 +5,7 @@ import type { Editor } from '@tiptap/core';
 import { useEffect, useRef, useState } from 'react';
 import * as table from '../../editor/commands/table';
 import type { TableMenuRequest } from '../../editor/plugins/fitTable';
+import { isWide } from '../../editor/plugins/wideTable';
 import { CELL_COLOURS } from '../../editor/schema/nodes';
 import { Menu, type MenuRow } from '../ui/Menu';
 import { pointAnchor, Popover } from '../ui/layers';
@@ -22,11 +23,19 @@ const NAMES: Record<string, string> = {
 export function TableMenu({ editor }: { editor: Editor }) {
   const [at, setAt] = useState<(TableMenuRequest & { anchor: ReturnType<typeof pointAnchor> }) | null>(null);
   const [colours, setColours] = useState(false);
+  // Read as the menu opens: whether the table can be let out past the page, and whether it is.
+  const [wider, setWider] = useState({ can: false, is: false });
   useEffect(() => {
     const el = editor.view.dom;
     const show = (e: Event) => {
       const { detail } = e as CustomEvent<TableMenuRequest>;
       setColours(detail.kind === 'cell');
+      if (detail.kind === 'column') {
+        const { $head } = editor.state.selection;
+        let is = false;
+        for (let d = $head.depth; d > 0 && !is; d -= 1) is = isWide($head.node(d));
+        setWider({ is, can: !is && table.widerFor(editor.view) !== null });
+      }
       setAt({ ...detail, anchor: pointAnchor(detail.x, detail.y) });
     };
     el.addEventListener('table-menu', show);
@@ -88,7 +97,20 @@ export function TableMenu({ editor }: { editor: Editor }) {
               row('Header column', 'table', () => commands.toggleHeaderColumn()),
             ],
           },
-          { rows: [row('Delete column', 'trash', () => commands.deleteColumn(), { danger: true })] },
+          {
+            title: 'The whole table',
+            rows: [
+              row('Let it be wider than the page', 'widerTable', () => table.widen(view), {
+                off: !wider.can,
+                why: wider.is ? 'It is wider than the page already' : 'Its words have room on the page as it is',
+              }),
+              row('Fit to the page', 'fitPage', () => table.fitPage(view), {
+                off: !wider.is,
+                why: 'It fits the page already',
+              }),
+            ],
+          },
+          { rows: [row('Delete column', 'trash', () => table.deleteColumns(view), { danger: true })] },
         ]
       : [
           {

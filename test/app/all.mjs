@@ -108,6 +108,10 @@ await runPart('paste');
 await runPart('pasteLooks');
 /* Colours one cell and chosen cells: drags with the pointer. */
 await runPart('cells');
+/* A table wider than the page: its menu, the wheel, drags, the clipboard, paper and typing timed in a long note. */
+await runPart('wideTables');
+/* Pen marks in such a table, pictured and drawn over. */
+await runPart('wideTablesPen');
 /* Letter spacing: Hindi measured and pictured, paper, new notes, and typing timed in a long note. */
 await runPart('spacing');
 /* Notes of before are pictured as before, whatever new notes are asked to look like. */

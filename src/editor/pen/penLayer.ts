@@ -14,6 +14,7 @@ import { packPoints, unpackPoints, type Point } from '../../shared/ink/points';
 import type { Stroke } from '../../shared/ink/draw';
 import { shortId } from '../../shared/doc/ids';
 import { wordBoxes } from './words';
+import { cutOff } from '../plugins/wideTable';
 import { penSheet } from './sheet';
 
 export interface PenState {
@@ -110,7 +111,8 @@ export function eraseAt(view: EditorView, x: number, y: number): Transaction | n
   const { tr, schema } = state;
   for (const el of view.dom.querySelectorAll<HTMLElement>('.ink')) {
     const r = el.getClientRects()[0];
-    if (!r) continue;
+    // Nothing is rubbed out where a table's frame hides it.
+    if (!r || cutOff(el, x)) continue;
     const em = parseFloat(getComputedStyle(el).fontSize);
     const pos = view.posAtDOM(el, 0);
     const mark = state.doc
@@ -181,7 +183,8 @@ export function pictureAt(view: EditorView, x: number, y: number): { pos: number
   for (const el of view.dom.querySelectorAll<HTMLElement>('.pic:not(.is-missing)')) {
     // The picture itself, not the caption under it.
     const box = (el.querySelector('.pic-frame') ?? el).getBoundingClientRect();
-    if (x >= box.left && x <= box.right && y >= box.top && y <= box.bottom) return { pos: view.posAtDOM(el, 0), box };
+    if (x >= box.left && x <= box.right && y >= box.top && y <= box.bottom && !cutOff(el, x))
+      return { pos: view.posAtDOM(el, 0), box };
   }
   return null;
 }

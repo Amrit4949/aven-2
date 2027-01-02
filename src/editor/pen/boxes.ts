@@ -9,12 +9,13 @@ import { grown, heightOf, NEW_HEIGHT, readable, STEP, WIDE, type BoxStroke } fro
 import { packPoints, unpackPoints, type Point } from '../../shared/ink/points';
 import { findBox } from '../plugins/drawingView';
 import { showHere } from '../plugins/folding';
+import { cutOff } from '../plugins/wideTable';
 
 /** The box drawn under a point of the window, if one is. */
 export function boxAt(view: EditorView, x: number, y: number): { bid: string; rect: DOMRect } | null {
   for (const el of view.dom.querySelectorAll<HTMLElement>('.drawing')) {
     const at = el.getBoundingClientRect();
-    if (at.height && x >= at.left && x <= at.right && y >= at.top && y <= at.bottom)
+    if (at.height && x >= at.left && x <= at.right && y >= at.top && y <= at.bottom && !cutOff(el, x))
       return { bid: el.dataset.bid!, rect: el.querySelector('svg')!.getBoundingClientRect() };
   }
   return null;
@@ -24,7 +25,7 @@ export function boxAt(view: EditorView, x: number, y: number): { bid: string; re
 export function grabAt(view: EditorView, x: number, y: number): string | null {
   for (const el of view.dom.querySelectorAll<HTMLElement>('.drawing-grab')) {
     const at = el.getBoundingClientRect();
-    if (at.width && x >= at.left - 6 && x <= at.right + 6 && y >= at.top - 6 && y <= at.bottom + 6)
+    if (at.width && x >= at.left - 6 && x <= at.right + 6 && y >= at.top - 6 && y <= at.bottom + 6 && !cutOff(el, x))
       return el.closest<HTMLElement>('.drawing')!.dataset.bid!;
   }
   return null;

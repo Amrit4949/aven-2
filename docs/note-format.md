@@ -29,14 +29,14 @@ A stroke is `{ tool: 'pen' | 'highlighter', size: 1 | 2 | 3, pts }`. `pts` is pa
 | `callout` | `bid`, `kind`: note, tip, warning, question | blocks |
 | `details` with `detailsSummary` and `detailsContent` | `bid` | a question, and its hidden answer. Whether it is open is not kept (notes written before phase 05 may hold `open`, which is not read) |
 | `codeBlock` | `bid`, `language` | plain text |
-| `table`, `tableRow`, `tableHeader`, `tableCell` | `bid`; cells `colspan`, `rowspan`, `colwidth`, `fill` | blocks |
+| `table`, `tableRow`, `tableHeader`, `tableCell` | `bid`, `width` (the table's share of the page in per cent; null is the whole page), `wide`; cells `colspan`, `rowspan`, `colwidth`, `fill` | blocks |
 | `horizontalRule` | | |
 | `contents` | `bid`, `look`: numbers, bullets, folds; `depth` 1 to 3 (down to Large, Medium or Small headings); `fill`: a cell colour's name or null; `ink`: a letter colour's name or null | none: its lines are made from the headings at the top of the note every time, and are never kept, searched, counted or sent to the helper |
 | `drawing` | `bid`, `height`, `paper`: blank, ruled, grid; `ink`: strokes | none: a drawing box, dragged, cut and copied as a whole |
 
 The strokes of a `drawing` are `{ tool, size, color, pts }` as on a picture: `pts` in thousandths of the box's width, in tenths; `height` is in the same thousandths. So a box fits any page and nothing in it ever moves. One em of line width is 22 of the thousand (`UNIT` in `src/shared/ink/box.ts`).
 
-`bid` is a short id that a link can point at and a merge can match. A `details` with the `bid` `old-page` holds the pictures of an old page with its pen marks (phase 03). `colwidth` numbers are weights: the table is always as wide as the page or less.
+`bid` is a short id that a link can point at and a merge can match. A `details` with the `bid` `old-page` holds the pictures of an old page with its pen marks (phase 03). `colwidth` numbers are weights. A table is as wide as the page or less, whatever its `width` says, unless it has `wide: true`: then `width` is above 100, at most 500, and it scrolls in its own frame. A table that was never made wider has no `wide` at all.
 
 ## In a line of words
 

@@ -10,6 +10,7 @@ import { wordsOfHeading } from '../../editor/plugins/headings';
 import { addressAt, openWeb, webLinkAt } from '../../editor/plugins/webLinks';
 import type { TableMenuRequest } from '../../editor/plugins/fitTable';
 import { penKey } from '../../editor/pen/penLayer';
+import { bringCaret } from '../../editor/plugins/wideTable';
 import { couldNot } from '../../shared/trouble';
 import { opens } from '../../shared/text/webTip';
 import { ask } from '../state/ask';
@@ -71,6 +72,7 @@ export function EditMenu({ editor, readOnly, copyHeading }: Props) {
       let { clientX: x, clientY: y } = e;
       const byKey = e.button !== 2;
       if (byKey) {
+        bringCaret(editor.view);
         const caret = editor.view.coordsAtPos(editor.state.selection.head);
         [x, y] = [caret.left, caret.bottom];
       }
