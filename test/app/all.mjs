@@ -96,6 +96,8 @@ await runPart('searchSpeed');
 await runPart('find');
 /* Copies a link and pastes it: the clipboard is one for the whole machine. */
 await runPart('links');
+/* Presses web addresses in every kind of place, with the browser stood in for; copies one. */
+await runPart('webLinks');
 /* Pastes from the clipboard, and times a large picture. */
 await runPart('paste');
 /* The clipboard, and Hindi composed while pictures come in. */
