@@ -83,23 +83,27 @@ export function caretInFrame(): Plugin {
   return new Plugin({
     props: {
       handleDOMEvents: {
-        mousedown: () => {
-          byMouse = true;
-          return false;
-        },
         keydown: () => {
           byMouse = false;
           return false;
         },
       },
     },
-    view: () => ({
-      update: (view, before) => {
-        const { state } = view;
-        if (byMouse || (state.selection.eq(before.selection) && state.doc === before.doc)) return;
-        bringCaret(view);
-      },
-    }),
+    view: ({ dom }) => {
+      // A press on a button beside the note (Undo, a line of a menu) is no press on the table.
+      const pressed = (e: MouseEvent) => {
+        byMouse = dom.contains(e.target as Node);
+      };
+      window.addEventListener('mousedown', pressed, true);
+      return {
+        update: (view, before) => {
+          const { state } = view;
+          if (byMouse || (state.selection.eq(before.selection) && state.doc === before.doc)) return;
+          bringCaret(view);
+        },
+        destroy: () => window.removeEventListener('mousedown', pressed, true),
+      };
+    },
   });
 }
 

@@ -232,6 +232,19 @@ check('arriving from a search brings the cell into sight', await seen(`Cell3x${C
         c.content.map((b) => b.content.map((w) => [w.text, (w.marks ?? []).map((m) => [m.type, m.attrs.color, m.attrs.strokes])])), // prettier-ignore
       ]),
     );
+  // Undo of words in a hidden cell, by the button of the toolbar: what comes back is seen.
+  const frameAt = (to) => page.evaluate((to) => { const f = document.querySelector('.note .table-frame'); if (to !== undefined) f.scrollLeft = to; return f.scrollLeft; }, to); // prettier-ignore
+  await frameAt(99999);
+  await page.locator('.note td').last().click();
+  await page.keyboard.press('End');
+  await page.keyboard.type('zz');
+  await wait(700);
+  await page.locator('.note td').last().click();
+  await frameAt(0);
+  await page.locator('.toolbar [aria-label="More"], .toolbar [aria-label="More tools"]').first().click();
+  await page.locator('.layer .menu-label', { hasText: /^Undo/ }).click();
+  check('Undo by its button brings the cell it changes into sight', await until(async () => (await frameAt()) > 300), String(await frameAt())); // prettier-ignore
+  await kit.saved();
   const column = async (line) => {
     await page.evaluate(() => (document.querySelector('.note .table-frame').scrollLeft = 0));
     await page.locator('.note td').first().click({ button: 'right' });
