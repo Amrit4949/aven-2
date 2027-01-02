@@ -75,6 +75,29 @@ export function killedAt(
 }
 export const failing = (code: string) => Object.assign(new Error(code), { code });
 
+/** Where the time of a test goes, by name: how often, and how many ms in all. The Drive copy's own work is under
+    "copy"; of that, what it asks of the disk is under "disk: …". */
+export const spent = new Map<string, { times: number; ms: number }>();
+function took(name: string, began: number): void {
+  const now = spent.get(name) ?? { times: 0, ms: 0 };
+  spent.set(name, { times: now.times + 1, ms: now.ms + performance.now() - began });
+}
+function timed<T>(name: string, work: () => T): T {
+  const began = performance.now();
+  const done = work();
+  if (done instanceof Promise)
+    void done.then(() => took(name, began), () => took(name, began)); // prettier-ignore
+  else took(name, began);
+  return done;
+}
+const timedDisk = (disk: Disk): Disk =>
+  new Proxy(disk, {
+    get:
+      (of, name: keyof Disk) =>
+      (...args: unknown[]) =>
+        timed(`disk: ${name}`, () => (of[name] as (...a: unknown[]) => Promise<unknown>).apply(of, args)),
+  });
+
 export class Kit {
   readonly dir = mkdtempSync(path.join(process.env.SCRATCH ?? tmpdir(), 'drive-'));
   readonly parent = path.join(this.dir, 'My Drive');
@@ -96,16 +119,17 @@ export class Kit {
   }
   /** Aven is started again. `meanwhile`: what happens to its files while it is closed. */
   restart(meanwhile?: () => void): void {
-    this.lib.close();
-    meanwhile?.();
-    this.lib = this.open();
+    timed('starting Aven again', () => {
+      this.lib.close();
+      meanwhile?.();
+      this.lib = this.open();
+    });
   }
   async start(): Promise<string> {
     return (await makeFolder(this.lib, new RealDisk(), this.parent, { computer: 'test', now: this.now() })).how;
   }
   copy(options: Partial<CopyOptions> = {}): Promise<Round> {
-    return new Copy(this.lib, this.root, {
-      disk: new RealDisk(),
+    const copy = new Copy(this.lib, this.root, {
       stopped: () => false,
       rest: () => Promise.resolve(),
       waits: [1, 1, 1],
@@ -114,7 +138,9 @@ export class Kit {
       begun: () => undefined,
       failed: (e) => this.failures.push(e),
       ...options,
-    }).round();
+      disk: timedDisk(options.disk ?? new RealDisk()),
+    });
+    return timed('copy', () => copy.round());
   }
   /** What is in the copy, without the trash there and without the one file that holds a time. */
   files(): Map<string, string> {
@@ -141,6 +167,9 @@ export class Kit {
   }
   /** A second kit that stands where this one does. */
   twin(): Kit {
+    return timed('a second kit', () => this.twinned());
+  }
+  private twinned(): Kit {
     const other = new Kit();
     other.lib.close();
     this.lib.db.exec('PRAGMA wal_checkpoint(TRUNCATE)');
@@ -153,7 +182,7 @@ export class Kit {
   }
   close(): void {
     this.lib.close();
-    rmSync(this.dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 });
+    timed('clearing up', () => rmSync(this.dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 }));
   }
 }
 /** All rows that hold what the owner made. Copying may change none of them. */

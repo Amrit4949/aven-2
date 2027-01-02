@@ -2,9 +2,19 @@
    started again. At no moment is there half a file under a real name, and afterwards everything is as if nothing had
    happened. */
 
+import { appendFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { doc, filesIn, killedAt, Kit, para, rowsOf } from './fixtures/copyKit';
+import { doc, filesIn, killedAt, Kit, para, rowsOf, spent } from './fixtures/copyKit';
+
+/* This file takes about 5 s on Linux and a minute or more on GitHub's Windows: where that goes is written into the
+   report of a Windows run. */
+afterAll(() => {
+  if (!process.env.GITHUB_ACTIONS || !existsSync('look')) return;
+  const lines = [...spent].sort((a, b) => b[1].ms - a[1].ms);
+  const said = lines.map(([name, { times, ms }]) => `${name}: ${times} times, ${Math.round(ms)} ms, ${(ms / times).toFixed(1)} ms each`); // prettier-ignore
+  appendFileSync('look/driveKilled.txt', `${said.join('\n')}\n`);
+});
 
 const drawing = (n: number) => ({ type: 'drawing', attrs: { height: 300 + n, ink: [] } });
 const change = (kit: Kit, id: string, to: object) => kit.lib.saveNote(id, to, kit.lib.readNote(id).rev);
