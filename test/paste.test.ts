@@ -212,6 +212,16 @@ describe('pasted HTML', () => {
     expect(highlightOf('#90ee90')).toBe('green');
     expect(highlightOf('#c9e0ff')).toBe('blue');
     expect(highlightOf('rgb(255, 208, 222)')).toBe('pink');
+    // Pale, as some apps draw them: still highlights.
+    expect(['#dbeddb', '#e6ffed', '#d3e5ef', '#fce7f3', '#fee2e2'].map(highlightOf)).toEqual(['green', 'green', 'blue', 'pink', 'pink']); // prettier-ignore
+    expect(['#fef9c3', '#ffedd5', '#fff3bf'].map(highlightOf)).toEqual(['yellow', 'orange', 'yellow']);
+    // The paper of a page: cream, ivory, sepia.
+    expect(['#faf6ee', '#fdf6e3', '#f5f5dc', '#fffff0', '#f4ecd8'].map(highlightOf)).toEqual([null, null, null, null, null]); // prettier-ignore
+    // Every highlight of Aven's own, in the colours it is copied out in.
+    const css = readFileSync('src/app/styles/tokens.css', 'utf8');
+    const own = [...css.matchAll(/--out-hl-(\w+):\s*(#\w+)/g)].map((m) => [m[1], m[2]!] as const);
+    expect(own).toHaveLength(5);
+    for (const [name, hex] of own) expect(highlightOf(hex)).toBe(name);
     expect(highlightOf('orange')).toBe('orange');
     for (const none of ['white', '#fff', '#f4f4f4', 'rgb(32, 33, 36)', 'transparent', 'rgba(255, 0, 0, 0)', 'inherit'])
       expect(highlightOf(none)).toBe(null);
