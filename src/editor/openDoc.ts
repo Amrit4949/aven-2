@@ -29,6 +29,20 @@ export function withIds(doc: NoteDoc): NoteDoc {
   return { ...doc, content: doc.content.map(visit) };
 }
 
+/** The same note, where each heading without an id has the one the editor gives it. That one is made from the words and
+    from how many like it stand above, so it is written down before any words or headings are changed past the editor:
+    else a link to one heading would lead to another that says the same. */
+export function withHeadingIds(doc: NoteDoc): NoteDoc {
+  const lacks = (n: DocNode): boolean => (n.type === 'heading' ? !n.attrs?.bid : (n.content ?? []).some(lacks));
+  if (!doc.content.some(lacks)) return doc;
+  const visit = (node: DocNode, named: DocNode): DocNode => {
+    if (!lacks(node)) return node;
+    if (node.type === 'heading') return { ...node, attrs: { ...node.attrs, bid: named.attrs!.bid } };
+    return { ...node, content: node.content!.map((child, i) => visit(child, named.content![i]!)) };
+  };
+  return visit(doc as DocNode, withIds(doc) as DocNode) as NoteDoc;
+}
+
 const openNow = new WeakMap<Editor, symbol>();
 
 /** Shows another note in the same editor.

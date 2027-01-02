@@ -86,14 +86,14 @@ export class Attach extends Comments {
   }
 
   /** What a video says of itself, as the window read it from the file: kept beside the file, once, and never written
-      over. AI apps are told the length from it. */
+      over. AI apps are told the length from it. Of a picture or a recording nothing is written: these know their own. */
   setVideoFacts(id: string, facts: { seconds: number; width: number; height: number }): void {
     const sound = (n: unknown, most: number) => typeof n === 'number' && Number.isFinite(n) && n >= 0 && n <= most;
     const { seconds, width, height } = facts ?? {};
     if (!/^[0-9a-f]{32}$/.test(id) || !sound(seconds, 1e7) || !sound(width, 1e5) || !sound(height, 1e5)) return;
     this.tx(() => {
       const done = this.run(
-        'UPDATE files SET seconds = ?, width = ?, height = ? WHERE id = ? AND seconds IS NULL',
+        "UPDATE files SET seconds = ?, width = ?, height = ? WHERE id = ? AND seconds IS NULL AND kind = 'document'",
         seconds,
         Math.round(width),
         Math.round(height),

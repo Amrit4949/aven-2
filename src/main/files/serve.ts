@@ -12,10 +12,11 @@ export const FILE_CSP = "sandbox; default-src 'none'; style-src 'unsafe-inline';
 export async function serveInParts(file: string, mime: string, range: string | null): Promise<Response> {
   const size = (await stat(file).catch(() => null))?.size;
   if (size === undefined) return new Response('Not found', { status: 404 });
-  const asked = /^bytes=(\d*)-(\d*)$/.exec(range ?? '');
+  // One stretch, with a beginning or an end. Several at once, or what is no stretch at all, get the whole file.
+  const asked = /^bytes=(?!-$)(\d*)-(\d*)$/.exec(range ?? '');
   let from = 0;
   let to = size - 1;
-  if (asked && (asked[1] || asked[2])) {
+  if (asked) {
     if (asked[1]) {
       from = Number(asked[1]);
       if (asked[2]) to = Math.min(to, Number(asked[2]));

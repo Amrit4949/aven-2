@@ -2,6 +2,7 @@
    stand. Nothing is written over that Markdown cannot give back as it was (`shared/agent/survives.ts`). */
 
 import { randomUUID } from 'node:crypto';
+import { withHeadingIds } from '../../editor/openDoc';
 import { fits } from '../../shared/import/fits';
 import { cleanText, readAppMarkdown, type Refs } from '../../shared/agent/read';
 import { carried, lostBy, refsOf } from '../../shared/agent/survives';
@@ -39,12 +40,13 @@ const BLOCKS_MOST = 50;
 /** Said with every action that takes Markdown. */
 const MARKDOWN = 'Markdown: # headings, lists, - [ ] to-dos, > quotes, > [!tip] notes (note, tip, warning, question), tables with a head row, `code`, ``` blocks, ***, [[title of a note]], <details><summary>question</summary> answer</details> for a hidden answer, and <u>, <mark data-color="green">, <sup>, <sub>, <span style="color:red" data-size="20">. No other HTML.'; // prettier-ignore
 
-/** The note a change is made of: it is there, not in the trash, and still the one that was read. */
+/** The note a change is made of: it is there, not in the trash, and still the one that was read. Its headings have their
+    ids, which the change then writes with it: a link to one of them goes on leading there. */
 export function fresh(deps: Deps, noteId: unknown, seen: unknown): Note {
   const note = noteOf(deps.library(), noteId);
   if (note.trashedAt !== null) throw new Refusal('That note is in the trash. Restore it first.');
   if (note.rev !== seen) throw new Refusal('Read the note again: it was changed since you read it.');
-  return note;
+  return { ...note, doc: withHeadingIds(note.doc) };
 }
 
 const indexOf = (ids: string[], asked: unknown): number => {

@@ -6,6 +6,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { KEYWORDS, type Schema } from '../src/main/agent/check';
 import { AGENT_OFF } from '../src/shared/agent';
+import type { DocNode } from '../src/shared/doc/types';
 import { bytes, makeKit, noteRow, p, rows, t, type Kit } from './fixtures/agentKit';
 import { gif, pngOf } from './fixtures/pictures';
 
@@ -459,5 +460,36 @@ describe('the brake', () => {
     await kit.call('pin_note', { note: ids[0]!, on: false }); // one it changed already
     expect(await refused(kit.call('pin_note', { note: ids[100]! }))).toMatch(/stopped/);
     expect(kit.lib.readNote(ids[100]!).pinnedAt).toBeNull();
+  });
+});
+
+describe('a link to a heading of a note that was never opened here', () => {
+  // As notes from the old Aven are kept: their headings have no ids yet, and are known by their words.
+  const h = (text: string): DocNode => ({ type: 'heading', attrs: { level: 2 }, content: [t(text)] });
+  const twice = () =>
+    kit.lib.createNote({ title: 'Twice', doc: { type: 'doc', content: [h('Powers'), p(null, t('of one')), h('Powers'), p(null, t('of the other'))] } }).id; // prettier-ignore
+  const names = (note: string, ids: string[]) => kit.lib.headingNames(ids.map((id) => [note, id]));
+  const headingsOfNote = async (note: string) => {
+    const { blocks } = (await kit.call('read_note', { note })) as { blocks: { block: string }[] };
+    return [blocks[0]!.block, blocks[2]!.block];
+  };
+
+  it('never leads to another that says the same, when an app takes the first out', async () => {
+    const note = twice();
+    const [one, other] = await headingsOfNote(note);
+    const { change } = await kit.call('edit_note', { note, rev: 1, edits: [{ do: 'remove', block: one }] });
+    expect(names(note, [one!, other!])).toEqual([null, 'Powers']);
+    await kit.call('undo_change', { change });
+    expect(names(note, [one!, other!])).toEqual(['Powers', 'Powers']);
+  });
+  it('and follows its heading when an app changes its words', async () => {
+    const note = twice();
+    const [one, other] = await headingsOfNote(note);
+    await kit.call('replace_words', { note, rev: 1, block: one, words: 'Powers', with: 'Duties' });
+    expect(names(note, [one!, other!])).toEqual(['Duties', 'Powers']);
+    // One that says the same put above it is another.
+    await kit.call('edit_note', { note, rev: 2, edits: [{ do: 'before', block: one, markdown: '## Duties' }] });
+    const { doc } = kit.lib.readNote(note);
+    expect(doc.content.map((b) => b.attrs?.bid).indexOf(one)).toBe(1);
   });
 });

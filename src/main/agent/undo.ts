@@ -1,6 +1,7 @@
 /* "Undo" of one entry of "What AI apps did", for the owner in Aven and for the app that made it: exactly what that
    change did, and nothing that was written after it. A note that was not changed since comes back to the byte. */
 
+import { withHeadingIds } from '../../editor/openDoc';
 import { takeBack } from '../../shared/agent/merge';
 import type { NoteDoc } from '../../shared/doc/types';
 import { beside, blockKey, nameOf, noteOf, sameDoc } from './content';
@@ -55,7 +56,7 @@ export function undoPlan(deps: Deps, changeId: string, by: Who | null): UndoPlan
       let kept = 0;
       // Changed since: only what the change did goes back.
       if (now.doc !== e.after) {
-        const merged = takeBack(current, was, left, blockKey);
+        const merged = takeBack(current, withHeadingIds(was), left, blockKey);
         next = { ...current, content: merged.content };
         kept = merged.kept;
       }

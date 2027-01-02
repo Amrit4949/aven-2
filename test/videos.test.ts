@@ -1,6 +1,15 @@
 /* Videos away from the screen: which files are taken for videos, given to the player in parts without reading all of
    them, their kept length, their words, Markdown, and what AI apps are told and may do. All of it is made up. */
-import { closeSync, mkdtempSync, openSync, readFileSync, rmSync, truncateSync, writeSync } from 'node:fs';
+import {
+  closeSync,
+  mkdtempSync,
+  openSync,
+  readFileSync,
+  rmSync,
+  truncateSync,
+  writeFileSync,
+  writeSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { getSchema } from '@tiptap/core';
@@ -55,6 +64,62 @@ describe('a video is given to the player in parts', () => {
   });
 });
 
+describe('whatever part is asked for', () => {
+  const small = path.join(dir, 'small.bin');
+  const empty = path.join(dir, 'empty.bin');
+  beforeAll(() => {
+    writeFileSync(small, 'ten bytes.');
+    writeFileSync(empty, '');
+  });
+  const ask = async (file: string, range: string | null) => {
+    const answer = await serveInParts(file, 'video/mp4', range);
+    const words = await answer.text();
+    const long = answer.headers.get('content-length');
+    if (answer.status < 300) expect(Number(long), String(range)).toBe(words.length);
+    return [answer.status, answer.headers.get('content-range'), words];
+  };
+  it('gets the right bytes, the whole file, or 416', async () => {
+    const all = 'ten bytes.';
+    expect(await ask(small, null)).toEqual([200, null, all]);
+    expect(await ask(small, 'bytes=0-')).toEqual([206, 'bytes 0-9/10', all]);
+    expect(await ask(small, 'bytes=4-6')).toEqual([206, 'bytes 4-6/10', 'byt']);
+    expect(await ask(small, 'bytes=-3')).toEqual([206, 'bytes 7-9/10', 'es.']);
+    expect(await ask(small, 'bytes=-500')).toEqual([206, 'bytes 0-9/10', all]);
+    expect(await ask(small, 'bytes=8-99999999999999999999999')).toEqual([206, 'bytes 8-9/10', 's.']);
+    for (const range of ['bytes=10-', 'bytes=5-2', 'bytes=-0', 'bytes=99999999999999999999999-'])
+      expect(await ask(small, range), range).toEqual([416, 'bytes */10', '']);
+    // Several parts at once, and what is no part at all.
+    for (const range of ['', 'bytes=0-1,4-5', 'bytes=-', 'bytes=a-b', 'bytes=1.5-3', 'lines=0-5'])
+      expect(await ask(small, range), range).toEqual([200, null, all]);
+    for (const range of [null, 'bytes=-']) expect(await ask(empty, range)).toEqual([200, null, '']);
+    for (const range of ['bytes=0-', 'bytes=-5']) expect(await ask(empty, range)).toEqual([416, 'bytes */0', '']);
+    expect((await ask(path.join(dir, 'none.bin'), 'bytes=0-'))[0]).toBe(404);
+  });
+  it('and a file that is cut or goes away while it plays ends the player’s reading, and nothing else', async () => {
+    const thrown: unknown[] = [];
+    const hear = (e: unknown) => thrown.push(e);
+    process.on('uncaughtException', hear);
+    process.on('unhandledRejection', hear);
+    const playing = path.join(dir, 'playing.bin');
+    writeFileSync(playing, Buffer.alloc(5_000_000, 7));
+    const reader = (await serveInParts(playing, 'video/mp4', 'bytes=0-')).body!.getReader();
+    await reader.read();
+    truncateSync(playing, 1_000_000);
+    let read = 0;
+    for (let part = await reader.read(); !part.done; part = await reader.read()) read += part.value.length;
+    expect(read).toBeLessThan(5_000_000);
+    const left = await serveInParts(playing, 'video/mp4', 'bytes=0-');
+    rmSync(playing);
+    await left.text().catch(() => undefined);
+    const closed = await serveInParts(large, 'video/mp4', 'bytes=0-');
+    await closed.body!.cancel();
+    await new Promise((done) => setTimeout(done, 100));
+    process.off('uncaughtException', hear);
+    process.off('unhandledRejection', hear);
+    expect(thrown).toEqual([]);
+  });
+});
+
 const video = (attrs: Record<string, unknown> = {}): DocNode => ({ type: 'video', attrs: { id: 'a'.repeat(32), name: 'Class on rivers.mp4', ...attrs } }); // prettier-ignore
 const doc = (...content: DocNode[]): NoteDoc => ({ type: 'doc', content });
 
@@ -103,6 +168,26 @@ describe('a video in a note', () => {
     // Words beside it are changed in place, and it stays as it was.
     await kit.call('replace_words', { note: note.id, rev: 1, block: 'one', words: 'Here', with: 'There' });
     expect(kit.lib.readNote(note.id).doc.content[0]!.content![1]!.attrs).toMatchObject({ id: file.id, width: 50 });
+    kit.close();
+  });
+});
+
+describe('what a video says of itself', () => {
+  it('is written for a document only, once, and never over what a picture or a recording is', () => {
+    const kit = makeKit();
+    const row = (id: string) => kit.lib.db.prepare('SELECT * FROM files WHERE id = ?').get(id);
+    const before = [kit.ids.picture, kit.ids.recording].map(row);
+    for (const id of [kit.ids.picture, kit.ids.recording, 'f'.repeat(32), "x' OR '1'='1"])
+      kit.lib.setVideoFacts(id, { seconds: 5, width: 9, height: 9 });
+    expect([kit.ids.picture, kit.ids.recording].map(row)).toEqual(before);
+    const file = kit.lib.addFile(Buffer.from('made-up video'), { kind: 'document', name: 'a.mp4', mime: 'video/mp4' });
+    const was = row(file.id);
+    for (const facts of [{}, null, { seconds: -1, width: 1, height: 1 }, { seconds: NaN, width: 1, height: 1 }])
+      kit.lib.setVideoFacts(file.id, facts as { seconds: number; width: number; height: number });
+    expect(row(file.id)).toEqual(was);
+    const more = { seconds: 7, width: 64, height: 36, name: 'other.exe', mime: 'text/html' };
+    kit.lib.setVideoFacts(file.id, more);
+    expect(row(file.id)).toEqual({ ...was, seconds: 7, width: 64, height: 36 });
     kit.close();
   });
 });
