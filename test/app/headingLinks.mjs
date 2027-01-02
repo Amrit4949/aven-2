@@ -351,4 +351,30 @@ for (const name of ['Home', 'Tasks', 'Notes']) {
   await kit.open('Long study of rivers');
 }
 
+// The order it was first seen in: the fold arrow pressed, then another note by the list, and by the keys.
+const opening = page.locator('.note h1', { hasText: 'Opening' });
+// By its name: another row shows these words too, in the links it holds.
+const row = (name) => page.locator('.list-row', { has: page.locator('.list-title', { hasText: name }) }).first();
+const pressArrow = async () => {
+  await opening.hover();
+  await until(async () => (await button.count()) === 1);
+  await opening.click({ position: { x: 8, y: 12 } });
+  await wait(300);
+};
+const stands = async () => (await page.locator('.list-row').count()) > 0 && (await page.locator('.note-title').count()) === 1; // prettier-ignore
+await page.locator('.side-row', { hasText: /^Notes/ }).first().click(); // prettier-ignore
+await row('Long study of rivers').click();
+await until(async () => (await title()) === 'Long study of rivers');
+await pressArrow();
+await row('Reading list').click();
+check('the arrow pressed, another note by the list: the window stands', (await until(async () => (await title()) === 'Reading list')) && (await stands())); // prettier-ignore
+await row('Long study of rivers').click();
+await until(async () => (await title()) === 'Long study of rivers');
+await pressArrow();
+await row('Long study of rivers').focus();
+// To the row beside it, whichever side there is one.
+const names = await page.locator('.list-title').allTextContents();
+await page.keyboard.press(names.indexOf('Long study of rivers') ? 'ArrowUp' : 'ArrowDown');
+check('and by the keys', (await until(async () => (await title()) !== 'Long study of rivers')) && (await stands()), await title()); // prettier-ignore
+
 await kit.end();
