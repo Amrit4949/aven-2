@@ -20,13 +20,15 @@ export function slugOf(words: string): string {
   );
 }
 
-/** Answers, for an anchor as a link names it (a heading's id, or its words), what stands after "#"; null where no
-    heading is meant. `title` is the file's first line; `comments` are the note's, in the order they are numbered. */
-export function anchorsOf(
-  title: string,
-  doc: DocNode,
-  comments: { id: string }[] = [],
-): (anchor: string) => string | null {
+interface Slugged {
+  bid: string;
+  words: string;
+  slug: string;
+}
+
+/** The headings of a note with what stands after "#" for each. `title` is the file's first line; `comments` are the
+    note's, in the order they are numbered. */
+function slugged(title: string, doc: DocNode, comments: { id: string }[]): Slugged[] {
   const used = new Map<string, number>();
   const slug = (words: string): string => {
     const base = slugOf(words);
@@ -55,7 +57,7 @@ export function anchorsOf(
     }
     return out + (n.content ?? []).map(signsIn).join('');
   };
-  const all: { bid: string; words: string; slug: string }[] = [];
+  const all: Slugged[] = [];
   const visit = (n: DocNode) => {
     if (n.type === 'heading') {
       const words = headingWords(n);
@@ -64,5 +66,23 @@ export function anchorsOf(
     else n.content?.forEach(visit);
   };
   visit(doc);
+  return all;
+}
+
+/** Answers, for an anchor as a link names it (a heading's id, or its words), what stands after "#"; null where no
+    heading is meant. */
+export function anchorsOf(
+  title: string,
+  doc: DocNode,
+  comments: { id: string }[] = [],
+): (anchor: string) => string | null {
+  const all = slugged(title, doc, comments);
   return (anchor) => findHeading(all, anchor)?.slug || null;
+}
+
+/** The other way round, for a file that comes in: the id of the heading that what stands after "#" leads to, as this
+    app writes it, or by the heading's words, as some others do. */
+export function headingsBySlug(title: string, doc: DocNode): (slug: string) => string | null {
+  const all = slugged(title, doc, []);
+  return (slug) => (all.find((h) => h.slug && h.slug === slug) ?? findHeading(all, slug))?.bid || null;
 }

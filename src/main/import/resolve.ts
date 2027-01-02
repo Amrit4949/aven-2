@@ -3,7 +3,8 @@
 
 import { stat } from 'node:fs/promises';
 import type { DocNode } from '../../shared/doc/types';
-import { MAX_FILE, type Taken } from '../../shared/files';
+import { SEPARATOR } from '../../shared/doc/headings';
+import { MAX_FILE, videoName, type Taken } from '../../shared/files';
 import { kindOfName, stemOf, type Ref, type Trouble } from '../../shared/import/types';
 import type { Files } from '../files/files';
 import { named, type Found } from './walk';
@@ -11,8 +12,9 @@ import { named, type Found } from './walk';
 /** What stands where a note named something. */
 export type Placed =
   | { as: 'picture'; id: string }
-  | { as: 'recording' | 'attachment'; id: string; name: string }
-  | { as: 'note'; id: string; title: string }
+  | { as: 'recording' | 'video' | 'attachment'; id: string; name: string }
+  /** `anchor`: the heading of it that is meant; one that is not there is named as the file named it. */
+  | { as: 'note'; id: string; title: string; anchor: string | null }
   | { as: 'words'; words: string };
 
 export interface Resolving {
@@ -22,9 +24,23 @@ export interface Resolving {
   files: Files | null;
   /** The note that the file at this place becomes, if it is brought in too. */
   noteAt: (file: string) => string | null;
+  /** The id of the heading that `#after` means in the note of that file; null: there is none. */
+  headingAt: (file: string, after: string) => Promise<string | null>;
   /** Told of each file that was named: it is nothing by itself then. */
   used: (file: string, as: 'picture' | 'file') => void;
   trouble: (what: Trouble) => void;
+}
+
+/** Before the name of a video, in the Markdown Aven writes. */
+const VIDEO = /^Video: /;
+/** What stands after "#" in an address, as it is read. */
+function afterOf(target: string): string {
+  const after = target.slice(target.indexOf('#') + 1 || target.length);
+  try {
+    return decodeURIComponent(after);
+  } catch {
+    return after; // signs that are no escape stay as they are
+  }
 }
 
 const DATA = /^data:([\w/+.-]+);base64,/i;
@@ -44,9 +60,19 @@ async function one(r: Ref, on: Resolving): Promise<Placed> {
     const taken = await on.files.add(bytes, picture ? 'picture' : 'file');
     return taken.picture ? { as: 'picture', id: taken.id } : { as: 'attachment', id: taken.id, name: taken.name };
   }
+  const after = r.image ? '' : afterOf(r.target);
+  // A heading of the same note, as each line of a contents list leads to one.
+  const own = r.target.startsWith('#') && after ? on.noteAt(on.from.path) : null;
+  if (own) {
+    const anchor = await on.headingAt(on.from.path, after);
+    if (anchor) return { as: 'note', id: own, title: stemOf(on.from.path), anchor };
+  }
   const file = await named(on.from, r.target);
   const other = file ? on.noteAt(file) : null;
-  if (other) return { as: 'note', id: other, title: stemOf(file!) };
+  if (other) {
+    const anchor = after ? ((await on.headingAt(file!, after)) ?? after) : null;
+    return { as: 'note', id: other, title: stemOf(file!), anchor };
+  }
   if (!file) {
     on.trouble(r.image ? 'no-picture' : 'no-file');
     // Its address stays in the words: nothing of the file is lost.
@@ -54,9 +80,10 @@ async function one(r: Ref, on: Resolving): Promise<Placed> {
     return words(`${r.label ? `${r.label} ` : ''}(${not}: ${r.target})`);
   }
   const kind = kindOfName(file);
-  const as = r.image && kind === 'picture' ? 'picture' : kind === 'sound' ? 'recording' : 'attachment';
+  const video = !r.image && VIDEO.test(r.label) && videoName(file);
+  const as = r.image && kind === 'picture' ? 'picture' : video ? 'video' : kind === 'sound' ? 'recording' : 'attachment'; // prettier-ignore
   on.used(file, as === 'picture' ? 'picture' : 'file');
-  const name = r.label || file.split(/[\\/]/).pop()!;
+  const name = (video ? r.label.replace(VIDEO, '') : r.label) || file.split(/[\\/]/).pop()!;
   if (!on.files) {
     const size = (await stat(file)).size;
     if (size > MAX_FILE) on.trouble('too-large');
@@ -89,10 +116,16 @@ export function put(
         attrs: { id: placed.id, caption: labels(src), ...(n.attrs?.px ? { px: n.attrs.px } : {}) },
         ...marks,
       };
-    if (placed?.as === 'recording' || placed?.as === 'attachment')
+    if (placed?.as === 'recording' || placed?.as === 'video' || placed?.as === 'attachment')
       return { type: placed.as, attrs: { id: placed.id, name: placed.name }, ...marks };
-    if (placed?.as === 'note')
-      return { type: 'noteLink', attrs: { id: placed.id, title: placed.title, label: labels(src) || null }, ...marks };
+    if (placed?.as === 'note') {
+      const { id, title, anchor } = placed;
+      const label = labels(src) || null;
+      // "Note › Heading" is what Aven itself says of a link to a heading: it goes on saying both as they are today.
+      const live = anchor !== null && Boolean(label?.includes(SEPARATOR));
+      const attrs = live ? { id, title: label, label: null } : { id, title, label };
+      return { type: 'noteLink', attrs: { ...attrs, ...(anchor === null ? {} : { anchor }) }, ...marks };
+    }
     if (placed?.as === 'words') return { type: 'text', text: placed.words, ...marks };
     return n.content ? { ...n, content: put(n.content, stands, labels) } : n;
   });

@@ -27,6 +27,7 @@ import type { Files } from '../files/files';
 import type { Library } from '../library/library';
 import { readEnex, type EnexItem, type Resource } from './enexFile';
 import type { ReadingPage } from './page';
+import { headingsAt } from './headings';
 import { placedRefs, put, type Placed } from './resolve';
 import { walk, type Found, type Walked } from './walk';
 
@@ -75,6 +76,16 @@ class Run {
   private readonly ids = new Map<string, string>();
   private readonly keys = new Map<string, string>();
   private titles: Map<string, string> | null = null;
+  /** The headings of a file of this run, or of the note it became before. */
+  private readonly headingAt = headingsAt(async (file) => {
+    const here = this.ask?.again ? undefined : this.before.get(this.keys.get(file) ?? '');
+    if (here) return this.tools.library().readNote(here);
+    const found = this.walked.files.find((f) => f.path === file);
+    const got = found ? await this.words(found) : null;
+    if (typeof got !== 'object' || !got) return null;
+    const { title, blocks } = titled(got.title, got.blocks);
+    return { title, doc: { type: 'doc', content: blocks } };
+  });
 
   constructor(
     walked: Walked,
@@ -203,18 +214,24 @@ class Run {
 
   // ---- a file that is one note --------------------------------------------------------------------
 
-  private async wordsNote(found: Found): Promise<void> {
+  /** A file of words, read; or what is wrong with it. */
+  private async words(found: Found): Promise<(Incoming & { plain: boolean; letters: boolean }) | Trouble> {
     const facts = await stat(found.path);
-    if (!facts.size) return this.problem(found.name, 'empty');
-    if (facts.size > MAX_WORDS_FILE) return this.problem(found.name, 'too-large');
+    if (!facts.size) return 'empty';
+    if (facts.size > MAX_WORDS_FILE) return 'too-large';
     const bytes = await readFile(found.path);
     const decoded = decodeText(bytes, found.kind === 'html');
-    if (decoded.binary) return this.problem(found.name, 'not-text');
-    if (!decoded.text.trim()) return this.problem(found.name, 'empty');
-    if (decoded.text.includes('�')) this.problem(found.name, 'letters');
-    const got: Incoming & { plain: boolean } = await this.readBy((page) =>
-      page.file(decoded.text, WORDS[found.kind]!, found.name),
-    );
+    if (decoded.binary) return 'not-text';
+    if (!decoded.text.trim()) return 'empty';
+    const got = await this.readBy((page) => page.file(decoded.text, WORDS[found.kind]!, found.name));
+    return { ...got, letters: decoded.text.includes('�') };
+  }
+
+  private async wordsNote(found: Found): Promise<void> {
+    const facts = await stat(found.path);
+    const got = await this.words(found);
+    if (typeof got === 'string') return this.problem(found.name, got);
+    if (got.letters) this.problem(found.name, 'letters');
     for (const t of got.troubles) this.problem(found.name, t);
     if (got.plain) this.problem(found.name, 'plain');
     const key = this.keys.get(found.path)!;
@@ -230,6 +247,7 @@ class Run {
       refs: got.refs,
       files: this.ask && !skipped && !nothing ? this.tools.files : null,
       noteAt: (file) => this.ids.get(file) ?? null,
+      headingAt: this.headingAt,
       used: skipped ? (what) => this.used.add(what) : this.useFile,
       trouble: (what) => this.problem(found.name, what),
     });
@@ -411,6 +429,7 @@ class Run {
       refs,
       files: this.ask ? this.tools.files : null,
       noteAt: () => null,
+      headingAt: () => Promise.resolve(null),
       used: this.useFile,
       trouble: (what) => this.problem(name, what),
     });
@@ -504,7 +523,7 @@ const refOf = (src: string): number => (src.startsWith('aven-ref:') ? Number(src
 const nodeOf = (p: Placed): DocNode =>
   p.as === 'picture'
     ? { type: 'picture', attrs: { id: p.id, caption: '' } }
-    : p.as === 'recording' || p.as === 'attachment'
+    : p.as === 'recording' || p.as === 'video' || p.as === 'attachment'
       ? { type: p.as, attrs: { id: p.id, name: p.name } }
       : { type: 'text', text: '' };
 
